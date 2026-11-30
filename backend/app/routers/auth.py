@@ -1,5 +1,7 @@
+import logging
 from datetime import UTC, datetime
 
+from anyio import from_thread
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -43,6 +45,7 @@ from backend.app.services.email import Sender, send_email
 from backend.app.services.stores import leave_stores
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("/register", response_model=TokenOut, status_code=201)
@@ -298,6 +301,15 @@ def delete_my_account(
     # sitemap la sua vecchia pagina.
     cache_invalidate("tournaments:")
     cache_invalidate("site:sitemap:")
+    # I tornei in calendario di un negozio appena chiuso non li gestirà nessuno:
+    # si annullano adesso, con rimborsi e avvisi. Se qualcosa si rompe l'account
+    # è già eliminato, e ci riprova il giro dei dieci minuti (main.py).
+    from backend.app.routers.tournaments import cancel_closed_store_tournaments
+    try:
+        from_thread.run(cancel_closed_store_tournaments, db)
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        logger.exception("Tornei del negozio chiuso non annullati: ci riprova il giro dei dieci minuti")
     return {"detail": "Account eliminato. I tuoi dati personali sono stati rimossi."}
 
 

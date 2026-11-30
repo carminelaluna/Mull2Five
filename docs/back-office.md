@@ -222,6 +222,21 @@ tornei, eventi, circuiti, modelli e tag. Il negozio interno ("Mull2Five", il
 default) non compare più fra i Negozi e non è di nessuno: nemmeno all'admin il
 back-office lo presenta come suo.
 
+**Quando chi lo gestisce elimina l'account** (`leave_stores`): se nello staff
+resta qualcuno, il negozio va avanti e, se se n'è andato il titolare, lo
+diventa chi ne fa parte da più tempo. Se non resta nessuno il negozio **chiude**
+(`close_store`, colonna `closed_at`, schema `0017`): nome e slug diventano
+"Negozio chiuso", profilo, sedi ed email PayPal si cancellano, e sparisce da
+elenco, pagina e sitemap; i tornei giocati restano, col luogo scritto. I tornei
+**in calendario** (bozza o pubblicati, non quelli in corso) si annullano subito,
+come con "Elimina" quando sono passati dei soldi: quote restituite dal
+fornitore, oppure "Rimborso richiesto" da decidere all'admin (al banco, o se il
+fornitore rifiuta), e un avviso a ogni iscritto. Se l'annullamento non riesce, o
+il negozio è stato chiuso dalla migrazione, ci pensa il giro dei dieci minuti
+(`cancel_closed_store_tournaments`, in `main.py`). L'avviso di "Elimina
+account" lo dice prima. Test in `tests/test_store_closure.py` e
+`tests/test_closed_store_tournaments.py`.
+
 Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
 
 - **Profilo** — nome, città, indirizzo, descrizione, sito, logo, coordinate.

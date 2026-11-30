@@ -337,7 +337,7 @@
     <string name="account_logout_all">Cerrar sesión en todos los dispositivos</string>
     <string name="account_logout_all_text">Se cierran las sesiones abiertas en móviles y ordenadores, también esta.</string>
     <string name="account_delete">Eliminar la cuenta</string>
-    <string name="account_delete_text">Se borran el email, el nombre, el ID de Wizards y las listas guardadas, también de los perfiles de los hijos; los resultados quedan sin tu nombre. No se puede deshacer.</string>
+    <string name="account_delete_text">Se borran el email, el nombre, el ID de Wizards y las listas guardadas, también de los perfiles de los hijos; los resultados quedan sin tu nombre. No se puede deshacer. Si gestionas una tienda tú solo, cierra: sus torneos programados se cancelan y se reembolsa a los inscritos.</string>
     <string name="account_profile_delete">Eliminar el perfil</string>
     <string name="account_profile_delete_text">¿Eliminar el perfil de %1$s? Se borran sus inscripciones y listas.</string>
     <string name="account_profile_tournaments">%1$d inscripciones</string>

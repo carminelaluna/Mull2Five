@@ -106,7 +106,7 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 596 backend (SQLite e
+ESLint sul frontend, Alembic sullo schema. Test: 605 backend (SQLite e
 PostgreSQL), 74 frontend, 17 dell'app Android, 9 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
@@ -253,7 +253,11 @@ Il 25 novembre, tre richieste:
   qualcosa lo riceve all'avvio da `seed_own_stores` (`db.py`), una volta, con
   tornei, eventi, circuiti, modelli e tag (`_OWN_ROWS`). Il negozio di default
   non è più di nessuno e non compare fra i Negozi. Test in
-  `tests/test_own_store.py`.
+  `tests/test_own_store.py`. **Quando l'ultimo dello staff elimina
+  l'account il negozio chiude** (`close_store`, schema `0017`): niente nome,
+  profilo e sedi, fuori da elenco e sitemap, e i tornei in calendario si
+  annullano con rimborsi e avvisi (`cancel_closed_store_tournaments`, anche
+  nel giro dei dieci minuti). Dettagli in `docs/back-office.md`, "Negozio".
 - **Le liste si guardano come su Melee** (`js/deck-view.js`): immagini ordinate
   per tipo e costo col sideboard a lato, testo per tipo, e una **grafica** 16:9
   o 1:1 da scaricare, disegnata su un canvas. Le carte le chiede **il server** a

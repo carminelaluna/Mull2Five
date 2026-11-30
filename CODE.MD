@@ -216,20 +216,25 @@ Nota: la produzione non ha ancora la funzione “un negozio per organizzatore”
 quindi il leak non è live lì. Il fix deve però partire insieme a quella
 funzione.
 
-### 4.2 Tornei futuri dei negozi chiusi
+### 4.2 Tornei futuri dei negozi chiusi — fatto (30/11/2026, solo in locale)
 
-Problema noto, ancora aperto: un negozio chiuso sparisce da elenco, profilo e
-sitemap, ma i suoi tornei futuri restano pubblici, iscrivibili e pagabili.
+Un negozio chiuso sparisce da elenco, profilo e sitemap; ora anche i suoi
+tornei in calendario (bozza o pubblicati) si annullano:
 
-Per chiuderli davvero serve:
+- [x] annullati appena l'ultimo organizzatore elimina l'account, e dal giro
+      dei dieci minuti per i negozi chiusi dalla migrazione
+      (`cancel_closed_store_tournaments`);
+- [x] quote restituite dal fornitore, o "Rimborso richiesto" da decidere
+      all'admin (al banco, o se il fornitore rifiuta);
+- [x] avviso a ogni iscritto, campanella ed email;
+- [x] annullati, escono da ricerca e sitemap e non accettano iscrizioni;
+- [x] un torneo annullato non accetta più pagamenti (prima `checkout` partiva
+      lo stesso);
+- [x] l'avviso di "Elimina account", sul sito e nell'app, lo dice prima.
 
-- [ ] annullare i tornei futuri del negozio chiuso;
-- [ ] rimborsare le iscrizioni già pagate;
-- [ ] avvisare gli iscritti;
-- [ ] escluderli da elenchi e sitemap;
-- [ ] impedire nuove iscrizioni e nuovi pagamenti.
-
-È il lavoro successivo più importante.
+I tornei già in corso non si toccano. Test in
+`tests/test_closed_store_tournaments.py`. Da committare e provare sullo
+staging.
 
 ### 4.3 Opzionali
 
@@ -303,3 +308,20 @@ Strumenti:
   più raggiungibili pubblicamente.
 - I tornei di un negozio chiuso conservano il luogo scritto, anche dopo la
   cancellazione delle sedi.
+
+---
+
+## 8. Appunti per l'app
+
+Da fare, non ancora iniziati:
+
+- [ ] Cambiare la lingua dalle impostazioni dell'app.
+- [ ] Le immagini delle liste si caricano lente.
+- [ ] Togliere Sealed e Draft dalla ricerca dei mazzi: le loro liste non
+      vengono caricate.
+- [ ] La sezione "Liste" diventa "Metagame".
+- [ ] Nella sezione Metagame, passando sopra una carta se ne vede
+      l'immagine (mouse over).
+- [ ] Matrice dei matchup, come su MTGTop8.
+- [ ] Dal Metagame, un clic sul giocatore apre il suo profilo con i suoi
+      eventi.

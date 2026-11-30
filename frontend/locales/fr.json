@@ -963,9 +963,9 @@
   "Account, iscrizioni, liste e profili gestiti, in un file JSON.": "Compte, inscriptions, listes et profils gérés, dans un fichier JSON.",
   "Scarica i miei dati": "Télécharger mes données",
   "Elimina l'account": "Supprimer le compte",
-  "Email, nome e ID vengono cancellati; i risultati dei tornei già giocati restano come «Utente eliminato». Non si può annullare.": "L'email, le nom et les identifiants sont effacés ; les résultats des tournois déjà joués restent sous « Utilisateur supprimé ». C'est irréversible.",
+  "Email, nome e ID vengono cancellati; i risultati dei tornei già giocati restano come «Utente eliminato». Non si può annullare. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.": "L'email, le nom et les identifiants sont effacés ; les résultats des tournois déjà joués restent sous « Utilisateur supprimé ». C'est irréversible. Si vous gérez seul une boutique, elle ferme : ses tournois à venir sont annulés et les inscrits remboursés.",
   "Elimina account": "Supprimer le compte",
-  "Eliminare l'account? Email, nome e ID vengono cancellati e non si può tornare indietro.": "Supprimer le compte ? L'email, le nom et les identifiants sont effacés, sans retour possible.",
+  "Eliminare l'account? Email, nome e ID vengono cancellati e non si può tornare indietro. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.": "Supprimer le compte ? L'email, le nom et les identifiants sont effacés, sans retour possible. Si vous gérez seul une boutique, elle ferme : ses tournois à venir sont annulés et les inscrits remboursés.",
   "Pagamento annullato: puoi riprovare quando vuoi da qui.": "Paiement annulé : vous pouvez réessayer d'ici quand vous voulez.",
   "Visite al sito": "Visites du site",
   "Ultimi 7 giorni": "7 derniers jours",
@@ -1353,5 +1353,6 @@
   "Mostra le precedenti": "Afficher les précédentes",
   "Notifiche: {n} da leggere": "Notifications : {n} non lues",
   "Nessuna notifica, per ora.": "Aucune notification pour l'instant.",
-  "Le notifiche non si sono potute caricare.": "Les notifications n'ont pas pu être chargées."
+  "Le notifiche non si sono potute caricare.": "Les notifications n'ont pas pu être chargées.",
+  "Il torneo è stato annullato: non c'è niente da pagare": "Le tournoi a été annulé : il n'y a rien à payer"
 }

@@ -941,9 +941,9 @@
   "Account, iscrizioni, liste e profili gestiti, in un file JSON.": "Cuenta, inscripciones, listas y perfiles gestionados, en un archivo JSON.",
   "Scarica i miei dati": "Descargar mis datos",
   "Elimina l'account": "Eliminar la cuenta",
-  "Email, nome e ID vengono cancellati; i risultati dei tornei già giocati restano come «Utente eliminato». Non si può annullare.": "Se borran el email, el nombre y los ID; los resultados de los torneos ya jugados quedan como «Usuario eliminado». No se puede deshacer.",
+  "Email, nome e ID vengono cancellati; i risultati dei tornei già giocati restano come «Utente eliminato». Non si può annullare. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.": "Se borran el email, el nombre y los ID; los resultados de los torneos ya jugados quedan como «Usuario eliminado». No se puede deshacer. Si gestionas una tienda tú solo, cierra: sus torneos programados se cancelan y se reembolsa a los inscritos.",
   "Elimina account": "Eliminar cuenta",
-  "Eliminare l'account? Email, nome e ID vengono cancellati e non si può tornare indietro.": "¿Eliminar la cuenta? Se borran el email, el nombre y los ID y no hay vuelta atrás.",
+  "Eliminare l'account? Email, nome e ID vengono cancellati e non si può tornare indietro. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.": "¿Eliminar la cuenta? Se borran el email, el nombre y los ID y no hay vuelta atrás. Si gestionas una tienda tú solo, cierra: sus torneos programados se cancelan y se reembolsa a los inscritos.",
   "Pagamento annullato: puoi riprovare quando vuoi da qui.": "Pago cancelado: puedes volver a intentarlo cuando quieras desde aquí.",
   "Visite al sito": "Visitas al sitio",
   "Ultimi 7 giorni": "Últimos 7 días",
@@ -1350,5 +1350,6 @@
   "Mostra le precedenti": "Mostrar las anteriores",
   "Notifiche: {n} da leggere": "Notificaciones: {n} sin leer",
   "Nessuna notifica, per ora.": "Ninguna notificación, por ahora.",
-  "Le notifiche non si sono potute caricare.": "No se han podido cargar las notificaciones."
+  "Le notifiche non si sono potute caricare.": "No se han podido cargar las notificaciones.",
+  "Il torneo è stato annullato: non c'è niente da pagare": "El torneo ha sido cancelado: no hay nada que pagar"
 }

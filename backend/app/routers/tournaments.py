@@ -1145,6 +1145,31 @@ async def _cancel_with_refunds(tournament: Tournament, db: Session) -> dict:
     return outcome
 
 
+def closed_store_tournaments(db: Session) -> list[Tournament]:
+    """I tornei non ancora iniziati di un negozio chiuso (`close_store`): non li
+    gestisce più nessuno, quindi non si giocheranno."""
+    return list(db.scalars(
+        select(Tournament)
+        .join(Organization, Organization.id == Tournament.organization_id)
+        .where(Organization.closed_at.is_not(None),
+               Tournament.status.in_([TournamentStatus.DRAFT, TournamentStatus.PUBLISHED]))
+        .order_by(Tournament.id)
+    ).all())
+
+
+async def cancel_closed_store_tournaments(db: Session, tournaments: list[Tournament] | None = None) -> int:
+    """Annulla i tornei che un negozio chiuso aveva in calendario, come
+    "Elimina" del back-office quando sono passati dei soldi: quote restituite,
+    o "Rimborso richiesto" da decidere all'admin, e un avviso a ogni iscritto.
+    Il torneo resta, annullato, per le ricevute. Gira quando l'ultimo
+    organizzatore elimina l'account, e ogni dieci minuti per i negozi chiusi
+    in altro modo (la migrazione 0017). Ritorna quanti ne ha annullati."""
+    found = closed_store_tournaments(db) if tournaments is None else tournaments
+    for tournament in found:
+        await _cancel_with_refunds(tournament, db)
+    return len(found)
+
+
 def sweep_waitlist_deadlines(db: Session) -> int:
     """Rimette in lista chi è entrato dalla lista d'attesa, doveva pagare online
     e non l'ha fatto entro WAITLIST_PAY_HOURS; il posto passa al prossimo.
@@ -1367,6 +1392,9 @@ async def checkout(
     if not registration:
         raise HTTPException(status_code=404, detail="Iscrizione non trovata")
     tournament = registration.tournament
+    # Un torneo annullato non incassa: prima il pagamento partiva lo stesso.
+    if tournament.status not in {TournamentStatus.PUBLISHED, TournamentStatus.RUNNING}:
+        raise HTTPException(status_code=409, detail="Il torneo è stato annullato: non c'è niente da pagare")
     if not online_payments_enabled():
         raise HTTPException(status_code=409, detail="Su questo sito si paga al banco, il giorno del torneo")
     # Il provider richiesto deve essere abilitato dall'organizzatore per questo torneo

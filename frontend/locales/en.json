@@ -954,9 +954,9 @@
   "Account, iscrizioni, liste e profili gestiti, in un file JSON.": "Account, registrations, decklists and managed profiles, in a JSON file.",
   "Scarica i miei dati": "Download my data",
   "Elimina l'account": "Delete the account",
-  "Email, nome e ID vengono cancellati; i risultati dei tornei già giocati restano come «Utente eliminato». Non si può annullare.": "Email, name and IDs are erased; results of tournaments already played stay as “Deleted user”. This can't be undone.",
+  "Email, nome e ID vengono cancellati; i risultati dei tornei già giocati restano come «Utente eliminato». Non si può annullare. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.": "Email, name and IDs are erased; results of tournaments already played stay as “Deleted user”. This can't be undone. If you run a store on your own, it closes: its upcoming tournaments are cancelled and the players refunded.",
   "Elimina account": "Delete account",
-  "Eliminare l'account? Email, nome e ID vengono cancellati e non si può tornare indietro.": "Delete the account? Email, name and IDs are erased and there's no going back.",
+  "Eliminare l'account? Email, nome e ID vengono cancellati e non si può tornare indietro. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.": "Delete the account? Email, name and IDs are erased and there's no going back. If you run a store on your own, it closes: its upcoming tournaments are cancelled and the players refunded.",
   "Pagamento annullato: puoi riprovare quando vuoi da qui.": "Payment cancelled: you can try again from here whenever you like.",
   "Visite al sito": "Site visits",
   "Ultimi 7 giorni": "Last 7 days",
@@ -1347,5 +1347,6 @@
   "Mostra le precedenti": "Show older ones",
   "Notifiche: {n} da leggere": "Notifications: {n} unread",
   "Nessuna notifica, per ora.": "No notifications yet.",
-  "Le notifiche non si sono potute caricare.": "Notifications couldn't be loaded."
+  "Le notifiche non si sono potute caricare.": "Notifications couldn't be loaded.",
+  "Il torneo è stato annullato: non c'è niente da pagare": "The tournament has been cancelled: there is nothing to pay"
 }

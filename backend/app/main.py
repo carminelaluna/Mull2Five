@@ -84,7 +84,11 @@ def _ping_db() -> None:
 async def _waitlist_sweeper(interval: int) -> None:
     """Riaccoda periodicamente i promossi dalla waitlist che non hanno pagato (#32)."""
     from backend.app.db import SessionLocal
-    from backend.app.routers.tournaments import sweep_waitlist_deadlines
+    from backend.app.routers.tournaments import (
+        cancel_closed_store_tournaments,
+        closed_store_tournaments,
+        sweep_waitlist_deadlines,
+    )
 
     while True:
         await asyncio.sleep(interval)
@@ -94,6 +98,13 @@ async def _waitlist_sweeper(interval: int) -> None:
                 n = await asyncio.to_thread(sweep_waitlist_deadlines, db)
                 if n:
                     logger.info("Waitlist sweeper: riaccodati %d giocatori", n)
+                # Anche i tornei di un negozio chiuso che sono ancora in calendario.
+                # Di solito non ce n'è nessuno: la ricerca gira su un thread, e
+                # solo se trova qualcosa si annulla (con i rimborsi, che sono async).
+                orphans = await asyncio.to_thread(closed_store_tournaments, db)
+                if orphans:
+                    n = await cancel_closed_store_tournaments(db, orphans)
+                    logger.info("Negozi chiusi: annullati %d tornei in calendario", n)
             finally:
                 db.close()
         except Exception:  # noqa: BLE001
