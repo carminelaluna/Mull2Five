@@ -19,6 +19,19 @@ import { t as tr } from './i18n.js';
 import { apiRequest } from './session.js';
 
 const LOOKUP_BATCH = 250;          // il massimo di /cards/lookup (CardLookupIn)
+// La casella di una carta è di 96 px sul telefono e di 140-150 altrove (app.css).
+// Dichiarata un po' più stretta: la "small" di Scryfall (146 px) basta allo
+// schermo normale e al telefono anche denso, dove a 96 px il testo della carta
+// non si legge comunque; la "normal" resta agli schermi ad alta densità del computer.
+const TILE_SIZES = '(max-width: 640px) 48px, 140px';
+
+// Le immagini arrivano da cards.scryfall.io: la connessione si apre mentre il
+// sito cerca ancora le carte, e la prima immagine non aspetta DNS e TLS.
+if (!document.querySelector('link[href="https://cards.scryfall.io"]')) {
+  const hint = document.createElement('link');
+  Object.assign(hint, { rel: 'preconnect', href: 'https://cards.scryfall.io', crossOrigin: 'anonymous' });
+  document.head.append(hint);
+}
 const CARD_RATIO = 680 / 488;      // altezza su larghezza di una carta Magic
 
 // Come legge le liste il server (services/decklists.py): le due letture devono
@@ -162,12 +175,17 @@ async function lookup(cards, game) {
 function tile(card, info) {
   const found = infoOf(info, card);
   const image = found?.found ? found.image : '';
+  // Il browser sceglie: la "small" di Scryfall (146 px) dove basta, la "normal"
+  // (488 px) sugli schermi ad alta densità. Prima era sempre la normal, sei volte
+  // più pesante, e una lista di trenta carte ci metteva secondi a comparire.
+  const small = found?.image_small && found.image_small !== image
+    ? ` srcset="${esc(found.image_small)} 146w, ${esc(image)} 488w" sizes="${TILE_SIZES}"` : '';
   // crossorigin: la grafica ridisegna le stesse immagini in un canvas, e una
   // copia presa senza CORS dalla cache lo renderebbe impossibile da salvare.
   return `<figure class="card-tile${image ? '' : ' fallback-card'}" title="${esc(`${card.quantity} ${card.name}`)}">
     <span class="card-qty">${card.quantity}</span>
     ${image
-    ? `<img alt="${esc(card.name)}" src="${esc(image)}" loading="lazy" crossorigin="anonymous" />`
+    ? `<img alt="${esc(card.name)}" src="${esc(image)}"${small} loading="lazy" crossorigin="anonymous" />`
     : `<figcaption class="card-name-fallback">${esc(card.name)}</figcaption>`}
   </figure>`;
 }

@@ -1,5 +1,6 @@
 package it.mull2five.app
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -7,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
+import it.mull2five.app.data.AppLanguage
 import it.mull2five.app.notify.Inbox
 import it.mull2five.app.ui.AppRoot
 import it.mull2five.app.ui.theme.Mull2FiveTheme
@@ -14,6 +16,11 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val container: AppContainer get() = (application as Mull2FiveApp).container
+
+    // La lingua scelta dal Profilo, prima di Android 13 (data/AppLanguage.kt).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

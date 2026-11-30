@@ -16,7 +16,20 @@ tutti i giorni.
   cui si gioca davvero.
 - **Negozi** e **Circuiti** — gli elenchi, con le pagine pubbliche di ciascuno.
 - **Liste** (`decklists.html`) — l'archivio delle liste dei tornei conclusi che
-  le hanno rese pubbliche, con il metagame.
+  le hanno rese pubbliche, con il metagame. Dal 30/11/2026:
+  - **niente Sealed e Draft**, né nel filtro né nei conti (`routers/archive.py`
+    toglie i `limited_formats` del gioco): il mazzo nasce al tavolo e la lista
+    quasi mai si carica, quindi gonfiavano il metagame di archetipi vuoti;
+  - passando sopra una delle **carte più giocate** se ne vede l'immagine
+    (`js/card-preview.js`, la stessa anteprima dell'editor delle liste);
+  - la **matrice dei matchup**, come su MTGTop8 (`GET /api/decklists/matchups`):
+    per i dieci archetipi più giocati, le vittorie di quello in riga contro
+    quello in colonna, un pareggio vale mezza. Contano solo i match fra due
+    liste dell'archivio con l'archetipo indicato; mirror, bye e turni di un
+    segmento limited no;
+  - il **nome del giocatore** porta al suo profilo pubblico (`player.html`), se
+    ha un account: un ospite iscritto al banco non ne ha (`player_public_id`
+    nullo). Lo stesso pulsante c'è nella finestra della lista.
 
 "Usa la mia posizione" ordina per distanza. La posizione resta sul dispositivo.
 
@@ -231,6 +244,14 @@ pubblica, perché l'archivio è pubblico): il browser non può chiamare
 che prima le immagini non comparivano. Le immagini arrivano da
 `cards.scryfall.io`, che `img-src` permette e che manda gli header CORS: senza,
 la grafica non si potrebbe scaricare.
+
+**Le immagini piccole** (30/11/2026): `/api/cards/lookup` dà anche
+`image_small`, la versione da 146 px di Scryfall, e la griglia le offre tutte e
+due con `srcset`. Lo schermo normale e il telefono prendono la piccola, un sesto
+del peso; la "normal" (488 px) resta agli schermi ad alta densità del computer e
+alla grafica. Prima una lista di trenta carte scaricava sempre le normal e ci
+metteva secondi a comparire. In più la pagina apre subito la connessione a
+`cards.scryfall.io` (`preconnect`), mentre il server cerca ancora le carte.
 
 ## Segnalazioni
 

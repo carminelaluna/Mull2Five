@@ -33,8 +33,9 @@ def _organizer(client):
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
-def _completed(client, org, name, fmt, winner, loser, *, days_ago=10, public=True):
-    """Torneo concluso a due giocatori: chi ha la lista `winner` vince 2-0."""
+def _completed(client, org, name, fmt, winner, loser, *, days_ago=10, public=True, emails=False):
+    """Torneo concluso a due giocatori: chi ha la lista `winner` vince 2-0.
+    Con `emails` i due iscritti al banco hanno un account, altrimenti sono ospiti."""
     created = client.post("/api/tournaments", headers=org, json={
         "name": name, "format": fmt, "starts_on": str(local_today() - timedelta(days=days_ago)),
         "capacity": 8, "entry_fee_cents": 1000, "currency": "EUR", "status": "published", "pay_at_event": True,
@@ -43,8 +44,10 @@ def _completed(client, org, name, fmt, winner, loser, *, days_ago=10, public=Tru
     assert created.status_code == 201, created.text
     tid = created.json()["id"]
     for seat in ("A", "B"):
-        walk_in = client.post(f"/api/tournaments/{tid}/walk-in", headers=org,
-                              json={"display_name": f"{name} {seat}", "mark_paid": True})
+        player = {"display_name": f"{name} {seat}", "mark_paid": True}
+        if emails:
+            player["email"] = f"archive-{tid}-{seat.lower()}@example.com"
+        walk_in = client.post(f"/api/tournaments/{tid}/walk-in", headers=org, json=player)
         assert walk_in.status_code == 201, walk_in.text
     started = client.post(f"/api/tournaments/{tid}/start", headers=org)
     assert started.status_code == 200, started.text
@@ -106,3 +109,46 @@ def test_metagame_shares_and_most_played_cards(client):
     cards = {c["name"]: c for c in meta["top_cards"]}
     assert (cards["Lightning Bolt"]["lists"], cards["Lightning Bolt"]["share"], cards["Lightning Bolt"]["copies"]) == (2, 50.0, 4.0)
     assert "Mountain" not in cards and "Wastes" not in cards   # le terre base non dicono niente
+
+
+def test_limited_lists_stay_out_of_search_and_metagame(client):
+    # Sealed e Draft: il mazzo nasce al tavolo, le liste quasi mai si caricano.
+    org = _organizer(client)
+    _completed(client, org, "Modern", "Modern", ("Burn", BURN), ("Tron", TRON))
+    _completed(client, org, "Draft del venerdì", "Draft", ("Draft UW", DELVER), ("Draft R", BURN))
+
+    assert {d["tournament_name"] for d in _search(client, days=0)["items"]} == {"Modern"}
+    assert _search(client, days=0, format="draft")["total"] == 0
+    meta = client.get("/api/decklists/meta", params={"days": 0}).json()
+    assert {a["archetype"] for a in meta["archetypes"]} == {"Burn", "Tron"}
+
+
+def test_matchup_matrix_counts_matches_between_archetypes(client):
+    org = _organizer(client)
+    _completed(client, org, "Modern 1", "Modern", ("Burn", BURN), ("Tron", TRON))
+    _completed(client, org, "Modern 2", "Modern", ("tron", TRON), ("Burn", BURN))
+    _completed(client, org, "Modern 3", "Modern", ("Burn", BURN), ("Tron", TRON))
+    _completed(client, org, "Modern 4", "Modern", ("Burn", BURN), ("Burn", BURN))       # mirror: non conta
+    _completed(client, org, "Modern 5", "Modern", ("Burn", BURN), ("", TRON))           # senza archetipo
+
+    matrix = client.get("/api/decklists/matchups", params={"format": "Modern", "days": 0}).json()
+    assert matrix["archetypes"] == ["Burn", "Tron"]
+    assert matrix["matches"] == 3
+    cells = {(c["archetype"], c["opponent"]): c for c in matrix["cells"]}
+    assert set(cells) == {("Burn", "Tron"), ("Tron", "Burn")}
+    burn = cells[("Burn", "Tron")]
+    assert (burn["wins"], burn["losses"], burn["draws"], burn["win_rate"]) == (2, 1, 0, 66.7)
+    assert (cells[("Tron", "Burn")]["wins"], cells[("Tron", "Burn")]["win_rate"]) == (1, 33.3)
+
+
+def test_archive_links_to_the_profile_of_players_with_an_account(client):
+    org = _organizer(client)
+    _completed(client, org, "Con account", "Modern", ("Burn", BURN), ("Tron", TRON), emails=True)
+    _completed(client, org, "Ospiti", "Modern", ("Burn", BURN), ("Tron", TRON), days_ago=20)
+
+    items = _search(client, days=0)["items"]
+    linked = {d["tournament_name"]: d["player_public_id"] for d in items}
+    assert linked["Ospiti"] is None                   # un ospite non ha un profilo
+    public_id = next(d["player_public_id"] for d in items if d["tournament_name"] == "Con account")
+    profile = client.get(f"/api/tournaments/players/{public_id}/public-history")
+    assert profile.status_code == 200 and profile.json()["rows"][0]["tournament_name"] == "Con account"

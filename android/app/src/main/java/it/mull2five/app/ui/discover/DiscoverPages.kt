@@ -347,7 +347,7 @@ class ArchiveDeckViewModel(private val c: AppContainer, private val id: Int) : V
 /** Una lista dell'archivio pubblico: chi, dove, com'è andata, e le carte. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ArchiveDeckScreen(id: Int, onBack: () -> Unit, onResults: (Int) -> Unit) {
+fun ArchiveDeckScreen(id: Int, onBack: () -> Unit, onResults: (Int) -> Unit, onPlayer: (String) -> Unit) {
     val vm = appViewModel(key = "lista-$id") { ArchiveDeckViewModel(it, id) }
     val user by LocalContainer.current.session.user.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
@@ -379,6 +379,9 @@ fun ArchiveDeckScreen(id: Int, onBack: () -> Unit, onResults: (Int) -> Unit) {
                         OutlinedButton(onClick = vm::save, enabled = !vm.saving) { Text(stringResource(R.string.archive_save)) }
                     }
                     TextButton(onClick = { onResults(d.tournamentId) }) { Text(stringResource(R.string.results_open)) }
+                    d.playerPublicId?.let { profile ->
+                        TextButton(onClick = { onPlayer(profile) }) { Text(stringResource(R.string.player_profile)) }
+                    }
                 }
                 Notice(vm.message, vm.messageIsError)
                 DeckText(d.rawText)

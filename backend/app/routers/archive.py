@@ -4,7 +4,8 @@ Router archivio — le liste dei tornei conclusi, cercabili da tutti.
 In archivio entra solo quello che il torneo ha già reso pubblico: a torneo
 concluso, con classifica e liste visibili (standings_public e decklists_public).
 Si cerca per formato, archetipo, carta, negozio e periodo; /meta riassume il
-metagame delle stesse liste: archetipi e carte più giocate.
+metagame delle stesse liste: archetipi e carte più giocate; /matchups incrocia
+gli archetipi con i match che si sono giocati fra loro.
 """
 from collections import Counter
 from datetime import timedelta
@@ -16,8 +17,24 @@ from sqlalchemy.orm import Session
 from backend.app.core.clock import local_today
 from backend.app.core.ttl_cache import TtlCache
 from backend.app.db import get_db
-from backend.app.models import Decklist, Organization, Registration, Tournament, TournamentStatus
-from backend.app.schemas import ArchiveDeckDetailOut, ArchiveDeckOut, ArchiveMetaOut, ArchivePageOut
+from backend.app.games import get_game
+from backend.app.models import (
+    Decklist,
+    Organization,
+    Pairing,
+    Registration,
+    Round,
+    Tournament,
+    TournamentStatus,
+    User,
+)
+from backend.app.schemas import (
+    ArchiveDeckDetailOut,
+    ArchiveDeckOut,
+    ArchiveMatchupsOut,
+    ArchiveMetaOut,
+    ArchivePageOut,
+)
 from backend.app.services.decklists import MTG_BASIC_LANDS, parse_decklist
 from backend.app.services.pairings import calculate_standings
 
@@ -25,6 +42,8 @@ router = APIRouter(prefix="/decklists", tags=["archive"])
 
 # Le liste più recenti su cui si filtra: un anno abbondante di tornei di negozio.
 MAX_CANDIDATES = 2000
+# Gli archetipi della matrice dei matchup: oltre, le caselle sono quasi tutte vuote.
+MATCHUP_ARCHETYPES = 10
 # Le classifiche dei tornei conclusi cambiano solo se lo staff corregge un risultato.
 _standings_cache = TtlCache(ttl=600, size=2000)
 
@@ -44,8 +63,9 @@ def _placements(tournament_id: int, db: Session) -> dict[int, tuple[int, str, in
 
 def _public_lists() -> Select:
     return (
-        select(Decklist, Registration, Tournament, Organization)
+        select(Decklist, Registration, Tournament, Organization, User)
         .join(Registration, Registration.id == Decklist.registration_id)
+        .join(User, User.id == Registration.player_id)
         .join(Tournament, Tournament.id == Registration.tournament_id)
         .outerjoin(Organization, Organization.id == Tournament.organization_id)
         .where(
@@ -58,11 +78,16 @@ def _public_lists() -> Select:
 
 
 def _filtered(game: str, fmt: str, archetype: str, card: str, store: str, days: int) -> Select:
+    # La lista di un segmento ha il suo formato; quella principale quello del torneo.
+    list_format = func.lower(func.coalesce(func.nullif(Decklist.format, ""), Tournament.format, ""))
     stmt = _public_lists().where(Tournament.game == game)
+    limited = [name.lower() for name in get_game(game).limited_formats]
+    if limited:
+        # Sealed e Draft: il mazzo si costruisce al tavolo e la lista quasi mai
+        # si carica, quindi nel metagame conterebbero solo archetipi vuoti.
+        stmt = stmt.where(list_format.not_in(limited))
     if fmt:
-        # La lista di un segmento ha il suo formato; quella principale quello del torneo.
-        list_format = func.coalesce(func.nullif(Decklist.format, ""), Tournament.format)
-        stmt = stmt.where(func.lower(list_format) == fmt.lower())
+        stmt = stmt.where(list_format == fmt.lower())
     if archetype:
         stmt = stmt.where(func.lower(Registration.archetype).contains(archetype.lower(), autoescape=True))
     if card:
@@ -78,7 +103,7 @@ def _filtered(game: str, fmt: str, archetype: str, card: str, store: str, days: 
 def _entries(rows, db: Session, card: str = "", top: int = 0) -> list[dict]:
     wanted = card.lower()
     out = []
-    for decklist, registration, tournament, store in rows:
+    for decklist, registration, tournament, store, player in rows:
         if wanted and not any(entry.name.lower() == wanted for entry in parse_decklist(decklist.raw_text)):
             continue
         placements = _placements(tournament.id, db)
@@ -93,11 +118,20 @@ def _entries(rows, db: Session, card: str = "", top: int = 0) -> list[dict]:
             "tournament_id": tournament.id, "tournament_name": tournament.name, "starts_on": tournament.starts_on,
             "store_name": store.name if store else None, "store_slug": store.slug if store else None,
             "format": decklist.format or tournament.format, "position": position, "players": len(placements),
-            "player_name": name, "archetype": registration.archetype or "", "record": record, "points": points,
+            # Il profilo pubblico (player.html) l'ha chi ha un account: un ospite
+            # iscritto al banco esiste solo in quel torneo.
+            "player_name": name, "player_public_id": None if player.is_guest else player.public_id,
+            "archetype": registration.archetype or "", "record": record, "points": points,
             "main_count": decklist.main_count, "side_count": decklist.side_count, "raw_text": decklist.raw_text,
         })
     out.sort(key=lambda e: (-e["starts_on"].toordinal(), -e["tournament_id"], e["position"]))
     return out
+
+
+def _label_of(spellings: Counter[str]) -> str:
+    """"tron" e "Tron" sono lo stesso archetipo: vince la grafia più usata, a
+    parità quella con le maiuscole."""
+    return max(spellings.items(), key=lambda item: (item[1], sum(c.isupper() for c in item[0])))[0]
 
 
 @router.get("", response_model=ArchivePageOut)
@@ -144,9 +178,7 @@ def archive_meta(
         group["top8"] += entry["position"] <= 8
         group["wins"] += entry["position"] == 1
     for key, group in groups.items():
-        # "tron" e "Tron" sono lo stesso archetipo: si mostra la grafia più usata,
-        # a parità quella con le maiuscole.
-        label = max(spellings[key].items(), key=lambda item: (item[1], sum(c.isupper() for c in item[0])))[0]
+        label = _label_of(spellings[key])
         group["archetype"] = label or "Non indicato"
         group["share"] = round(100 * group["lists"] / total, 1)
     archetypes = sorted(groups.values(), key=lambda g: (-g["lists"], g["archetype"].lower()))
@@ -171,6 +203,69 @@ def archive_meta(
         for key, count in in_lists.most_common(20)
     ]
     return ArchiveMetaOut(total_lists=total, archetypes=archetypes, top_cards=top_cards)
+
+
+@router.get("/matchups", response_model=ArchiveMatchupsOut)
+def archive_matchups(
+    fmt: str = Query(default="", alias="format", max_length=80),
+    store: str = Query(default="", max_length=120),
+    days: int = Query(default=90, ge=0, le=3650),
+    game: str = Query(default="mtg", max_length=20),
+    db: Session = Depends(get_db),
+) -> ArchiveMatchupsOut:
+    """La matrice dei matchup, come su MTGTop8: per ogni coppia degli archetipi
+    più giocati, come sono andati i match fra liste dell'archivio. Contano solo
+    i match fra due liste con l'archetipo indicato; i mirror e i bye no."""
+    entries = _entries(db.execute(_filtered(game, fmt.strip(), "", "", store.strip(), days)).all(), db)
+    archetype_of: dict[int, str] = {}
+    spellings: dict[str, Counter[str]] = {}
+    for entry in entries:
+        key = entry["archetype"].strip().lower()
+        if not key:
+            continue
+        archetype_of[entry["registration_id"]] = key
+        spellings.setdefault(key, Counter())[entry["archetype"].strip()] += 1
+    ranked = sorted(spellings, key=lambda k: (-sum(spellings[k].values()), k))[:MATCHUP_ARCHETYPES]
+    chosen = set(ranked)
+
+    tournament_ids = {entry["tournament_id"] for entry in entries}
+    limited = [name.lower() for name in get_game(game).limited_formats]
+    # Un'unica query per tutti i tornei; i turni di un segmento limited (il
+    # draft prima del constructed) si giocano con un altro mazzo e non contano.
+    pairings = db.execute(
+        select(Pairing.player_a_registration_id, Pairing.player_b_registration_id, Pairing.result)
+        .join(Round, Round.id == Pairing.round_id)
+        .where(
+            Round.tournament_id.in_(tournament_ids),
+            Pairing.player_b_registration_id.is_not(None),
+            Pairing.result.in_(("A", "B", "D")),
+            func.lower(func.coalesce(Round.format, "")).not_in(limited),
+        )
+    ).all() if tournament_ids else []
+
+    # cells[(a, b)] = [vittorie di a, sconfitte, pareggi]
+    cells: dict[tuple[str, str], list[int]] = {}
+    matches = 0
+    for reg_a, reg_b, result in pairings:
+        a, b = archetype_of.get(reg_a), archetype_of.get(reg_b)
+        if a not in chosen or b not in chosen or a == b:
+            continue
+        matches += 1
+        outcome_a = {"A": 0, "B": 1, "D": 2}[result]
+        outcome_b = {"A": 1, "B": 0, "D": 2}[result]
+        cells.setdefault((a, b), [0, 0, 0])[outcome_a] += 1
+        cells.setdefault((b, a), [0, 0, 0])[outcome_b] += 1
+
+    labels = {key: _label_of(spellings[key]) for key in ranked}
+    return ArchiveMatchupsOut(
+        archetypes=[labels[key] for key in ranked],
+        matches=matches,
+        cells=[
+            {"archetype": labels[a], "opponent": labels[b], "wins": w, "losses": lo, "draws": d,
+             "win_rate": round(100 * (w + d / 2) / (w + lo + d), 1)}
+            for (a, b), (w, lo, d) in sorted(cells.items())
+        ],
+    )
 
 
 @router.get("/{decklist_id}", response_model=ArchiveDeckDetailOut)

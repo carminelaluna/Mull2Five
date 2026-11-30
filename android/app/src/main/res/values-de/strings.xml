@@ -179,6 +179,8 @@
     <string name="profile_account">Konto und Datenschutz</string>
     <string name="profile_logout">Abmelden</string>
     <string name="profile_version">Version %1$s</string>
+    <string name="profile_language">Sprache</string>
+    <string name="language_system">Wie das Telefon</string>
 
     <!-- Comuni (nuovi) -->
     <string name="close">Schließen</string>
@@ -223,7 +225,7 @@
     <string name="discover_title">Entdecken</string>
     <string name="discover_stores">Läden</string>
     <string name="discover_circuits">Ligen</string>
-    <string name="discover_decks">Decklisten</string>
+    <string name="discover_decks">Metagame</string>
     <string name="stores_search">Laden oder Stadt suchen</string>
     <string name="stores_premium">Premium</string>
     <string name="stores_upcoming">%1$d geplant</string>
@@ -244,6 +246,12 @@
     <string name="archive_meta_title">Das Metagame</string>
     <string name="archive_lists">%1$d Decklisten</string>
     <string name="archive_top_cards">Meistgespielte Karten</string>
+    <string name="archive_top_cards_hint">Tippe auf eine Karte, um sie zu sehen.</string>
+    <string name="archive_matchups_title">Matchups</string>
+    <string name="archive_matchups_count">%1$d Matches zwischen den meistgespielten Archetypen</string>
+    <string name="archive_matchups_note">Siege des Archetyps in der Zeile gegen den in der Spalte; ein Unentschieden zählt als halber Sieg. Es zählen nur Matches zwischen zwei Listen aus dem Archiv.</string>
+    <string name="card_image_failed">Bild von %1$s nicht verfügbar.</string>
+    <string name="player_profile">Spielerprofil</string>
     <string name="archive_of_players">von %1$d</string>
     <string name="archive_no_archetype">Ohne Archetyp</string>
     <string name="archive_deck_title">Deckliste</string>

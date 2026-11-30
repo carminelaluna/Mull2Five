@@ -1,5 +1,6 @@
 package it.mull2five.app.data
 
+import it.mull2five.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
@@ -181,6 +182,36 @@ class Api(siteUrl: String, private val session: Session, private val texts: Serv
             add("days" to days.toString())
         })
     suspend fun archiveDeck(id: Int): ArchiveDeck = get("/decklists/$id")
+    /** La matrice dei matchup fra gli archetipi più giocati (routers/archive.py). */
+    suspend fun archiveMatchups(format: String, days: Int): ArchiveMatchups =
+        get("/decklists/matchups", buildList {
+            if (format.isNotBlank()) add("format" to format)
+            add("days" to days.toString())
+        })
+    /** Tipo, costo e immagini delle carte: le chiede il sito a Scryfall e le tiene in cache. */
+    suspend fun lookupCards(names: List<String>, game: String = "mtg"): List<CardInfo> =
+        post("/cards/lookup", CardLookupIn(game, names))
+
+    /**
+     * Un'immagine da Scryfall (cards.scryfall.io). Fuori dal sito: niente token.
+     * Scryfall vuole un User-Agent che dica chi chiede: quello di OkHttp
+     * ("okhttp/4.x") lo rifiuta con un 400.
+     */
+    suspend fun image(url: String): ByteArray = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(url)
+            .header("User-Agent", "Mull2Five-Android/${BuildConfig.VERSION_NAME}")
+            .header("Accept", "image/*")
+            .build()
+        val response = try {
+            client.newCall(request).execute()
+        } catch (e: IOException) {
+            throw ApiException(0, texts.offline)
+        }
+        response.use {
+            if (!it.isSuccessful) throw ApiException(it.code, texts.generic(it.code))
+            it.body?.bytes() ?: ByteArray(0)
+        }
+    }
 
     suspend fun results(id: Int): PublicResults = get("/tournaments/$id/public-results")
     suspend fun meta(id: Int): List<MetaRow> = get("/tournaments/$id/public-meta")

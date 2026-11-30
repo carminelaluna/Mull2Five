@@ -31,8 +31,6 @@ import it.mull2five.app.R
 import it.mull2five.app.data.Breakdown
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.HistoryRow
-import it.mull2five.app.data.PlayerProfile
-import it.mull2five.app.data.User
 import it.mull2five.app.ui.Badge
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.Loaded
@@ -48,27 +46,33 @@ import it.mull2five.app.ui.events.eventTypeLabel
 import it.mull2five.app.ui.rememberLoad
 import it.mull2five.app.ui.theme.Brand
 
-data class MyStats(val user: User, val profile: PlayerProfile)
-
 /**
  * Le proprie statistiche, come le vede chi apre il profilo pubblico
  * (player.html): totali, record per formato e per archetipo, i tornei giocati.
  */
 @Composable
-fun StatsScreen(onBack: () -> Unit, onTournament: (id: Int, completed: Boolean) -> Unit) {
-    val vm = rememberLoad("statistiche") { c ->
-        val me = c.api.me()
-        MyStats(me, c.api.player(me.publicId))
+fun StatsScreen(onBack: () -> Unit, onTournament: (id: Int, completed: Boolean) -> Unit) =
+    ProfileStats(publicId = null, onBack, onTournament)
+
+/** Il profilo pubblico di un altro giocatore, aperto dal Metagame: lo stesso di player.html. */
+@Composable
+fun PlayerScreen(publicId: String, onBack: () -> Unit, onTournament: (id: Int, completed: Boolean) -> Unit) =
+    ProfileStats(publicId, onBack, onTournament)
+
+/** `publicId` nullo: il proprio profilo, con la nota su come lo vedono gli altri. */
+@Composable
+private fun ProfileStats(publicId: String?, onBack: () -> Unit, onTournament: (id: Int, completed: Boolean) -> Unit) {
+    val vm = rememberLoad(publicId?.let { "giocatore-$it" } ?: "statistiche") { c ->
+        c.api.player(publicId ?: c.api.me().publicId)
     }
     val c = LocalContainer.current
-    val publicId = (vm.state as? Load.Ready)?.value?.user?.publicId.orEmpty()
+    val shared = (vm.state as? Load.Ready)?.value?.publicId.orEmpty()
     SubScreen(
-        stringResource(R.string.stats_title),
+        stringResource(if (publicId == null) R.string.stats_title else R.string.player_profile),
         onBack,
-        actions = { if (publicId.isNotBlank()) ShareButton("${c.siteUrl}/player.html?p=$publicId") },
+        actions = { if (shared.isNotBlank()) ShareButton("${c.siteUrl}/player.html?p=$shared") },
     ) { padding ->
-        Loaded(vm.state, vm::load, Modifier.padding(padding)) { data ->
-            val p = data.profile
+        Loaded(vm.state, vm::load, Modifier.padding(padding)) { p ->
             val played = p.wins + p.draws + p.losses
             LazyColumn(
                 Modifier.padding(padding).fillMaxSize(),
@@ -78,11 +82,13 @@ fun StatsScreen(onBack: () -> Unit, onTournament: (id: Int, completed: Boolean) 
                 item(key = "testa") {
                     Column {
                         Text(p.displayName, style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            stringResource(R.string.stats_public_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (publicId == null) {
+                            Text(
+                                stringResource(R.string.stats_public_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
                 item(key = "totali") {

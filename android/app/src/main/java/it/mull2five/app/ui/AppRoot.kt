@@ -57,6 +57,7 @@ import it.mull2five.app.ui.login.GoogleSignupScreen
 import it.mull2five.app.ui.login.LoginScreen
 import it.mull2five.app.ui.mine.MyRegistrationsScreen
 import it.mull2five.app.ui.mine.MyTournamentScreen
+import it.mull2five.app.ui.profile.PlayerScreen
 import it.mull2five.app.ui.profile.ProfileScreen
 import it.mull2five.app.ui.profile.StatsScreen
 import it.mull2five.app.ui.results.ResultsScreen
@@ -80,6 +81,7 @@ object Routes {
     const val MANIFESTATION = "manifestazione/{slug}"
     const val ARCHIVE_DECK = "lista-archivio/{id}"
     const val STATS = "statistiche"
+    const val PLAYER = "giocatore/{slug}"
     const val DECKS = "liste"
     const val DECK_EDITOR = "lista/{id}"
     const val ACCOUNT = "account"
@@ -95,6 +97,7 @@ object Routes {
     fun circuit(slug: String) = "circuito/${Uri.encode(slug)}"
     fun manifestation(slug: String) = "manifestazione/${Uri.encode(slug)}"
     fun archiveDeck(id: Int) = "lista-archivio/$id"
+    fun player(publicId: String) = "giocatore/${Uri.encode(publicId)}"
 
     /** 0 è una lista nuova. */
     fun deckEditor(id: Int) = "lista/$id"
@@ -226,6 +229,7 @@ fun AppRoot(container: AppContainer) {
                         onStore = { nav.navigate(Routes.store(it)) },
                         onCircuit = { nav.navigate(Routes.circuit(it)) },
                         onDeck = { nav.navigate(Routes.archiveDeck(it)) },
+                        onPlayer = { nav.navigate(Routes.player(it)) },
                     )
                 }
                 composable(Routes.STORE, arguments = slugArgument) { backStack ->
@@ -238,7 +242,17 @@ fun AppRoot(container: AppContainer) {
                     ManifestationScreen(backStack.slug(), onBack = back, onEvent = openEvent)
                 }
                 composable(Routes.ARCHIVE_DECK, arguments = idArgument) { backStack ->
-                    ArchiveDeckScreen(backStack.id(), onBack = back, onResults = { nav.navigate(Routes.results(it)) })
+                    ArchiveDeckScreen(
+                        backStack.id(),
+                        onBack = back,
+                        onResults = { nav.navigate(Routes.results(it)) },
+                        onPlayer = { nav.navigate(Routes.player(it)) },
+                    )
+                }
+                composable(Routes.PLAYER, arguments = slugArgument) { backStack ->
+                    PlayerScreen(backStack.slug(), onBack = back, onTournament = { id, completed ->
+                        nav.navigate(if (completed) Routes.results(id) else Routes.event(id))
+                    })
                 }
 
                 composable(Routes.MINE) {

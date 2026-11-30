@@ -313,15 +313,24 @@ Strumenti:
 
 ## 8. Appunti per l'app
 
-Da fare, non ancora iniziati:
+Fatti il 30/11/2026 (non ancora committati), provati sul sito in locale e
+sull'emulatore contro l'API locale:
 
-- [ ] Cambiare la lingua dalle impostazioni dell'app.
-- [ ] Le immagini delle liste si caricano lente.
-- [ ] Togliere Sealed e Draft dalla ricerca dei mazzi: le loro liste non
-      vengono caricate.
-- [ ] La sezione "Liste" diventa "Metagame".
-- [ ] Nella sezione Metagame, passando sopra una carta se ne vede
-      l'immagine (mouse over).
-- [ ] Matrice dei matchup, come su MTGTop8.
-- [ ] Dal Metagame, un clic sul giocatore apre il suo profilo con i suoi
-      eventi.
+- [x] Cambiare la lingua dalle impostazioni dell'app: Profilo → Lingua.
+- [x] Le immagini delle liste si caricano lente: nell'app le liste non hanno
+      immagini, erano quelle del sito. Ora la griglia usa la "small" di
+      Scryfall (146 px, un sesto del peso) con `srcset`, e apre prima la
+      connessione a Scryfall.
+- [x] Togliere Sealed e Draft dalla ricerca dei mazzi: fuori dal filtro
+      (sito e app) e dai conti del metagame (server).
+- [x] La sezione "Liste" diventa "Metagame": nell'app. Sul sito la voce del
+      menu è ancora "Liste".
+- [x] Nella sezione Metagame, passando sopra una carta se ne vede
+      l'immagine: sul sito al passaggio del mouse, nell'app al tocco.
+- [x] Matrice dei matchup, come su MTGTop8: sito e app.
+- [x] Dal Metagame, un clic sul giocatore apre il suo profilo con i suoi
+      eventi: sito e app, per chi ha un account (gli ospiti no).
+
+Trovato per strada e sistemato: nella finestra di una lista, sul sito, "Salva
+tra le mie liste" compariva anche a chi non era entrato (il `display: flex` dei
+pulsanti scavalcava `hidden`).

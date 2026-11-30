@@ -33,9 +33,16 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   scheda di Chrome dentro l'app; tornati, la pagina si ricarica da sola.
 - **Scopri** — i **negozi** (cerca, vicino a me, Premium) con la loro pagina:
   sedi, tornei in programma e giocati; i **circuiti** con regole, classifica e
-  tappe; l'**archivio delle liste** (`decklists.html`): filtri per formato,
-  piazzamento, periodo, archetipo e carta, il metagame del periodo, e la lista
-  aperta da copiare, salvare fra le proprie o seguire fino ai risultati.
+  tappe; il **Metagame**, cioè l'archivio delle liste (`decklists.html`; la
+  scheda si chiamava "Liste" fino al 30/11/2026): filtri per formato (senza
+  Sealed e Draft), piazzamento, periodo, archetipo e carta, il metagame del
+  periodo con le carte più giocate da **toccare per vederle**
+  (`ui/discover/MetagameParts.kt`; l'immagine la scarica l'app da Scryfall con
+  un User-Agent suo, perché quello di OkHttp Scryfall lo rifiuta con un 400),
+  la **matrice dei matchup**, e la lista aperta da copiare, salvare fra le
+  proprie o seguire fino ai risultati. Il **nome del giocatore**, in verde se ha
+  un account, apre il suo profilo pubblico (`PlayerScreen`, la stessa
+  schermata delle proprie statistiche).
 - **Iscrizioni** — i tornei a cui si è iscritti, da giocare e conclusi. Dentro
   ognuno, **il torneo dal vivo**: quota ("Paga", o "Non pago: libera il posto"
   per chi aveva scelto di pagare online), check-in, lista (fra quelle salvate,
@@ -46,7 +53,9 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   "Ritirati" o "Annulla l'iscrizione". Mentre il torneo è in corso la
   schermata si aggiorna ogni 30 secondi.
 - **Profilo** — accesso con password o con Google, registrazione, password
-  dimenticata, uscita, e poi:
+  dimenticata, uscita, la **lingua** (dal 30/11/2026: come il telefono o una
+  delle cinque del sito, `data/AppLanguage.kt`; da Android 13 è la lingua
+  dell'app di sistema, prima la ricorda l'app e si riapre), e poi:
   - **Statistiche e storico**: quello che mostra `player.html` di sé, con il
     record per formato e per archetipo e i tornei giocati;
   - **Le mie liste**: l'editor, con la ricerca delle carte, il controllo di

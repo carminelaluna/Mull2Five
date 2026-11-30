@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import it.mull2five.app.data.Api
 import it.mull2five.app.data.ApiException
+import it.mull2five.app.data.AppLanguage
 import it.mull2five.app.data.ServerText
 import it.mull2five.app.data.Session
 import it.mull2five.app.notify.Inbox
@@ -15,6 +16,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class Mull2FiveApp : Application() {
     lateinit var container: AppContainer
         private set
+
+    // Anche le notifiche del telefono nella lingua scelta, prima di Android 13.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

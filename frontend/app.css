@@ -1116,6 +1116,21 @@ table.meta-table { min-width: 0; }
 @media (max-width: 900px) {
   .archive-meta-grid { grid-template-columns: 1fr; }
 }
+/* Il nome del giocatore porta al suo profilo: si vede che è un link solo al passaggio. */
+.player-link { color: inherit; text-decoration: none; }
+.player-link:hover { color: var(--accent); text-decoration: underline; }
+/* La matrice dei matchup, come su MTGTop8: le colonne hanno il nome in verticale. */
+.matchup-scroll { overflow-x: auto; }
+.matchup-table { min-width: 0; border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
+.matchup-table th, .matchup-table td { padding: 6px; text-align: center; font-size: .85rem; }
+.matchup-table thead th { vertical-align: bottom; }
+.matchup-table thead th span { display: inline-block; max-height: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; writing-mode: vertical-rl; transform: rotate(180deg); }
+.matchup-table tbody th { text-align: left; white-space: nowrap; max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
+.matchup-table td { min-width: 52px; border-radius: 6px; background: rgba(255, 255, 255, 0.03); }
+.matchup-table td b, .matchup-table td span { display: block; }
+.matchup-table td span { color: var(--muted); font-size: .75rem; }
+.matchup-table td.mirror { color: var(--soft); }
+.matchup-note { margin: 8px 0 0; font-size: .82rem; }
 
 /* Tornei online: il nome in gioco (Arena ID) si legge e si copia, e il torneo lo dice. */
 .handle { padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; white-space: nowrap; }

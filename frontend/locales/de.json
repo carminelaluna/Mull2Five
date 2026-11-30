@@ -1357,5 +1357,10 @@
   "Notifiche: {n} da leggere": "Benachrichtigungen: {n} ungelesen",
   "Nessuna notifica, per ora.": "Noch keine Benachrichtigungen.",
   "Le notifiche non si sono potute caricare.": "Die Benachrichtigungen konnten nicht geladen werden.",
-  "Il torneo è stato annullato: non c'è niente da pagare": "Das Turnier wurde abgesagt: Es gibt nichts zu bezahlen"
+  "Il torneo è stato annullato: non c'è niente da pagare": "Das Turnier wurde abgesagt: Es gibt nichts zu bezahlen",
+  "Matchup": "Matchups",
+  "{n} match fra gli archetipi più giocati": "{n} Matches zwischen den meistgespielten Archetypen",
+  "{a} contro {b}: {v} vinti, {s} persi, {p} pari": "{a} gegen {b}: {v} gewonnen, {s} verloren, {p} unentschieden",
+  "Le vittorie dell'archetipo in riga contro quello in colonna; un pareggio vale mezza vittoria. Contano i match fra due liste dell'archivio.": "Siege des Archetyps in der Zeile gegen den in der Spalte; ein Unentschieden zählt als halber Sieg. Es zählen nur Matches zwischen zwei Listen aus dem Archiv.",
+  "Profilo del giocatore": "Spielerprofil"
 }

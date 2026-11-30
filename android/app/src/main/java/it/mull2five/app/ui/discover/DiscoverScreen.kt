@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +56,7 @@ import it.mull2five.app.AppContainer
 import it.mull2five.app.R
 import it.mull2five.app.data.ArchiveDeck
 import it.mull2five.app.data.ArchiveFilter
+import it.mull2five.app.data.ArchiveMatchups
 import it.mull2five.app.data.ArchiveMeta
 import it.mull2five.app.data.Circuit
 import it.mull2five.app.data.Formats
@@ -80,7 +82,12 @@ import kotlin.math.roundToInt
 /** Scopri: i negozi (stores.html), i circuiti (circuits.html) e l'archivio delle liste (decklists.html). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiscoverScreen(onStore: (String) -> Unit, onCircuit: (String) -> Unit, onDeck: (Int) -> Unit) {
+fun DiscoverScreen(
+    onStore: (String) -> Unit,
+    onCircuit: (String) -> Unit,
+    onDeck: (Int) -> Unit,
+    onPlayer: (String) -> Unit,
+) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.discover_title)) }, actions = { InboxAction() }) }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -92,7 +99,7 @@ fun DiscoverScreen(onStore: (String) -> Unit, onCircuit: (String) -> Unit, onDec
             when (tab) {
                 0 -> Stores(onStore)
                 1 -> Circuits(onCircuit)
-                else -> Archive(onDeck)
+                else -> Archive(onDeck, onPlayer)
             }
         }
     }
@@ -310,6 +317,12 @@ class ArchiveViewModel(private val c: AppContainer) : ViewModel() {
         private set
     var meta by mutableStateOf<ArchiveMeta?>(null)
         private set
+    var matchups by mutableStateOf<ArchiveMatchups?>(null)
+        private set
+
+    /** Nome della carta in minuscolo → la sua immagine, per vederla toccandola nel Metagame. */
+    var cardImages by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
     var state by mutableStateOf<Load<List<ArchiveDeck>>>(Load.Loading)
         private set
     var total by mutableIntStateOf(0)
@@ -329,7 +342,8 @@ class ArchiveViewModel(private val c: AppContainer) : ViewModel() {
         load()
         viewModelScope.launch {
             c.attempt { c.api.games() }
-                .onSuccess { games -> formats = games.flatMap { it.formats + it.limitedFormats }.distinct() }
+                // Sealed e Draft no: le loro liste non finiscono in archivio, il filtro darebbe sempre zero.
+                .onSuccess { games -> formats = games.flatMap { it.formats - it.limitedFormats.toSet() }.distinct() }
         }
     }
 
@@ -350,6 +364,7 @@ class ArchiveViewModel(private val c: AppContainer) : ViewModel() {
                 if (metaFor != key) {
                     meta = c.attempt { c.api.archiveMeta(current.format, current.days) }.getOrNull()
                     metaFor = key
+                    loadExtras(key, meta)
                 }
                 c.attempt { c.api.archive(current, 1) }
                     .onSuccess {
@@ -360,6 +375,21 @@ class ArchiveViewModel(private val c: AppContainer) : ViewModel() {
                     .onFailure { state = Load.Failed(c.messageOf(it)) }
             } finally {
                 if (job === me) searching = false
+            }
+        }
+    }
+
+    /** Matrice dei matchup e immagini delle carte più giocate: a parte, la lista non le aspetta. */
+    private fun loadExtras(key: Pair<String, Int>, meta: ArchiveMeta?) {
+        viewModelScope.launch {
+            val found = c.attempt { c.api.archiveMatchups(key.first, key.second) }.getOrNull()
+            if (metaFor == key) matchups = found
+        }
+        val names = meta?.topCards?.take(META_CARDS)?.map { it.name }?.filter { it.lowercase() !in cardImages }.orEmpty()
+        if (names.isEmpty()) return
+        viewModelScope.launch {
+            c.attempt { c.api.lookupCards(names) }.onSuccess { cards ->
+                cardImages = cardImages + cards.filter { it.found && it.image.isNotBlank() }.associate { it.query.lowercase() to it.image }
             }
         }
     }
@@ -383,10 +413,15 @@ class ArchiveViewModel(private val c: AppContainer) : ViewModel() {
     }
 }
 
+/** Quante carte più giocate mostra il Metagame. */
+private const val META_CARDS = 8
+
 @Composable
-private fun Archive(onOpen: (Int) -> Unit) {
+private fun Archive(onOpen: (Int) -> Unit, onPlayer: (String) -> Unit) {
     val vm = appViewModel { ArchiveViewModel(it) }
     val f = vm.filter
+    var card by remember { mutableStateOf<Pair<String, String>?>(null) }
+    card?.let { (name, url) -> CardImageDialog(name, url, onDismiss = { card = null }) }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 12.dp),
@@ -436,7 +471,17 @@ private fun Archive(onOpen: (Int) -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     vm.meta?.takeIf { it.totalLists > 0 }?.let { meta ->
-                        item(key = "meta") { MetaPanel(meta, onArchetype = { name -> vm.update { it.copy(archetype = name) } }) }
+                        item(key = "meta") {
+                            MetaPanel(
+                                meta,
+                                cardImages = vm.cardImages,
+                                onArchetype = { name -> vm.update { it.copy(archetype = name) } },
+                                onCard = { name, url -> card = name to url },
+                            )
+                        }
+                    }
+                    vm.matchups?.takeIf { it.matches > 0 && it.archetypes.size >= 2 }?.let { m ->
+                        item(key = "matchup") { MatchupPanel(m) }
                     }
                     if (decks.isEmpty()) {
                         item(key = "vuoto") {
@@ -447,7 +492,7 @@ private fun Archive(onOpen: (Int) -> Unit) {
                             )
                         }
                     }
-                    items(decks, key = { it.decklistId }) { ArchiveDeckCard(it, onClick = { onOpen(it.decklistId) }) }
+                    items(decks, key = { it.decklistId }) { ArchiveDeckCard(it, onClick = { onOpen(it.decklistId) }, onPlayer = onPlayer) }
                     if (decks.size < vm.total) {
                         item(key = "altre") {
                             OutlinedButton(onClick = vm::more, enabled = !vm.loadingMore, modifier = Modifier.fillMaxWidth()) {
@@ -462,9 +507,17 @@ private fun Archive(onOpen: (Int) -> Unit) {
     }
 }
 
-/** Il metagame dell'archivio: gli archetipi più giocati (si toccano per filtrare) e le carte più usate. */
+/**
+ * Il metagame dell'archivio: gli archetipi più giocati (si toccano per filtrare)
+ * e le carte più usate (si toccano per vederle, come il passaggio del mouse sul sito).
+ */
 @Composable
-private fun MetaPanel(meta: ArchiveMeta, onArchetype: (String) -> Unit) {
+private fun MetaPanel(
+    meta: ArchiveMeta,
+    cardImages: Map<String, String>,
+    onArchetype: (String) -> Unit,
+    onCard: (name: String, url: String) -> Unit,
+) {
     Panel {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.archive_meta_title), style = MaterialTheme.typography.titleMedium)
@@ -494,9 +547,27 @@ private fun MetaPanel(meta: ArchiveMeta, onArchetype: (String) -> Unit) {
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(top = 10.dp),
                 )
-                meta.topCards.take(8).forEach { card ->
-                    Row(Modifier.padding(vertical = 2.dp)) {
-                        Text(card.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (cardImages.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.archive_top_cards_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                meta.topCards.take(META_CARDS).forEach { card ->
+                    val image = cardImages[card.name.lowercase()]
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .then(if (image != null) Modifier.clickable { onCard(card.name, image) } else Modifier)
+                            .padding(vertical = 6.dp),
+                    ) {
+                        Text(
+                            card.name,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = if (image != null) Brand.Accent else MaterialTheme.colorScheme.onSurface,
+                        )
                         Text(
                             "${percent(card.share)} · ${String.format(Locale.getDefault(), "%.1f", card.copies)}×",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -510,9 +581,12 @@ private fun MetaPanel(meta: ArchiveMeta, onArchetype: (String) -> Unit) {
 
 fun percent(value: Double): String = String.format(Locale.getDefault(), "%.1f%%", value)
 
-/** Una lista dell'archivio: posizione, archetipo, chi l'ha giocata e dove. */
+/**
+ * Una lista dell'archivio: posizione, archetipo, chi l'ha giocata e dove. Il
+ * nome del giocatore, se ha un account, porta al suo profilo pubblico.
+ */
 @Composable
-fun ArchiveDeckCard(d: ArchiveDeck, onClick: () -> Unit) {
+fun ArchiveDeckCard(d: ArchiveDeck, onClick: () -> Unit, onPlayer: (String) -> Unit) {
     Surface(
         color = Brand.Panel,
         shape = RoundedCornerShape(16.dp),
@@ -537,7 +611,20 @@ fun ArchiveDeckCard(d: ArchiveDeck, onClick: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(listOf(d.playerName, d.record).filter { it.isNotBlank() }.joinToString(" · "))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val profile = d.playerPublicId
+                    if (d.playerName.isNotBlank()) {
+                        Text(
+                            d.playerName,
+                            color = if (profile != null) Brand.Accent else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                                .then(if (profile != null) Modifier.clickable { onPlayer(profile) } else Modifier),
+                        )
+                    }
+                    if (d.record.isNotBlank()) Text(if (d.playerName.isNotBlank()) " · ${d.record}" else d.record)
+                }
                 Text(
                     listOfNotNull(d.tournamentName, Formats.date(d.startsOn), d.storeName).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,

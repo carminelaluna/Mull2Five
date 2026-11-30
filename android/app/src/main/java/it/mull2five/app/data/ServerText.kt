@@ -12,18 +12,23 @@ import kotlinx.serialization.json.jsonObject
  * frase italiana: l'app usa gli stessi file, che Gradle copia negli asset.
  */
 class ServerText(private val context: Context) {
-    private val table: Map<String, String> by lazy(::load)
+    /** Il dizionario della lingua di adesso: si rilegge se dal Profilo se ne sceglie un'altra. */
+    @Volatile
+    private var table: Pair<String, Map<String, String>>? = null
 
-    fun translate(text: String): String = table[text] ?: text
+    fun translate(text: String): String {
+        val language = AppLanguage.current(context)
+        val current = table?.takeIf { it.first == language } ?: (language to load(language)).also { table = it }
+        return current.second[text] ?: text
+    }
 
-    val offline: String get() = context.getString(R.string.error_offline)
+    val offline: String get() = AppLanguage.localized(context).getString(R.string.error_offline)
 
-    val unexpected: String get() = context.getString(R.string.error_unexpected)
+    val unexpected: String get() = AppLanguage.localized(context).getString(R.string.error_unexpected)
 
-    fun generic(status: Int): String = context.getString(R.string.error_generic, status)
+    fun generic(status: Int): String = AppLanguage.localized(context).getString(R.string.error_generic, status)
 
-    private fun load(): Map<String, String> {
-        val language = context.resources.configuration.locales[0].language
+    private fun load(language: String): Map<String, String> {
         if (language == "it") return emptyMap()
         return runCatching {
             val text = context.assets.open("locales/$language.json").bufferedReader().use { it.readText() }

@@ -129,6 +129,8 @@ data class ArchiveDeck(
     val position: Int = 0,
     val players: Int = 0,
     @SerialName("player_name") val playerName: String = "",
+    /** Il profilo pubblico del giocatore; nullo per un ospite iscritto al banco. */
+    @SerialName("player_public_id") val playerPublicId: String? = null,
     val archetype: String = "",
     val record: String = "",
     val points: Int = 0,
@@ -164,6 +166,38 @@ data class ArchiveMeta(
     @SerialName("total_lists") val totalLists: Int = 0,
     val archetypes: List<ArchetypeShare> = emptyList(),
     @SerialName("top_cards") val topCards: List<CardShare> = emptyList(),
+)
+
+/** MatchupCellOut: come va `archetype` contro `opponent`, dalla sua parte. */
+@Serializable
+data class MatchupCell(
+    val archetype: String,
+    val opponent: String,
+    val wins: Int = 0,
+    val losses: Int = 0,
+    val draws: Int = 0,
+    @SerialName("win_rate") val winRate: Double = 0.0,
+)
+
+/** ArchiveMatchupsOut: la matrice dei matchup, archetipi dal più giocato. */
+@Serializable
+data class ArchiveMatchups(
+    val archetypes: List<String> = emptyList(),
+    val matches: Int = 0,
+    val cells: List<MatchupCell> = emptyList(),
+)
+
+@Serializable
+data class CardLookupIn(val game: String, val names: List<String>)
+
+/** CardOut: una carta trovata (o no) da Scryfall. */
+@Serializable
+data class CardInfo(
+    val query: String,
+    val found: Boolean = false,
+    val name: String = "",
+    val image: String = "",
+    @SerialName("image_small") val imageSmall: String = "",
 )
 
 /** PublicStandingRow: la classifica finale, con la lista se è pubblica. */

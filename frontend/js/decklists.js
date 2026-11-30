@@ -3,12 +3,15 @@
  *
  * Le liste dei tornei conclusi che le hanno rese pubbliche: si filtrano per
  * formato, archetipo, carta, periodo e posizione, e sopra c'è il metagame delle
- * stesse liste. Lo stato dei filtri vive nella querystring, come nella ricerca
- * eventi: ogni ricerca è un link da condividere.
+ * stesse liste, con l'immagine della carta sotto il puntatore e la matrice dei
+ * matchup fra gli archetipi. Il nome del giocatore porta al suo profilo pubblico.
+ * Lo stato dei filtri vive nella querystring, come nella ricerca eventi: ogni
+ * ricerca è un link da condividere.
  */
 import './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, esc, fmtDate, getSession, toast, updateAuthNav } from './catalog.js';
 import { apiRequest } from './session.js';
+import { bindCardPreview } from './card-preview.js';
 import { renderDeck } from './deck-view.js';
 import { loadGames } from './games.js';
 import { t as tr } from './i18n.js';
@@ -30,6 +33,7 @@ const TOPS = [
 
 let _formats = [];
 let _open = null;   // la lista aperta nella finestra
+const _cardImages = new Map();   // nome in minuscolo → immagine Scryfall ('' se non trovata)
 
 /* ── Stato = querystring ───────────────────────────────────── */
 
@@ -132,7 +136,7 @@ async function renderMeta(state) {
     </tr>`).join('');
   const cards = meta.top_cards.slice(0, 10).map((c) => `
     <tr>
-      <td><button class="link-button" data-card="${esc(c.name)}" type="button">${esc(c.name)}</button></td>
+      <td><button class="link-button meta-card" data-card="${esc(c.name)}" type="button">${esc(c.name)}</button></td>
       <td class="num">${c.share}%</td>
       <td class="num">${c.copies}</td>
     </tr>`).join('');
@@ -154,6 +158,70 @@ async function renderMeta(state) {
   panel.hidden = false;
   panel.querySelectorAll('[data-archetype]').forEach((b) => b.addEventListener('click', () => update({ archetype: b.dataset.archetype })));
   panel.querySelectorAll('[data-card]').forEach((b) => b.addEventListener('click', () => update({ card: b.dataset.card })));
+  attachCardImages(panel, meta.top_cards.slice(0, 10).map((c) => c.name));
+}
+
+/** Le immagini delle carte più giocate, per l'anteprima sotto il puntatore:
+ *  una richiesta sola, e le carte già viste non si richiedono. */
+async function attachCardImages(panel, names) {
+  const missing = names.filter((name) => !_cardImages.has(name.toLowerCase()));
+  if (missing.length) {
+    try {
+      const found = await apiRequest('/cards/lookup', { method: 'POST', body: JSON.stringify({ game: 'mtg', names: missing }) });
+      for (const card of found || []) _cardImages.set(card.query.toLowerCase(), card.found ? card.image : '');
+    } catch {
+      return;   // senza Scryfall resta il nome: il filtro funziona lo stesso
+    }
+  }
+  panel.querySelectorAll('[data-card]').forEach((button) => {
+    const image = _cardImages.get(button.dataset.card.toLowerCase());
+    if (image) button.dataset.image = image;
+  });
+}
+
+/* ── Matrice dei matchup ───────────────────────────────────── */
+
+/** Verde se l'archetipo in riga vince più della metà, rosso se perde: più è
+ *  lontano dal 50%, più il colore è pieno. */
+function matchupColor(rate) {
+  const strength = (0.1 + Math.min(Math.abs(rate - 50), 50) / 50 * 0.45).toFixed(2);
+  if (rate > 50) return `rgba(123, 214, 111, ${strength})`;
+  if (rate < 50) return `rgba(239, 106, 94, ${strength})`;
+  return 'rgba(255, 255, 255, 0.08)';
+}
+
+async function renderMatchups(state) {
+  const panel = $('#matchupPanel');
+  const q = new URLSearchParams({ days: state.days });
+  if (state.format) q.set('format', state.format);
+  let data;
+  try { data = await apiGet(`/decklists/matchups?${q}`); } catch { panel.hidden = true; return; }
+  if (!data.matches || data.archetypes.length < 2) { panel.hidden = true; return; }
+  const cells = new Map(data.cells.map((c) => [`${c.archetype}\n${c.opponent}`, c]));
+  const cell = (row, col) => {
+    if (row === col) return '<td class="mirror">—</td>';
+    const c = cells.get(`${row}\n${col}`);
+    if (!c) return '<td></td>';
+    const title = tr('{a} contro {b}: {v} vinti, {s} persi, {p} pari', { a: row, b: col, v: c.wins, s: c.losses, p: c.draws });
+    return `<td style="background:${matchupColor(c.win_rate)}" title="${esc(title)}">
+      <b>${Math.round(c.win_rate)}%</b><span>${c.wins}-${c.losses}${c.draws ? `-${c.draws}` : ''}</span></td>`;
+  };
+  const head = data.archetypes.map((name) => `<th scope="col" title="${esc(name)}"><span>${esc(name)}</span></th>`).join('');
+  const rows = data.archetypes.map((row) => `
+    <tr><th scope="row" title="${esc(row)}">${esc(row)}</th>${data.archetypes.map((col) => cell(row, col)).join('')}</tr>`).join('');
+  panel.innerHTML = `
+    <div class="archive-meta-head">
+      <h3>${esc(tr('Matchup'))}</h3>
+      <span class="muted">${esc(tr('{n} match fra gli archetipi più giocati', { n: data.matches }))}${state.format ? ` · ${esc(state.format)}` : ''}</span>
+    </div>
+    <div class="matchup-scroll">
+      <table class="matchup-table">
+        <thead><tr><th></th>${head}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <p class="muted matchup-note">${esc(tr('Le vittorie dell\'archetipo in riga contro quello in colonna; un pareggio vale mezza vittoria. Contano i match fra due liste dell\'archivio.'))}</p>`;
+  panel.hidden = false;
 }
 
 /* ── Risultati ─────────────────────────────────────────────── */
@@ -178,13 +246,18 @@ function renderRows(data, state) {
   body.innerHTML = data.items.map((d) => `
     <tr data-deck="${d.decklist_id}">
       <td><span class="pos-badge${d.position === 1 ? ' first' : ''}">${d.position}°</span></td>
-      <td class="col-name">${esc(d.player_name)}</td>
+      <td class="col-name">${d.player_public_id
+    ? `<a class="player-link" href="player.html?p=${encodeURIComponent(d.player_public_id)}" title="${esc(tr('Profilo del giocatore'))}">${esc(d.player_name)}</a>`
+    : esc(d.player_name)}</td>
       <td>${esc(d.archetype || '—')}<span class="col-sub">${d.main_count}/${d.side_count}</span></td>
       <td>${esc(d.tournament_name)}
         <span class="col-sub">${esc(d.format)} · ${fmtDate(d.starts_on)}${d.store_name ? ` · ${esc(d.store_name)}` : ''} · ${esc(tr('{n} giocatori', { n: d.players }))}</span></td>
       <td>${esc(d.record)}<span class="col-sub">${esc(tr('{n} punti', { n: d.points }))}</span></td>
     </tr>`).join('');
-  body.querySelectorAll('[data-deck]').forEach((row) => row.addEventListener('click', () => openDeck(+row.dataset.deck)));
+  // Il nome del giocatore porta al suo profilo; il resto della riga apre la lista.
+  body.querySelectorAll('[data-deck]').forEach((row) => row.addEventListener('click', (event) => {
+    if (!event.target.closest('a')) openDeck(+row.dataset.deck);
+  }));
 
   const pages = Math.ceil(data.total / PER_PAGE);
   $('#resultsPagination').innerHTML = pages <= 1 ? '' : `
@@ -199,6 +272,7 @@ async function run({ keepFacets = false } = {}) {
   const state = readState();
   if (!keepFacets) renderFacets(state);
   renderMeta(state);
+  renderMatchups(state);
   const q = new URLSearchParams({ days: state.days, page: state.page, per_page: PER_PAGE });
   for (const key of ['format', 'archetype', 'card']) if (state[key]) q.set(key, state[key]);
   if (state.top) q.set('top', state.top);
@@ -219,6 +293,7 @@ async function openDeck(id) {
   const body = $('#deckViewBody');
   body.innerHTML = `<p class="empty">${esc(tr('Caricamento lista…'))}</p>`;
   $('#deckSave').hidden = !getSession();
+  $('#deckPlayer').hidden = true;
   dialog.showModal();
   try {
     _open = await apiGet(`/decklists/${id}`);
@@ -228,6 +303,10 @@ async function openDeck(id) {
   }
   $('#deckViewEyebrow').textContent = `${_open.position}° · ${_open.tournament_name}`;
   $('#deckViewTitle').textContent = `${_open.archetype || tr('Lista')} — ${_open.player_name}`;
+  if (_open.player_public_id) {
+    $('#deckPlayer').href = `player.html?p=${encodeURIComponent(_open.player_public_id)}`;
+    $('#deckPlayer').hidden = false;
+  }
   await renderDeck(body, _open.raw_text, { meta: {
     title: _open.archetype || tr('Lista'), by: _open.player_name,
     details: [`${_open.position}° / ${_open.players}`, _open.tournament_name, fmtDate(_open.starts_on), _open.format],
@@ -255,7 +334,9 @@ async function saveOpenDeck() {
 async function init() {
   updateAuthNav();
   const games = await loadGames();
-  _formats = games.find((g) => g.code === 'mtg')?.formats || [];
+  // Sealed e Draft no: le loro liste non entrano in archivio (routers/archive.py).
+  const mtg = games.find((g) => g.code === 'mtg');
+  _formats = (mtg?.formats || []).filter((f) => !(mtg.limited_formats || []).includes(f));
   $('#deckCopy').addEventListener('click', () => {
     if (!_open) return;
     navigator.clipboard.writeText(_open.raw_text)
@@ -263,6 +344,7 @@ async function init() {
       .catch(() => toast(tr('Copia non riuscita')));
   });
   $('#deckSave').addEventListener('click', saveOpenDeck);
+  bindCardPreview('.meta-card');   // l'immagine della carta sotto il puntatore
   window.addEventListener('popstate', () => run());
   run();
 }

@@ -1517,6 +1517,7 @@ class CardOut(BaseModel):
     type_line: str
     category: str
     image: str
+    image_small: str = ""
     cmc: float = 0
 
 
@@ -1533,6 +1534,8 @@ class ArchiveDeckOut(BaseModel):
     position: int
     players: int
     player_name: str
+    # Per aprire il profilo pubblico (player.html?p=…); nullo per gli ospiti.
+    player_public_id: str | None = None
     archetype: str
     record: str
     points: int
@@ -1570,6 +1573,22 @@ class ArchiveMetaOut(BaseModel):
     total_lists: int
     archetypes: list[ArchetypeShareOut]
     top_cards: list[CardShareOut]
+
+
+class MatchupCellOut(BaseModel):
+    """Come va `archetype` contro `opponent`: i match visti dalla sua parte."""
+    archetype: str
+    opponent: str
+    wins: int
+    losses: int
+    draws: int
+    win_rate: float     # percentuale, un pareggio vale mezza vittoria
+
+
+class ArchiveMatchupsOut(BaseModel):
+    archetypes: list[str]   # righe e colonne della matrice, dal più giocato
+    matches: int
+    cells: list[MatchupCellOut]
 
 
 class DecklistOut(BaseModel):

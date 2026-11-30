@@ -8,6 +8,7 @@
  */
 import './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { actingAs, actingBanner, bindActingBanner } from './acting.js';
+import { bindCardPreview } from './card-preview.js';
 import {
   CATEGORY_ORDER, categoryLabel, deckToText, manaSymbols, mergeCards, parseDeck, renderDeck,
 } from './deck-view.js';
@@ -552,27 +553,6 @@ function download() {
   URL.revokeObjectURL(link.href);
 }
 
-/* ── Anteprima della carta sotto il puntatore ────────── */
-function bindPreview() {
-  const box = $('#cardPreview');
-  const img = box.querySelector('img');
-  document.addEventListener('mouseover', (e) => {
-    const name = e.target.closest?.('.deck-card-name');
-    if (!name?.dataset.image) { box.hidden = true; return; }
-    img.src = name.dataset.image;
-    img.alt = name.textContent.trim();
-    box.hidden = false;
-  });
-  document.addEventListener('mousemove', (e) => {
-    if (box.hidden) return;
-    const width = 244, height = 340, gap = 24;
-    const x = e.clientX + gap + width > innerWidth ? e.clientX - width - gap : e.clientX + gap;
-    const y = Math.min(Math.max(8, e.clientY - height / 2), innerHeight - height - 8);
-    box.style.left = `${x}px`;
-    box.style.top = `${y}px`;
-  });
-}
-
 /* ── Init ────────────────────────────────────────────── */
 async function init() {
   updateAuthNav();
@@ -584,7 +564,7 @@ async function init() {
   }
   $('#newDeck').addEventListener('click', newDeck);
   $('#sendSubmit').addEventListener('click', sendDeck);
-  bindPreview();
+  bindCardPreview('.deck-card-name');   // l'anteprima della carta sotto il puntatore
   window.addEventListener('beforeunload', (e) => {
     if (!dirty) return;
     e.preventDefault();

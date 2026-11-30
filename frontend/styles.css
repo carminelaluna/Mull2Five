@@ -276,6 +276,18 @@ menu {
   background: rgba(245, 239, 224, 0.12);
 }
 
+/* Un link vestito da pulsante non si sottolinea, come i pulsanti veri. */
+a.primary,
+a.secondary {
+  text-decoration: none;
+}
+
+/* I pulsanti di una barra (menu) hanno display: flex, che scavalca l'attributo
+   hidden: "Salva tra le mie liste" compariva anche a chi non era entrato. */
+menu > [hidden] {
+  display: none;
+}
+
 .full,
 .wide {
   width: 100%;
