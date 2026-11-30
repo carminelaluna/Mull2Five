@@ -38,6 +38,16 @@ tutti i giorni.
   - il **nome del giocatore** porta al suo profilo pubblico (`player.html`), se
     ha un account: un ospite iscritto al banco non ne ha (`player_public_id`
     nullo). Lo stesso pulsante c'è nella finestra della lista.
+  - gli archetipi sono un **mosaico** (dal mockup 07 di `ESEMPI/`): una tessera
+    per ciascuno dei dieci più giocati, più grande quanto più si gioca
+    (`mosaicLayout` in `js/mosaic.js`, griglia di 12 colonne, due sul
+    telefono). Ogni tessera dice la quota, liste, Top 8 e vittorie, la **carta
+    firma** (`signature` di `/api/decklists/meta`: nel main di almeno metà
+    delle liste dell'archetipo, e molto più spesso che nel resto del meta; col
+    mouse sopra se ne vede l'immagine) e una barra per ciascuno degli ultimi
+    otto tornei con i suoi Top 8 (`spark` e `stages`). Un clic filtra le liste
+    per quell'archetipo, un secondo clic toglie il filtro. Sotto, le carte più
+    giocate su due colonne. L'app ha ancora la tabella.
 
 "Usa la mia posizione" ordina per distanza. La posizione resta sul dispositivo.
 

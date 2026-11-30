@@ -1560,6 +1560,18 @@ class ArchetypeShareOut(BaseModel):
     share: float        # percentuale delle liste
     top8: int
     wins: int
+    # La carta che più distingue l'archetipo: nel main di almeno metà delle sue
+    # liste, e molto più spesso che nelle altre. Vuota se nessuna lo è.
+    signature: str = ""
+    # I Top 8 dell'archetipo in ciascuno di `ArchiveMetaOut.stages`, nello stesso ordine.
+    spark: list[int] = []
+
+
+class MetaStageOut(BaseModel):
+    """Un torneo delle barre del mosaico: gli ultimi del periodo, dal più vecchio."""
+    tournament_id: int
+    name: str
+    starts_on: date
 
 
 class CardShareOut(BaseModel):
@@ -1573,6 +1585,7 @@ class ArchiveMetaOut(BaseModel):
     total_lists: int
     archetypes: list[ArchetypeShareOut]
     top_cards: list[CardShareOut]
+    stages: list[MetaStageOut] = []
 
 
 class MatchupCellOut(BaseModel):

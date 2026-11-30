@@ -13,6 +13,7 @@ import { apiGet, esc, fmtDate, getSession, toast, updateAuthNav } from './catalo
 import { apiRequest } from './session.js';
 import { bindCardPreview } from './card-preview.js';
 import { renderDeck } from './deck-view.js';
+import { mosaicLayout } from './mosaic.js';
 import { loadGames } from './games.js';
 import { t as tr } from './i18n.js';
 
@@ -123,42 +124,94 @@ async function renderMeta(state) {
   let meta;
   try { meta = await apiGet(`/decklists/meta?${q}`); } catch { panel.hidden = true; return; }
   if (!meta.total_lists) { panel.hidden = true; return; }
-  const maxShare = Math.max(...meta.archetypes.map((a) => a.share), 1);
-  const archetypes = meta.archetypes.slice(0, 10).map((a) => `
-    <tr>
-      <td>
-        <button class="link-button" data-archetype="${esc(a.archetype === 'Non indicato' ? '' : a.archetype)}" type="button">${esc(a.archetype)}</button>
-        <div class="meta-bar" style="width:${Math.round(a.share / maxShare * 100)}%"></div>
-      </td>
-      <td class="num">${a.share}%</td>
-      <td class="num">${a.lists}</td>
-      <td class="num">${a.top8}</td>
-    </tr>`).join('');
-  const cards = meta.top_cards.slice(0, 10).map((c) => `
-    <tr>
-      <td><button class="link-button meta-card" data-card="${esc(c.name)}" type="button">${esc(c.name)}</button></td>
-      <td class="num">${c.share}%</td>
-      <td class="num">${c.copies}</td>
-    </tr>`).join('');
+  // Le carte più giocate su due colonne da cinque, sotto il mosaico.
+  const cardTable = (list) => `
+    <table class="meta-table">
+      <thead><tr><th>${esc(tr('Carte più giocate'))}</th><th class="num">${esc(tr('Nelle liste'))}</th><th class="num">${esc(tr('Copie'))}</th></tr></thead>
+      <tbody>${list.map((c) => `
+        <tr>
+          <td><button class="link-button meta-card" data-card="${esc(c.name)}" type="button">${esc(c.name)}</button></td>
+          <td class="num">${c.share}%</td>
+          <td class="num">${c.copies}</td>
+        </tr>`).join('')}</tbody>
+    </table>`;
+  const top = meta.top_cards.slice(0, 10);
+  const cards = [top.slice(0, 5), top.slice(5)].filter((half) => half.length).map(cardTable).join('');
   panel.innerHTML = `
     <div class="archive-meta-head">
       <h3>${esc(tr('Metagame'))}</h3>
       <span class="muted">${esc(tr('{n} liste', { n: meta.total_lists }))}${state.format ? ` · ${esc(state.format)}` : ''}</span>
     </div>
-    <div class="archive-meta-grid">
-      <table class="meta-table">
-        <thead><tr><th>${esc(tr('Archetipo'))}</th><th class="num">${esc(tr('% liste'))}</th><th class="num">${esc(tr('Liste'))}</th><th class="num">Top 8</th></tr></thead>
-        <tbody>${archetypes}</tbody>
-      </table>
-      <table class="meta-table">
-        <thead><tr><th>${esc(tr('Carte più giocate'))}</th><th class="num">${esc(tr('Nelle liste'))}</th><th class="num">${esc(tr('Copie'))}</th></tr></thead>
-        <tbody>${cards}</tbody>
-      </table>
-    </div>`;
+    <p class="mosaic-note">${esc(tr('La grandezza di una tessera dice quanto si gioca l\'archetipo, le barre i suoi Top 8 negli ultimi tornei. Un clic filtra le liste qui sotto.'))}</p>
+    <div class="mosaic">${mosaicTiles(meta, state)}</div>
+    <div class="archive-meta-grid">${cards}</div>`;
   panel.hidden = false;
-  panel.querySelectorAll('[data-archetype]').forEach((b) => b.addEventListener('click', () => update({ archetype: b.dataset.archetype })));
-  panel.querySelectorAll('[data-card]').forEach((b) => b.addEventListener('click', () => update({ card: b.dataset.card })));
-  attachCardImages(panel, meta.top_cards.slice(0, 10).map((c) => c.name));
+  panel.querySelectorAll('[data-archetype]').forEach((b) => b.addEventListener('click', () => {
+    // Un secondo clic sulla tessera scelta toglie il filtro.
+    const picked = b.getAttribute('aria-pressed') === 'true';
+    update({ archetype: picked ? '' : b.dataset.archetype });
+  }));
+  panel.querySelectorAll('button[data-card]').forEach((b) => b.addEventListener('click', () => update({ card: b.dataset.card })));
+  const signatures = meta.archetypes.slice(0, MOSAIC_TILES).map((a) => a.signature).filter(Boolean);
+  attachCardImages(panel, [...new Set([...meta.top_cards.slice(0, 10).map((c) => c.name), ...signatures])]);
+}
+
+/* ── Il mosaico degli archetipi ────────────────────────────── */
+
+const MOSAIC_TILES = 10;
+const TONES = ['#c6ff3d', '#35c7bf', '#e8a13c', '#7bd66f', '#ef6a5e'];
+
+function rgba(hex, alpha) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+function sparkBars(row, stages, highest) {
+  if (stages.length < 2) return '';
+  const bars = row.spark.map((count, i) => {
+    const height = count ? Math.max(20, Math.round(count / highest * 100)) : 10;
+    const title = `${fmtDate(stages[i].starts_on)} · ${stages[i].name}: ${count} top 8`;
+    return `<i class="${count ? '' : 'is-zero'}" style="height:${height}%" title="${esc(title)}"></i>`;
+  }).join('');
+  return `<span class="tile-spark" aria-hidden="true">${bars}</span>`;
+}
+
+function mosaicTiles(meta, state) {
+  const rows = meta.archetypes.slice(0, MOSAIC_TILES);
+  const layout = mosaicLayout(rows.length);
+  const stages = meta.stages || [];
+  const highest = Math.max(1, ...rows.flatMap((row) => row.spark || []));
+  const chosen = state.archetype.toLowerCase();
+  return rows.map((row, i) => {
+    const [cols, rowsSpan] = layout[i];
+    const tone = TONES[i % TONES.length];
+    const value = row.archetype === 'Non indicato' ? '' : row.archetype;
+    const rank = String(i + 1).padStart(2, '0');
+    const size = i === 0 ? 'lead' : rowsSpan === 2 ? 'tall' : cols >= 6 ? 'wide' : 'small';
+    const lead = i === 0 && rows.length > 1;
+    const facts = tr('{n} liste · {t} top 8 · {w} vittorie', { n: row.lists, t: row.top8, w: row.wins });
+    return `<button class="mosaic-tile tile--${size}" type="button" data-archetype="${esc(value)}" data-pattern="${i % 10}"
+        aria-pressed="${!!chosen && chosen === value.toLowerCase()}"
+        aria-label="${esc(tr('Filtra le liste di {a}: {s}% del meta', { a: row.archetype, s: row.share }))}"
+        style="--span:${cols};--rows:${rowsSpan};--tone:${tone};--tone-a:${rgba(tone, 0.3)};--tone-b:${rgba(tone, 0.12)}">
+      <span class="tile-art" aria-hidden="true"></span>
+      <span class="tile-watermark" aria-hidden="true">${rank}</span>
+      <span class="tile-top">
+        <span class="tile-rank">${rank}</span>
+        ${lead ? `<span class="tile-flag">${esc(tr('Il più giocato'))}</span>` : ''}
+        <span class="tile-check" aria-hidden="true">✓</span>
+      </span>
+      <span class="tile-main">
+        <span class="tile-name">${esc(row.archetype)}</span>
+        ${row.signature ? `<span class="tile-sig">${esc(tr('Carta firma'))} · <b class="meta-card" data-card="${esc(row.signature)}">${esc(row.signature)}</b></span>` : ''}
+      </span>
+      <span class="tile-bottom">
+        <span class="tile-share"><b>${row.share}%</b><small>${esc(tr('del meta'))}</small></span>
+        <span class="tile-meta">${esc(facts)}</span>
+        ${sparkBars(row, stages, highest)}
+      </span>
+    </button>`;
+  }).join('');
 }
 
 /** Le immagini delle carte più giocate, per l'anteprima sotto il puntatore:

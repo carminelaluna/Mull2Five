@@ -111,6 +111,29 @@ def test_metagame_shares_and_most_played_cards(client):
     assert "Mountain" not in cards and "Wastes" not in cards   # le terre base non dicono niente
 
 
+def test_mosaic_signature_card_and_top8_per_tournament(client, monkeypatch):
+    """Il mosaico del Metagame: per ogni archetipo la carta che lo distingue e i
+    suoi Top 8 negli ultimi tornei, dal più vecchio."""
+    prowess = "4 Lightning Bolt\n4 Monastery Swiftspear\n52 Mountain"
+    org = _organizer(client)
+    _completed(client, org, "Modern 1", "Modern", ("Burn", BURN), ("Tron", TRON), days_ago=20)
+    _completed(client, org, "Modern 2", "Modern", ("Prowess", prowess), ("Burn", BURN), days_ago=10)
+
+    meta = client.get("/api/decklists/meta", params={"format": "Modern", "days": 0}).json()
+    assert [s["name"] for s in meta["stages"]] == ["Modern 1", "Modern 2"]
+    by_name = {a["archetype"]: a for a in meta["archetypes"]}
+    # Lightning Bolt sta in Burn ma anche in Prowess: la firma di Burn è Lava Spike.
+    assert {name: a["signature"] for name, a in by_name.items()} == {
+        "Burn": "Lava Spike", "Prowess": "Monastery Swiftspear", "Tron": "Karn Liberated"}
+    assert {name: a["spark"] for name, a in by_name.items()} == {
+        "Burn": [1, 1], "Prowess": [0, 1], "Tron": [1, 0]}
+
+    monkeypatch.setattr(archive, "SPARK_STAGES", 1)            # solo gli ultimi tornei
+    meta = client.get("/api/decklists/meta", params={"format": "Modern", "days": 0}).json()
+    assert [s["name"] for s in meta["stages"]] == ["Modern 2"]
+    assert {a["archetype"]: a["spark"] for a in meta["archetypes"]} == {"Burn": [1], "Prowess": [1], "Tron": [0]}
+
+
 def test_limited_lists_stay_out_of_search_and_metagame(client):
     # Sealed e Draft: il mazzo nasce al tavolo, le liste quasi mai si caricano.
     org = _organizer(client)

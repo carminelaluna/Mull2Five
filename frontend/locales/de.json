@@ -1363,5 +1363,11 @@
   "{a} contro {b}: {v} vinti, {s} persi, {p} pari": "{a} gegen {b}: {v} gewonnen, {s} verloren, {p} unentschieden",
   "Le vittorie dell'archetipo in riga contro quello in colonna; un pareggio vale mezza vittoria. Contano i match fra due liste dell'archivio.": "Siege des Archetyps in der Zeile gegen den in der Spalte; ein Unentschieden zählt als halber Sieg. Es zählen nur Matches zwischen zwei Listen aus dem Archiv.",
   "Profilo del giocatore": "Spielerprofil",
-  "Archivio delle liste": "Decklisten-Archiv"
+  "Archivio delle liste": "Decklisten-Archiv",
+  "La grandezza di una tessera dice quanto si gioca l'archetipo, le barre i suoi Top 8 negli ultimi tornei. Un clic filtra le liste qui sotto.": "Die Größe einer Kachel zeigt, wie oft der Archetyp gespielt wird, die Balken seine Top 8 in den letzten Turnieren. Ein Klick filtert die Listen unten.",
+  "{n} liste · {t} top 8 · {w} vittorie": "{n} Listen · {t} Top 8 · {w} Siege",
+  "Filtra le liste di {a}: {s}% del meta": "Listen von {a} filtern: {s}% des Metas",
+  "Il più giocato": "Am meisten gespielt",
+  "Carta firma": "Signaturkarte",
+  "del meta": "des Metas"
 }

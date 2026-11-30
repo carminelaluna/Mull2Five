@@ -1354,5 +1354,11 @@
   "{a} contro {b}: {v} vinti, {s} persi, {p} pari": "{a} vs {b}: {v} won, {s} lost, {p} drawn",
   "Le vittorie dell'archetipo in riga contro quello in colonna; un pareggio vale mezza vittoria. Contano i match fra due liste dell'archivio.": "Wins of the row archetype against the column one; a draw counts as half a win. Only matches between two archive decklists count.",
   "Profilo del giocatore": "Player profile",
-  "Archivio delle liste": "Decklist archive"
+  "Archivio delle liste": "Decklist archive",
+  "La grandezza di una tessera dice quanto si gioca l'archetipo, le barre i suoi Top 8 negli ultimi tornei. Un clic filtra le liste qui sotto.": "A tile's size shows how much the archetype is played, the bars its Top 8s in the latest tournaments. Click to filter the lists below.",
+  "{n} liste · {t} top 8 · {w} vittorie": "{n} lists · {t} top 8 · {w} wins",
+  "Filtra le liste di {a}: {s}% del meta": "Filter the {a} lists: {s}% of the meta",
+  "Il più giocato": "Most played",
+  "Carta firma": "Signature card",
+  "del meta": "of the meta"
 }

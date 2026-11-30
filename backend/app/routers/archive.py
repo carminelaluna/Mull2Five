@@ -44,6 +44,9 @@ router = APIRouter(prefix="/decklists", tags=["archive"])
 MAX_CANDIDATES = 2000
 # Gli archetipi della matrice dei matchup: oltre, le caselle sono quasi tutte vuote.
 MATCHUP_ARCHETYPES = 10
+# I tornei delle barre del mosaico: gli ultimi del periodo. Con tutti, in un anno
+# di serate le barre diventerebbero righe.
+SPARK_STAGES = 8
 # Le classifiche dei tornei conclusi cambiano solo se lo staff corregge un risultato.
 _standings_cache = TtlCache(ttl=600, size=2000)
 
@@ -186,8 +189,11 @@ def archive_meta(
     in_lists: Counter[str] = Counter()
     copies: Counter[str] = Counter()
     spelled: dict[str, str] = {}
+    in_main: Counter[str] = Counter()                     # liste che la giocano nel main
+    main_by_archetype: dict[str, Counter[str]] = {}
     for entry in entries:
         seen: set[str] = set()
+        seen_main: set[str] = set()
         for card in parse_decklist(entry["raw_text"]):
             key = card.name.lower()
             if key in MTG_BASIC_LANDS:
@@ -197,12 +203,42 @@ def archive_meta(
             if key not in seen:
                 seen.add(key)
                 in_lists[key] += 1
+            if card.section == "main":
+                seen_main.add(key)
+        in_main.update(seen_main)
+        main_by_archetype.setdefault(entry["archetype"].strip().lower(), Counter()).update(seen_main)
     top_cards = [
         {"name": spelled[key], "lists": count, "share": round(100 * count / total, 1),
          "copies": round(copies[key] / count, 1)}
         for key, count in in_lists.most_common(20)
     ]
-    return ArchiveMetaOut(total_lists=total, archetypes=archetypes, top_cards=top_cards)
+
+    stages = sorted({(e["starts_on"], e["tournament_id"], e["tournament_name"]) for e in entries})[-SPARK_STAGES:]
+    stage_of = {tournament_id: i for i, (_, tournament_id, _) in enumerate(stages)}
+    for key, group in groups.items():
+        group["signature"] = _signature(main_by_archetype.get(key, Counter()), group["lists"], in_main, total, spelled)
+        group["spark"] = [0] * len(stages)
+    for entry in entries:
+        if entry["position"] <= 8 and entry["tournament_id"] in stage_of:
+            groups[entry["archetype"].strip().lower()]["spark"][stage_of[entry["tournament_id"]]] += 1
+    return ArchiveMetaOut(
+        total_lists=total, archetypes=archetypes, top_cards=top_cards,
+        stages=[{"tournament_id": tid, "name": name, "starts_on": day} for day, tid, name in stages],
+    )
+
+
+def _signature(cards: Counter[str], lists: int, everywhere: Counter[str], total: int, spelled: dict[str, str]) -> str:
+    """La carta firma di un archetipo: fra quelle nel main di almeno metà delle
+    sue liste, quella che vi compare più spesso che nel resto del metagame.
+    Urza's Saga in mezzo meta non distingue nessuno; Ancient Stirrings sì."""
+    if not lists:
+        return ""
+    candidates = [(key, count) for key, count in cards.items() if 2 * count >= lists]
+    if not candidates:
+        return ""
+    others = max(total - lists, 1)
+    key, _ = max(candidates, key=lambda kc: (kc[1] / lists - (everywhere[kc[0]] - kc[1]) / others, kc[1], kc[0]))
+    return spelled[key]
 
 
 @router.get("/matchups", response_model=ArchiveMatchupsOut)

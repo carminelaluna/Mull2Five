@@ -549,7 +549,9 @@ html[data-online-payments="off"] .pay-online { display: none; }
 .facets-toggle { display: none; }
 
 @media (max-width: 860px) {
-  .search-layout { grid-template-columns: 1fr; }
+  /* minmax(0, …): con un `1fr` semplice la colonna si allarga quanto il suo
+     contenuto più largo (la matrice dei matchup), e la pagina usciva dallo schermo. */
+  .search-layout { grid-template-columns: minmax(0, 1fr); }
   .facets { position: static; max-height: none; }
   .facets:not(.open) { display: none; }
   .facets-toggle {
@@ -1115,6 +1117,141 @@ table.meta-table { min-width: 0; }
 .pos-badge.first { background: var(--accent-dim); color: var(--accent); }
 @media (max-width: 900px) {
   .archive-meta-grid { grid-template-columns: 1fr; }
+}
+/* Il mosaico del Metagame (decklists.js, mosaic.js): ogni archetipo è una tessera,
+   più grande quanto più si gioca. La griglia ha 12 colonne; colonne e righe di
+   ogni tessera arrivano da mosaicLayout() come --span e --rows. Sul telefono le
+   colonne diventano due. Un clic filtra le liste, la tessera scelta ha il bordo. */
+.mosaic-note { margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; }
+.mosaic {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 118px;
+  grid-auto-flow: dense; gap: 10px; margin-bottom: 22px;
+}
+.mosaic-tile {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0;
+  grid-column: span var(--span, 3); grid-row: span var(--rows, 1);
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  animation: tile-in 0.45s cubic-bezier(.2, .7, .2, 1) both;
+}
+.mosaic-tile:hover { border-color: var(--tone); transform: translateY(-2px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38); }
+.mosaic-tile:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+.mosaic-tile[aria-pressed="true"] { border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone), 0 18px 44px rgba(0, 0, 0, 0.4); }
+.tile-art {
+  position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: radial-gradient(120% 110% at 86% 4%, var(--tone-b), transparent 62%), linear-gradient(180deg, #1a1b20 0%, #131317 100%);
+}
+.tile-art::before { content: ""; position: absolute; inset: -14%; opacity: 0.9; }
+.mosaic-tile::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(13, 13, 15, 0.1) 0%, rgba(13, 13, 15, 0.35) 50%, rgba(13, 13, 15, 0.9) 100%);
+}
+.tile-watermark {
+  position: absolute; right: -6px; bottom: -28px; z-index: -1; pointer-events: none; user-select: none;
+  color: var(--tone); font-family: var(--font-display); font-size: 8rem; font-weight: 900;
+  line-height: 0.7; letter-spacing: -0.09em; opacity: 0.08;
+}
+.tile--lead .tile-watermark { font-size: 15rem; opacity: 0.1; }
+.tile--tall .tile-watermark, .tile--wide .tile-watermark { font-size: 11rem; }
+.tile-top { display: flex; align-items: center; gap: 6px; min-height: 22px; }
+.tile-rank, .tile-flag, .tile-check {
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; background: rgba(13, 13, 15, 0.45);
+  font-size: 0.68rem; font-weight: 700; line-height: 1;
+}
+.tile-rank { padding: 4px 7px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tile-flag { padding: 4px 8px; border-color: var(--tone); color: var(--tone); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.tile-check { display: none; margin-left: auto; padding: 4px 7px; border-color: var(--tone); color: var(--tone); }
+.mosaic-tile[aria-pressed="true"] .tile-check { display: inline-block; }
+.tile-main { display: grid; gap: 3px; min-width: 0; }
+.tile-name {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-family: var(--font-display); font-size: 0.98rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.015em;
+}
+.tile--lead .tile-name { max-width: 90%; font-size: clamp(1.5rem, 2.4vw, 2.1rem); font-weight: 850; letter-spacing: -0.035em; }
+.tile--tall .tile-name { font-size: 1.2rem; }
+.tile--wide .tile-name { font-size: 1.08rem; }
+.tile-sig { overflow: hidden; color: var(--muted); font-size: 0.76rem; text-overflow: ellipsis; white-space: nowrap; }
+.tile-sig b { color: var(--tone); font-weight: 650; }
+.tile-bottom { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
+.tile-share { display: flex; flex: none; align-items: baseline; gap: 5px; }
+.tile-share b {
+  color: var(--tone); font-family: var(--font-display); font-size: 1.35rem; font-weight: 850;
+  line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
+}
+.tile--lead .tile-share b { font-size: 2.6rem; }
+.tile--tall .tile-share b { font-size: 1.9rem; }
+.tile--wide .tile-share b { font-size: 1.6rem; }
+.tile-share small { color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
+.tile-meta { min-width: 0; overflow: hidden; color: var(--muted); font-size: 0.72rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.tile--small .tile-meta { display: none; }
+.tile-spark { display: flex; flex: none; align-items: flex-end; gap: 2px; width: 46px; height: 20px; margin-left: auto; }
+.tile-spark i { flex: 1; min-width: 2px; border-radius: 1px; background: var(--tone); opacity: 0.85; }
+.tile-spark i.is-zero { background: rgba(255, 255, 255, 0.14); opacity: 1; }
+.tile--lead .tile-spark { width: 64px; height: 28px; }
+.tile--tall .tile-spark { width: 52px; height: 24px; }
+/* Un disegno di sfondo diverso per ogni tessera, nel colore della tessera. */
+.mosaic-tile[data-pattern="0"] .tile-art::before {
+  background: repeating-radial-gradient(circle at 76% 18%, transparent 0 17px, var(--tone-a) 17px 18px, transparent 18px 34px);
+  mask-image: radial-gradient(110% 100% at 80% 10%, #000 8%, transparent 76%);
+}
+.mosaic-tile[data-pattern="1"] .tile-art::before {
+  background-image: linear-gradient(var(--tone-a) 1px, transparent 1px), linear-gradient(90deg, var(--tone-a) 1px, transparent 1px);
+  background-size: 23px 23px; transform: perspective(420px) rotateX(18deg) rotateZ(-2deg); transform-origin: top right;
+  mask-image: radial-gradient(110% 110% at 84% 0%, #000 4%, transparent 72%);
+}
+.mosaic-tile[data-pattern="2"] .tile-art::before {
+  background: conic-gradient(from 200deg at 108% -6%, transparent 0 14deg, var(--tone-a) 14deg 14.5deg, transparent 14.5deg 28deg, var(--tone-a) 28deg 28.5deg, transparent 28.5deg 40deg, var(--tone-a) 40deg 40.5deg, transparent 40.5deg 64deg);
+  mask-image: radial-gradient(120% 120% at 100% 0%, #000 8%, transparent 74%);
+}
+.mosaic-tile[data-pattern="3"] .tile-art::before {
+  background: repeating-radial-gradient(ellipse 90% 70% at 108% 110%, transparent 0 18px, var(--tone-a) 18px 19px, transparent 19px 38px);
+  mask-image: radial-gradient(120% 110% at 100% 100%, #000 6%, transparent 72%);
+}
+.mosaic-tile[data-pattern="4"] .tile-art::before {
+  background-image: radial-gradient(circle, var(--tone-a) 1.2px, transparent 1.4px), radial-gradient(circle, var(--tone-b) 1px, transparent 1.2px);
+  background-size: 22px 22px, 22px 22px; background-position: 0 0, 11px 11px;
+  mask-image: radial-gradient(120% 100% at 86% 0%, #000 4%, transparent 76%);
+}
+.mosaic-tile[data-pattern="5"] .tile-art::before {
+  background: repeating-conic-gradient(from 210deg at 100% 0%, transparent 0 9deg, var(--tone-a) 9deg 9.6deg, transparent 9.6deg 19deg);
+  mask-image: radial-gradient(120% 110% at 100% 0%, #000 2%, transparent 78%);
+}
+.mosaic-tile[data-pattern="6"] .tile-art::before {
+  background: repeating-radial-gradient(circle at 16% 112%, transparent 0 58px, var(--tone-a) 58px 59px, transparent 59px 92px);
+  mask-image: radial-gradient(120% 120% at 0% 100%, #000 4%, transparent 78%);
+}
+.mosaic-tile[data-pattern="7"] .tile-art::before {
+  background: repeating-radial-gradient(circle at 92% 92%, transparent 0 23px, var(--tone-a) 23px 23.6px, transparent 23.6px 47px);
+  mask-image: radial-gradient(120% 120% at 100% 100%, #000 4%, transparent 76%);
+}
+.mosaic-tile[data-pattern="8"] .tile-art::before {
+  background: conic-gradient(from 140deg at 72% 26%, transparent 0deg, var(--tone-b) 58deg, transparent 122deg, var(--tone-a) 198deg, transparent 282deg);
+  filter: blur(16px); opacity: 0.85;
+}
+.mosaic-tile[data-pattern="9"] .tile-art::before {
+  background: radial-gradient(circle at 78% 18%, var(--tone-a), transparent 46%), radial-gradient(circle at 12% 94%, var(--tone-b), transparent 42%);
+  filter: blur(8px); opacity: 0.9;
+}
+@keyframes tile-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mosaic-tile { animation: none; transition: none; }
+  .mosaic-tile:hover { transform: none; }
+}
+@media (max-width: 700px) {
+  .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 112px; gap: 8px; }
+  .mosaic-tile { grid-column: span 1; grid-row: span 1; padding: 11px 12px; }
+  .mosaic-tile.tile--lead { grid-column: span 2; grid-row: span 2; }
+  .tile--lead .tile-name { font-size: 1.6rem; }
+  .tile--lead .tile-share b { font-size: 2.1rem; }
+  .tile--tall .tile-share b, .tile--wide .tile-share b { font-size: 1.35rem; }
+  .tile--tall .tile-name, .tile--wide .tile-name { font-size: 0.98rem; }
+  .mosaic-tile:not(.tile--lead) .tile-meta, .mosaic-tile:not(.tile--lead) .tile-sig,
+  .mosaic-tile:not(.tile--lead) .tile-share small { display: none; }
+  /* Nella prima tessera i numeri vanno su una riga loro, sotto la quota. */
+  .tile--lead .tile-bottom { flex-wrap: wrap; row-gap: 4px; }
+  .tile--lead .tile-meta { order: 3; flex-basis: 100%; }
 }
 /* Il nome del giocatore porta al suo profilo: si vede che è un link solo al passaggio. */
 .player-link { color: inherit; text-decoration: none; }
