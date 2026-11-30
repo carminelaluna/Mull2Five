@@ -323,8 +323,8 @@ sull'emulatore contro l'API locale:
       connessione a Scryfall.
 - [x] Togliere Sealed e Draft dalla ricerca dei mazzi: fuori dal filtro
       (sito e app) e dai conti del metagame (server).
-- [x] La sezione "Liste" diventa "Metagame": nell'app. Sul sito la voce del
-      menu è ancora "Liste".
+- [x] La sezione "Liste" diventa "Metagame": nell'app e nel menu del sito
+      (tranne privacy e termini, che non si toccano).
 - [x] Nella sezione Metagame, passando sopra una carta se ne vede
       l'immagine: sul sito al passaggio del mouse, nell'app al tocco.
 - [x] Matrice dei matchup, come su MTGTop8: sito e app.

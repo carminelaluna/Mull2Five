@@ -15,8 +15,9 @@ tutti i giorni.
   c'è giovedì?". Sul telefono le sette colonne diventano l'elenco dei giorni in
   cui si gioca davvero.
 - **Negozi** e **Circuiti** — gli elenchi, con le pagine pubbliche di ciascuno.
-- **Liste** (`decklists.html`) — l'archivio delle liste dei tornei conclusi che
-  le hanno rese pubbliche, con il metagame. Dal 30/11/2026:
+- **Metagame** (`decklists.html`; nel menu era "Liste" fino al 30/11/2026) —
+  l'archivio delle liste dei tornei conclusi che le hanno rese pubbliche, con
+  il metagame. Dal 30/11/2026:
   - **niente Sealed e Draft**, né nel filtro né nei conti (`routers/archive.py`
     toglie i `limited_formats` del gioco): il mazzo nasce al tavolo e la lista
     quasi mai si carica, quindi gonfiavano il metagame di archetipi vuoti;

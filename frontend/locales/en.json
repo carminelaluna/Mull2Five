@@ -1353,5 +1353,6 @@
   "{n} match fra gli archetipi più giocati": "{n} matches between the most played archetypes",
   "{a} contro {b}: {v} vinti, {s} persi, {p} pari": "{a} vs {b}: {v} won, {s} lost, {p} drawn",
   "Le vittorie dell'archetipo in riga contro quello in colonna; un pareggio vale mezza vittoria. Contano i match fra due liste dell'archivio.": "Wins of the row archetype against the column one; a draw counts as half a win. Only matches between two archive decklists count.",
-  "Profilo del giocatore": "Player profile"
+  "Profilo del giocatore": "Player profile",
+  "Archivio delle liste": "Decklist archive"
 }

@@ -1362,5 +1362,6 @@
   "{n} match fra gli archetipi più giocati": "{n} Matches zwischen den meistgespielten Archetypen",
   "{a} contro {b}: {v} vinti, {s} persi, {p} pari": "{a} gegen {b}: {v} gewonnen, {s} verloren, {p} unentschieden",
   "Le vittorie dell'archetipo in riga contro quello in colonna; un pareggio vale mezza vittoria. Contano i match fra due liste dell'archivio.": "Siege des Archetyps in der Zeile gegen den in der Spalte; ein Unentschieden zählt als halber Sieg. Es zählen nur Matches zwischen zwei Listen aus dem Archiv.",
-  "Profilo del giocatore": "Spielerprofil"
+  "Profilo del giocatore": "Spielerprofil",
+  "Archivio delle liste": "Decklisten-Archiv"
 }
