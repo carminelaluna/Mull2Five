@@ -128,10 +128,20 @@ def test_tournament_inherits_store_coordinates(client, db_session):
 # ── Profilo negozio ───────────────────────────────────────────
 
 
-def test_store_profile_splits_upcoming_and_past(client):
+def test_store_profile_splits_upcoming_and_past(client, db_session):
+    """Il negozio conta come la ricerca degli eventi: in programma i pubblicati
+    da oggi in poi, conclusi quelli chiusi. Un torneo passato ma mai chiuso, o
+    una bozza, non sta in nessuna delle due (prima li contava per data)."""
+    from backend.app.models import Tournament, TournamentStatus
+
     org = _register_user(client, "store-org@example.com", role="organizer")
     _make(client, org, name="Prossimo", starts_on=str(date.today() + timedelta(days=5)))
-    _make(client, org, name="Passato", starts_on=str(date.today() - timedelta(days=5)))
+    done = _make(client, org, name="Passato", starts_on=str(date.today() - timedelta(days=5)))
+    _make(client, org, name="Mai chiuso", starts_on=str(date.today() - timedelta(days=3)))
+    _make(client, org, name="Bozza", status="draft", starts_on=str(date.today() + timedelta(days=9)))
+    _make(client, org, name="Bozza vecchia", status="draft", starts_on=str(date.today() - timedelta(days=9)))
+    db_session.get(Tournament, done).status = TournamentStatus.COMPLETED
+    db_session.commit()
 
     slug = client.get("/api/organizations/mine", headers=org).json()["slug"]
     profile = client.get(f"/api/organizations/{slug}/profile")
@@ -141,6 +151,11 @@ def test_store_profile_splits_upcoming_and_past(client):
     assert [t["name"] for t in body["past"]] == ["Passato"]
     assert body["organization"]["upcoming_count"] == 1
     assert body["organization"]["past_count"] == 1
+    # Gli stessi numeri della ricerca, "in programma" e "conclusi".
+    assert [t["name"] for t in _search(client, status="published,running", days=730)] == ["Prossimo"]
+    assert [t["name"] for t in _search(client, status="completed")] == ["Passato"]
+    listed = client.get("/api/organizations").json()
+    assert [(o["upcoming_count"], o["past_count"]) for o in listed if o["slug"] == slug] == [(1, 1)]
 
 
 def test_organizer_edits_only_his_own_store(client):

@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime
 
 import stripe
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import case, func, select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
 from backend.app.core.cache import cache_invalidate
@@ -68,24 +68,35 @@ def _slugify(name: str) -> str:
     return slug or "org"
 
 
+def _in_calendar(today: date):
+    """In programma come nella ricerca degli eventi (events.js): pubblicato o in
+    corso, da oggi in poi. Le bozze non sono pubbliche."""
+    return and_(
+        Tournament.status.in_([TournamentStatus.PUBLISHED, TournamentStatus.RUNNING]),
+        Tournament.starts_on >= today,
+    )
+
+
+# Concluso come nella ricerca: chiuso dall'organizzatore. Contarli per data
+# (fino al 30/11/2026) metteva fra i conclusi anche i tornei mai giocati e le
+# bozze, e il negozio diceva "3 conclusi" dove la ricerca ne trovava zero.
+_CONCLUDED = Tournament.status == TournamentStatus.COMPLETED
+
+
 def _org_counts(org_ids: list[int], db: Session) -> dict[int, tuple[int, int]]:
-    """Tornei in arrivo e tornei passati, per ogni negozio, in una query sola.
+    """Tornei in programma e tornei conclusi, per ogni negozio, in una query sola.
 
     L'elenco pubblico dei negozi ne mostra tanti insieme: una query a testa
     voleva dire un viaggio al database a testa, e il database sta altrove."""
     if not org_ids:
         return {}
-    today = local_today()
     rows = db.execute(
         select(
             Tournament.organization_id,
-            func.sum(case((Tournament.starts_on >= today, 1), else_=0)),
-            func.sum(case((Tournament.starts_on < today, 1), else_=0)),
+            func.sum(case((_in_calendar(local_today()), 1), else_=0)),
+            func.sum(case((_CONCLUDED, 1), else_=0)),
         )
-        .where(
-            Tournament.organization_id.in_(org_ids),
-            Tournament.status != TournamentStatus.CANCELLED,
-        )
+        .where(Tournament.organization_id.in_(org_ids))
         .group_by(Tournament.organization_id)
     ).all()
     return {row[0]: (int(row[1] or 0), int(row[2] or 0)) for row in rows}
@@ -140,16 +151,13 @@ def store_profile(slug: str, db: Session = Depends(get_db)) -> StoreProfileOut:
     )
     if not org:
         raise HTTPException(status_code=404, detail="Negozio non trovato")
-    today = local_today()
-    base = select(Tournament).where(
-        Tournament.organization_id == org.id,
-        Tournament.status != TournamentStatus.CANCELLED,
-    )
+    # Le stesse regole dei conteggi (`_org_counts`) e della ricerca degli eventi.
+    base = select(Tournament).where(Tournament.organization_id == org.id)
     upcoming = tournament_with_counts(
-        base.where(Tournament.starts_on >= today).order_by(Tournament.starts_on.asc()).limit(20), db
+        base.where(_in_calendar(local_today())).order_by(Tournament.starts_on.asc()).limit(20), db
     )
     past = tournament_with_counts(
-        base.where(Tournament.starts_on < today).order_by(Tournament.starts_on.desc()).limit(20), db
+        base.where(_CONCLUDED).order_by(Tournament.starts_on.desc()).limit(20), db
     )
     return StoreProfileOut(organization=_org_out(org, db), upcoming=upcoming, past=past,
                            locations=_locations_of(org, db))

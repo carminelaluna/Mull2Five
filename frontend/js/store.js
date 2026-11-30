@@ -80,7 +80,7 @@ async function load() {
     </div>
     ${locationsSection(data.locations || [])}
     ${section('Prossimi eventi', data.upcoming, 'Nessun evento in calendario.')}
-    ${section('Eventi passati', data.past, 'Nessun evento concluso.')}`;
+    ${section('Eventi conclusi', data.past, 'Nessun evento concluso.')}`;
 }
 
 onReady(() => { updateAuthNav(); load(); });

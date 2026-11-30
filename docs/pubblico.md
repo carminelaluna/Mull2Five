@@ -15,6 +15,13 @@ tutti i giorni.
   c'è giovedì?". Sul telefono le sette colonne diventano l'elenco dei giorni in
   cui si gioca davvero.
 - **Negozi** e **Circuiti** — gli elenchi, con le pagine pubbliche di ciascuno.
+  Il negozio conta i tornei come la ricerca degli eventi: **in programma** quelli
+  pubblicati o in corso da oggi in poi, **conclusi** quelli che l'organizzatore
+  ha chiuso (`_in_calendar` e `_CONCLUDED` in `routers/organizations.py`, per
+  i numeri e per gli elenchi della pagina). Fino al 30/11/2026 li divideva per
+  data: un torneo passato e mai chiuso, o una bozza, contava fra i conclusi, e
+  il negozio diceva "3 conclusi" dove la ricerca ne trovava zero. Ora un torneo
+  così non compare in nessuna delle due; le bozze non sono mai pubbliche.
 - **Metagame** (`decklists.html`; nel menu era "Liste" fino al 30/11/2026) —
   l'archivio delle liste dei tornei conclusi che le hanno rese pubbliche, con
   il metagame. Dal 30/11/2026:
