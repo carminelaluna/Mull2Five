@@ -201,7 +201,12 @@ function mosaicTiles(meta, state) {
     const rank = String(i + 1).padStart(2, '0');
     const size = i === 0 ? 'lead' : rowsSpan === 2 ? 'tall' : cols >= 6 ? 'wide' : 'small';
     const lead = i === 0 && rows.length > 1;
-    const facts = tr('{n} liste · {t} top 8 · {w} vittorie', { n: row.lists, t: row.top8, w: row.wins });
+    // Un pezzo per numero, così una lista sola o una vittoria sola si dicono al singolare.
+    const facts = [
+      row.lists === 1 ? tr('1 lista') : tr('{n} liste', { n: row.lists }),
+      tr('{n} top 8', { n: row.top8 }),
+      row.wins === 1 ? tr('1 vittoria') : tr('{n} vittorie', { n: row.wins }),
+    ].join(' · ');
     return `<button class="mosaic-tile tile--${size}" type="button" data-archetype="${esc(value)}" data-pattern="${i % 10}"
         aria-pressed="${!!chosen && chosen === value.toLowerCase()}"
         aria-label="${esc(tr('Filtra le liste di {a}: {s}% del meta', { a: row.archetype, s: row.share }))}"
