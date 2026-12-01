@@ -66,8 +66,8 @@
     <string name="event_organized_by">Organized by %1$s</string>
     <string name="event_early_bird">Early bird price until %1$s, then %2$s</string>
     <plurals name="event_players_of">
-        <item quantity="one">%1$d registered out of %2$d places</item>
-        <item quantity="other">%1$d registered out of %2$d places</item>
+        <item quantity="one">%1$d of %2$d places taken</item>
+        <item quantity="other">%1$d of %2$d places taken</item>
     </plurals>
     <plurals name="event_players">
         <item quantity="one">%1$d registered</item>

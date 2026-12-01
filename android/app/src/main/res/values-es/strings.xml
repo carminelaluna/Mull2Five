@@ -435,9 +435,9 @@
     <string name="account_password_forgot">¿No la recuerdas? Recibe un enlace por correo</string>
     <string name="account_email_change">Cambiar correo</string>
     <string name="account_email_new">Nuevo correo</string>
-    <string name="account_email_text">Te enviamos un enlace al nuevo correo: el cambio vale cuando lo abres. Hasta entonces se queda el actual.</string>
+    <string name="account_email_text">Te enviamos un enlace al nuevo correo: el cambio se aplica cuando lo abras. Hasta entonces sigue el actual.</string>
     <string name="account_email_send">Enviar el enlace</string>
-    <string name="account_email_sent">Te hemos enviado un enlace al nuevo correo: el cambio vale cuando lo abres.</string>
+    <string name="account_email_sent">Te hemos enviado un enlace al nuevo correo: el cambio se aplica cuando lo abras.</string>
     <string name="account_email_needs_password">Para cambiar el correo, elige antes una contraseña.</string>
     <string name="account_acting_now">Hecho: las inscripciones y listas ahora son las del perfil elegido.</string>
 
