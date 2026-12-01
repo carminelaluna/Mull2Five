@@ -260,6 +260,7 @@
     <string name="archive_archetype">Archetype</string>
     <string name="archive_card">Contains card</string>
     <string name="archive_empty">No public decklists match these filters.</string>
+    <string name="archive_meta_pick_format">Pick a format to see the metagame: all formats together tell you nothing.</string>
     <string name="archive_more">Show more (%1$d)</string>
     <string name="archive_meta_title">The metagame</string>
     <plurals name="archive_lists">

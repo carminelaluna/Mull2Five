@@ -260,6 +260,7 @@
     <string name="archive_archetype">Archétype</string>
     <string name="archive_card">Contient la carte</string>
     <string name="archive_empty">Aucune liste publique avec ces filtres.</string>
+    <string name="archive_meta_pick_format">Choisis un format pour voir le métagame : tous les formats ensemble ne disent rien.</string>
     <string name="archive_more">Afficher plus (%1$d)</string>
     <string name="archive_meta_title">Le métagame</string>
     <plurals name="archive_lists">

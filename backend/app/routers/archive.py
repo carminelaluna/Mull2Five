@@ -221,9 +221,20 @@ def archive_meta(
     for entry in entries:
         if entry["position"] <= 8 and entry["tournament_id"] in stage_of:
             groups[entry["archetype"].strip().lower()]["spark"][stage_of[entry["tournament_id"]]] += 1
+    # "Modern" e "modern" sono lo stesso formato, come gli archetipi.
+    format_spellings: dict[str, Counter[str]] = {}
+    for entry in entries:
+        name = (entry["format"] or "").strip()
+        if name:
+            format_spellings.setdefault(name.lower(), Counter())[name] += 1
+    formats = sorted(
+        ({"format": _label_of(spelled_as), "lists": sum(spelled_as.values())} for spelled_as in format_spellings.values()),
+        key=lambda f: (-f["lists"], f["format"].lower()),
+    )
     return ArchiveMetaOut(
         total_lists=total, archetypes=archetypes, top_cards=top_cards,
         stages=[{"tournament_id": tid, "name": name, "starts_on": day} for day, tid, name in stages],
+        formats=formats,
     )
 
 

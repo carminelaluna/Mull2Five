@@ -97,6 +97,7 @@ fun ProfileScreen(
     onDecks: () -> Unit,
     onTickets: () -> Unit,
     onAccount: () -> Unit,
+    onLoggedOut: () -> Unit,
 ) {
     val vm = appViewModel { ProfileViewModel(it) }
     val container = LocalContainer.current
@@ -130,7 +131,11 @@ fun ProfileScreen(
                 NavRow(stringResource(R.string.profile_decks), icon = Icons.AutoMirrored.Filled.List, onClick = onDecks)
                 NavRow(stringResource(R.string.profile_tickets), icon = Icons.Filled.Email, onClick = onTickets)
                 NavRow(stringResource(R.string.profile_account), icon = Icons.Filled.Lock, onClick = onAccount)
-                Item(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.profile_logout), onClick = vm::logout)
+                // Chi esce torna alla home, come sul sito.
+                Item(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.profile_logout)) {
+                    vm.logout()
+                    onLoggedOut()
+                }
                 HorizontalDivider(color = Brand.Line)
             }
             LanguageRow()

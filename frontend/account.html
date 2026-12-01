@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Account — Mull2Five</title>
+    <meta name="description" content="Il tuo account: privacy, password, email e accesso con Google." />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0d0d0f" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mull2Five" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:title" content="Account — Mull2Five" />
+    <meta property="og:description" content="Il tuo account: privacy, password, email e accesso con Google." />
+    <meta property="og:image" content="__SITE_URL__/og-image-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Mull2Five — tornei di Magic vicino a te" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="__SITE_URL__/og-image-1200x630.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header class="public-header">
+      <a class="brand" href="index.html">
+        <img src="/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" class="brand-logo" />
+      </a>
+      <nav class="public-nav" aria-label="Navigazione">
+        <a href="events.html">Eventi</a>
+        <a href="stores.html">Negozi</a>
+        <a href="circuits.html">Circuiti</a>
+        <a href="decklists.html">Metagame</a>
+        <a href="organizer.html">Organizza</a>
+      </nav>
+      <div class="public-auth" id="publicAuth"></div>
+    </header>
+
+    <main class="public-main">
+      <div id="profileTabs"></div>
+      <div class="section-heading" style="margin-bottom:24px">
+        <div>
+          <span class="eyebrow">Il mio profilo</span>
+          <h1>Account</h1>
+        </div>
+      </div>
+
+      <div id="actingBar"></div>
+      <section id="accountSection">
+        <div class="section-heading" style="margin-bottom:16px">
+          <div><span class="eyebrow">Privacy</span><h2>Il tuo account</h2></div>
+        </div>
+        <div class="panel account-actions">
+          <div>
+            <strong>Scarica i tuoi dati</strong>
+            <p class="muted">Account, iscrizioni, liste e profili gestiti, in un file JSON.</p>
+          </div>
+          <button class="secondary" id="exportData" type="button">Scarica i miei dati</button>
+          <div>
+            <strong>Elimina l'account</strong>
+            <p class="muted">Email, nome e ID vengono cancellati; i risultati dei tornei già giocati restano come «Utente eliminato». Non si può annullare. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.</p>
+          </div>
+          <button class="secondary danger-outline" id="deleteAccount" type="button">Elimina account</button>
+          <div>
+            <strong>Esci da tutti i dispositivi</strong>
+            <p class="muted">Chiude le sessioni aperte altrove: utile se hai usato un computer non tuo.</p>
+          </div>
+          <button class="secondary" id="logoutAll" type="button">Esci da tutti i dispositivi</button>
+          <div>
+            <strong>Password</strong>
+            <p class="muted">Per cambiarla serve quella di adesso; gli altri dispositivi vengono disconnessi.</p>
+          </div>
+          <button class="secondary" id="changePassword" type="button">Cambia password</button>
+          <div>
+            <strong>Email</strong>
+            <p class="muted" id="emailNow"></p>
+          </div>
+          <button class="secondary" id="changeEmail" type="button">Cambia email</button>
+          <!-- Compare se l'accesso con Google è attivo, o se Google è già collegato -->
+          <div id="googleInfo" hidden>
+            <strong>Accesso con Google</strong>
+            <p class="muted" id="googleState"></p>
+          </div>
+          <button class="secondary" id="googleAction" type="button" hidden></button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="public-footer">
+      <nav aria-label="Informazioni legali">
+        <a href="/privacy.html">Privacy</a>
+        <a href="/termini.html">Termini</a>
+        <a href="/cookie.html">Cookie</a>
+        <a href="/docs">API</a>
+      </nav>
+      <p>© 2026 Mull2Five · Non affiliato a Wizards of the Coast</p>
+    </footer>
+
+    <dialog id="passwordDialog">
+      <form method="dialog" class="modal" id="passwordForm">
+        <header>
+          <div><span class="eyebrow">Account</span><h2>Cambia password</h2></div>
+          <button class="icon-button" value="cancel" formnovalidate>×</button>
+        </header>
+        <label>Password attuale
+          <input id="pwCurrent" type="password" required autocomplete="current-password" />
+        </label>
+        <label>Nuova password
+          <input id="pwNew" type="password" required minlength="8" placeholder="Min. 8 caratteri" autocomplete="new-password" />
+        </label>
+        <label>Conferma password
+          <input id="pwConfirm" type="password" required placeholder="Ripeti la password" autocomplete="new-password" />
+        </label>
+        <p class="field-error" id="pwError"></p>
+        <menu>
+          <button class="secondary" value="cancel" formnovalidate>Annulla</button>
+          <button class="primary" id="pwSubmit" type="submit" value="default">Aggiorna password</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="emailDialog">
+      <form method="dialog" class="modal" id="emailForm">
+        <header>
+          <div><span class="eyebrow">Account</span><h2>Cambia email</h2></div>
+          <button class="icon-button" value="cancel" formnovalidate>×</button>
+        </header>
+        <p class="muted" style="margin-top:0">Ti mandiamo un link alla nuova email: il cambio vale quando lo apri. Fino ad allora resta quella di adesso.</p>
+        <label>Nuova email
+          <input id="emailNew" type="email" required autocomplete="email" />
+        </label>
+        <label>Password
+          <input id="emailPassword" type="password" required autocomplete="current-password" />
+        </label>
+        <p class="field-error" id="emailError"></p>
+        <menu>
+          <button class="secondary" value="cancel" formnovalidate>Annulla</button>
+          <button class="primary" id="emailSubmit" type="submit" value="default">Invia il link</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="js/account.js"></script>
+    <script type="module" src="js/site.js"></script>
+  </body>
+</html>

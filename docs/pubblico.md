@@ -48,6 +48,13 @@ tutti i giorni.
     otto tornei con i suoi Top 8 (`spark` e `stages`). Un clic filtra le liste
     per quell'archetipo, un secondo clic toglie il filtro. Sotto, le carte più
     giocate su due colonne. L'app ha ancora la tabella.
+  - **il metagame è sempre di un formato** (dal 01/12/2026): tutti i formati
+    insieme non dicono niente. La pagina parte dal formato con più liste nel
+    periodo (`formats` di `/api/decklists/meta`, dal più giocato); "Tutti"
+    resta per sfogliare le liste, e lì al posto del metagame c'è l'invito a
+    scegliere un formato e la matrice dei matchup sparisce. Nell'indirizzo il
+    formato di partenza non si scrive, "Tutti" è `format=tutti`. L'app fa lo
+    stesso con "Tutti i formati".
 
 "Usa la mia posizione" ordina per distanza. La posizione resta sul dispositivo.
 
@@ -106,9 +113,25 @@ il QR contiene solo l'indirizzo della pagina. Chi lo inquadra arriva su
 `event.html?id=<id>&iscriviti=1`, e la finestra d'iscrizione si apre da sola;
 senza accesso passa dal login e torna lì.
 
+## Il profilo e le sue schede
+
+Dal 01/12/2026 in alto, dopo l'accesso, ci sono solo **Profilo**,
+**Segnalazioni** ed **Esci**. Iscrizioni, liste e account sono **schede del
+profilo** (`js/profile-tabs.js`): Statistiche (`player.html?p=…`, il proprio
+profilo pubblico), Iscrizioni (`my-registrations.html`), Liste (`decks.html`) e
+Account (`account.html`). Ogni scheda è la sua pagina, quindi il suo indirizzo
+resta un link da salvare; il profilo pubblico di un altro giocatore le schede
+non le ha. La privacy sta nella scheda Account, dove la si cerca: prima era in
+fondo a "Le mie iscrizioni".
+
+**Esci** da una di queste pagine, o da Segnalazioni, porta alla home; da una
+pagina pubblica (un torneo, un negozio, la ricerca) si resta dove si è
+(`leavesOnLogout` in `js/catalog.js`). L'app fa lo stesso: "Esci" nel Profilo
+torna alla scheda Eventi.
+
 ## Le mie iscrizioni
 
-`my-registrations.html`, il pannello del giocatore:
+`my-registrations.html`, la scheda Iscrizioni del profilo:
 
 - i tornei a cui sei iscritto, con la quota che devi davvero — early bird e
   codice sconto già contati, col codice accanto — lo stato del pagamento e il
@@ -158,10 +181,11 @@ Con Google succede una di tre cose:
 
 Vale solo un'email che Google ha verificato: le altre vengono rifiutate.
 
-Nel riquadro **Il tuo account** di `my-registrations.html`:
+Nella scheda **Account** del profilo (`account.html`, `js/account.js`), che ha anche
+"Scarica i miei dati", "Elimina account" ed "Esci da tutti i dispositivi":
 
 - **Collega Google** — collega l'account Google a quello con cui sei dentro,
-  anche se ha un'altra email. Qui la password resta: chi è dentro ha già
+  anche se ha un'altra email; da Google si torna alla scheda Account. Qui la password resta: chi è dentro ha già
   dimostrato di conoscerla;
 - **Scollega Google** — solo se resta la password per entrare;
 - **Scegli una password** — per chi non ne ha una (nato con Google, o con la
@@ -187,7 +211,8 @@ con "Elimina account".
 
 ## Il profilo pubblico
 
-`player.html?p=…`, raggiungibile da "Profilo" e dal link che si può copiare.
+`player.html?p=…`, raggiungibile da "Profilo" e dal link che si può copiare;
+il proprio è la scheda Statistiche del profilo.
 L'indirizzo usa un identificativo casuale, mai l'email: si condivide senza
 rivelare niente.
 

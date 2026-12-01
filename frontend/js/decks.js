@@ -15,8 +15,9 @@ import {
 import { esc } from './escape.js';
 import { loadGames } from './games.js';
 import { t as tr } from './i18n.js';
-import { toast } from './catalog.js';
-import { apiRequest, logout, requireSession } from './session.js';
+import { toast, updateAuthNav } from './catalog.js';
+import { renderProfileTabs } from './profile-tabs.js';
+import { apiRequest, requireSession } from './session.js';
 
 /* ── Auth guard ──────────────────────────────────────── */
 const session = requireSession();
@@ -26,14 +27,6 @@ const $ = (selector, root = document) => root.querySelector(selector);
 
 // Chi gestisce il profilo di un figlio salva le liste per lui (X-Act-As).
 const apiFetch = (path, opts = {}) => apiRequest(path, { acting: true, requireLogin: true, ...opts });
-
-function updateAuthNav() {
-  const el = $('#publicAuth'); if (!el) return;
-  el.innerHTML = `<a class="secondary-link" href="player.html?p=${encodeURIComponent(session.pid || '')}">Profilo</a>
-    <a class="secondary-link" href="my-registrations.html">${esc(tr('Le mie iscrizioni'))}</a>
-    <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`;
-  $('#logoutBtn').addEventListener('click', () => logout('index.html'));
-}
 
 /* ── Stato ───────────────────────────────────────────── */
 let games = [];
@@ -556,6 +549,7 @@ function download() {
 /* ── Init ────────────────────────────────────────────── */
 async function init() {
   updateAuthNav();
+  renderProfileTabs(session.pid, 'decks');
   const who = actingAs();
   if (who) {
     $('h1').textContent = tr('Le liste di {nome}', { nome: who.name });

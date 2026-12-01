@@ -1595,11 +1595,19 @@ class CardShareOut(BaseModel):
     copies: float       # copie in media, main e sideboard insieme
 
 
+class FormatShareOut(BaseModel):
+    format: str
+    lists: int
+
+
 class ArchiveMetaOut(BaseModel):
     total_lists: int
     archetypes: list[ArchetypeShareOut]
     top_cards: list[CardShareOut]
     stages: list[MetaStageOut] = []
+    # Quante liste ha ogni formato, dal più giocato: la pagina parte dal primo,
+    # perché un metagame di tutti i formati insieme non dice niente.
+    formats: list[FormatShareOut] = []
 
 
 class MatchupCellOut(BaseModel):

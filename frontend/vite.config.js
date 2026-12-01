@@ -49,6 +49,7 @@ export default defineConfig({
         event:              'event.html',
         'my-registrations': 'my-registrations.html',
         decks:              'decks.html',          // le mie liste e il costruttore
+        account:            'account.html',        // profilo: privacy, password, email, Google
         decklists:          'decklists.html',      // archivio pubblico delle liste
         player:             'player.html',
         leaderboard:        'leaderboard.html',

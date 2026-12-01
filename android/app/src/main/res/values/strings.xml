@@ -276,6 +276,7 @@
     <string name="archive_archetype">Archetipo</string>
     <string name="archive_card">Contiene la carta</string>
     <string name="archive_empty">Nessuna lista pubblica con questi filtri.</string>
+    <string name="archive_meta_pick_format">Scegli un formato per vedere il metagame: tutti i formati insieme non dicono niente.</string>
     <string name="archive_more">Mostra altre (%1$d)</string>
     <string name="archive_meta_title">Il metagame</string>
     <plurals name="archive_lists">

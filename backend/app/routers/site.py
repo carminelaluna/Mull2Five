@@ -66,7 +66,7 @@ api_router = APIRouter(tags=["site"])
 
 # Le pagine riservate: i motori di ricerca non hanno niente da trovarci.
 PRIVATE_PAGES = (
-    "organizer.html", "control.html", "my-registrations.html", "decks.html", "history.html",
+    "organizer.html", "control.html", "my-registrations.html", "decks.html", "account.html", "history.html",
     "timer.html", "display.html", "sandbox-checkout.html", "forgot-password.html",
     "reset-password.html", "confirm-email.html", "grazie.html",
 )

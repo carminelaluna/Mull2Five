@@ -111,6 +111,20 @@ def test_metagame_shares_and_most_played_cards(client):
     assert "Mountain" not in cards and "Wastes" not in cards   # le terre base non dicono niente
 
 
+def test_metagame_says_which_format_is_played_most(client):
+    """Un metagame di tutti i formati insieme non dice niente: la pagina parte
+    dal formato con più liste, e per saperlo legge `formats`."""
+    org = _organizer(client)
+    _completed(client, org, "Modern 1", "Modern", ("Burn", BURN), ("Tron", TRON))
+    _completed(client, org, "Modern 2", "modern", ("Tron", TRON), ("Burn", BURN))
+    _completed(client, org, "Legacy", "Legacy", ("Delver", DELVER), ("Burn", BURN_LEGACY))
+
+    meta = client.get("/api/decklists/meta", params={"days": 0}).json()
+    assert meta["formats"] == [{"format": "Modern", "lists": 4}, {"format": "Legacy", "lists": 2}]
+    legacy = client.get("/api/decklists/meta", params={"format": "Legacy", "days": 0}).json()
+    assert legacy["formats"] == [{"format": "Legacy", "lists": 2}]
+
+
 def test_mosaic_signature_card_and_top8_per_tournament(client, monkeypatch):
     """Il mosaico del Metagame: per ogni archetipo la carta che lo distingue e i
     suoi Top 8 negli ultimi tornei, dal più vecchio."""

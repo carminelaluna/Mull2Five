@@ -279,6 +279,7 @@ fun AppRoot(container: AppContainer) {
                         onDecks = { nav.navigate(Routes.DECKS) },
                         onTickets = { nav.navigate(Routes.TICKETS) },
                         onAccount = { nav.navigate(Routes.ACCOUNT) },
+                        onLoggedOut = { nav.switchTab(Routes.EVENTS) },
                     )
                 }
                 composable(Routes.STATS) {

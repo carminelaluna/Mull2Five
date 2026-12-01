@@ -49,6 +49,7 @@ def test_robots_hides_private_pages_and_points_to_the_sitemap(client):
     assert robots.status_code == 200 and robots.headers["content-type"].startswith("text/plain")
     text = robots.text
     assert "Disallow: /organizer.html" in text and "Disallow: /my-registrations.html" in text
+    assert "Disallow: /account.html" in text
     assert "Sitemap: http://testserver/sitemap.xml" in text
     assert "Disallow: /api" not in text          # le pagine pubbliche si riempiono dalle API
 

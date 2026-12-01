@@ -1,7 +1,8 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { apiGet, fmtDate, updateAuthNav } from './catalog.js';
+import { apiGet, fmtDate, getSession, updateAuthNav } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { renderProfileTabs } from './profile-tabs.js';
 
 const params    = new URLSearchParams(location.search);
 const PUBLIC_ID = params.get('p');   // URL: /player.html?p=abc123 (mai l'email)
@@ -122,4 +123,10 @@ async function loadProfile() {
   }
 }
 
-onReady(() => { updateAuthNav(); loadProfile(); });
+onReady(() => {
+  updateAuthNav();
+  // Il proprio profilo ha le schede: statistiche, iscrizioni, liste, account.
+  const own = getSession()?.pid;
+  if (own && own === PUBLIC_ID) renderProfileTabs(own, 'stats');
+  loadProfile();
+});

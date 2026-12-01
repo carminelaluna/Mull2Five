@@ -166,7 +166,13 @@ data class ArchiveMeta(
     @SerialName("total_lists") val totalLists: Int = 0,
     val archetypes: List<ArchetypeShare> = emptyList(),
     @SerialName("top_cards") val topCards: List<CardShare> = emptyList(),
+    /** Quante liste ha ogni formato, dal più giocato: il Metagame parte dal primo. */
+    val formats: List<FormatShare> = emptyList(),
 )
+
+/** FormatShareOut: un formato e quante liste ha nell'archivio. */
+@Serializable
+data class FormatShare(val format: String, val lists: Int = 0)
 
 /** MatchupCellOut: come va `archetype` contro `opponent`, dalla sua parte. */
 @Serializable

@@ -240,7 +240,7 @@ def test_un_account_google_non_si_collega_a_due_utenti(client, google):
     luigi = register(client, email="luigi@example.com")
     state, nonce = begin(client, headers=luigi, path="/api/auth/google/link")
     path, query = come_back(client, google, state, id_token(nonce, sub="google-mario"))
-    assert path == "/my-registrations.html" and query["google_error"] == "gia_collegato"
+    assert path == "/account.html" and query["google_error"] == "gia_collegato"
 
 
 def test_utente_disattivato_non_entra(client, google, db_session):
@@ -327,7 +327,7 @@ def test_collega_e_scollega_dal_profilo(client, google):
     state, nonce = begin(client, headers=headers, path="/api/auth/google/link")
     path, query = come_back(client, google, state,
                             id_token(nonce, sub="google-altro", email="mario.rossi@gmail.com"))
-    assert path == "/my-registrations.html" and query["google"] == "collegato"
+    assert path == "/account.html" and query["google"] == "collegato"
     status = client.get("/api/auth/google/me", headers=headers).json()
     assert status["linked"] is True and status["email"] == "mario.rossi@gmail.com"
     assert client.post("/api/auth/google/link", headers=headers).status_code == 409

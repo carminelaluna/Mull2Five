@@ -340,7 +340,13 @@ class ArchiveViewModel(private val c: AppContainer) : ViewModel() {
     private var metaFor: Pair<String, Int>? = null
 
     init {
-        load()
+        // Un metagame di tutti i formati insieme non dice niente: si parte dal
+        // formato con più liste. "Tutti i formati" resta per sfogliare le liste.
+        viewModelScope.launch {
+            val first = c.attempt { c.api.archiveMeta("", filter.days) }.getOrNull()?.formats?.firstOrNull()?.format
+            if (first != null && filter.format.isEmpty()) filter = filter.copy(format = first)
+            load()
+        }
         viewModelScope.launch {
             c.attempt { c.api.games() }
                 // Sealed e Draft no: le loro liste non finiscono in archivio, il filtro darebbe sempre zero.
@@ -363,9 +369,14 @@ class ArchiveViewModel(private val c: AppContainer) : ViewModel() {
             try {
                 val key = current.format to current.days
                 if (metaFor != key) {
-                    meta = c.attempt { c.api.archiveMeta(current.format, current.days) }.getOrNull()
                     metaFor = key
-                    loadExtras(key, meta)
+                    if (current.format.isEmpty()) {
+                        meta = null
+                        matchups = null
+                    } else {
+                        meta = c.attempt { c.api.archiveMeta(current.format, current.days) }.getOrNull()
+                        loadExtras(key, meta)
+                    }
                 }
                 c.attempt { c.api.archive(current, 1) }
                     .onSuccess {
@@ -471,6 +482,14 @@ private fun Archive(onOpen: (Int) -> Unit, onPlayer: (String) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
+                    if (f.format.isEmpty()) {
+                        item(key = "meta-formato") {
+                            Text(
+                                stringResource(R.string.archive_meta_pick_format),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     vm.meta?.takeIf { it.totalLists > 0 }?.let { meta ->
                         item(key = "meta") {
                             MetaPanel(

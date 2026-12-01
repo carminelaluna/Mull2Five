@@ -92,14 +92,26 @@ export function updateAuthNav() {
   if (!el) return;
   const s = getSession();
   el.innerHTML = s
-    ? `<a class="secondary-link" href="player.html?p=${encodeURIComponent(s.pid || '')}">Profilo</a>
-       <a class="secondary-link" href="my-registrations.html">Le mie iscrizioni</a>
-       <a class="secondary-link" href="decks.html">Le mie liste</a>
-       <a class="secondary-link" href="tickets.html">Segnalazioni</a>
+    // Iscrizioni, liste e account sono schede del profilo (profile-tabs.js).
+    ? `<a class="secondary-link" href="player.html?p=${encodeURIComponent(s.pid || '')}">${esc(tr('Profilo'))}</a>
+       <a class="secondary-link" href="tickets.html">${esc(tr('Segnalazioni'))}</a>
        <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`
     : `<a class="secondary-link" href="login.html">Accedi</a>
        <a class="primary-btn" href="login.html">Registrati</a>`;
-  el.querySelector('#logoutBtn')?.addEventListener('click', () => logout());
+  el.querySelector('#logoutBtn')?.addEventListener('click', () => logout(leavesOnLogout() ? 'index.html' : null));
+}
+
+// Le pagine che senza account non hanno niente da mostrare.
+const PERSONAL_PAGES = ['my-registrations.html', 'decks.html', 'account.html', 'tickets.html'];
+
+/** Uscendo dal proprio profilo o da una pagina riservata si torna alla home;
+ *  da una pagina pubblica (un torneo, un negozio) si resta dove si è. */
+function leavesOnLogout() {
+  const page = location.pathname.split('/').pop();
+  if (PERSONAL_PAGES.includes(page)) return true;
+  if (page !== 'player.html') return false;
+  const own = getSession()?.pid;
+  return !!own && new URLSearchParams(location.search).get('p') === own;
 }
 
 /* ── Schede ────────────────────────────────────────────────── */

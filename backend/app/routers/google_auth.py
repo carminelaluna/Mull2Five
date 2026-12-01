@@ -340,7 +340,8 @@ def callback(
         _clear_cookie(response)
         return response
     linking = "link" in flow
-    page = "my-registrations.html" if linking else "login.html"
+    # Il collegamento parte dalla scheda Account del profilo, e lì si torna.
+    page = "account.html" if linking else "login.html"
     next_page = safe_next(flow.get("next"))
     app = flow.get("app") if flow.get("app") in APP_PACKAGES else ""
 

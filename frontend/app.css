@@ -1433,6 +1433,8 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
 .account-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 20px; align-items: center; }
 .account-actions p { margin: 4px 0 0; font-size: .85rem; }
 .account-actions button { min-width: 190px; }
+/* `.secondary` mette display:flex e vincerebbe sull'attributo hidden (Google senza credenziali). */
+.account-actions [hidden] { display: none; }
 @media (max-width: 640px) {
   .account-actions { grid-template-columns: 1fr; }
   .account-actions button { width: 100%; }
@@ -1461,6 +1463,10 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
   font-weight: 700; font-size: .88rem;
 }
 .tab.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+/* Le schede del profilo sono link a pagine: stesse pillole, niente sottolineatura. */
+.profile-tabs { margin-bottom: 24px; }
+.profile-tabs .tab { text-decoration: none; }
+.profile-tabs .tab:hover { color: var(--ink); border-color: var(--accent); }
 
 .ticket-thread { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .ticket-msg {

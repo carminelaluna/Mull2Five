@@ -33,6 +33,11 @@ const TOPS = [
 ];
 
 let _formats = [];
+// Il formato da cui parte la pagina: quello con più liste nel periodo. Un
+// metagame di tutti i formati insieme non dice niente; "Tutti" resta per
+// sfogliare le liste, e nell'indirizzo si scrive `format=tutti`.
+let _defaultFormat = '';
+const ALL_FORMATS = 'tutti';
 let _open = null;   // la lista aperta nella finestra
 const _cardImages = new Map();   // nome in minuscolo → immagine Scryfall ('' se non trovata)
 
@@ -41,7 +46,7 @@ const _cardImages = new Map();   // nome in minuscolo → immagine Scryfall ('' 
 function readState() {
   const q = new URLSearchParams(location.search);
   return {
-    format: q.get('format') || '',
+    format: q.has('format') ? (q.get('format') === ALL_FORMATS ? '' : q.get('format')) : _defaultFormat,
     archetype: q.get('archetype') || '',
     card: q.get('card') || '',
     days: q.has('days') ? +q.get('days') || 0 : DEFAULT_DAYS,
@@ -52,7 +57,7 @@ function readState() {
 
 function writeState(state, { replace = false } = {}) {
   const q = new URLSearchParams();
-  if (state.format) q.set('format', state.format);
+  if (state.format !== _defaultFormat) q.set('format', state.format || ALL_FORMATS);
   if (state.archetype) q.set('archetype', state.archetype);
   if (state.card) q.set('card', state.card);
   if (state.days !== DEFAULT_DAYS) q.set('days', state.days);
@@ -119,6 +124,13 @@ function renderFacets(state) {
 
 async function renderMeta(state) {
   const panel = $('#metaPanel');
+  if (!state.format) {
+    panel.innerHTML = `
+      <div class="archive-meta-head"><h3>${esc(tr('Metagame'))}</h3></div>
+      <p class="muted">${esc(tr('Scegli un formato per vedere il metagame: tutti i formati insieme non dicono niente.'))}</p>`;
+    panel.hidden = false;
+    return;
+  }
   const q = new URLSearchParams({ days: state.days });
   if (state.format) q.set('format', state.format);
   let meta;
@@ -245,6 +257,7 @@ function matchupColor(rate) {
 
 async function renderMatchups(state) {
   const panel = $('#matchupPanel');
+  if (!state.format) { panel.hidden = true; return; }
   const q = new URLSearchParams({ days: state.days });
   if (state.format) q.set('format', state.format);
   let data;
@@ -384,6 +397,17 @@ async function saveOpenDeck() {
 
 /* ── Init ──────────────────────────────────────────────────── */
 
+/** Il formato con più liste nel periodo dell'indirizzo; '' se non ce n'è. */
+async function mostPlayedFormat() {
+  const days = new URLSearchParams(location.search).get('days') ?? DEFAULT_DAYS;
+  try {
+    const meta = await apiGet(`/decklists/meta?${new URLSearchParams({ days })}`);
+    return meta.formats?.[0]?.format || '';
+  } catch {
+    return '';
+  }
+}
+
 async function init() {
   updateAuthNav();
   const games = await loadGames();
@@ -399,6 +423,7 @@ async function init() {
   $('#deckSave').addEventListener('click', saveOpenDeck);
   bindCardPreview('.meta-card');   // l'immagine della carta sotto il puntatore
   window.addEventListener('popstate', () => run());
+  _defaultFormat = await mostPlayedFormat();
   run();
 }
 
