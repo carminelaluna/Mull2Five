@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conferma email — Mull2Five</title>
+    <meta name="description" content="Conferma la nuova email del tuo account Mull2Five." />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0d0d0f" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="js/lang.js"></script>
+  </head>
+  <body>
+    <main class="auth-page">
+      <div class="auth-card" style="max-width:420px;margin:60px auto">
+        <h2>Conferma la nuova email</h2>
+        <p class="muted">Un clic, e da adesso il tuo account usa questo indirizzo: è con quello che accederai.</p>
+        <p class="field-error" id="confirmError"></p>
+        <p id="confirmOk" style="color:var(--ok,#7bc47f)" hidden></p>
+        <button class="primary" type="button" id="confirmBtn">Conferma email</button>
+        <p style="margin-top:16px"><a href="login.html">← Vai al login</a></p>
+      </div>
+    </main>
+    <footer class="public-footer">
+      <nav aria-label="Informazioni legali">
+        <a href="/privacy.html">Privacy</a>
+        <a href="/termini.html">Termini</a>
+        <a href="/cookie.html">Cookie</a>
+        <a href="/docs">API</a>
+      </nav>
+      <p>© 2026 Mull2Five · Non affiliato a Wizards of the Coast</p>
+    </footer>
+    <script type="module" src="js/confirm-email.js"></script>
+    <script type="module" src="js/site.js"></script>
+  </body>
+</html>

@@ -48,8 +48,23 @@ class AuthViewModel(private val c: AppContainer) : ViewModel() {
     private val _events = Channel<AuthEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
+    private var rulesLoaded = false
+
     init {
-        viewModelScope.launch { c.attempt { c.api.rules() }.onSuccess { rules = it } }
+        loadRules()
+    }
+
+    /** Le regole (età minima, "Continua con Google") si chiedono all'avvio e,
+     *  finché non arrivano, di nuovo a ogni apertura della schermata d'accesso:
+     *  se all'avvio la rete non c'era, il pulsante di Google non compariva più. */
+    fun loadRules() {
+        if (rulesLoaded) return
+        viewModelScope.launch {
+            c.attempt { c.api.rules() }.onSuccess {
+                rules = it
+                rulesLoaded = true
+            }
+        }
     }
 
     fun clearMessages() {

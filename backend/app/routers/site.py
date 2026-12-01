@@ -55,7 +55,7 @@ api_router = APIRouter(tags=["site"])
 PRIVATE_PAGES = (
     "organizer.html", "control.html", "my-registrations.html", "decks.html", "history.html",
     "timer.html", "display.html", "sandbox-checkout.html", "forgot-password.html",
-    "reset-password.html", "grazie.html",
+    "reset-password.html", "confirm-email.html", "grazie.html",
 )
 PUBLIC_PAGES = (
     "", "events.html", "stores.html", "circuits.html", "decklists.html", "leaderboard.html",

@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,11 +26,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +56,7 @@ import it.mull2five.app.ui.SectionTitle
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.UiText
 import it.mull2five.app.ui.appViewModel
+import it.mull2five.app.ui.asString
 import it.mull2five.app.ui.openInTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -132,7 +139,26 @@ class AccountViewModel(private val c: AppContainer) : ViewModel() {
         load()
     }
 
-    /** Una password nuova si sceglie dal link che arriva per email, come "Password dimenticata?". */
+    fun clearMessage() {
+        message = null
+    }
+
+    /** Password nuova da dentro l'account, con quella di adesso. Il server fa
+     *  uscire gli altri dispositivi e dà a questo un token nuovo. */
+    fun changePassword(current: String, new: String, done: () -> Unit) = act {
+        c.session.save(c.api.changePassword(current, new))
+        note(R.string.account_password_changed)
+        done()
+    }
+
+    /** Email nuova: arriva un link alla casella nuova, e il cambio vale col clic. */
+    fun changeEmail(newEmail: String, password: String, done: () -> Unit) = act {
+        c.api.changeEmail(newEmail.trim(), password)
+        note(R.string.account_email_sent)
+        done()
+    }
+
+    /** Senza password (chi entra con Google), o se non la ricorda: il link per email, come "Password dimenticata?". */
     fun choosePassword() = act {
         val email = (state as? Load.Ready)?.value?.user?.email ?: return@act
         c.api.forgotPassword(email)
@@ -221,6 +247,7 @@ fun AccountScreen(onBack: () -> Unit, onRequestProfile: () -> Unit, onSignedOut:
         vm.writeExport(context, uri)
     }
     var asking by remember { mutableStateOf<Asking?>(null) }
+    var form by remember { mutableStateOf<CredentialForm?>(null) }
     LaunchedEffect(vm) {
         vm.effects.collect {
             when (it) {
@@ -237,7 +264,8 @@ fun AccountScreen(onBack: () -> Unit, onRequestProfile: () -> Unit, onSignedOut:
                 Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Notice(vm.message, vm.messageIsError)
+                // Con un modulo aperto l'errore lo mostra il modulo: qui sarebbe doppio.
+                if (form == null) Notice(vm.message, vm.messageIsError)
 
                 SectionTitle(stringResource(R.string.account_data))
                 Panel {
@@ -248,11 +276,25 @@ fun AccountScreen(onBack: () -> Unit, onRequestProfile: () -> Unit, onSignedOut:
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (data.google?.hasPassword != false) {
+                            OutlinedButton(
+                                onClick = { vm.clearMessage(); form = CredentialForm.Email },
+                                enabled = !vm.busy,
+                                modifier = Modifier.padding(top = 10.dp),
+                            ) { Text(stringResource(R.string.account_email_change)) }
+                        } else {
+                            Text(
+                                stringResource(R.string.account_email_needs_password),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 10.dp),
+                            )
+                        }
                     }
                 }
 
                 SectionTitle(stringResource(R.string.account_access))
-                Access(data.google, vm)
+                Access(data.google, vm, onChangePassword = { vm.clearMessage(); form = CredentialForm.Password })
 
                 SectionTitle(stringResource(R.string.account_profiles))
                 val who = acting
@@ -308,11 +350,107 @@ fun AccountScreen(onBack: () -> Unit, onRequestProfile: () -> Unit, onSignedOut:
             dismissButton = { TextButton(onClick = { asking = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+
+    when (form) {
+        // Chi annulla si porta via anche l'errore, che altrimenti resterebbe in cima alla schermata.
+        CredentialForm.Password -> PasswordForm(vm, onDone = { form = null }, onCancel = { vm.clearMessage(); form = null })
+        CredentialForm.Email -> EmailForm(vm, onDone = { form = null }, onCancel = { vm.clearMessage(); form = null })
+        null -> Unit
+    }
 }
 
-/** Come si entra: la password (si sceglie dal link per email) e Google. */
+private enum class CredentialForm { Password, Email }
+
 @Composable
-private fun Access(google: GoogleStatus?, vm: AccountViewModel) {
+private fun SecretField(value: String, label: Int, isError: Boolean = false, supporting: String? = null, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value, onChange,
+        label = { Text(stringResource(label)) },
+        singleLine = true,
+        isError = isError,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        supportingText = supporting?.let { { Text(it) } },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** L'errore del server dentro la finestra, dove si sta scrivendo. */
+@Composable
+private fun FormError(vm: AccountViewModel) {
+    val text = vm.message?.takeIf { vm.messageIsError } ?: return
+    Text(text.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun PasswordForm(vm: AccountViewModel, onDone: () -> Unit, onCancel: () -> Unit) {
+    var current by rememberSaveable { mutableStateOf("") }
+    var next by rememberSaveable { mutableStateOf("") }
+    var repeat by rememberSaveable { mutableStateOf("") }
+    val mismatch = repeat.isNotEmpty() && repeat != next
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.account_password_change)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SecretField(current, R.string.account_password_current) { current = it }
+                SecretField(next, R.string.account_password_new, supporting = stringResource(R.string.signup_password_hint)) { next = it }
+                SecretField(
+                    repeat, R.string.account_password_repeat, isError = mismatch,
+                    supporting = if (mismatch) stringResource(R.string.account_password_mismatch) else null,
+                ) { repeat = it }
+                FormError(vm)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { vm.changePassword(current, next, onDone) },
+                enabled = !vm.busy && current.isNotEmpty() && next.length >= 8 && next == repeat,
+            ) { Text(stringResource(R.string.account_password_save)) }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun EmailForm(vm: AccountViewModel, onDone: () -> Unit, onCancel: () -> Unit) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.account_email_change)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    stringResource(R.string.account_email_text),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    email, { email = it },
+                    label = { Text(stringResource(R.string.account_email_new)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SecretField(password, R.string.login_password) { password = it }
+                FormError(vm)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { vm.changeEmail(email, password, onDone) },
+                enabled = !vm.busy && email.contains('@') && password.isNotEmpty(),
+            ) { Text(stringResource(R.string.account_email_send)) }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** Come si entra: la password e Google. Chi ha una password la cambia da qui;
+ *  chi non ce l'ha (o non la ricorda) riceve il link per email. */
+@Composable
+private fun Access(google: GoogleStatus?, vm: AccountViewModel, onChangePassword: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Panel {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -336,8 +474,11 @@ private fun Access(google: GoogleStatus?, vm: AccountViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
             )
-            OutlinedButton(onClick = vm::choosePassword, enabled = !vm.busy) {
-                Text(stringResource(if (hasPassword) R.string.account_password_change else R.string.account_password_choose))
+            if (hasPassword) {
+                OutlinedButton(onClick = onChangePassword, enabled = !vm.busy) { Text(stringResource(R.string.account_password_change)) }
+                TextButton(onClick = vm::choosePassword, enabled = !vm.busy) { Text(stringResource(R.string.account_password_forgot)) }
+            } else {
+                OutlinedButton(onClick = vm::choosePassword, enabled = !vm.busy) { Text(stringResource(R.string.account_password_choose)) }
             }
         }
     }

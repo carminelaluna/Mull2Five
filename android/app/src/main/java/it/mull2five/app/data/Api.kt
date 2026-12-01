@@ -222,6 +222,12 @@ class Api(siteUrl: String, private val session: Session, private val texts: Serv
     // ── L'account ─────────────────────────────────────────────────────────
 
     suspend fun logoutEverywhere(): String = decode<Detail>(send("POST", "/auth/logout-all", null)).detail
+    /** Il token nuovo: gli altri dispositivi escono, questo resta dentro. */
+    suspend fun changePassword(current: String, new: String): String =
+        post<PasswordChangeIn, TokenOut>("/auth/me/password", PasswordChangeIn(current, new)).accessToken
+    suspend fun changeEmail(newEmail: String, password: String) {
+        send("POST", "/auth/me/email", json.encodeToString(EmailChangeIn(newEmail, password)))
+    }
     suspend fun exportData(): String = send("GET", "/auth/me/export", null)
     suspend fun deleteAccount(): String = decode<Detail>(send("DELETE", "/auth/me", null)).detail
     suspend fun profiles(): List<ManagedProfile> = get("/auth/me/profiles")

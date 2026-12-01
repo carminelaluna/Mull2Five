@@ -65,7 +65,10 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   - **Account e privacy**: Google collegato o da collegare (anche da qui, con
     lo stesso giro PKCE dell'accesso: `POST /api/auth/google/app/link` dà un
     biglietto, la scheda di Chrome lo porta a Google, il ritorno passa da
-    `/api/auth/google/app/link/finish`), la password (l'email per sceglierla),
+    `/api/auth/google/app/link/finish`), **Cambia password** con quella di
+    adesso e **Cambia email** col link di conferma alla casella nuova (dal
+    01/12/2026, come sul sito: `docs/pubblico.md`), e per chi non ha una
+    password l'email per sceglierla,
     i **profili dei figli** ("Usa" fa agire l'app come quel profilo, con
     l'intestazione `X-Act-As` come il sito; una fascia in alto lo ricorda),
     "Scarica i miei dati", "Esci da tutti i dispositivi" ed "Elimina
@@ -434,6 +437,8 @@ ignora.
 | Le notifiche non arrivano sul telefono, ma la campanella nell'app sì | Permesso negato, canale "Tornei" spento, o il risparmio energetico ferma il giro | Impostazioni di Android → App → Mull2Five → Notifiche; per la batteria, "Senza restrizioni". Senza Firebase il giro passa ogni 15 minuti, non subito |
 | Arrivano, ma dopo un quarto d'ora invece che subito | Firebase manca nell'app o sul server | `compila.ps1` dice "Firebase: no"? Manca `android\app\google-services.json`. Sul server: `FCM_SERVICE_ACCOUNT` su Render, e i log `FCM: …` ("Firebase", sopra) |
 | *Accesso con Google non è attivo* | Il servizio non ha `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` | `docs/hosting.md`, "Accesso con Google" |
+| Manca "Continua con Google" nella schermata d'accesso | L'app non ha ancora ricevuto `GET /api/auth/rules` (`google_login`): all'avvio non c'era rete | Si riapre la schermata d'accesso: le regole si richiedono finché non arrivano (dal 01/12/2026; prima solo all'avvio, e serviva chiudere l'app). Sul sito `/api/auth/rules` deve dire `"google_login": true` |
+| Sull'emulatore non si scrive nei campi | Il profilo dell'emulatore ha `hw.keyboard = no`: la tastiera del PC non arriva ad Android | `hw.keyboard = yes` in `%USERPROFILE%\.android\avd\<nome>.avd\config.ini`, poi si riavvia l'emulatore |
 | `compila.ps1`: *Manca …config.json* | Strumenti mai installati su questo PC | `android\strumenti.ps1` |
 | `compila.ps1`: *Manca la chiave di caricamento* | La chiave non è in `%USERPROFILE%\.mull2five` | Si ripristina dal backup, o si indica con `$env:M2F_KEYSTORE` |
 | `adb install` fallisce con `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Sul telefono c'è la stessa app firmata con un'altra chiave (un altro PC, Google Play, o la prima versione) | Si disinstalla quella e si riprova |

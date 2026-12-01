@@ -23,6 +23,9 @@ from backend.app.models import (
     UserRole,
 )
 from backend.app.schemas import (
+    ChangeEmailIn,
+    ChangePasswordIn,
+    ConfirmEmailIn,
     ForgotPasswordIn,
     LoginIn,
     ProfileOut,
@@ -33,10 +36,12 @@ from backend.app.schemas import (
 )
 from backend.app.security import (
     create_access_token,
+    create_email_change_token,
     create_reset_token,
     get_current_user,
     hash_password,
     password_needs_rehash,
+    verify_email_change_token,
     verify_password,
     verify_reset_token,
 )
@@ -167,6 +172,100 @@ def reset_password(
     db.commit()
     lockout_reset(user.email)   # sblocca eventuale lockout precedente
     return {"detail": "Password aggiornata. Ora puoi accedere."}
+
+
+def _own_account_with_password(request: Request, user: User, password: str) -> None:
+    """Password ed email si cambiano dal proprio account, e chi le cambia dice
+    la password di adesso: una sessione rubata da sola non basta. Gli errori
+    contano come i tentativi sbagliati del login."""
+    if request.headers.get("X-Act-As"):
+        raise HTTPException(status_code=400, detail="Si cambia dal proprio account, non da un profilo gestito")
+    if not user.password_hash:
+        raise HTTPException(
+            status_code=409,
+            detail="L'account non ha ancora una password: sceglila prima con il link che arriva per email",
+        )
+    if is_locked(user.email):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Account temporaneamente bloccato dopo troppi tentativi falliti. Riprova tra 30 minuti.",
+        )
+    if not verify_password(password, user.password_hash):
+        record_failed(user.email)
+        raise HTTPException(status_code=400, detail="La password attuale non è corretta")
+
+
+@router.post("/me/password")
+@limiter.limit("5/minute")
+def change_password(
+    request: Request, payload: ChangePasswordIn,
+    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Una password nuova, da dentro l'account. Gli altri dispositivi escono
+    (come col reset); questo resta dentro con il token che riceve."""
+    _own_account_with_password(request, user, payload.current_password)
+    user.password_hash = hash_password(payload.new_password)
+    user.token_version = (user.token_version or 0) + 1
+    db.commit()
+    lockout_reset(user.email)
+    return {"access_token": create_access_token(user), "token_type": "bearer",
+            "detail": "Password aggiornata: gli altri dispositivi sono stati disconnessi."}
+
+
+@router.post("/me/email")
+@limiter.limit("3/minute")
+def change_email(
+    request: Request, payload: ChangeEmailIn,
+    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Chiede di cambiare email. La registrazione non verifica l'indirizzo, il
+    cambio sì: vale solo dopo il clic sul link che arriva alla casella nuova.
+    Altrimenti chiunque avesse una sessione aperta potrebbe portarsi via
+    l'account, e un'email altrui diventerebbe sua anche per l'accesso con Google."""
+    _own_account_with_password(request, user, payload.password)
+    new_email = payload.new_email.lower()
+    if new_email == user.email:
+        raise HTTPException(status_code=400, detail="È già la tua email")
+    if db.scalar(select(User.id).where(User.email == new_email)):
+        raise HTTPException(status_code=409, detail="Questa email è già usata da un altro account")
+    token = create_email_change_token(user, new_email)
+    url = f"{str(get_settings().frontend_url).rstrip('/')}/confirm-email.html?token={token}"
+    send_email(
+        new_email,
+        "Mull2Five — Conferma la nuova email",
+        f"Ciao {user.display_name},\n\n"
+        f"per usare questo indirizzo sul tuo account Mull2Five apri il link (valido 24 ore):\n{url}\n\n"
+        "Finché non lo apri resta l'email di prima. Se non hai chiesto tu il cambio, ignora questa email.",
+        sender=Sender.ACCOUNT,
+    )
+    return {"detail": "Ti abbiamo mandato un link alla nuova email: il cambio vale quando lo apri."}
+
+
+@router.post("/confirm-email")
+@limiter.limit("10/minute")
+def confirm_email(request: Request, payload: ConfirmEmailIn, db: Session = Depends(get_db)) -> dict[str, str]:
+    """Il clic sul link della nuova casella: da qui l'account usa quell'email.
+    Il link vale una volta sola, perché porta l'email di prima. All'indirizzo
+    vecchio arriva un avviso: se il cambio non l'ha chiesto chi lo legge, lo sa."""
+    checked = verify_email_change_token(payload.token)
+    user = db.get(User, checked[0]) if checked else None
+    if not checked or not user or not user.is_active or user.email != checked[1]:
+        raise HTTPException(status_code=400, detail="Link non valido o scaduto")
+    old_email, new_email = checked[1], checked[2]
+    if db.scalar(select(User.id).where(User.email == new_email)):
+        raise HTTPException(status_code=409, detail="Questa email è già usata da un altro account")
+    user.email = new_email
+    db.commit()
+    lockout_reset(old_email)
+    send_email(
+        old_email,
+        "Mull2Five — La tua email è cambiata",
+        f"Ciao {user.display_name},\n\n"
+        f"da adesso il tuo account Mull2Five usa l'email {new_email}: è con quella che si accede.\n\n"
+        "Se non sei stato tu, rispondi subito a questa email.",
+        sender=Sender.ACCOUNT,
+    )
+    return {"detail": "Email aggiornata: da adesso accedi con quella nuova."}
 
 
 @router.get("/me/publisher-ids")

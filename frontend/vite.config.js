@@ -60,6 +60,7 @@ export default defineConfig({
         display:           'display.html',
         'forgot-password': 'forgot-password.html',
         'reset-password':  'reset-password.html',
+        'confirm-email':   'confirm-email.html',   // il link che conferma la nuova email
         /* Pagine di servizio: errore, ringraziamento, testi legali */
         'not-found':       '404.html',
         grazie:            'grazie.html',          // dopo l'iscrizione e il pagamento

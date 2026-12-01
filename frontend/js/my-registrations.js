@@ -7,7 +7,7 @@ import { gameInfo, gameLabel, scoresFor } from './games.js';
 import { t as tr } from './i18n.js';
 import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js';
 import { feeNow, fmtDate, fmtMoney, toast } from './catalog.js';
-import { apiRequest, clearToken, googleErrorText, logout, requireSession, startGoogleLink } from './session.js';
+import { apiRequest, clearToken, googleErrorText, logout, requireSession, setToken, startGoogleLink } from './session.js';
 
 
 /* ── Auth guard ──────────────────────────────────────── */
@@ -29,7 +29,6 @@ function updateAuthNav() {
   const el = document.querySelector('#publicAuth'); if (!el) return;
   el.innerHTML = `<a class="secondary-link" href="player.html?p=${encodeURIComponent(session.pid || '')}">Profilo</a>
     <a class="secondary-link" href="decks.html">${esc(tr('Le mie liste'))}</a>
-    <span style="color:var(--muted);font-size:.85rem">${esc(session.email)}</span>
     <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`;
   el.querySelector('#logoutBtn').addEventListener('click', () => logout('index.html'));
 }
@@ -797,10 +796,72 @@ async function setupGoogle() {
   });
 }
 
+/* Password ed email, da dentro l'account: sempre il proprio, non quello di un
+   figlio (niente X-Act-As). Entrambe chiedono la password di adesso; l'email
+   cambia solo col clic sul link che arriva alla casella nuova. */
+async function setupCredentials() {
+  const own = (path, opts = {}) => apiRequest(path, { requireLogin: true, ...opts });
+  const emailNow = document.querySelector('#emailNow');
+  const showEmail = (email) => {
+    emailNow.textContent = tr('Adesso accedi con {email}. Quella nuova vale dopo il clic sul link che le mandiamo.', { email });
+  };
+  showEmail(session.email);
+  own('/auth/me').then((me) => showEmail(me.email)).catch(() => {});
+
+  function wire(buttonId, dialogId, formId, errorId, submitId, send) {
+    const dialog = document.querySelector(dialogId);
+    const form = document.querySelector(formId);
+    const error = document.querySelector(errorId);
+    const submit = document.querySelector(submitId);
+    document.querySelector(buttonId)?.addEventListener('click', () => {
+      form.reset();
+      error.textContent = '';
+      dialog.showModal();
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      error.textContent = '';
+      busy(submit, true);
+      try {
+        const message = await send();
+        dialog.close();
+        toast(message);
+      } catch (err) {
+        error.textContent = err.message;
+      } finally {
+        busy(submit, false);
+      }
+    });
+  }
+
+  wire('#changePassword', '#passwordDialog', '#passwordForm', '#pwError', '#pwSubmit', async () => {
+    const next = document.querySelector('#pwNew').value;
+    if (next !== document.querySelector('#pwConfirm').value) throw new Error(tr('Le password non coincidono.'));
+    const result = await own('/auth/me/password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password: document.querySelector('#pwCurrent').value, new_password: next }),
+    });
+    setToken(result.access_token);   // gli altri dispositivi sono usciti, questo no
+    return tr(result.detail);
+  });
+
+  wire('#changeEmail', '#emailDialog', '#emailForm', '#emailError', '#emailSubmit', async () => {
+    const result = await own('/auth/me/email', {
+      method: 'POST',
+      body: JSON.stringify({
+        new_email: document.querySelector('#emailNew').value.trim(),
+        password: document.querySelector('#emailPassword').value,
+      }),
+    });
+    return tr(result.detail);
+  });
+}
+
 onReady(() => {
   updateAuthNav();
   showActing();
   setupAccount();
+  setupCredentials();
   setupGoogle();
   // Di ritorno da Stripe o PayPal senza aver pagato: l'iscrizione resta, si riprova da qui.
   if (new URLSearchParams(location.search).get('pagamento') === 'annullato') {

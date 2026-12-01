@@ -365,6 +365,19 @@
     <string name="account_password_change">Passwort ändern</string>
     <string name="account_password_choose">Passwort wählen</string>
     <string name="account_password_sent">Wir haben dir eine E-Mail mit dem Link zum Wählen des Passworts geschickt.</string>
+    <string name="account_password_current">Aktuelles Passwort</string>
+    <string name="account_password_new">Neues Passwort</string>
+    <string name="account_password_repeat">Passwort wiederholen</string>
+    <string name="account_password_mismatch">Die Passwörter stimmen nicht überein</string>
+    <string name="account_password_save">Passwort aktualisieren</string>
+    <string name="account_password_changed">Passwort aktualisiert: Andere Geräte wurden abgemeldet.</string>
+    <string name="account_password_forgot">Vergessen? Link per E-Mail erhalten</string>
+    <string name="account_email_change">E-Mail ändern</string>
+    <string name="account_email_new">Neue E-Mail</string>
+    <string name="account_email_text">Wir schicken einen Link an die neue E-Mail: Die Änderung gilt, sobald du ihn öffnest. Bis dahin bleibt die aktuelle.</string>
+    <string name="account_email_send">Link senden</string>
+    <string name="account_email_sent">Wir haben einen Link an die neue E-Mail geschickt: Die Änderung gilt, sobald du ihn öffnest.</string>
+    <string name="account_email_needs_password">Um die E-Mail zu ändern, wähle zuerst ein Passwort.</string>
     <string name="account_acting_now">Erledigt: Anmeldungen und Decklisten sind jetzt die des gewählten Profils.</string>
 
     <!-- Segnalazioni -->

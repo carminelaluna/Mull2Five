@@ -591,6 +591,20 @@ class ResetPasswordIn(BaseModel):
     new_password: str = Field(min_length=8)
 
 
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+
+class ChangeEmailIn(BaseModel):
+    new_email: EmailStr
+    password: str
+
+
+class ConfirmEmailIn(BaseModel):
+    token: str
+
+
 class SeasonCreate(BaseModel):
     name: str = Field(min_length=3, max_length=120)
     description: str = Field(default="", max_length=2000)

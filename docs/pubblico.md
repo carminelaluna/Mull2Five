@@ -167,6 +167,20 @@ Nel riquadro **Il tuo account** di `my-registrations.html`:
 - **Scegli una password** — per chi non ne ha una (nato con Google, o con la
   password spenta dall'unione): arriva
   l'email di "Password dimenticata". Dopo, Google si può scollegare.
+- **Cambia password** (dal 01/12/2026) — chiede quella di adesso e la nuova
+  (`POST /api/auth/me/password`); gli altri dispositivi escono, questo riceve
+  un token nuovo e resta dentro. Le password sbagliate contano come quelle del
+  login: dopo troppe l'account si blocca per mezz'ora.
+- **Cambia email** (dal 01/12/2026) — chiede la nuova e la password
+  (`POST /api/auth/me/email`). **Il cambio non è immediato**: arriva un link
+  alla casella nuova, valido 24 ore, e solo il clic su "Conferma email" in
+  `confirm-email.html` lo fa (`POST /api/auth/confirm-email`); alla casella
+  vecchia arriva un avviso. Il motivo è lo stesso dell'unione con Google: la
+  registrazione non verifica l'email, il cambio sì, altrimenti una sessione
+  rubata basterebbe a portarsi via l'account. Si conferma col pulsante e non
+  all'apertura, perché alcune caselle aprono da sole i link per controllarli.
+  Il link vale una volta: porta l'email di prima. Chi non ha una password
+  sceglie prima quella.
 
 Il collegamento con Google finisce nel file di "Scarica i miei dati" e sparisce
 con "Elimina account".

@@ -25,7 +25,7 @@ function open(tid) {
 
 async function init() {
   $('#publicAuth').innerHTML =
-    `<span style="color:var(--muted);font-size:.85rem">${esc(session.email)}</span>
+    `<a class="secondary-link" href="player.html?p=${encodeURIComponent(session.pid || '')}">Profilo</a>
      <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`;
   $('#logoutBtn').addEventListener('click', () => logout('index.html'));
 

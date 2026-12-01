@@ -365,6 +365,19 @@
     <string name="account_password_change">Cambiar contraseña</string>
     <string name="account_password_choose">Elegir una contraseña</string>
     <string name="account_password_sent">Te hemos enviado un email con el enlace para elegir la contraseña.</string>
+    <string name="account_password_current">Contraseña actual</string>
+    <string name="account_password_new">Nueva contraseña</string>
+    <string name="account_password_repeat">Repite la contraseña</string>
+    <string name="account_password_mismatch">Las contraseñas no coinciden</string>
+    <string name="account_password_save">Actualizar contraseña</string>
+    <string name="account_password_changed">Contraseña actualizada: los demás dispositivos se han desconectado.</string>
+    <string name="account_password_forgot">¿No la recuerdas? Recibe un enlace por correo</string>
+    <string name="account_email_change">Cambiar correo</string>
+    <string name="account_email_new">Nuevo correo</string>
+    <string name="account_email_text">Te enviamos un enlace al nuevo correo: el cambio vale cuando lo abres. Hasta entonces se queda el actual.</string>
+    <string name="account_email_send">Enviar el enlace</string>
+    <string name="account_email_sent">Te hemos enviado un enlace al nuevo correo: el cambio vale cuando lo abres.</string>
+    <string name="account_email_needs_password">Para cambiar el correo, elige antes una contraseña.</string>
     <string name="account_acting_now">Hecho: las inscripciones y listas ahora son las del perfil elegido.</string>
 
     <!-- Segnalazioni -->

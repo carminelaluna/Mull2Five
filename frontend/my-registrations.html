@@ -88,6 +88,16 @@
             <p class="muted">Chiude le sessioni aperte altrove: utile se hai usato un computer non tuo.</p>
           </div>
           <button class="secondary" id="logoutAll" type="button">Esci da tutti i dispositivi</button>
+          <div>
+            <strong>Password</strong>
+            <p class="muted">Per cambiarla serve quella di adesso; gli altri dispositivi vengono disconnessi.</p>
+          </div>
+          <button class="secondary" id="changePassword" type="button">Cambia password</button>
+          <div>
+            <strong>Email</strong>
+            <p class="muted" id="emailNow"></p>
+          </div>
+          <button class="secondary" id="changeEmail" type="button">Cambia email</button>
           <!-- Compare se l'accesso con Google è attivo, o se Google è già collegato -->
           <div id="googleInfo" hidden>
             <strong>Accesso con Google</strong>
@@ -183,6 +193,50 @@
         <menu>
           <button class="secondary" value="cancel" formnovalidate>Annulla</button>
           <button class="primary" id="submitResult" type="button">Invia risultato</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="passwordDialog">
+      <form method="dialog" class="modal" id="passwordForm">
+        <header>
+          <div><span class="eyebrow">Account</span><h2>Cambia password</h2></div>
+          <button class="icon-button" value="cancel" formnovalidate>×</button>
+        </header>
+        <label>Password attuale
+          <input id="pwCurrent" type="password" required autocomplete="current-password" />
+        </label>
+        <label>Nuova password
+          <input id="pwNew" type="password" required minlength="8" placeholder="Min. 8 caratteri" autocomplete="new-password" />
+        </label>
+        <label>Conferma password
+          <input id="pwConfirm" type="password" required placeholder="Ripeti la password" autocomplete="new-password" />
+        </label>
+        <p class="field-error" id="pwError"></p>
+        <menu>
+          <button class="secondary" value="cancel" formnovalidate>Annulla</button>
+          <button class="primary" id="pwSubmit" type="submit" value="default">Aggiorna password</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="emailDialog">
+      <form method="dialog" class="modal" id="emailForm">
+        <header>
+          <div><span class="eyebrow">Account</span><h2>Cambia email</h2></div>
+          <button class="icon-button" value="cancel" formnovalidate>×</button>
+        </header>
+        <p class="muted" style="margin-top:0">Ti mandiamo un link alla nuova email: il cambio vale quando lo apri. Fino ad allora resta quella di adesso.</p>
+        <label>Nuova email
+          <input id="emailNew" type="email" required autocomplete="email" />
+        </label>
+        <label>Password
+          <input id="emailPassword" type="password" required autocomplete="current-password" />
+        </label>
+        <p class="field-error" id="emailError"></p>
+        <menu>
+          <button class="secondary" value="cancel" formnovalidate>Annulla</button>
+          <button class="primary" id="emailSubmit" type="submit" value="default">Invia il link</button>
         </menu>
       </form>
     </dialog>

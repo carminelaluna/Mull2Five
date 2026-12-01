@@ -120,3 +120,14 @@ data class GameHandleIn(@SerialName("game_handle") val gameHandle: String)
 /** Le risposte che dicono solo com'è andata. */
 @Serializable
 data class Detail(val detail: String = "")
+
+/** Una password nuova da dentro l'account: serve quella di adesso. */
+@Serializable
+data class PasswordChangeIn(
+    @SerialName("current_password") val currentPassword: String,
+    @SerialName("new_password") val newPassword: String,
+)
+
+/** Una email nuova: vale dopo il clic sul link che arriva lì. */
+@Serializable
+data class EmailChangeIn(@SerialName("new_email") val newEmail: String, val password: String)

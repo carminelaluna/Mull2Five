@@ -365,6 +365,19 @@
     <string name="account_password_change">Change password</string>
     <string name="account_password_choose">Choose a password</string>
     <string name="account_password_sent">We sent you an email with a link to choose your password.</string>
+    <string name="account_password_current">Current password</string>
+    <string name="account_password_new">New password</string>
+    <string name="account_password_repeat">Repeat the password</string>
+    <string name="account_password_mismatch">The passwords don\'t match</string>
+    <string name="account_password_save">Update password</string>
+    <string name="account_password_changed">Password updated: other devices have been signed out.</string>
+    <string name="account_password_forgot">Forgot it? Get a link by email</string>
+    <string name="account_email_change">Change email</string>
+    <string name="account_email_new">New email</string>
+    <string name="account_email_text">We\'ll send a link to the new email: the change takes effect when you open it. Until then the current one stays.</string>
+    <string name="account_email_send">Send the link</string>
+    <string name="account_email_sent">We sent a link to the new email: the change takes effect when you open it.</string>
+    <string name="account_email_needs_password">To change your email, choose a password first.</string>
     <string name="account_acting_now">Done: registrations and decklists are now those of the chosen profile.</string>
 
     <!-- Segnalazioni -->

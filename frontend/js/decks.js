@@ -29,8 +29,8 @@ const apiFetch = (path, opts = {}) => apiRequest(path, { acting: true, requireLo
 
 function updateAuthNav() {
   const el = $('#publicAuth'); if (!el) return;
-  el.innerHTML = `<a class="secondary-link" href="my-registrations.html">${esc(tr('Le mie iscrizioni'))}</a>
-    <span style="color:var(--muted);font-size:.85rem">${esc(session.email)}</span>
+  el.innerHTML = `<a class="secondary-link" href="player.html?p=${encodeURIComponent(session.pid || '')}">Profilo</a>
+    <a class="secondary-link" href="my-registrations.html">${esc(tr('Le mie iscrizioni'))}</a>
     <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`;
   $('#logoutBtn').addEventListener('click', () => logout('index.html'));
 }

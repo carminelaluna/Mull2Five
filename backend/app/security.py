@@ -109,6 +109,27 @@ def verify_reset_token(token: str) -> tuple[int, int] | None:
         return None
 
 
+def create_email_change_token(user: User, new_email: str) -> str:
+    """Il link che conferma la nuova email: arriva alla casella nuova, vale 24 ore.
+    Porta anche l'email di adesso, così dopo il cambio non vale più."""
+    settings = get_settings()
+    expires = datetime.now(UTC) + timedelta(hours=24)
+    payload = {"sub": str(user.id), "purpose": "email-change", "old": user.email, "new": new_email, "exp": expires}
+    return jwt.encode(payload, settings.secret_key, algorithm="HS256")
+
+
+def verify_email_change_token(token: str) -> tuple[int, str, str] | None:
+    """(user_id, email di prima, email nuova) se il link è valido, altrimenti None."""
+    settings = get_settings()
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"], leeway=SCARTO_OROLOGIO)
+        if payload.get("purpose") != "email-change":
+            return None
+        return int(payload.get("sub", "0")), str(payload["old"]), str(payload["new"])
+    except (jwt.PyJWTError, ValueError, KeyError):
+        return None
+
+
 def get_current_user(
     request: Request, token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
 ) -> User:

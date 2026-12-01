@@ -66,7 +66,6 @@ async function init() {
   if (!organizerOnly()) return;
   $('#publicAuth').innerHTML =
     `<a class="secondary-link" href="player.html?p=${encodeURIComponent(session.pid || '')}">Profilo</a>
-     <span style="color:var(--muted);font-size:.85rem">${esc(session.email)}</span>
      <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`;
   $('#logoutBtn').addEventListener('click', () => logout('index.html'));
 

@@ -365,6 +365,19 @@
     <string name="account_password_change">Changer le mot de passe</string>
     <string name="account_password_choose">Choisir un mot de passe</string>
     <string name="account_password_sent">Nous vous avons envoyé un e-mail avec le lien pour choisir le mot de passe.</string>
+    <string name="account_password_current">Mot de passe actuel</string>
+    <string name="account_password_new">Nouveau mot de passe</string>
+    <string name="account_password_repeat">Répète le mot de passe</string>
+    <string name="account_password_mismatch">Les mots de passe ne correspondent pas</string>
+    <string name="account_password_save">Mettre à jour</string>
+    <string name="account_password_changed">Mot de passe mis à jour : les autres appareils ont été déconnectés.</string>
+    <string name="account_password_forgot">Tu l\'as oublié ? Reçois un lien par e-mail</string>
+    <string name="account_email_change">Changer l\'e-mail</string>
+    <string name="account_email_new">Nouvelle adresse e-mail</string>
+    <string name="account_email_text">Nous envoyons un lien à la nouvelle adresse : le changement vaut quand tu l\'ouvres. D\'ici là, l\'actuelle reste.</string>
+    <string name="account_email_send">Envoyer le lien</string>
+    <string name="account_email_sent">Nous avons envoyé un lien à la nouvelle adresse : le changement vaut quand tu l\'ouvres.</string>
+    <string name="account_email_needs_password">Pour changer d\'e-mail, choisis d\'abord un mot de passe.</string>
     <string name="account_acting_now">C\'est fait : inscriptions et listes sont maintenant celles du profil choisi.</string>
 
     <!-- Segnalazioni -->
