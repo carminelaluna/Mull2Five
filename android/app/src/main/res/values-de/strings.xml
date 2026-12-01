@@ -66,8 +66,8 @@
     <string name="event_organized_by">Organisiert von %1$s</string>
     <string name="event_early_bird">Frühbucherpreis bis %1$s, danach %2$s</string>
     <plurals name="event_players_of">
-        <item quantity="one">%1$d Anmeldung von %2$d Plätzen</item>
-        <item quantity="other">%1$d Anmeldungen von %2$d Plätzen</item>
+        <item quantity="one">%1$d von %2$d Plätzen belegt</item>
+        <item quantity="other">%1$d von %2$d Plätzen belegt</item>
     </plurals>
     <plurals name="event_players">
         <item quantity="one">%1$d Anmeldung</item>
@@ -312,8 +312,8 @@
         <item quantity="other">%1$d Bonuspunkte, wenn man alle Matches einer Etappe gewinnt</item>
     </plurals>
     <plurals name="circuit_rule_drop">
-        <item quantity="one">Das schlechteste Ergebnis fällt weg, ab %2$d gespielten Etappen</item>
-        <item quantity="other">Die %1$d schlechtesten Ergebnisse fallen weg, ab %2$d gespielten Etappen</item>
+        <item quantity="one">Das schlechteste Ergebnis fällt weg, bei mehr als %2$d gespielten Etappen</item>
+        <item quantity="other">Die %1$d schlechtesten Ergebnisse fallen weg, bei mehr als %2$d gespielten Etappen</item>
     </plurals>
     <plurals name="circuit_rule_threshold">
         <item quantity="one">Qualifiziert ab %1$d Punkt</item>

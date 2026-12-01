@@ -312,8 +312,8 @@
         <item quantity="other">%1$d puntos extra a quien gana todos los matches de una etapa</item>
     </plurals>
     <plurals name="circuit_rule_drop">
-        <item quantity="one">Se descarta la peor puntuación, a partir de %2$d etapas jugadas</item>
-        <item quantity="other">Se descartan las %1$d peores puntuaciones, a partir de %2$d etapas jugadas</item>
+        <item quantity="one">Se descarta la peor puntuación, con más de %2$d etapas jugadas</item>
+        <item quantity="other">Se descartan las %1$d peores puntuaciones, con más de %2$d etapas jugadas</item>
     </plurals>
     <plurals name="circuit_rule_threshold">
         <item quantity="one">Te clasificas con %1$d punto</item>
