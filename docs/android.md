@@ -283,6 +283,13 @@ lo staging non tocca i telefoni della produzione.
    telefono. Se non arriva, i log di Render dicono `FCM: risposta …` con il
    motivo, o `FCM_SERVICE_ACCOUNT non è il JSON di una chiave di servizio`.
 
+**Stato**: acceso in produzione. Provato il 01/12/2026 con l'app di produzione
+(`compila.ps1 -Ambiente produzione -ChiaveDebug`) sull'emulatore: un giocatore
+apre una segnalazione al sito dall'app, l'admin risponde da mull2five.it, e
+"Nuova risposta a una segnalazione" arriva sul telefono in un secondo, con
+l'app in background. Per la prova servono **due account diversi**: chi scrive
+non riceve la notifica del proprio messaggio.
+
 L'informativa privacy deve nominare Firebase (Google) fra chi tratta i dati per
 conto del sito: il token del telefono e l'identificativo d'installazione che
 Firebase crea.

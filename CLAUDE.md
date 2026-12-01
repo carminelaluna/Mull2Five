@@ -279,6 +279,9 @@ Il 25 novembre, tre richieste:
   cui si è registrato (`token_version`). Si accende con
   `android/app/google-services.json` (fuori dal repository) e
   `FCM_SERVICE_ACCOUNT` su Render; senza, resta il giro dei 15 minuti.
+  **Acceso in produzione, provato il 01/12/2026**: la risposta a una
+  segnalazione data dal sito è arrivata sul telefono in un secondo, con l'app
+  chiusa.
   Firebase BoM 35.2: porta `kotlin-stdlib` 2.1.21, il Kotlin dell'app — una più
   nuova va provata prima.
 
@@ -307,6 +310,6 @@ Healthchecks.io anche (25/11/2026), il ripristino dal backup è stato provato il
 **Rimandabili**
 Locator (spento per le condizioni d'uso di Wizards), ri-podding, l'app Android
 su Google Play (account sviluppatore, chiave, 12 tester per 14 giorni:
-`docs/android.md`), le notifiche dell'app all'istante (il codice c'è: manca il
-progetto Firebase, `docs/android.md`, "Firebase", e una riga su Firebase
-nell'informativa privacy), e le idee in fondo al TODO.
+`docs/android.md`), una riga su Firebase nell'informativa privacy (le
+notifiche all'istante sono accese: `docs/android.md`, "Firebase"), e le idee in
+fondo al TODO.
