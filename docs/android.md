@@ -290,9 +290,10 @@ apre una segnalazione al sito dall'app, l'admin risponde da mull2five.it, e
 l'app in background. Per la prova servono **due account diversi**: chi scrive
 non riceve la notifica del proprio messaggio.
 
-L'informativa privacy deve nominare Firebase (Google) fra chi tratta i dati per
-conto del sito: il token del telefono e l'identificativo d'installazione che
-Firebase crea.
+L'informativa privacy (`frontend/privacy.html`, dal 01/12/2026) nomina Firebase
+(Google) fra chi tratta i dati per conto del sito: il token del telefono e
+l'identificativo d'installazione che Firebase crea, e quando il token si
+cancella. Se cambia cosa si manda a Firebase, va cambiata anche lei.
 
 ## I test
 

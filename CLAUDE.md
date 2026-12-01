@@ -310,6 +310,4 @@ Healthchecks.io anche (25/11/2026), il ripristino dal backup è stato provato il
 **Rimandabili**
 Locator (spento per le condizioni d'uso di Wizards), ri-podding, l'app Android
 su Google Play (account sviluppatore, chiave, 12 tester per 14 giorni:
-`docs/android.md`), una riga su Firebase nell'informativa privacy (le
-notifiche all'istante sono accese: `docs/android.md`, "Firebase"), e le idee in
-fondo al TODO.
+`docs/android.md`) e le idee in fondo al TODO.

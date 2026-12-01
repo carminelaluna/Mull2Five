@@ -46,7 +46,7 @@
       <article class="legal" translate="no">
         <span class="eyebrow">Informativa</span>
         <h1>Privacy</h1>
-        <p class="legal-meta">Ultimo aggiornamento: 24 novembre 2026</p>
+        <p class="legal-meta">Ultimo aggiornamento: 1 dicembre 2026</p>
         <p class="legal-todo" id="legalTodo" hidden>I dati di chi gestisce il sito sono in via di completamento.</p>
         <p>Questa informativa spiega quali dati personali tratta Mull2Five, la piattaforma per trovare, organizzare e giocare tornei di giochi di carte collezionabili, perché li tratta e quali sono i tuoi diritti (artt. 13 e 14 del Regolamento UE 2016/679, «GDPR»).</p>
 
@@ -64,7 +64,7 @@
           <li><strong>Tornei</strong>: iscrizioni, risposte ai moduli di iscrizione, liste (decklist), abbinamenti, risultati, classifiche, penalità e note dello staff, l'ID giocatore presso l'editore del gioco (per esempio il Wizards Account) e il nome in gioco per i tornei online.</li>
           <li><strong>Pagamenti</strong>: importo, stato e riferimento del pagamento. I dati della carta o del conto li trattano direttamente Stripe e PayPal: noi non li vediamo.</li>
           <li><strong>Negozi e staff</strong>: i dati del negozio (nome, indirizzo, sedi, sito) e dei membri dello staff.</li>
-          <li><strong>Notifiche</strong>: se le attivi, l'indirizzo tecnico del tuo browser per le notifiche push.</li>
+          <li><strong>Notifiche</strong>: lo storico degli avvisi che il sito ti manda (la campanella). Se le attivi, l'indirizzo tecnico del tuo browser per le notifiche push e, nell'app Android, il codice che Firebase Cloud Messaging assegna al telefono per avvisarlo subito.</li>
           <li><strong>Dati tecnici</strong>: i registri del server (indirizzo IP, pagina richiesta, orario), per la sicurezza e per risolvere i problemi.</li>
           <li><strong>Statistiche</strong>: conteggi anonimi delle visite, senza cookie. Per contare le persone diverse di ogni giornata usiamo un codice calcolato da indirizzo IP e browser con un segreto giornaliero che poi cancelliamo: l'indirizzo IP non viene salvato (vedi la <a href="/cookie.html">pagina sui cookie</a>).</li>
         </ul>
@@ -90,18 +90,20 @@
           <li>Render (hosting del sito) e Supabase (database), con server nell'Unione Europea (Francoforte);</li>
           <li>Stripe e PayPal, per i pagamenti;</li>
           <li>il fornitore del servizio email, per le comunicazioni;</li>
-          <li>GitHub, dove conserviamo per 30 giorni copie di sicurezza cifrate del database.</li>
+          <li>GitHub, dove conserviamo per 30 giorni copie di sicurezza cifrate del database;</li>
+          <li>Firebase Cloud Messaging (Google Ireland Limited), che fa arrivare subito le notifiche all'app Android. Riceve il codice del telefono e un identificativo dell'installazione dell'app che Firebase stesso crea; il messaggio che gli mandiamo dice solo che c'è una notifica nuova, senza testo né dati su di te: il testo lo scarica l'app dal nostro server.</li>
         </ul>
         <p>Il tuo browser si collega inoltre a Scryfall per i simboli e i dati delle carte e, quando un negozio cerca le coordinate del suo indirizzo, a OpenStreetMap: sono servizi esterni che ricevono solo le informazioni tecniche del collegamento, come l'indirizzo IP.</p>
         <p>Se scegli di entrare con Google, l'accesso avviene sulle pagine di Google (Google Ireland Limited), che tratta i dati del tuo account Google come titolare autonomo, secondo la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">sua informativa</a>. Google può trattare dati anche fuori dall'Unione Europea, con le garanzie previste dal GDPR.</p>
 
         <h2>7. Trasferimenti fuori dall'Unione Europea</h2>
-        <p>Alcuni fornitori (Stripe, PayPal, GitHub) possono trattare dati negli Stati Uniti o in altri paesi fuori dall'UE. In questi casi il trasferimento avviene con le garanzie previste dal GDPR, come le clausole contrattuali standard della Commissione Europea o l'EU-US Data Privacy Framework.</p>
+        <p>Alcuni fornitori (Stripe, PayPal, GitHub, Google per Firebase) possono trattare dati negli Stati Uniti o in altri paesi fuori dall'UE. In questi casi il trasferimento avviene con le garanzie previste dal GDPR, come le clausole contrattuali standard della Commissione Europea o l'EU-US Data Privacy Framework.</p>
 
         <h2>8. Per quanto tempo</h2>
         <ul>
           <li>I dati dell'account restano finché l'account esiste. Quando lo elimini, email, nome e ID vengono cancellati; i risultati dei tornei già giocati restano nelle classifiche come «Utente eliminato».</li>
           <li>Il collegamento con Google (identificativo ed email del tuo account Google) resta finché non lo scolleghi da «Le mie iscrizioni» o non elimini l'account.</li>
+          <li>Le notifiche della campanella restano 90 giorni. Il codice del telefono per le notifiche dell'app si cancella quando esci dall'account, quando lo elimini o quando Firebase dice che non vale più.</li>
           <li>I dati dei pagamenti restano per il tempo richiesto dalla legge fiscale.</li>
           <li>I registri tecnici restano per un tempo limitato; le copie di sicurezza per 30 giorni.</li>
         </ul>
