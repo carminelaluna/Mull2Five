@@ -355,7 +355,7 @@
     <!-- Le mie liste -->
     <string name="decks_title">Mes listes</string>
     <string name="decks_new">Nouvelle liste</string>
-    <string name="decks_empty">Aucune liste enregistrée. Enregistrez-la ici et envoyez-la à chaque tournoi en un geste.</string>
+    <string name="decks_empty">Aucune liste enregistrée. Enregistrez-en une ici et envoyez-la à chaque tournoi en un geste.</string>
     <string name="deck_counts">%1$d + %2$d</string>
     <plurals name="deck_counts_long">
         <item quantity="one">%1$d carte de main, %2$d de side</item>
@@ -435,9 +435,9 @@
     <string name="account_password_forgot">Vous l\'avez oublié ? Recevez un lien par e-mail</string>
     <string name="account_email_change">Changer l\'e-mail</string>
     <string name="account_email_new">Nouvelle adresse e-mail</string>
-    <string name="account_email_text">Nous envoyons un lien à la nouvelle adresse : le changement vaut quand vous l\'ouvrez. D\'ici là, l\'actuelle reste.</string>
+    <string name="account_email_text">Nous envoyons un lien à la nouvelle adresse : le changement prend effet quand vous l\'ouvrez. D\'ici là, l\'adresse actuelle reste valable.</string>
     <string name="account_email_send">Envoyer le lien</string>
-    <string name="account_email_sent">Nous avons envoyé un lien à la nouvelle adresse : le changement vaut quand vous l\'ouvrez.</string>
+    <string name="account_email_sent">Nous avons envoyé un lien à la nouvelle adresse : le changement prend effet quand vous l\'ouvrez.</string>
     <string name="account_email_needs_password">Pour changer d\'e-mail, choisis d\'abord un mot de passe.</string>
     <string name="account_acting_now">C\'est fait : inscriptions et listes sont maintenant celles du profil choisi.</string>
 
