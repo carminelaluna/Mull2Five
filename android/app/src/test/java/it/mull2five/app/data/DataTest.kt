@@ -65,6 +65,16 @@ class FormatsTest {
     }
 
     @Test
+    fun `la data si scrive come sul sito, lingua per lingua`() {
+        val d = "2026-11-03"
+        assertEquals("mar 3 nov 2026", Formats.date(d, Locale.ITALIAN))
+        assertEquals("Tue, Nov 3, 2026", Formats.date(d, Locale.ENGLISH))
+        assertEquals("mar, 3 nov 2026", Formats.date(d, Locale.forLanguageTag("es")))
+        assertEquals("mar. 3 nov. 2026", Formats.date(d, Locale.FRENCH))
+        assertEquals("Di., 3. Nov. 2026", Formats.date(d, Locale.GERMAN))
+    }
+
+    @Test
     fun `una data rotta resta com'e`() {
         assertEquals("domani", Formats.date("domani"))
         assertEquals("5", Formats.day("2026-12-05"))

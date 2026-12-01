@@ -20,9 +20,18 @@ object Formats {
         return format.format(cents / 100.0)
     }
 
-    /** "2026-12-05" → "sab 5 dic 2026". */
+    /** "2026-12-05" → "sab 5 dic 2026", "Sat, Dec 5, 2026", "Sa., 5. Dez. 2026". */
     fun date(iso: String, locale: Locale = Locale.getDefault()): String =
-        parse(iso)?.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", locale)) ?: iso
+        parse(iso)?.format(DateTimeFormatter.ofPattern(datePattern(locale), locale)) ?: iso
+
+    /** L'ordine e la punteggiatura di ogni lingua, come le scrive il sito (Intl, weekday/day/month
+     *  "short"): uno schema solo per tutte dava "Di. 3 Nov. 2026" al posto di "Di., 3. Nov. 2026". */
+    private fun datePattern(locale: Locale): String = when (locale.language) {
+        "en" -> "EEE, MMM d, yyyy"
+        "de" -> "EEE, d. MMM yyyy"
+        "es" -> "EEE, d MMM yyyy"
+        else -> "EEE d MMM yyyy"
+    }
 
     /** Il giorno del mese, per il riquadro della data negli elenchi. */
     fun day(iso: String): String = parse(iso)?.dayOfMonth?.toString() ?: ""

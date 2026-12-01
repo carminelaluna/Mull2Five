@@ -403,7 +403,7 @@
     <string name="account_logout_all">Überall abmelden</string>
     <string name="account_logout_all_text">Offene Sitzungen auf Handys und Computern werden beendet, auch diese.</string>
     <string name="account_delete">Konto löschen</string>
-    <string name="account_delete_text">E-Mail, Name, Wizards-ID und gespeicherte Decklisten werden gelöscht, auch die der Kinderprofile; Ergebnisse bleiben ohne deinen Namen. Das lässt sich nicht rückgängig machen. Wenn du einen Laden allein führst, wird er geschlossen: Seine geplanten Turniere werden abgesagt und die Angemeldeten erstattet.</string>
+    <string name="account_delete_text">E-Mail, Name, Wizards-ID und gespeicherte Decklisten werden gelöscht, auch die der Kinderprofile; Ergebnisse bleiben ohne deinen Namen. Das lässt sich nicht rückgängig machen. Wenn du einen Laden allein führst, wird er geschlossen: Seine geplanten Turniere werden abgesagt und den Angemeldeten wird der Betrag erstattet.</string>
     <string name="account_profile_delete">Profil löschen</string>
     <string name="account_profile_delete_text">Das Profil von %1$s löschen? Seine Anmeldungen und Decklisten werden gelöscht.</string>
     <plurals name="account_profile_tournaments">
