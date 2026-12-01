@@ -290,7 +290,8 @@ Il 25 novembre, tre richieste:
 Dettaglio in `TODO.md`. Quelle che contano:
 
 **Bloccano l'apertura ai negozi** — nessuna è codice: sono decisioni o cruscotti.
-1. Far verificare a un legale privacy, termini e cookie (sono bozze) e riempire i `LEGAL_*`.
+1. Far verificare a un legale privacy, termini e cookie (sono bozze) e riempire i `LEGAL_*`;
+   con lui anche il marchio "Mull2Five". Le domande sono in `docs/legale.md`.
 2. Attivare Stripe Connect sull'account vero e il webhook `account.updated`.
 3. Creare il webhook PayPal, iscriverlo a `CHECKOUT.ORDER.APPROVED` e
    `PAYMENT.CAPTURE.COMPLETED`, e mettere il suo identificativo in

@@ -305,6 +305,27 @@ decisioni tue.
 - [ ] Testare refund PayPal con account sandbox reale e webhook `PAYMENT.CAPTURE.COMPLETED`.
 - [ ] Far leggere a un legale privacy, termini e cookie: quelle pubblicate sono bozze
       scritte qui. Da riempire anche i valori `LEGAL_*` (titolare, indirizzo, P.IVA).
+      Le domande da portargli, tutte insieme, sono in `docs/legale.md`.
+- [ ] **Proteggere il nome "Mull2Five"** (dal 01/12/2026: una squadra di Magic di
+      Amburgo usa lo stesso nome da inizio 2026, senza marchio registrato; dettagli in
+      `docs/legale.md`, punto 3). Cosa e come:
+      - [ ] Subito, costa poco: registrare `mull2five.com` e `mull2five.eu` su
+            register.it (liberi il 01/12/2026), facendoli rimandare a `mull2five.it`.
+      - [ ] Subito: prendere il nome "mull2five" su Instagram, Facebook, TikTok, X,
+            YouTube e Discord, anche senza usarli.
+      - [ ] Subito, gratis: account su TMview (tmdn.org/tmview), salvare la ricerca
+            "mull2five" e accendere gli **Avvisi**, per sapere se qualcuno lo deposita.
+            Rifare una volta anche le ricerche "mull to five" e "mull 2 five".
+      - [ ] Conservare le prove dell'uso: storia git (nome dal 21/09/2026), sito online
+            dal 23/11/2026, fatture register.it e Render, schermate datate del sito.
+      - [ ] Con il legale: deposito all'UIBM del marchio denominativo nelle classi 41 e
+            42 (forse 9), circa 100 € più le classi in più, domanda online sul sito
+            dell'UIBM. **Al più tardi prima** della pubblicazione su Google Play,
+            dell'apertura ai negozi o di una spesa in pubblicità.
+      - [ ] Entro sei mesi dal deposito: decidere se estendere all'EUIPO con la
+            priorità italiana.
+      - [ ] Dopo il deposito, se il legale è d'accordo: un messaggio cordiale alla
+            squadra di Amburgo.
 - [ ] Stripe Connect sull'account vero: il codice c'è (passo 23), ma vanno attivati
       Connect e il webhook `account.updated` nel cruscotto Stripe, e provato un
       pagamento a un negozio collegato.
