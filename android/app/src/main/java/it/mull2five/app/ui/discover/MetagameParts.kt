@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -127,7 +128,7 @@ fun MatchupPanel(m: ArchiveMatchups) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.archive_matchups_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                stringResource(R.string.archive_matchups_count, m.matches),
+                pluralStringResource(R.plurals.archive_matchups_count, m.matches, m.matches),
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
             )

@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -238,7 +239,7 @@ private fun StoreCard(store: Store, onClick: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (store.isPremium) Badge(stringResource(R.string.stores_premium), Tone.Accent)
                 Badge(
-                    stringResource(R.string.stores_upcoming, store.upcomingCount),
+                    pluralStringResource(R.plurals.stores_upcoming, store.upcomingCount, store.upcomingCount),
                     if (store.upcomingCount > 0) Tone.Ok else Tone.Neutral,
                 )
                 store.distanceKm?.let { Badge(stringResource(R.string.distance_km, it.roundToInt())) }
@@ -285,7 +286,7 @@ private fun CircuitCard(circuit: Circuit, onClick: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (circuit.isActive) Badge(stringResource(R.string.circuit_active), Tone.Ok)
                 else Badge(stringResource(R.string.circuit_closed))
-                Badge(stringResource(R.string.circuit_stages, circuit.tournamentCount))
+                Badge(pluralStringResource(R.plurals.circuit_stages, circuit.tournamentCount, circuit.tournamentCount))
             }
         }
     }
@@ -522,7 +523,7 @@ private fun MetaPanel(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.archive_meta_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                stringResource(R.string.archive_lists, meta.totalLists),
+                pluralStringResource(R.plurals.archive_lists, meta.totalLists, meta.totalLists),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

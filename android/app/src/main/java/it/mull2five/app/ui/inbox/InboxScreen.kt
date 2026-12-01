@@ -30,6 +30,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,7 +81,7 @@ fun InboxAction() {
     if (user == null) return
     val unread by c.inbox.unread.collectAsStateWithLifecycle()
     val open = LocalOpenInbox.current
-    val label = if (unread > 0) stringResource(R.string.inbox_unread, unread) else stringResource(R.string.inbox_title)
+    val label = if (unread > 0) pluralStringResource(R.plurals.inbox_unread, unread, unread) else stringResource(R.string.inbox_title)
     IconButton(onClick = open) {
         BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
             Icon(Icons.Filled.Notifications, contentDescription = label)

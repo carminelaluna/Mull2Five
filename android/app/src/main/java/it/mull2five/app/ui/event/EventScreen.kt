@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -358,8 +359,8 @@ private fun EventBody(
                 )
                 InfoRow(
                     Icons.Filled.Person,
-                    if (t.capacity > 0) stringResource(R.string.event_players_of, t.registeredPlayers, t.capacity)
-                    else stringResource(R.string.event_players, t.registeredPlayers),
+                    if (t.capacity > 0) pluralStringResource(R.plurals.event_players_of, t.registeredPlayers, t.registeredPlayers, t.capacity)
+                    else pluralStringResource(R.plurals.event_players, t.registeredPlayers, t.registeredPlayers),
                 )
                 structureText(t)?.let { InfoRow(Icons.Filled.Info, it) }
                 val manifestation = t.eventSlug
@@ -466,7 +467,7 @@ private fun structureText(t: Tournament): String? {
     // top_cut_size ha sempre un valore (8 di partenza): conta solo con "Svizzera + top cut".
     val parts = buildList {
         if (t.structure in setOf("swiss", "swiss_topcut") && t.swissRounds > 0) {
-            add(stringResource(R.string.event_swiss_rounds, t.swissRounds))
+            add(pluralStringResource(R.plurals.event_swiss_rounds, t.swissRounds, t.swissRounds))
         }
         if (t.structure == "swiss_topcut" && t.topCutSize > 0) add(stringResource(R.string.event_top_cut, t.topCutSize))
     }

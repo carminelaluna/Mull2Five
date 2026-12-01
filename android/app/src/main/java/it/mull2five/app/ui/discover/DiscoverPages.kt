@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -104,7 +105,7 @@ fun StoreScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
                         Text(o.name, style = MaterialTheme.typography.headlineSmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (o.isPremium) Badge(stringResource(R.string.stores_premium), Tone.Accent)
-                            Badge(stringResource(R.string.stores_upcoming, page.upcoming.size))
+                            Badge(pluralStringResource(R.plurals.stores_upcoming, page.upcoming.size, page.upcoming.size))
                         }
                         if (o.description.isNotBlank()) Text(o.description, style = MaterialTheme.typography.bodyMedium)
                         val places = page.locations
@@ -172,7 +173,7 @@ fun CircuitScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (s.isActive) Badge(stringResource(R.string.circuit_active), Tone.Ok)
                             else Badge(stringResource(R.string.circuit_closed))
-                            Badge(stringResource(R.string.circuit_stages, page.tournaments.size))
+                            Badge(pluralStringResource(R.plurals.circuit_stages, page.tournaments.size, page.tournaments.size))
                         }
                         if (s.description.isNotBlank()) Text(s.description, style = MaterialTheme.typography.bodyMedium)
                         Rules(s)
@@ -196,12 +197,12 @@ fun CircuitScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
 @Composable
 private fun Rules(s: Circuit) {
     val lines = buildList {
-        add(stringResource(R.string.circuit_rule_win_draw, s.pointsWin, s.pointsDraw))
-        if (s.pointsParticipation > 0) add(stringResource(R.string.circuit_rule_participation, s.pointsParticipation))
-        if (s.pointsChampionBonus > 0) add(stringResource(R.string.circuit_rule_champion, s.pointsChampionBonus))
-        if (s.pointsUndefeatedBonus > 0) add(stringResource(R.string.circuit_rule_undefeated, s.pointsUndefeatedBonus))
-        if (s.dropWorstScores > 0) add(stringResource(R.string.circuit_rule_drop, s.dropWorstScores, s.dropAboveTournaments))
-        s.qualificationThreshold?.let { add(stringResource(R.string.circuit_rule_threshold, it)) }
+        add(pluralStringResource(R.plurals.circuit_rule_win_draw, s.pointsWin, s.pointsWin, s.pointsDraw))
+        if (s.pointsParticipation > 0) add(pluralStringResource(R.plurals.circuit_rule_participation, s.pointsParticipation, s.pointsParticipation))
+        if (s.pointsChampionBonus > 0) add(pluralStringResource(R.plurals.circuit_rule_champion, s.pointsChampionBonus, s.pointsChampionBonus))
+        if (s.pointsUndefeatedBonus > 0) add(pluralStringResource(R.plurals.circuit_rule_undefeated, s.pointsUndefeatedBonus, s.pointsUndefeatedBonus))
+        if (s.dropWorstScores > 0) add(pluralStringResource(R.plurals.circuit_rule_drop, s.dropWorstScores, s.dropWorstScores, s.dropAboveTournaments))
+        s.qualificationThreshold?.let { add(pluralStringResource(R.plurals.circuit_rule_threshold, it, it)) }
     }
     Panel {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -236,9 +237,9 @@ private fun Leaderboard(rows: List<LeaderboardRow>, s: Circuit) {
                             color = if (qualified) Brand.Accent else MaterialTheme.colorScheme.onSurface,
                         )
                         val detail = buildList {
-                            add(stringResource(R.string.circuit_row_tournaments, r.tournamentsPlayed))
-                            if (r.titles > 0) add(stringResource(R.string.circuit_row_titles, r.titles))
-                            if (r.undefeated > 0) add(stringResource(R.string.circuit_row_undefeated, r.undefeated))
+                            add(pluralStringResource(R.plurals.circuit_row_tournaments, r.tournamentsPlayed, r.tournamentsPlayed))
+                            if (r.titles > 0) add(pluralStringResource(R.plurals.circuit_row_titles, r.titles, r.titles))
+                            if (r.undefeated > 0) add(pluralStringResource(R.plurals.circuit_row_undefeated, r.undefeated, r.undefeated))
                         }
                         Text(detail.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = muted)
                     }

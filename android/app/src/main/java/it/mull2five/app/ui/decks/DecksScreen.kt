@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -461,7 +462,7 @@ private fun CheckPanel(vm: DeckEditorViewModel) {
     Panel {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.deck_counts_long, check.mainCount, check.sideCount), Modifier.weight(1f))
+                Text(pluralStringResource(R.plurals.deck_counts_long, check.mainCount, check.mainCount, check.sideCount), Modifier.weight(1f))
                 when {
                     vm.checking -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     check.errors.isEmpty() -> Badge(stringResource(R.string.deck_valid), Tone.Ok)

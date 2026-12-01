@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -136,7 +137,7 @@ private fun BreakdownTable(rows: List<Breakdown>) {
                 Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(b.label.ifBlank { stringResource(R.string.archive_no_archetype) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(stringResource(R.string.circuit_row_tournaments, b.tournaments), style = MaterialTheme.typography.bodySmall, color = muted)
+                        Text(pluralStringResource(R.plurals.circuit_row_tournaments, b.tournaments, b.tournaments), style = MaterialTheme.typography.bodySmall, color = muted)
                     }
                     Text("${b.wins}/${b.draws}/${b.losses}", Modifier.width(72.dp), color = muted)
                     Text(percent(b.winRate), Modifier.width(64.dp), fontWeight = FontWeight.Bold)
@@ -165,7 +166,7 @@ private fun HistoryCard(row: HistoryRow, onClick: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.placement?.let { Badge("#$it", if (it <= 8) Tone.Accent else Tone.Neutral) }
                 if (row.record.isNotBlank()) Badge(row.record)
-                Badge(stringResource(R.string.results_points, row.points))
+                Badge(pluralStringResource(R.plurals.results_points, row.points, row.points))
                 if (row.eventType != "locals") Badge(eventTypeLabel(row.eventType))
                 if (row.invited) Badge(stringResource(R.string.stats_invited), Tone.Ok)
             }

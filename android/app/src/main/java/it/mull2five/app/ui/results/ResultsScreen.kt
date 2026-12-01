@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,7 +139,7 @@ private fun StandingsList(r: PublicResults) {
                                 }
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text(stringResource(R.string.results_points, s.points), fontWeight = FontWeight.Bold)
+                                Text(pluralStringResource(R.plurals.results_points, s.points, s.points), fontWeight = FontWeight.Bold)
                                 if (s.record.isNotBlank()) Text(s.record, style = MaterialTheme.typography.bodySmall, color = muted)
                             }
                         }

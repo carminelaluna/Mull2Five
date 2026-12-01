@@ -65,9 +65,18 @@
     <string name="event_places">%1$d/%2$d Plätze</string>
     <string name="event_organized_by">Organisiert von %1$s</string>
     <string name="event_early_bird">Frühbucherpreis bis %1$s, danach %2$s</string>
-    <string name="event_players_of">%1$d Anmeldungen von %2$d Plätzen</string>
-    <string name="event_players">%1$d Anmeldungen</string>
-    <string name="event_swiss_rounds">%1$d Schweizer Runden</string>
+    <plurals name="event_players_of">
+        <item quantity="one">%1$d Anmeldung von %2$d Plätzen</item>
+        <item quantity="other">%1$d Anmeldungen von %2$d Plätzen</item>
+    </plurals>
+    <plurals name="event_players">
+        <item quantity="one">%1$d Anmeldung</item>
+        <item quantity="other">%1$d Anmeldungen</item>
+    </plurals>
+    <plurals name="event_swiss_rounds">
+        <item quantity="one">%1$d Schweizer Runde</item>
+        <item quantity="other">%1$d Schweizer Runden</item>
+    </plurals>
     <string name="event_top_cut">Top %1$d</string>
     <string name="event_calendar">Kalender</string>
     <string name="event_map">Karte</string>
@@ -157,7 +166,10 @@
     <string name="score_draw">%1$s (Unentschieden)</string>
 
     <string name="standings_title">Wertung</string>
-    <string name="standings_me">Du bist %1$d. · %2$d Punkte · %3$s</string>
+    <plurals name="standings_me">
+        <item quantity="one">Du bist %1$d. · %2$d Punkt · %3$s</item>
+        <item quantity="other">Du bist %1$d. · %2$d Punkte · %3$s</item>
+    </plurals>
 
     <string name="deck_title">Deine Deckliste</string>
     <string name="deck_format">Format</string>
@@ -228,12 +240,18 @@
     <string name="discover_decks">Metagame</string>
     <string name="stores_search">Laden oder Stadt suchen</string>
     <string name="stores_premium">Premium</string>
-    <string name="stores_upcoming">%1$d geplant</string>
+    <plurals name="stores_upcoming">
+        <item quantity="one">%1$d geplant</item>
+        <item quantity="other">%1$d geplant</item>
+    </plurals>
     <string name="stores_empty">Keine Läden gefunden.</string>
     <string name="circuits_empty">Noch keine öffentlichen Ligen.</string>
     <string name="circuit_active">Läuft</string>
     <string name="circuit_closed">Abgeschlossen</string>
-    <string name="circuit_stages">%1$d Etappen</string>
+    <plurals name="circuit_stages">
+        <item quantity="one">%1$d Etappe</item>
+        <item quantity="other">%1$d Etappen</item>
+    </plurals>
     <string name="archive_top_all">Alle</string>
     <string name="archive_top_8">Top 8</string>
     <string name="archive_top_winners">Sieger</string>
@@ -244,11 +262,17 @@
     <string name="archive_empty">Keine öffentlichen Decklisten mit diesen Filtern.</string>
     <string name="archive_more">Mehr anzeigen (%1$d)</string>
     <string name="archive_meta_title">Das Metagame</string>
-    <string name="archive_lists">%1$d Decklisten</string>
+    <plurals name="archive_lists">
+        <item quantity="one">%1$d Deckliste</item>
+        <item quantity="other">%1$d Decklisten</item>
+    </plurals>
     <string name="archive_top_cards">Meistgespielte Karten</string>
     <string name="archive_top_cards_hint">Tippe auf eine Karte, um sie zu sehen.</string>
     <string name="archive_matchups_title">Matchups</string>
-    <string name="archive_matchups_count">%1$d Matches zwischen den meistgespielten Archetypen</string>
+    <plurals name="archive_matchups_count">
+        <item quantity="one">%1$d Match zwischen den meistgespielten Archetypen</item>
+        <item quantity="other">%1$d Matches zwischen den meistgespielten Archetypen</item>
+    </plurals>
     <string name="archive_matchups_note">Siege des Archetyps in der Zeile gegen den in der Spalte; ein Unentschieden zählt als halber Sieg. Es zählen nur Matches zwischen zwei Listen aus dem Archiv.</string>
     <string name="card_image_failed">Bild von %1$s nicht verfügbar.</string>
     <string name="player_profile">Spielerprofil</string>
@@ -270,15 +294,42 @@
     <string name="circuit_no_leaderboard">Die Rangliste beginnt mit der ersten gespielten Etappe.</string>
     <string name="circuit_stages_title">Etappen</string>
     <string name="circuit_rules">So gibt es Punkte</string>
-    <string name="circuit_rule_win_draw">%1$d Punkte pro Sieg, %2$d pro Unentschieden (ein Bye zählt als Sieg)</string>
-    <string name="circuit_rule_participation">%1$d Punkte für jede gespielte Etappe</string>
-    <string name="circuit_rule_champion">%1$d Bonuspunkte für den Etappensieg</string>
-    <string name="circuit_rule_undefeated">%1$d Bonuspunkte, wenn man alle Matches einer Etappe gewinnt</string>
-    <string name="circuit_rule_drop">Die %1$d schlechtesten Ergebnisse fallen weg, ab %2$d gespielten Etappen</string>
-    <string name="circuit_rule_threshold">Qualifiziert ab %1$d Punkten</string>
-    <string name="circuit_row_tournaments">%1$d Turniere</string>
-    <string name="circuit_row_titles">%1$d gewonnen</string>
-    <string name="circuit_row_undefeated">%1$d ungeschlagen</string>
+    <plurals name="circuit_rule_win_draw">
+        <item quantity="one">%1$d Punkt pro Sieg, %2$d pro Unentschieden (ein Bye zählt als Sieg)</item>
+        <item quantity="other">%1$d Punkte pro Sieg, %2$d pro Unentschieden (ein Bye zählt als Sieg)</item>
+    </plurals>
+    <plurals name="circuit_rule_participation">
+        <item quantity="one">%1$d Punkt für jede gespielte Etappe</item>
+        <item quantity="other">%1$d Punkte für jede gespielte Etappe</item>
+    </plurals>
+    <plurals name="circuit_rule_champion">
+        <item quantity="one">%1$d Bonuspunkt für den Etappensieg</item>
+        <item quantity="other">%1$d Bonuspunkte für den Etappensieg</item>
+    </plurals>
+    <plurals name="circuit_rule_undefeated">
+        <item quantity="one">%1$d Bonuspunkt, wenn man alle Matches einer Etappe gewinnt</item>
+        <item quantity="other">%1$d Bonuspunkte, wenn man alle Matches einer Etappe gewinnt</item>
+    </plurals>
+    <plurals name="circuit_rule_drop">
+        <item quantity="one">Das schlechteste Ergebnis fällt weg, ab %2$d gespielten Etappen</item>
+        <item quantity="other">Die %1$d schlechtesten Ergebnisse fallen weg, ab %2$d gespielten Etappen</item>
+    </plurals>
+    <plurals name="circuit_rule_threshold">
+        <item quantity="one">Qualifiziert ab %1$d Punkt</item>
+        <item quantity="other">Qualifiziert ab %1$d Punkten</item>
+    </plurals>
+    <plurals name="circuit_row_tournaments">
+        <item quantity="one">%1$d Turnier</item>
+        <item quantity="other">%1$d Turniere</item>
+    </plurals>
+    <plurals name="circuit_row_titles">
+        <item quantity="one">%1$d gewonnen</item>
+        <item quantity="other">%1$d gewonnen</item>
+    </plurals>
+    <plurals name="circuit_row_undefeated">
+        <item quantity="one">%1$d ungeschlagen</item>
+        <item quantity="other">%1$d ungeschlagen</item>
+    </plurals>
     <string name="manifestation_title">Veranstaltung</string>
 
     <!-- Risultati -->
@@ -289,7 +340,10 @@
     <string name="results_bracket">Top Cut</string>
     <string name="results_hidden">Der Veranstalter veröffentlicht die Tabelle dieses Turniers nicht.</string>
     <string name="results_none">Die Tabelle erscheint nach der ersten Runde.</string>
-    <string name="results_points">%1$d Punkte</string>
+    <plurals name="results_points">
+        <item quantity="one">%1$d Punkt</item>
+        <item quantity="other">%1$d Punkte</item>
+    </plurals>
     <string name="results_show_deck">Deckliste ansehen</string>
     <string name="results_players">Spieler</string>
     <string name="results_win_rate">Sieg-%</string>
@@ -302,7 +356,10 @@
     <string name="decks_new">Neue Deckliste</string>
     <string name="decks_empty">Keine gespeicherten Decklisten. Speichere sie hier und schicke sie mit einem Tipp an jedes Turnier.</string>
     <string name="deck_counts">%1$d + %2$d</string>
-    <string name="deck_counts_long">%1$d Karten Main, %2$d Side</string>
+    <plurals name="deck_counts_long">
+        <item quantity="one">%1$d Karte Main, %2$d Side</item>
+        <item quantity="other">%1$d Karten Main, %2$d Side</item>
+    </plurals>
     <string name="deck_edit_title">Deckliste</string>
     <string name="deck_name">Name der Deckliste</string>
     <string name="deck_no_format">Kein Format</string>
@@ -348,7 +405,10 @@
     <string name="account_delete_text">E-Mail, Name, Wizards-ID und gespeicherte Decklisten werden gelöscht, auch die der Kinderprofile; Ergebnisse bleiben ohne deinen Namen. Das lässt sich nicht rückgängig machen. Wenn du einen Laden allein führst, wird er geschlossen: Seine geplanten Turniere werden abgesagt und die Angemeldeten erstattet.</string>
     <string name="account_profile_delete">Profil löschen</string>
     <string name="account_profile_delete_text">Das Profil von %1$s löschen? Seine Anmeldungen und Decklisten werden gelöscht.</string>
-    <string name="account_profile_tournaments">%1$d Anmeldungen</string>
+    <plurals name="account_profile_tournaments">
+        <item quantity="one">%1$d Anmeldung</item>
+        <item quantity="other">%1$d Anmeldungen</item>
+    </plurals>
     <string name="account_profile_manage">Nutzen</string>
     <string name="account_profile_request_text">Neue Profile legt die Website an: frag per Meldung danach.</string>
     <string name="account_profile_request">Profil anfragen</string>
@@ -417,7 +477,10 @@
 
     <!-- La campanella: le stesse frasi di js/inbox.js sul sito. -->
     <string name="inbox_title">Benachrichtigungen</string>
-    <string name="inbox_unread">Benachrichtigungen: %1$d ungelesen</string>
+    <plurals name="inbox_unread">
+        <item quantity="one">Benachrichtigungen: %1$d ungelesen</item>
+        <item quantity="other">Benachrichtigungen: %1$d ungelesen</item>
+    </plurals>
     <string name="inbox_empty">Noch keine Benachrichtigungen.</string>
     <string name="inbox_more">Ältere anzeigen</string>
     <string name="inbox_for">Für %1$s</string>

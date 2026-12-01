@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -496,7 +497,7 @@ private fun Profiles(data: AccountData, vm: AccountViewModel, onRequest: () -> U
                     Column(Modifier.weight(1f)) {
                         Text(p.displayName)
                         Text(
-                            stringResource(R.string.account_profile_tournaments, p.registrations),
+                            pluralStringResource(R.plurals.account_profile_tournaments, p.registrations, p.registrations),
                             style = MaterialTheme.typography.bodySmall,
                             color = muted,
                         )
