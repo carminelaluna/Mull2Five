@@ -57,6 +57,7 @@ import androidx.lifecycle.viewModelScope
 import it.mull2five.app.AppContainer
 import it.mull2five.app.R
 import it.mull2five.app.data.Circuit
+import it.mull2five.app.data.cityBeyond
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.Registration
 import it.mull2five.app.data.RegistrationField
@@ -344,7 +345,7 @@ private fun EventBody(
                     InfoRow(
                         Icons.Filled.LocationOn,
                         t.venue.ifBlank { t.city },
-                        detail = t.city.takeIf { t.venue.isNotBlank() },
+                        detail = cityBeyond(t.venue, t.city).takeIf { t.venue.isNotBlank() },
                         modifier = Modifier.clickable { context.openMap(t) },
                     )
                 }

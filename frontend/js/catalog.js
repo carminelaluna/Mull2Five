@@ -116,7 +116,6 @@ function leavesOnLogout() {
 
 /* ── Schede ────────────────────────────────────────────────── */
 
-/** Dove si gioca, in una riga: il luogo e la città, separati da una virgola. */
 /** Quanto costa iscriversi adesso: con l'early bird aperto è meno della quota
     piena. Lo conta il backend (entry_fee_now), qui si legge e basta — due conti
     dello stesso prezzo finiscono per divergere, e a divergere sarebbero i soldi. */
@@ -129,8 +128,15 @@ export function earlyBirdOn(t) {
   return !!t.early_bird_until && feeNow(t) < (t.entry_fee_cents || 0);
 }
 
+/** Dove si gioca, in una riga: il luogo e la città, separati da una virgola.
+    La sede scelta dal negozio porta già la città in fondo ("Sala, Via Roma 1,
+    Torino"): aggiungerla di nuovo scriveva "Torino, Torino". */
 export function placeLabel(t) {
-  return [t.venue, t.city].filter(Boolean).join(', ');
+  const venue = (t.venue || '').trim();
+  const city = (t.city || '').trim();
+  const said = venue.toLowerCase();
+  const cityKnown = !city || said === city.toLowerCase() || said.endsWith(`, ${city.toLowerCase()}`);
+  return [venue, cityKnown ? '' : city].filter(Boolean).join(', ') || city;
 }
 
 

@@ -9,6 +9,16 @@ import kotlinx.serialization.json.JsonPrimitive
  * usa: il resto lo ignora il parser. I nomi seguono gli schemi del server.
  */
 
+/** La città, se il luogo non la dice già. La sede scelta dal negozio porta la
+ *  città in fondo ("Sala, Via Roma 1, Torino"): aggiungerla di nuovo scriveva
+ *  "Torino, Torino". Come placeLabel in frontend/js/catalog.js. */
+fun cityBeyond(venue: String, city: String): String? {
+    val c = city.trim()
+    val v = venue.trim()
+    if (c.isEmpty() || v.equals(c, ignoreCase = true) || v.endsWith(", $c", ignoreCase = true)) return null
+    return c
+}
+
 /** TournamentOut. */
 @Serializable
 data class Tournament(
@@ -64,7 +74,7 @@ data class Tournament(
     @SerialName("online_platform") val onlinePlatform: String = "",
     @SerialName("online_link") val onlineLink: String = "",
 ) {
-    val place: String get() = listOf(venue, city).filter { it.isNotBlank() }.joinToString(", ")
+    val place: String get() = listOf(venue, cityBeyond(venue, city).orEmpty()).filter { it.isNotBlank() }.joinToString(", ")
 
     /** Lo sconto early bird è aperto: la quota piena va detta, o sembra il prezzo di sempre. */
     val earlyBirdOn: Boolean get() = earlyBirdUntil != null && entryFeeNowCents < entryFeeCents

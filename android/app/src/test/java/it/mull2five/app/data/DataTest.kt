@@ -129,3 +129,21 @@ class DeckLinesTest {
         assertEquals(deck, DeckLines.parse(DeckLines.toText(deck)))
     }
 }
+
+class PlaceTest {
+    @Test
+    fun `la citta che il luogo dice gia non si ripete`() {
+        assertNull(cityBeyond("Sede Fenice, Corso Fenice 8, Torino", "Torino"))
+        assertNull(cityBeyond("Sala, Via Roma 1, torino", "Torino"))
+        assertNull(cityBeyond("Torino", "Torino"))
+        assertNull(cityBeyond("Sala", ""))
+    }
+
+    @Test
+    fun `la citta che il luogo non dice si aggiunge`() {
+        assertEquals("Milano", cityBeyond("Il Covo del Drago", "Milano"))
+        assertEquals("Torino", cityBeyond("Sala Torino", "Torino"))
+        val t = Tournament(id = 1, name = "FNM", startsOn = "2026-12-04", venue = "Sede Drago, Via dei Draghi 12, Milano", city = "Milano")
+        assertEquals("Sede Drago, Via dei Draghi 12, Milano", t.place)
+    }
+}

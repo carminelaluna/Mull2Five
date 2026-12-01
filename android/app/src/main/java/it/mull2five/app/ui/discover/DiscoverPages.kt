@@ -46,6 +46,7 @@ import it.mull2five.app.AppContainer
 import it.mull2five.app.R
 import it.mull2five.app.data.ArchiveDeck
 import it.mull2five.app.data.Circuit
+import it.mull2five.app.data.cityBeyond
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.LeaderboardRow
 import it.mull2five.app.data.SavedDeckIn
@@ -279,7 +280,7 @@ fun ManifestationScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit
                             InfoRow(
                                 Icons.Filled.LocationOn,
                                 e.venue.ifBlank { e.city },
-                                detail = e.city.takeIf { e.venue.isNotBlank() && it.isNotBlank() },
+                                detail = cityBeyond(e.venue, e.city).takeIf { e.venue.isNotBlank() },
                                 modifier = Modifier.clickable { context.openPlace(e.venue, joined(e.venue, e.city), null, null) },
                             )
                         }
