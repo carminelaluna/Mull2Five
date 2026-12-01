@@ -117,6 +117,9 @@ tedesco, scelte da quella del telefono. I testi dell'app stanno in
 `android/app/src/main/res/values*/strings.xml`; i messaggi d'errore del server,
 che arrivano in italiano, l'app li traduce con gli stessi
 `frontend/locales/*.json` del sito, copiati dentro a ogni compilazione.
+Un numero davanti a un nome ("3 punti", "1 iscritto") sta in un `<plurals>`,
+in tutte e cinque le lingue, e si legge con `pluralStringResource`: con una
+`<string>` l'app scriveva "1 punti" e "1 vinti" (corretto il 01/12/2026).
 
 **Il QR dell'iscrizione e i link al torneo** (`/event.html?id=…`) aprono l'app,
 se è installata, sulla pagina del torneo (con `&iscriviti=1` apre anche
@@ -378,16 +381,27 @@ aggiornamento si alzano `versionCode` (2, 3, 4…: l'1 era la prima versione) e
    (è la scelta proposta).
 3. I tester: una lista di email o un gruppo Google, e il link di adesione da
    mandare loro. Servono 12 tester che restino iscritti per 14 giorni.
-4. Le schede da compilare prima di uscire:
+4. Le schede da compilare prima di uscire. Testi e risposte pronti da
+   incollare sono in **`android/play/scheda.md`**, con l'immagine in evidenza
+   (`android/play/grafica-1024x500.png`) e quattro schermate
+   (`android/play/schermate/`, 1080×2160: Google Play non accetta un lato lungo
+   più del doppio dell'altro, quindi la schermata intera del telefono va
+   tagliata):
    - **Accesso all'app**: alcune parti vogliono un account; si dà a Google un
      account di prova creato apposta sul sito di produzione;
-   - **Sicurezza dei dati**: cosa raccoglie il sito, coerente con
-     `privacy.html`; l'app non raccoglie la posizione;
+   - **Sicurezza dei dati**: coerente con `privacy.html`. L'app **raccoglie la
+     posizione approssimativa** quando si tocca «vicino a me»: parte verso il
+     server dentro la ricerca;
    - **Pubblico di destinazione**: dai 14 anni in su, come i termini (sotto i 13
      scattano le regole per le famiglie);
    - classificazione dei contenuti, pubblicità (nessuna), scheda dello store:
      descrizione breve e lunga, icona 512×512 (`frontend/public/icon-512.png`),
      immagine in evidenza 1024×500, almeno due schermate del telefono.
+
+   Le schermate sono fatte con l'app di prova sull'API locale e dati inventati
+   (`scripts/seed_bulk_staging.py` e `seed_meta_staging.py` con `--force`, poi
+   nomi italiani al posto di `Bulk Player`): mai giocatori o negozi veri, e
+   niente marchi di Wizards nei nomi dei tornei.
 5. Dopo i 14 giorni: *Richiedi l'accesso alla produzione*.
 
 ### Il legame col sito
