@@ -304,3 +304,41 @@ tiene l'evento che lo contiene e lo staff del negozio (`recipients` in
 `routers/tickets.py`). Dentro ci sono il primo messaggio e il link a
 `tickets.html`, dove si risponde dalla scheda **Ricevute** (compare solo a chi ne
 ha). Le risposte successive non mandano email.
+
+## Google e le anteprime dei link
+
+Le pagine del torneo, del negozio e del circuito sono una pagina sola per tutti
+(`event.html?id=…`, `store.html?s=…`, `series.html?c=…`): il contenuto lo scrive
+il JavaScript. Chi non lo esegue — le anteprime di WhatsApp e Telegram, e Google
+al primo passaggio — vedeva "Torneo — Mull2Five" per ogni torneo.
+
+**Dal 01/12/2026 la testa di queste pagine la scrive il server**
+(`services/page_head.py`, rotte in `routers/site.py`): titolo col nome vero,
+una descrizione (data, ora, negozio, luogo, quota e posti; per un torneo
+concluso "Risultati e classifica…"), `og:title`/`og:description`/`og:url`,
+l'indirizzo canonico e, per il torneo, i **dati strutturati `Event`** di
+schema.org: inizio con il fuso del negozio, luogo con indirizzo e coordinate
+(o `VirtualLocation` se online), organizzatore col link al negozio, quota con
+"posti esauriti" quando è pieno, `EventCancelled` se annullato. Sono quelli
+che Google usa per mostrare i tornei nella ricerca degli eventi.
+
+- Una bozza, un id che non esiste o un negozio chiuso ricevono la pagina con la
+  testa generica: il server non dice niente di quello che non è pubblico.
+- Il nome di un torneo può contenere di tutto: nel titolo è scappato, nel JSON
+  ogni `<` diventa `<`, così un `</script>` non chiude niente.
+- Senza `FRONTEND_DIST` (in sviluppo, con Vite) queste rotte danno 404 e le
+  pagine le serve Vite, con la testa generica.
+
+**Per controllare**: il sorgente della pagina (Ctrl+U, non l'ispeziona
+elemento) deve avere il titolo del torneo e lo `<script
+type="application/ld+json">`; il [Rich Results
+Test](https://search.google.com/test/rich-results) di Google sull'indirizzo
+del torneo deve trovare un "Evento" senza errori. Test in
+`tests/test_page_head.py`.
+
+**Search Console**: la proprietà di dominio `mull2five.it` si verifica col TXT
+`google-site-verification=…` su register.it (una riga **nuova**, accanto a
+quella dell'SPF, non al suo posto). Verificata, in *Sitemap* si invia
+`https://mull2five.it/sitemap.xml`; la sitemap elenca solo i tornei visibili
+dell'ultimo anno, i negozi aperti, i circuiti pubblici in corso e gli
+eventi pubblici, quindi cresce con l'uso.

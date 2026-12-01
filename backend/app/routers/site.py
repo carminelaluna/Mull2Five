@@ -13,13 +13,16 @@ import hashlib
 import re
 import secrets
 from collections import Counter
+from collections.abc import Callable
 from datetime import timedelta
+from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlsplit
 from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from fastapi.responses import JSONResponse
-from sqlalchemy import delete, select, update
+from fastapi.responses import HTMLResponse, JSONResponse
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -33,6 +36,7 @@ from backend.app.models import (
     Event,
     Organization,
     PageView,
+    Registration,
     Season,
     Tournament,
     TournamentStatus,
@@ -47,6 +51,15 @@ from backend.app.schemas import (
     PageHitIn,
 )
 from backend.app.security import require_admin
+from backend.app.services.page_head import (
+    SHOWN,
+    Head,
+    apply_head,
+    circuit_head,
+    store_head,
+    tournament_head,
+)
+from backend.app.services.tournament_views import tournament_out
 
 router = APIRouter(tags=["site"])
 api_router = APIRouter(tags=["site"])
@@ -81,9 +94,6 @@ def site_url(request: Request) -> str:
 
 @router.get("/robots.txt", include_in_schema=False)
 def robots(request: Request) -> Response:
-    # Un ambiente di prova non va indicizzato: gli stessi eventi su due domini
-    # si fanno concorrenza da soli, e un giocatore che ci arriva da Google si
-    # iscriverebbe a un torneo che non esiste. Vale per staging e per sviluppo.
     # Un ambiente di prova non va indicizzato: gli stessi eventi su due domini
     # si fanno concorrenza da soli, e un giocatore che ci arriva da Google si
     # iscriverebbe a un torneo che non esiste. Vale per staging e per sviluppo.
@@ -130,6 +140,59 @@ def _sitemap(base: str, db: Session) -> str:
     items = "\n".join(f"  <url><loc>{escape(url)}</loc></url>" for url in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{items}\n</urlset>\n')
+
+
+@lru_cache(maxsize=8)
+def _page_file(dist: str, name: str) -> str:
+    """La pagina com'è uscita dalla build: cambia solo con un deploy, che riavvia."""
+    return (Path(dist) / name).read_text(encoding="utf-8")
+
+
+def _page(request: Request, name: str, head_for: Callable[[str], Head | None]) -> Response:
+    """La pagina del frontend con la testa scritta dal server (page_head.py).
+
+    Senza FRONTEND_DIST, in sviluppo, le pagine le serve Vite e qui non arriva
+    nessuno. Senza una testa (torneo che non c'è, bozza, negozio chiuso) la
+    pagina esce com'è: ci pensa il JavaScript a dire che non c'è.
+    """
+    dist = get_settings().frontend_dist
+    if not dist:
+        return Response(status_code=404)
+    html = _page_file(dist, name)
+    head = head_for(site_url(request))
+    return HTMLResponse(apply_head(html, head) if head else html)
+
+
+@router.api_route("/event.html", methods=["GET", "HEAD"], include_in_schema=False)
+def event_page(request: Request, db: Session = Depends(get_db)) -> Response:
+    def head(base: str) -> Head | None:
+        raw = request.query_params.get("id", "")
+        tournament = db.get(Tournament, int(raw)) if raw.isdigit() else None
+        if not tournament or tournament.status not in SHOWN:
+            return None
+        # Come GET /api/tournaments/{id}: la pagina e la sua anteprima dicono gli stessi numeri.
+        count = db.scalar(select(func.count(Registration.id)).where(Registration.tournament_id == tournament.id))
+        return tournament_head(tournament_out(tournament, count or 0, db), tournament.location, base)
+    return _page(request, "event.html", head)
+
+
+@router.api_route("/store.html", methods=["GET", "HEAD"], include_in_schema=False)
+def store_page(request: Request, db: Session = Depends(get_db)) -> Response:
+    def head(base: str) -> Head | None:
+        store = db.scalar(select(Organization).where(
+            Organization.slug == request.query_params.get("s", ""),
+            Organization.is_default.is_(False), Organization.closed_at.is_(None)))
+        return store_head(store, base) if store else None
+    return _page(request, "store.html", head)
+
+
+@router.api_route("/series.html", methods=["GET", "HEAD"], include_in_schema=False)
+def circuit_page(request: Request, db: Session = Depends(get_db)) -> Response:
+    def head(base: str) -> Head | None:
+        season = db.scalar(select(Season).where(
+            Season.slug == request.query_params.get("c", ""), Season.is_public.is_(True)))
+        return circuit_head(season, base) if season else None
+    return _page(request, "series.html", head)
 
 
 @router.get("/.well-known/assetlinks.json", include_in_schema=False)

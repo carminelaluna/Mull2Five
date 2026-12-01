@@ -255,7 +255,8 @@ scritti nelle pagine al momento della build (`ARG SITE_URL` nel `Dockerfile`).
    - Il sorgente della home: `og:image` e `canonical` col dominio.
    - "Password dimenticata" con un proprio indirizzo: l'email arriva, non nello spam,
      e il link porta al dominio.
-   - Google Search Console: aggiungere il dominio e inviare `/sitemap.xml`.
+   - Google Search Console: aggiungere il dominio e inviare `/sitemap.xml`
+     (dettagli in `docs/pubblico.md`, "Google e le anteprime dei link").
 
 ## Da sapere prima di mandare il link
 
