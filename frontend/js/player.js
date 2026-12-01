@@ -1,5 +1,5 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { apiGet, fmtDate, getSession, updateAuthNav } from './catalog.js';
+import { apiGet, fmtDate, getSession, toast, updateAuthNav } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { renderProfileTabs } from './profile-tabs.js';
@@ -113,10 +113,17 @@ async function loadProfile() {
       ${!scoreSection && !orgSection ? '<p class="empty">Nessun dato pubblico disponibile per questo profilo.</p>' : ''}
 
       <p style="margin-top:16px">
-        <button class="secondary" onclick="navigator.clipboard.writeText(location.href).then(()=>toast('Link copiato!'))" type="button">
+        <button class="secondary" id="copyProfileLink" type="button">
           🔗 Copia link profilo
         </button>
       </p>`;
+    // Collegato da qui e non con onclick: la CSP del sito (script-src 'self')
+    // blocca il codice scritto dentro l'HTML, e il pulsante non faceva niente.
+    container.querySelector('#copyProfileLink').addEventListener('click', () => {
+      navigator.clipboard.writeText(location.href)
+        .then(() => toast(tr('Link copiato!')))
+        .catch(() => toast(tr('Copia non riuscita')));
+    });
 
   } catch (err) {
     container.innerHTML = `<p class="empty">Impossibile caricare il profilo: ${esc(err.message)}</p>`;
