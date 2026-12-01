@@ -86,7 +86,9 @@ async def _waitlist_sweeper(interval: int) -> None:
     from backend.app.db import SessionLocal
     from backend.app.routers.tournaments import (
         cancel_closed_store_tournaments,
+        cancel_stale_tournaments,
         closed_store_tournaments,
+        stale_tournaments,
         sweep_waitlist_deadlines,
     )
 
@@ -105,6 +107,11 @@ async def _waitlist_sweeper(interval: int) -> None:
                 if orphans:
                     n = await cancel_closed_store_tournaments(db, orphans)
                     logger.info("Negozi chiusi: annullati %d tornei in calendario", n)
+                # E quelli pubblicati che nessuno ha mai avviato, giorni dopo la data.
+                stale = await asyncio.to_thread(stale_tournaments, db)
+                if stale:
+                    n = await cancel_stale_tournaments(db, stale)
+                    logger.info("Tornei mai iniziati: annullati %d", n)
             finally:
                 db.close()
         except Exception:  # noqa: BLE001

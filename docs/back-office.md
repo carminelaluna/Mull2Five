@@ -237,6 +237,15 @@ il negozio è stato chiuso dalla migrazione, ci pensa il giro dei dieci minuti
 account" lo dice prima. Test in `tests/test_store_closure.py` e
 `tests/test_closed_store_tournaments.py`.
 
+**I tornei mai avviati si annullano da soli** (dal 01/12/2026): un torneo
+**pubblicato** che nessuno ha avviato, passati tre giorni dalla data
+(`STALE_AFTER_DAYS`), lo annulla il giro dei dieci minuti
+(`cancel_stale_tournaments`, in `main.py`), come "Elimina": quote restituite o
+"Rimborso richiesto" col motivo "Torneo mai iniziato", e l'avviso a ogni
+iscritto. Prima restava "in calendario" per sempre: la ricerca non lo trovava
+né in programma né fra i conclusi. Le bozze e i tornei avviati non si toccano.
+Test in `tests/test_stale_tournaments.py`.
+
 Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
 
 - **Profilo** — nome, città, indirizzo, descrizione, sito, logo, coordinate.
