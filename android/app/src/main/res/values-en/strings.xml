@@ -393,7 +393,7 @@
     <!-- Account -->
     <string name="account_title">Account and privacy</string>
     <string name="account_data">Your data</string>
-    <string name="account_name_note">Your name appears in standings and pairings. To change it, open a ticket to the site.</string>
+    <string name="account_name_note">Your name appears in standings and pairings. To change it, open a ticket with the site.</string>
     <string name="account_access">Sign-in</string>
     <string name="account_profiles">Children\'s profiles</string>
     <string name="account_privacy">Privacy</string>

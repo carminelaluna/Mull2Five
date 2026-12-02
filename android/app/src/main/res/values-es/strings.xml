@@ -355,7 +355,7 @@
     <!-- Le mie liste -->
     <string name="decks_title">Mis listas</string>
     <string name="decks_new">Nueva lista</string>
-    <string name="decks_empty">Ninguna lista guardada. Guárdala aquí y envíala a cualquier torneo con un toque.</string>
+    <string name="decks_empty">Ninguna lista guardada. Guarda una aquí y envíala a cualquier torneo con un toque.</string>
     <string name="deck_counts">%1$d + %2$d</string>
     <plurals name="deck_counts_long">
         <item quantity="one">%1$d carta de main, %2$d de side</item>
@@ -393,7 +393,7 @@
     <!-- Account -->
     <string name="account_title">Cuenta y privacidad</string>
     <string name="account_data">Tus datos</string>
-    <string name="account_name_note">Tu nombre aparece en clasificaciones y emparejamientos. Para cambiarlo, abre una incidencia al sitio.</string>
+    <string name="account_name_note">Tu nombre aparece en clasificaciones y emparejamientos. Para cambiarlo, envía una incidencia al sitio.</string>
     <string name="account_access">Acceso</string>
     <string name="account_profiles">Perfiles de los hijos</string>
     <string name="account_privacy">Privacidad</string>
