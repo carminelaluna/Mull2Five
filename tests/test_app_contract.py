@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from fastapi.routing import APIRoute
+from starlette.routing import Match
 
 from backend.app.main import app
 
@@ -174,10 +174,12 @@ def _route(method: str, template: str) -> dict | None:
     for path, ops in SPEC["paths"].items():
         if re.sub(r"\{[^}]+\}", "{}", path) == wanted and method.lower() in ops:
             return ops[method.lower()]
-    for route in app.routes:
-        if (isinstance(route, APIRoute) and method in route.methods
-                and re.sub(r"\{[^}]+\}", "{}", route.path_format) == wanted):
-            return {}
+    # Le rotte fuori dallo schema le cerca il router, come per una richiesta vera:
+    # da FastAPI 0.16x `app.routes` non elenca più quelle dei router inclusi.
+    scope = {"type": "http", "method": method, "path": wanted.replace("{}", "1"),
+             "root_path": "", "path_params": {}, "headers": [], "query_string": b""}
+    if any(route.matches(scope)[0] == Match.FULL for route in app.routes):
+        return {}
     return None
 
 
