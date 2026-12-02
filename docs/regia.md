@@ -13,7 +13,7 @@ monitor o per i judge, che nel back-office non entrano.
 - **I tavoli** — una riga per tavolo, ordinati per numero.
 - **La classifica** — sotto i tavoli, richiudibile. È la prima cosa che
   chiedono al banco.
-- **Genera turno successivo** e **Chiudi torneo**.
+- **Genera round successivo**, **Round successivo a mano** e **Chiudi torneo**.
 
 ## Su ogni tavolo
 
@@ -27,8 +27,35 @@ monitor o per i judge, che nel back-office non entrano.
 - **⚑** — apre gli strumenti del judge per quel tavolo: warning, game loss,
   deck check, non presentato e lo stato del tavolo. La vede solo chi arbitra;
   a un giocatore non compare.
-- **✎** — cambia chi gioca a quel tavolo o il numero del tavolo. Compare solo
-  sull'ultimo turno e solo finché non c'è un risultato.
+
+## Abbinamenti a mano
+
+Servono a copiare un torneo che si gioca altrove, per esempio su EventLink: gli
+abbinamenti li scrive chi sta in Regia, i risultati e la classifica restano del
+sito. Li può scrivere l'organizzatore o il capojudge.
+
+- **▶ Avvia a mano**, nel back-office accanto ad "Avvia": il torneo parte senza
+  il primo turno, che si scrive dalla Regia. I giocatori ricevono "torneo
+  iniziato", ma non vedono nessun abbinamento finché non lo si salva.
+- **✎ Round successivo a mano** — apre il turno nuovo, già riempito come lo
+  abbinerebbe il sito. Niente è salvato finché non si preme "Salva abbinamenti":
+  solo allora il turno esiste e parte l'avviso. Con turni svizzeri in più del
+  previsto chiede conferma, come "Genera".
+- **✎ Cambia gli abbinamenti** — riscrive il turno in corso. C'è solo
+  sull'ultimo turno e finché nessun tavolo ha un risultato, anche solo segnato
+  da un giocatore. L'avviso arriva a chi cambia tavolo o avversario; un tavolo
+  con gli stessi due giocatori tiene il suo judge e il tempo extra.
+
+Nella finestra si sceglie chi sta a ogni posto: scegliere un giocatore già
+seduto lo **scambia** con chi c'era. "— nessuno (bye)" lascia il posto vuoto: chi
+resta solo a un tavolo ha il bye, 2-0. "Svuota i tavoli" fa ripartire da zero.
+Anche i numeri dei tavoli si scambiano da soli. Chi non ha posto è elencato in
+alto, e finché c'è qualcuno non si salva. "già giocato" segna una rivincita: è
+solo un avviso.
+
+Chi si è ritirato esce dal turno; chi manca (non pagato, senza check-in quando
+serve) va sistemato fra i Giocatori prima di aprire la finestra. Nei tornei a
+squadre gli abbinamenti li fa solo il sito.
 
 ## La vista judge
 

@@ -61,35 +61,6 @@ def draw(*parts: int) -> random.Random:
     return random.Random(seme)
 
 
-def validate_pairing_registration(tournament_id: int, registration_id: int, db: Session) -> None:
-    exists = db.scalar(
-        select(func.count(Registration.id)).where(
-            Registration.id == registration_id,
-            Registration.tournament_id == tournament_id,
-            Registration.dropped == False,  # noqa: E712
-        )
-    )
-    if not exists:
-        raise HTTPException(status_code=422, detail="Questa iscrizione non può stare in questa partita")
-
-
-def validate_manual_pairing_conflicts(pairing: Pairing, payload: ManualPairingIn, db: Session) -> None:
-    requested_ids = {payload.player_a_registration_id}
-    if payload.player_b_registration_id:
-        requested_ids.add(payload.player_b_registration_id)
-    round_pairings = db.scalars(
-        select(Pairing).where(Pairing.round_id == pairing.round_id, Pairing.id != pairing.id)
-    ).all()
-    for existing in round_pairings:
-        if existing.table_number == payload.table_number:
-            raise HTTPException(status_code=409, detail="Questo numero di tavolo è già usato")
-        existing_ids = {existing.player_a_registration_id}
-        if existing.player_b_registration_id:
-            existing_ids.add(existing.player_b_registration_id)
-        if requested_ids & existing_ids:
-            raise HTTPException(status_code=409, detail="Il giocatore ha già una partita in questo turno")
-
-
 def eligible_registrations(tournament: Tournament, db: Session) -> list[Registration]:
     registrations = db.scalars(
         select(Registration)
@@ -156,7 +127,12 @@ def why_not_eligible(tournament: Tournament, db: Session) -> str:
     return "Servono almeno due giocatori idonei — " + "; ".join(pezzi) + "."
 
 
-def create_round_for_tournament(tournament: Tournament, db: Session) -> RoundOut:
+# Un tavolo del turno: numero, giocatore A, giocatore B (None = bye).
+Seat = tuple[int, Registration, Registration | None]
+
+
+def plan_round(tournament: Tournament, db: Session) -> tuple[str, list[Seat]]:
+    """La fase e i tavoli del prossimo turno, senza salvare niente."""
     if tournament.structure == TournamentStructure.REGISTRATION_ONLY:
         raise HTTPException(status_code=409, detail=NO_ROUNDS)
     eligible = eligible_registrations(tournament, db)
@@ -181,15 +157,34 @@ def create_round_for_tournament(tournament: Tournament, db: Session) -> RoundOut
                   for pod in sorted({r.pod for r in playing})]
     else:
         groups = [pair_order(tournament, playing, phase, db)] if playing else []
-    ordered = [r for group in groups for r in group]
-    if phase in {"elimination", "topcut"} and len(ordered) < 2:
+
+    matches = [(group[i], group[i + 1] if i + 1 < len(group) else None)
+               for group in groups for i in range(0, len(group), 2)]
+    seats: list[Seat] = [(table, a, b) for (a, b), table in zip(matches, assign_tables(matches), strict=True)]
+    first_free = max([table for table, _, _ in seats], default=0) + 1
+    seats += [(table, registration, None) for table, registration in enumerate(with_bye, start=first_free)]
+    return phase, seats
+
+
+def bracket_is_over(phase: str, seats: list[Seat]) -> bool:
+    """Nel tabellone è rimasto un giocatore solo: non c'è un altro turno."""
+    return phase in {"elimination", "topcut"} and sum(1 + (b is not None) for _, _, b in seats) < 2
+
+
+def create_round_for_tournament(tournament: Tournament, db: Session) -> RoundOut:
+    phase, seats = plan_round(tournament, db)
+    if bracket_is_over(phase, seats):
         tournament.status = TournamentStatus.COMPLETED
         db.add(tournament)
         db.commit()
         raise HTTPException(status_code=409, detail="Il tabellone è completo")
+    return save_round(tournament, phase, seats, db)
+
+
+def save_round(tournament: Tournament, phase: str, seats: list[Seat], db: Session) -> RoundOut:
     round_obj = Round(
         tournament_id=tournament.id,
-        number=current_round_number,
+        number=len(tournament.rounds) + 1,
         # Online-first: il round è subito pubblicato così i giocatori possono
         # inserire i propri risultati. `pairings_public` controlla separatamente
         # la visibilità sul display pubblico/TV, non la possibilità di refertare.
@@ -202,29 +197,44 @@ def create_round_for_tournament(tournament: Tournament, db: Session) -> RoundOut
     )
     db.add(round_obj)
     db.flush()
-
-    matches = [(group[i], group[i + 1] if i + 1 < len(group) else None)
-               for group in groups for i in range(0, len(group), 2)]
-    pairings = []
-    for (player_a, player_b), table in zip(matches, assign_tables(matches), strict=True):
-        pairing = Pairing(
-            round_id=round_obj.id,
-            table_number=table,
-            player_a_registration_id=player_a.id,
-            player_b_registration_id=player_b.id if player_b else None,
-            result="A" if not player_b else "",
-            match_wins_a=2 if not player_b else 0,
-            match_wins_b=0,
-        )
-        db.add(pairing)
-        pairings.append(pairing)
-    for offset, registration in enumerate(with_bye, start=max([p.table_number for p in pairings], default=0) + 1):
-        db.add(Pairing(round_id=round_obj.id, table_number=offset,
-                       player_a_registration_id=registration.id, player_b_registration_id=None,
-                       result="A", match_wins_a=2, match_wins_b=0))
+    db.add_all([new_pairing(round_obj.id, table, a, b) for table, a, b in seats])
     db.commit()
     db.refresh(round_obj)
     return round_out(round_obj)
+
+
+def new_pairing(round_id: int, table: int, a: Registration, b: Registration | None) -> Pairing:
+    """Un tavolo nuovo. Un bye è già vinto 2-0."""
+    return Pairing(
+        round_id=round_id,
+        table_number=table,
+        player_a_registration_id=a.id,
+        player_b_registration_id=b.id if b else None,
+        result="A" if not b else "",
+        match_wins_a=2 if not b else 0,
+        match_wins_b=0,
+    )
+
+
+def seats_by_hand(payload: list[ManualPairingIn], players: list[Registration]) -> list[Seat]:
+    """I tavoli scritti a mano: ogni giocatore del turno una volta sola, e un
+    numero di tavolo per ciascuno."""
+    by_id = {registration.id: registration for registration in players}
+    tables = [item.table_number for item in payload]
+    if len(set(tables)) != len(tables):
+        raise HTTPException(status_code=422, detail="Due tavoli hanno lo stesso numero")
+    seated = [rid for item in payload
+              for rid in (item.player_a_registration_id, item.player_b_registration_id) if rid is not None]
+    if len(set(seated)) != len(seated):
+        raise HTTPException(status_code=422, detail="Un giocatore sta in due tavoli")
+    if any(rid not in by_id for rid in seated):
+        raise HTTPException(status_code=422, detail="Un giocatore non fa parte di questo turno: riapri gli abbinamenti")
+    missing = [r.player.display_name for r in players if r.id not in set(seated)]
+    if missing:
+        raise HTTPException(status_code=422, detail=f"Mancano dal turno: {', '.join(missing)}")
+    return [(item.table_number, by_id[item.player_a_registration_id],
+             by_id[item.player_b_registration_id] if item.player_b_registration_id is not None else None)
+            for item in payload]
 
 
 def next_phase(tournament: Tournament, completed_rounds: int, player_count: int) -> str:

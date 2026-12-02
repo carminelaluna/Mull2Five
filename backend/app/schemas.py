@@ -1260,6 +1260,26 @@ class ManualPairingIn(BaseModel):
     player_b_registration_id: int | None = None
 
 
+class ManualRoundIn(BaseModel):
+    # Il turno che si credeva di scrivere: se intanto è andato avanti, si rifiuta.
+    number: int
+    pairings: list[ManualPairingIn] = Field(min_length=1)
+
+
+class BoardPlayerOut(BaseModel):
+    registration_id: int
+    name: str
+
+
+class RoundBoardOut(BaseModel):
+    """Il turno da scrivere a mano: la proposta del sito e chi ci gioca."""
+    round_id: int | None = None   # nullo = un turno nuovo
+    number: int
+    phase: str
+    pairings: list[ManualPairingIn]
+    players: list[BoardPlayerOut]
+
+
 class AnnouncementCreate(BaseModel):
     title: str = Field(min_length=2, max_length=180)
     body: str = Field(min_length=2)

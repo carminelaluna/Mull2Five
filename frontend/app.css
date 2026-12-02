@@ -1475,10 +1475,30 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
 }
 .ticket-msg.mine { margin-left: auto; background: var(--accent-dim); border-color: var(--accent); }
 
-/* La riga di un tavolo mentre se ne cambiano gli avversari a mano. */
-.repair-row { flex-wrap: wrap; gap: 8px; align-items: end; }
-.repair-row label { display: grid; gap: 4px; font-size: .78rem; color: var(--muted); }
-.repair-row select { min-width: 10rem; }
+/* La finestra degli abbinamenti a mano: una riga per tavolo. */
+.hand-dialog .hand-help { margin: 0; font-size: .85rem; }
+.hand-dialog .hand-pool { margin: 0; white-space: normal; text-align: left; }
+.hand-dialog [data-hand="error"][hidden] { display: none; }
+.hand-dialog [data-hand="error"] { margin: 0; white-space: normal; text-align: left; }
+.hand-dialog [data-hand="save"]:disabled { opacity: .45; cursor: not-allowed; }
+.hand-rows { display: grid; gap: 8px; max-height: 52vh; overflow-y: auto; }
+.hand-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto minmax(0, 1fr) 6.5rem;
+  gap: 8px;
+  align-items: center;
+}
+.hand-row input, .hand-row select { width: 100%; min-width: 0; }
+.hand-vs { color: var(--muted); font-size: .85rem; }
+.hand-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .hand-row { grid-template-columns: 4.5rem minmax(0, 1fr); padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .hand-row [data-side="table"] { grid-row: span 2; }
+  .hand-row [data-side="a"], .hand-row [data-side="b"] { grid-column: 2; }
+  .hand-vs { display: none; }
+  .hand-note { grid-column: 2; }
+  .hand-note:empty { display: none; }
+}
 
 /* La propria riga, dentro classifica e abbinamenti visti dal giocatore. */
 .bo tr.mine > td { background: var(--accent-dim); font-weight: 700; }

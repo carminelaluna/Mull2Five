@@ -30,7 +30,7 @@ partiti e quanti restano. Iscritti, lista d'attesa e chi ha una quota di mezzo
 ricevono un'email, anche con le email del torneo spente.
 
 Su ogni scheda: un contatore di avvisi (solo quelli veri, non le note) e le
-azioni rapide — Avvia, Regia a parte, Modifica, Duplica, Ripeti, ★ Modello,
+azioni rapide — Avvia, Avvia a mano, Regia a parte, Modifica, Duplica, Ripeti, ★ Modello,
 Chiudi.
 
 **Nuovo evento** chiede il minimo: nome, gioco, formato (da una tendina, con

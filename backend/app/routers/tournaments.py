@@ -818,12 +818,15 @@ def get_tournament(tournament_id: int, db: Session = Depends(get_db)) -> Tournam
     return tournament_out(tournament, count or 0, db)
 
 
-@router.post("/{tournament_id}/start", response_model=RoundOut)
+@router.post("/{tournament_id}/start", response_model=RoundOut | None)
 def start_tournament(
     tournament_id: int,
+    by_hand: bool = False,
     organizer: User = Depends(require_organizer),
     db: Session = Depends(get_db),
-) -> RoundOut:
+) -> RoundOut | None:
+    """Avvia il torneo e abbina il primo turno. Con `by_hand` il turno non si
+    crea: lo scrive l'organizzatore dalla Regia, e fino ad allora nessuno lo vede."""
     tournament = load_owned_tournament(tournament_id, organizer, db)
     if tournament.structure == TournamentStructure.REGISTRATION_ONLY:
         raise HTTPException(status_code=409, detail=NO_ROUNDS)
@@ -831,9 +834,15 @@ def start_tournament(
         raise HTTPException(status_code=409, detail="Il torneo è già iniziato o chiuso")
     if len(eligible_registrations(tournament, db)) < 2:
         raise HTTPException(status_code=409, detail=why_not_eligible(tournament, db))
+    if by_hand and (tournament.team_size or 1) > 1:
+        raise HTTPException(status_code=409, detail="A squadre gli abbinamenti li fa il sito")
     tournament.status = TournamentStatus.RUNNING
     db.add(tournament)
-    result = create_round_for_tournament(tournament, db)
+    if by_hand:
+        db.commit()
+        result = None
+    else:
+        result = create_round_for_tournament(tournament, db)
     notify_tournament_started(tournament, eligible_registrations(tournament, db))
     return result
 

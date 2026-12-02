@@ -14,6 +14,7 @@ import { toast } from './catalog.js';
 import { esc } from './escape.js';
 import { scoreLabel, scoresFor } from './games.js';
 import { t as tr } from './i18n.js';
+import { openPairingBoard, playedPairs } from './pairing-board.js';
 import { apiRequest, decodeToken, getToken } from './session.js';
 
 
@@ -73,6 +74,7 @@ const SHELL = `
 
   <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
     <button class="secondary" data-el="genRound" type="button">${esc(tr('Genera round successivo'))}</button>
+    <button class="secondary" data-el="handRound" type="button">${esc(tr('✎ Round successivo a mano'))}</button>
     <button class="secondary" data-el="closeTournament" type="button" style="display:none">${esc(tr('🏁 Chiudi torneo'))}</button>
   </div>`;
 
@@ -91,7 +93,6 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
   let deckChecks = [];
   let standings = [];
   let bracket = [];
-  let repairing = null;   // il tavolo che si sta riabbinando a mano
   let penaltiesFor = null;   // il tavolo di cui è aperto il pannello del judge
   let alive = true;
   // Dal token: serve per sapere quale tavolo e il mio.
@@ -111,6 +112,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
   const isClosed = () => ['completed', 'cancelled'].includes(tournament?.status);
   /* Chi fa scorrere i round: organizzatore e capojudge. Il judge arbitra i tavoli. */
   const canRunRounds = () => ['organizer', 'head_judge'].includes(myRole);
+  /* A squadre si abbinano le squadre, non i singoli: lo fa solo il sito. */
+  const canPairByHand = () => (tournament?.team_size || 1) <= 1;
   /* Il referto di un judge lo conferma chi tiene il tabellone, non chi l'ha scritto. */
   const canConfirm = () => ['organizer', 'head_judge', 'scorekeeper'].includes(myRole);
   /* Warning e game loss li dà chi arbitra: a un giocatore la bandierina non compare. */
@@ -142,12 +145,13 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
   function renderLifecycle() {
     const closed = isClosed();
     el('closedBanner').style.display = closed ? 'block' : 'none';
-    for (const name of ['restart', 'stop', 'extend5', 'extend10', 'genRound']) {
+    for (const name of ['restart', 'stop', 'extend5', 'extend10', 'genRound', 'handRound']) {
       el(name).disabled = closed;
     }
     // Chiudere il torneo spetta all'organizzatore, non ai judge.
     el('closeTournament').style.display = (myRole === 'organizer' && !closed) ? '' : 'none';
     el('genRound').style.display = canRunRounds() ? '' : 'none';
+    el('handRound').style.display = canRunRounds() && canPairByHand() ? '' : 'none';
   }
 
   function renderScreens() {
@@ -201,40 +205,48 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
       data-name="${esc(name)}" type="button" title="${esc(tr('Non si è presentato: sconfitta a tavolino'))}">🚫 ${esc(name)}</button>`;
   }
 
-  /* Gli abbinamenti si correggono a mano solo sull'ultimo turno e prima che
-     il tavolo abbia un risultato: il backend rifiuta il resto, ma inutile
-     offrire un pulsante che non può funzionare. */
-  function canEditPairing(round) {
-    return canRunRounds()
-      && !judgeView
-      && String(round.id) === String(rounds.at(-1)?.id);
+  /* Gli abbinamenti si riscrivono solo sull'ultimo turno e prima che un tavolo
+     abbia un risultato, anche solo proposto: il backend rifiuta il resto, ma
+     inutile offrire un pulsante che non può funzionare. */
+  function canEditPairings(round) {
+    return canRunRounds() && canPairByHand()
+      && String(round.id) === String(rounds.at(-1)?.id)
+      && !round.pairings.some((p) => p.player_b && (p.result || p.report_status === 'pending'));
   }
 
-  /* Chi si può mettere a questo tavolo: tutti quelli abbinati nel turno, più
-     gli eventuali bye. Il doppione lo rifiuta il server, con il suo motivo. */
-  function pairingChoices(round) {
-    const visti = new Map();
-    for (const p of round.pairings) {
-      if (p.player_a_registration_id) visti.set(p.player_a_registration_id, p.player_a);
-      if (p.player_b_registration_id) visti.set(p.player_b_registration_id, p.player_b);
+  /* Il turno si scrive a mano per copiarlo da EventLink: quello in corso, se
+     `round` c'è, altrimenti il prossimo, che nessuno vede finché non si salva. */
+  async function openHandPairings(round = null) {
+    let data;
+    try {
+      data = await apiFetch(`/tournaments/${tid}/rounds/board${round ? `?round_id=${round.id}` : ''}`);
+    } catch (e) { toast('Errore: ' + e.message); return; }
+    if (!alive) return;
+
+    async function save(pairings, force = false) {
+      const body = JSON.stringify({ number: data.number, pairings });
+      try {
+        const saved = round
+          ? await apiFetch(`/tournaments/${tid}/rounds/${round.id}/pairings`, { method: 'PUT', body })
+          : await apiFetch(`/tournaments/${tid}/rounds/by-hand${force ? '?force=true' : ''}`, { method: 'POST', body });
+        activeRoundId = saved.id;
+      } catch (e) {
+        // Oltre i turni svizzeri previsti il backend chiede conferma, come per "Genera".
+        if (round || force || !String(e.message).includes('EXTRA_SWISS_ROUND')) throw e;
+        const msg = e.message.replace(/^EXTRA_SWISS_ROUND:\s*/, '');
+        return window.confirm(`⚠️ ${msg}\n\n${tr('Creare comunque un turno in più?')}`) ? save(pairings, true) : false;
+      }
+      toast(tr('Abbinamenti salvati.'));
+      await refresh();
+      return true;
     }
-    return [...visti.entries()];
-  }
 
-  function pairingEditor(round, p) {
-    const scelte = pairingChoices(round);
-    const opts = (selected, vuoto) =>
-      (vuoto ? `<option value="">${esc(tr('— nessuno (bye)'))}</option>` : '')
-      + scelte.map(([id, nome]) =>
-        `<option value="${id}"${String(id) === String(selected) ? ' selected' : ''}>${esc(nome)}</option>`).join('');
-    return `<div class="ctl-row repair-row">
-      <label>${esc(tr('Tavolo'))}<input type="number" min="1" data-repair="table" value="${p.table_number}" style="width:5rem" /></label>
-      <select data-repair="a">${opts(p.player_a_registration_id, false)}</select>
-      <span>vs</span>
-      <select data-repair="b">${opts(p.player_b_registration_id, true)}</select>
-      <button class="mini-button primary" data-action="repair-save" data-pid="${p.id}" type="button">${esc(tr('Salva'))}</button>
-      <button class="mini-button" data-action="repair-cancel" type="button">${esc(tr('Annulla'))}</button>
-    </div>`;
+    openPairingBoard(host, {
+      title: tr('Round {n}', { n: data.number }),
+      data,
+      played: playedPairs(rounds, data.number),
+      onSave: (pairings) => save(pairings),
+    });
   }
 
   /* Il tabellone del taglio finale: una colonna per turno, dai quarti alla
@@ -366,7 +378,6 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
       ${canJudge() && !isBye ? `<button class="mini-button${String(p.id) === String(penaltiesFor) ? ' active' : ''}"
         data-action="toggle-penalties" data-pid="${p.id}" type="button"
         title="${esc(tr('Warning, game loss, deck check e stato del tavolo'))}">⚑</button>` : ''}
-      ${finalScore || isBye || !canEditPairing(round) ? '' : `<button class="mini-button" data-action="repair" data-pid="${p.id}" type="button" title="${esc(tr('Cambia gli avversari di questo tavolo'))}">✎</button>`}
       ${judgeTools}
       <span>${control}</span>
     </div>`;
@@ -441,7 +452,9 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
 
     const tables = el('tables');
     if (!round) {
-      tables.innerHTML = '<p class="empty">Nessun round. Avvia il torneo e genera il primo round.</p>';
+      tables.innerHTML = `<p class="empty">${esc(tournament?.status === 'running'
+        ? tr('Nessun round: generalo, o scrivi a mano gli abbinamenti.')
+        : tr('Nessun round. Avvia il torneo e genera il primo round.'))}</p>`;
       el('roundLabel').textContent = '';
       return;
     }
@@ -452,8 +465,11 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
       .sort((a, b) => a.table_number - b.table_number);
 
 
-    tables.innerHTML = (pairings.length
-      ? pairings.map((p) => (String(p.id) === String(repairing) ? pairingEditor(round, p) : renderRow(round, p))).join('')
+    const handEdit = !judgeView && canEditPairings(round)
+      ? `<div class="ctl-row"><button class="mini-button" data-action="hand-edit" type="button">${esc(tr('✎ Cambia gli abbinamenti'))}</button></div>`
+      : '';
+    tables.innerHTML = handEdit + (pairings.length
+      ? pairings.map((p) => renderRow(round, p)).join('')
       : '<p class="empty" style="margin:0">Tutti i tavoli hanno un risultato. ✓</p>');
 
     tables.querySelectorAll('[data-action="toggle-penalties"]').forEach((btn) =>
@@ -465,25 +481,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
       btn.addEventListener('click', () => call(
         () => apiFetch(`/tournaments/${tid}/pairings/${btn.dataset.pid}/confirm-report`, { method: 'POST' }),
         tr('Referto confermato.'))));
-    tables.querySelectorAll('[data-action="repair"]').forEach((btn) =>
-      btn.addEventListener('click', () => { repairing = btn.dataset.pid; render(); }));
-    tables.querySelector('[data-action="repair-cancel"]')?.addEventListener('click', () => {
-      repairing = null;
-      render();
-    });
-    tables.querySelector('[data-action="repair-save"]')?.addEventListener('click', (e) => {
-      const riga = e.target.closest('.repair-row');
-      const valore = (nome) => riga.querySelector(`[data-repair="${nome}"]`).value;
-      repairing = null;
-      call(() => apiFetch(`/tournaments/${tid}/pairings/${e.target.dataset.pid}`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          table_number: Number(valore('table')) || 1,
-          player_a_registration_id: Number(valore('a')),
-          player_b_registration_id: Number(valore('b')) || null,
-        }),
-      }), tr('Abbinamento aggiornato.'));
-    });
+    tables.querySelector('[data-action="hand-edit"]')?.addEventListener('click', () => openHandPairings(round));
 
     tables.querySelectorAll('[data-action="result"]').forEach((sel) =>
       sel.addEventListener('change', () => submitResult(sel.dataset.pid, sel.value, sel.dataset.correct === '1')));
@@ -626,6 +624,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
   el('extend5').addEventListener('click', () => call(() => extend(5), '+5 minuti al round.'));
   el('extend10').addEventListener('click', () => call(() => extend(10), '+10 minuti al round.'));
   el('genRound').addEventListener('click', () => genRound());
+  el('handRound').addEventListener('click', () => openHandPairings());
   el('closeTournament').addEventListener('click', closeTournament);
 
   refresh();
@@ -637,6 +636,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
     destroy() {
       alive = false;
       host.querySelector('.dc-dialog')?.close();
+      host.querySelector('.hand-dialog')?.close();
       clearInterval(poll);
       clearInterval(beat);
       host.innerHTML = '';

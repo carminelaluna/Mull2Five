@@ -325,6 +325,7 @@ function eventCard(t) {
       </div>
       <div class="bo-event-actions row-actions">
         ${t.status === 'published' && !registrationOnly(t) ? `<button class="mini-button" data-act="start" data-id="${t.id}" type="button">${esc(tr('▶ Avvia'))}</button>` : ''}
+        ${t.status === 'published' && !registrationOnly(t) && (t.team_size || 1) <= 1 ? `<button class="mini-button" data-act="start-hand" data-id="${t.id}" type="button" title="${esc(tr('Il primo round lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>` : ''}
         ${registrationOnly(t) ? '' : `<a class="mini-button" href="control.html?t=${t.id}" target="_blank" rel="noopener">🖥 Regia a parte</a>`}
         <button class="mini-button" data-act="edit" data-id="${t.id}" type="button">✏ ${esc(tr('Modifica'))}</button>
         <button class="mini-button" data-act="dup" data-id="${t.id}" type="button">${esc(tr('Duplica'))}</button>
@@ -646,6 +647,13 @@ async function tournamentAction(act, id) {
   if (confirmMsg && !window.confirm(confirmMsg)) return;
   try {
     if (act === 'start') await apiFetch(`/tournaments/${id}/start`, { method: 'POST' });
+    if (act === 'start-hand') {
+      await apiFetch(`/tournaments/${id}/start?by_hand=true`, { method: 'POST' });
+      toast(tr('Torneo avviato: ora scrivi gli abbinamenti del primo round.'));
+      await loadTournaments();
+      openEvent(id, 'regia');
+      return;
+    }
     if (act === 'close') await apiFetch(`/tournaments/${id}/close`, { method: 'POST' });
     if (act === 'del') {
       // Con dei pagamenti il server lo annulla invece di cancellarlo: le

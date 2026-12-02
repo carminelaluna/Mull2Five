@@ -9,7 +9,7 @@ perché tournaments.py era diventato illeggibile.
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_get, cache_invalidate, cache_set
@@ -32,12 +32,14 @@ from backend.app.models import (
 )
 from backend.app.schemas import (
     AuditLogOut,
+    BoardPlayerOut,
     BracketMatchOut,
     Day2ConversionRow,
     Day2In,
     DeckCheckIn,
     DeckCheckOut,
     ManualPairingIn,
+    ManualRoundIn,
     MetaStatRow,
     PairingResultIn,
     PairingResultRejectIn,
@@ -46,6 +48,7 @@ from backend.app.schemas import (
     PublicResultsOut,
     PublicStandingRow,
     RegenerateRoundIn,
+    RoundBoardOut,
     RoundFormatIn,
     RoundOut,
     StandingOut,
@@ -61,15 +64,18 @@ from backend.app.services.audit import write_audit
 from backend.app.services.notifications import notify_pairings_ready, notify_result_to_confirm
 from backend.app.services.pairings import (
     apply_pairing_result,
+    bracket_is_over,
     calculate_standings,
     create_round_for_tournament,
     eligible_registrations,
     ensure_allowed_score,
     ensure_latest_round_has_results,
+    new_pairing,
+    plan_round,
     planned_swiss_rounds,
     round_out,
-    validate_manual_pairing_conflicts,
-    validate_pairing_registration,
+    save_round,
+    seats_by_hand,
 )
 from backend.app.services.stores import store_role
 from backend.app.services.tournament_access import (
@@ -194,22 +200,7 @@ def my_pairings(
     return result
 
 
-@router.post("/{tournament_id}/rounds", response_model=RoundOut)
-def create_round(
-    tournament_id: int,
-    force: bool = False,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> RoundOut:
-    """Genera il round successivo. Organizzatore o capojudge: in sala è il capojudge
-    a mandare avanti i turni, e se l'organizzatore esce dal negozio il torneo non
-    deve fermarsi."""
-    tournament, _ = load_tournament_for_head_judge(tournament_id, user, db)
-    ensure_tournament_live(tournament)   # su torneo chiuso dà il messaggio giusto
-    if tournament.status != TournamentStatus.RUNNING:
-        raise HTTPException(status_code=409, detail="Avvia il torneo prima di creare i turni")
-    ensure_latest_round_has_results(tournament_id, db)
-
+def _confirm_extra_round(tournament: Tournament, force: bool, db: Session) -> None:
     # Torneo svizzero "puro": i turni previsti sono ceil(log2(iscritti)). Generare
     # un turno oltre quel numero può ripetere gli abbinamenti → richiede conferma.
     if tournament.structure == TournamentStructure.SWISS and not force:
@@ -226,54 +217,190 @@ def create_round(
                 ),
             )
 
+
+@router.post("/{tournament_id}/rounds", response_model=RoundOut)
+def create_round(
+    tournament_id: int,
+    force: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RoundOut:
+    """Genera il round successivo. Organizzatore o capojudge: in sala è il capojudge
+    a mandare avanti i turni, e se l'organizzatore esce dal negozio il torneo non
+    deve fermarsi."""
+    tournament, _ = load_tournament_for_head_judge(tournament_id, user, db)
+    ensure_tournament_live(tournament)   # su torneo chiuso dà il messaggio giusto
+    if tournament.status != TournamentStatus.RUNNING:
+        raise HTTPException(status_code=409, detail="Avvia il torneo prima di creare i turni")
+    ensure_latest_round_has_results(tournament_id, db)
+
+    _confirm_extra_round(tournament, force, db)
     result = create_round_for_tournament(tournament, db)
     notify_pairings_ready(tournament, result.number, eligible_registrations(tournament, db))
     return result
 
 
-@router.patch("/{tournament_id}/pairings/{pairing_id}", response_model=RoundOut)
-def update_manual_pairing(
-    tournament_id: int,
-    pairing_id: int,
-    payload: ManualPairingIn,
-    organizer: User = Depends(require_organizer),
-    db: Session = Depends(get_db),
-) -> RoundOut:
-    load_owned_tournament(tournament_id, organizer, db)
-    pairing = db.scalar(
-        select(Pairing)
-        .join(Round)
-        .where(Pairing.id == pairing_id, Round.tournament_id == tournament_id)
+# ── Abbinamenti a mano ────────────────────────────────────────
+
+def _load_for_hand_pairings(tournament_id: int, user: User, db: Session) -> Tournament:
+    tournament, _ = load_tournament_for_head_judge(tournament_id, user, db)
+    ensure_tournament_live(tournament)
+    if tournament.status != TournamentStatus.RUNNING:
+        raise HTTPException(status_code=409, detail="Avvia il torneo prima di creare i turni")
+    if (tournament.team_size or 1) > 1:
+        raise HTTPException(status_code=409, detail="A squadre gli abbinamenti li fa il sito")
+    return tournament
+
+
+def _open_round(tournament_id: int, round_id: int, db: Session) -> Round:
+    """Il turno da riscrivere: l'ultimo, e prima di qualunque risultato."""
+    latest = db.scalar(
+        select(Round).where(Round.tournament_id == tournament_id)
         .options(
-            selectinload(Pairing.round)
-            .selectinload(Round.pairings)
-            .selectinload(Pairing.player_a)
-            .selectinload(Registration.player),
-            selectinload(Pairing.round)
-            .selectinload(Round.pairings)
-            .selectinload(Pairing.player_b)
-            .selectinload(Registration.player),
+            selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
+            selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
+        )
+        .order_by(Round.number.desc())
+    )
+    if not latest or latest.id != round_id:
+        raise HTTPException(status_code=409, detail="Turno bloccato: c'è già un turno successivo")
+    if any(p.result and p.player_b_registration_id for p in latest.pairings):
+        raise HTTPException(status_code=409, detail="Il turno ha già dei risultati: gli abbinamenti non si cambiano più")
+    reported = db.scalar(
+        select(func.count(PairingResultReport.id)).where(
+            PairingResultReport.pairing_id.in_([p.id for p in latest.pairings]),
+            PairingResultReport.status == ResultReportStatus.PENDING,
         )
     )
-    if not pairing:
-        raise HTTPException(status_code=404, detail="Partita non trovata")
-    latest_round_number = db.scalar(select(func.max(Round.number)).where(Round.tournament_id == tournament_id))
-    if latest_round_number and pairing.round.number < latest_round_number:
-        raise HTTPException(status_code=409, detail="Partita bloccata: c'è già un turno successivo")
-    if pairing.result:
-        raise HTTPException(status_code=409, detail="Questa partita ha già un risultato")
-    validate_pairing_registration(tournament_id, payload.player_a_registration_id, db)
-    if payload.player_b_registration_id:
-        validate_pairing_registration(tournament_id, payload.player_b_registration_id, db)
-        if payload.player_a_registration_id == payload.player_b_registration_id:
-            raise HTTPException(status_code=422, detail="Un giocatore non può giocare contro sé stesso")
-    validate_manual_pairing_conflicts(pairing, payload, db)
-    pairing.table_number = payload.table_number
-    pairing.player_a_registration_id = payload.player_a_registration_id
-    pairing.player_b_registration_id = payload.player_b_registration_id
+    if reported:
+        raise HTTPException(status_code=409, detail="C'è un risultato da confermare: gli abbinamenti non si cambiano più")
+    return latest
+
+
+def _round_players(tournament: Tournament, round_obj: Round, db: Session) -> list[Registration]:
+    """Chi gioca il turno: in svizzera chi oggi è idoneo, nel tabellone chi c'era già."""
+    if round_obj.phase == "swiss":
+        return eligible_registrations(tournament, db)
+    return [player for p in round_obj.pairings for player in (p.player_a, p.player_b) if player]
+
+
+def _seats_of(pairings: list[Pairing]) -> dict[int, tuple[int, int | None]]:
+    """Per ogni iscrizione: il tavolo e l'avversario."""
+    seats: dict[int, tuple[int, int | None]] = {}
+    for p in pairings:
+        seats[p.player_a_registration_id] = (p.table_number, p.player_b_registration_id)
+        if p.player_b_registration_id:
+            seats[p.player_b_registration_id] = (p.table_number, p.player_a_registration_id)
+    return seats
+
+
+@router.get("/{tournament_id}/rounds/board", response_model=RoundBoardOut)
+def round_board(
+    tournament_id: int,
+    round_id: int | None = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RoundBoardOut:
+    """Il turno da scrivere a mano, senza salvare niente. Con `round_id` è quello
+    in corso, senza è il prossimo, come lo abbinerebbe il sito."""
+    tournament = _load_for_hand_pairings(tournament_id, user, db)
+    if round_id:
+        round_obj = _open_round(tournament_id, round_id, db)
+        number, phase = round_obj.number, round_obj.phase
+        players = _round_players(tournament, round_obj, db)
+        known = {r.id for r in players}
+        # Chi nel frattempo si è ritirato sparisce dal tavolo; l'avversario resta.
+        pairings = []
+        for p in sorted(round_obj.pairings, key=lambda item: item.table_number):
+            left = [rid for rid in (p.player_a_registration_id, p.player_b_registration_id) if rid in known]
+            if left:
+                pairings.append(ManualPairingIn(
+                    table_number=p.table_number, player_a_registration_id=left[0],
+                    player_b_registration_id=left[1] if len(left) > 1 else None))
+    else:
+        ensure_latest_round_has_results(tournament_id, db)
+        number = len(tournament.rounds) + 1
+        phase, seats = plan_round(tournament, db)
+        if bracket_is_over(phase, seats):
+            raise HTTPException(status_code=409, detail="Il tabellone è completo")
+        players = [player for _, a, b in seats for player in (a, b) if player]
+        pairings = [ManualPairingIn(table_number=table, player_a_registration_id=a.id,
+                                    player_b_registration_id=b.id if b else None)
+                    for table, a, b in seats]
+    return RoundBoardOut(
+        round_id=round_id, number=number, phase=phase, pairings=pairings,
+        players=[BoardPlayerOut(registration_id=r.id, name=r.player.display_name) for r in players],
+    )
+
+
+@router.post("/{tournament_id}/rounds/by-hand", response_model=RoundOut)
+def create_round_by_hand(
+    tournament_id: int,
+    payload: ManualRoundIn,
+    force: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RoundOut:
+    """Il turno successivo con gli abbinamenti scritti a mano (per esempio quelli
+    di EventLink). I giocatori lo vedono e ricevono l'avviso solo adesso."""
+    tournament = _load_for_hand_pairings(tournament_id, user, db)
+    if payload.number != len(tournament.rounds) + 1:
+        raise HTTPException(status_code=409, detail="Il turno è già stato creato: riapri gli abbinamenti")
+    ensure_latest_round_has_results(tournament_id, db)
+    _confirm_extra_round(tournament, force, db)
+    phase, planned = plan_round(tournament, db)
+    if bracket_is_over(phase, planned):
+        raise HTTPException(status_code=409, detail="Il tabellone è completo")
+    players = [player for _, a, b in planned for player in (a, b) if player]
+    seats = seats_by_hand(payload.pairings, players)
+    write_audit(db, tournament_id, user.id, "manual_pairings",
+                f"Turno {payload.number}: abbinamenti scritti a mano")
+    result = save_round(tournament, phase, seats, db)
+    _invalidate_round_caches(tournament_id)
+    cache_invalidate(f"public-display:{tournament_id}")
+    notify_pairings_ready(tournament, result.number, players)
+    return result
+
+
+@router.put("/{tournament_id}/rounds/{round_id}/pairings", response_model=RoundOut)
+def replace_round_pairings(
+    tournament_id: int,
+    round_id: int,
+    payload: ManualRoundIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RoundOut:
+    """Riscrive gli abbinamenti del turno in corso, tutti insieme. Un tavolo con
+    gli stessi due giocatori resta com'è (judge, tempo extra); gli altri si rifanno.
+    L'avviso arriva solo a chi cambia tavolo o avversario."""
+    tournament = _load_for_hand_pairings(tournament_id, user, db)
+    round_obj = _open_round(tournament_id, round_id, db)
+    if payload.number != round_obj.number:
+        raise HTTPException(status_code=409, detail="Il turno è cambiato: riapri gli abbinamenti")
+    players = _round_players(tournament, round_obj, db)
+    seats = seats_by_hand(payload.pairings, players)
+    before = _seats_of(round_obj.pairings)
+    kept = {frozenset((p.player_a_registration_id, p.player_b_registration_id)): p for p in round_obj.pairings}
+    for table, a, b in seats:
+        pairing = kept.pop(frozenset((a.id, b.id if b else None)), None)
+        if pairing:
+            pairing.table_number = table
+        else:
+            db.add(new_pairing(round_obj.id, table, a, b))
+    db.execute(delete(PairingResultReport).where(
+        PairingResultReport.pairing_id.in_([p.id for p in kept.values()])))
+    for pairing in kept.values():
+        db.delete(pairing)
+    write_audit(db, tournament_id, user.id, "manual_pairings",
+                f"Turno {round_obj.number}: abbinamenti cambiati a mano")
     db.commit()
-    db.refresh(pairing.round)
-    return round_out(pairing.round)
+    db.refresh(round_obj)
+    _invalidate_round_caches(tournament_id)
+    cache_invalidate(f"public-display:{tournament_id}")
+    after = _seats_of(round_obj.pairings)
+    notify_pairings_ready(tournament, round_obj.number,
+                          [r for r in players if before.get(r.id) != after.get(r.id)])
+    return round_out(round_obj)
 
 
 @router.get("/{tournament_id}/bracket", response_model=list[BracketMatchOut])
