@@ -251,8 +251,11 @@ def list_tournaments(
 
 @router.get("/mine", response_model=list[TournamentOut])
 def my_tournaments(
-    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    working: bool = False,
+    user: User = Depends(get_current_user), db: Session = Depends(get_db),
 ) -> list[TournamentOut]:
+    """I tornei di chi chiama. Con `working` solo quelli in cui lavora (li gestisce
+    o è nello staff): back-office e Regia non elencano quelli che gioca soltanto."""
     # I propri, quelli del negozio e quelli dentro i propri eventi.
     organizer_stmt = select(Tournament).where(or_(
         managed_tournaments(user, db),
@@ -274,7 +277,8 @@ def my_tournaments(
     )
     managed = {item.id for item in db.scalars(organizer_stmt).all()}
     ids = set(managed)
-    ids.update(item.id for item in db.scalars(registered_stmt).all())
+    if not working:
+        ids.update(item.id for item in db.scalars(registered_stmt).all())
     ids.update(item.id for item in db.scalars(staff_stmt).all())
     if not ids:
         return []

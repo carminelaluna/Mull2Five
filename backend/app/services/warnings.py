@@ -206,7 +206,9 @@ def tournament_warnings(
     if not_started and deadline:
         deadline = deadline if deadline.tzinfo else deadline.replace(tzinfo=UTC)
         late = deadline > starts_at if starts_at else deadline.date() > tournament.starts_on
-        if late:
+        # Passata l'ora d'inizio con il torneo ancora fermo, spostare in avanti la
+        # scadenza è il modo di riaprire le liste: lì non è una svista.
+        if late and not (starts_at and now > starts_at):
             add("decklist_deadline_after_start", "warn",
                 f"La scadenza delle liste ({deadline:%d/%m %H:%M}) è dopo l'inizio del torneo. "
                 "All'avvio le liste si chiudono comunque: ai giocatori stai mostrando "
@@ -225,6 +227,12 @@ def tournament_warnings(
         if now >= reference - MISSING_DECKLISTS_WINDOW:
             add("missing_decklists", "warn",
                 f"{missing} iscritti su {total} non hanno ancora caricato la lista.")
+        if tournament.decklist_locked:
+            closed = tournament.decklist_locks_at.astimezone(local_zone())
+            add("decklists_closed", "warn",
+                f"Le liste sono chiuse dal {closed:%d/%m alle %H:%M}: chi non l'ha inviata non può più farlo. "
+                "Per riaprirle sposta in avanti la scadenza in Giocatori, "
+                "«Controlli liste», oppure carica tu la lista dalla riga del giocatore.")
 
     names = ctx.suspended.get(tournament.id)
     if names:

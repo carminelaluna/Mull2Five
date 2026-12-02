@@ -719,7 +719,6 @@
   "soglia qualificazione": "Qualifikationsgrenze",
   "Solo i vincitori": "Nur Sieger",
   "Solo iscrizioni, senza turni": "Nur Anmeldung, keine Runden",
-  "Solo iscrizioni: niente turni né classifica (serata casual, draft tra amici, presentazione)": "Nur Anmeldung: keine Runden oder Tabelle (Casual-Abend, Draft unter Freunden, Präsentation)",
   "Solo organizzatore e capojudge nominano staff.": "Nur Veranstalter und Head Judge ernennen den Staff.",
   "Sospendi": "Sperren",
   "Sospendi dal negozio": "Im Laden sperren",
@@ -1084,6 +1083,7 @@
   "Email del genitore": "E-Mail der Eltern",
   "Crea il profilo": "Profil anlegen",
   "Creato: {nome}. Ora il genitore lo vede fra i suoi profili.": "Angelegt: {nome}. Die Eltern sehen es jetzt unter ihren Profilen.",
+  "Qui lavorano organizzatori e judge del torneo.": "Hier arbeiten Veranstalter und Judges des Turniers.",
   "Questa parte è di chi organizza": "Dieser Teil ist für Veranstalter",
   "Il tuo account è da giocatore. Se organizzi tornei, scrivici e ti abilitiamo.": "Dein Konto ist ein Spielerkonto. Wenn du Turniere veranstaltest, schreib uns und wir schalten es frei.",
   "Scrivici": "Schreib uns",
@@ -1423,5 +1423,9 @@
   "Il turno ha già dei risultati: gli abbinamenti non si cambiano più": "Die Runde hat schon Ergebnisse: Die Paarungen lassen sich nicht mehr ändern",
   "C'è un risultato da confermare: gli abbinamenti non si cambiano più": "Ein Ergebnis wartet auf Bestätigung: Die Paarungen lassen sich nicht mehr ändern",
   "Il turno è già stato creato: riapri gli abbinamenti": "Die Runde wurde schon angelegt: Öffne die Paarungen erneut",
-  "Il turno è cambiato: riapri gli abbinamenti": "Die Runde hat sich geändert: Öffne die Paarungen erneut"
+  "Il turno è cambiato: riapri gli abbinamenti": "Die Runde hat sich geändert: Öffne die Paarungen erneut",
+  "Liste chiuse dal {quando}": "Listen geschlossen seit {quando}",
+  "Per inviare la lista chiedi all'organizzatore di riaprirle.": "Um deine Liste zu senden, bitte den Veranstalter, sie wieder zu öffnen.",
+  "Per riaprirle, scegli una scadenza più avanti e salva.": "Zum Wiederöffnen wähle eine spätere Frist und speichere.",
+  "Le liste sono chiuse: chiedi all'organizzatore di riaprirle": "Die Listen sind geschlossen: Bitte den Veranstalter, sie wieder zu öffnen"
 }

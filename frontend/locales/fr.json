@@ -717,7 +717,6 @@
   "soglia qualificazione": "seuil de qualification",
   "Solo i vincitori": "Vainqueurs seulement",
   "Solo iscrizioni, senza turni": "Inscriptions seulement, sans rondes",
-  "Solo iscrizioni: niente turni né classifica (serata casual, draft tra amici, presentazione)": "Inscriptions seulement : ni rondes ni classement (soirée casual, draft entre amis, présentation)",
   "Solo organizzatore e capojudge nominano staff.": "Seuls l'organisateur et le juge principal nomment le staff.",
   "Sospendi": "Suspendre",
   "Sospendi dal negozio": "Suspendre de la boutique",
@@ -1081,6 +1080,7 @@
   "Email del genitore": "E-mail du parent",
   "Crea il profilo": "Créer le profil",
   "Creato: {nome}. Ora il genitore lo vede fra i suoi profili.": "Créé : {nome}. Le parent le voit désormais parmi ses profils.",
+  "Qui lavorano organizzatori e judge del torneo.": "Ici travaillent les organisateurs et les arbitres du tournoi.",
   "Questa parte è di chi organizza": "Cette partie est pour les organisateurs",
   "Il tuo account è da giocatore. Se organizzi tornei, scrivici e ti abilitiamo.": "Votre compte est un compte joueur. Si vous organisez des tournois, écrivez-nous et nous l’activerons.",
   "Scrivici": "Écrivez-nous",
@@ -1420,5 +1420,9 @@
   "Il turno ha già dei risultati: gli abbinamenti non si cambiano più": "La ronde a déjà des résultats : les appariements ne changent plus",
   "C'è un risultato da confermare: gli abbinamenti non si cambiano più": "Un résultat attend confirmation : les appariements ne changent plus",
   "Il turno è già stato creato: riapri gli abbinamenti": "La ronde a déjà été créée : rouvrez les appariements",
-  "Il turno è cambiato: riapri gli abbinamenti": "La ronde a changé : rouvrez les appariements"
+  "Il turno è cambiato: riapri gli abbinamenti": "La ronde a changé : rouvrez les appariements",
+  "Liste chiuse dal {quando}": "Listes fermées depuis le {quando}",
+  "Per inviare la lista chiedi all'organizzatore di riaprirle.": "Pour envoyer votre liste, demandez à l'organisateur de les rouvrir.",
+  "Per riaprirle, scegli una scadenza più avanti e salva.": "Pour les rouvrir, choisissez une échéance plus tardive et enregistrez.",
+  "Le liste sono chiuse: chiedi all'organizzatore di riaprirle": "Les listes sont fermées : demandez à l'organisateur de les rouvrir"
 }

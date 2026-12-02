@@ -700,7 +700,6 @@
   "soglia qualificazione": "umbral de clasificación",
   "Solo i vincitori": "Solo ganadores",
   "Solo iscrizioni, senza turni": "Solo inscripciones, sin rondas",
-  "Solo iscrizioni: niente turni né classifica (serata casual, draft tra amici, presentazione)": "Solo inscripciones: sin rondas ni clasificación (noche casual, draft entre amigos, presentación)",
   "Solo organizzatore e capojudge nominano staff.": "Solo el organizador y el juez principal nombran al staff.",
   "Sospendi": "Suspender",
   "Sospendi dal negozio": "Suspender de la tienda",
@@ -1074,6 +1073,7 @@
   "Email del genitore": "Email del padre o la madre",
   "Crea il profilo": "Crear el perfil",
   "Creato: {nome}. Ora il genitore lo vede fra i suoi profili.": "Creado: {nome}. Ahora aparece entre los perfiles del padre o la madre.",
+  "Qui lavorano organizzatori e judge del torneo.": "Aquí trabajan los organizadores y los jueces del torneo.",
   "Questa parte è di chi organizza": "Esta parte es de quien organiza",
   "Il tuo account è da giocatore. Se organizzi tornei, scrivici e ti abilitiamo.": "Tu cuenta es de jugador. Si organizas torneos, escríbenos y te habilitamos.",
   "Scrivici": "Escríbenos",
@@ -1417,5 +1417,9 @@
   "Il turno ha già dei risultati: gli abbinamenti non si cambiano più": "La ronda ya tiene resultados: los emparejamientos ya no se cambian",
   "C'è un risultato da confermare: gli abbinamenti non si cambiano più": "Hay un resultado por confirmar: los emparejamientos ya no se cambian",
   "Il turno è già stato creato: riapri gli abbinamenti": "La ronda ya se ha creado: vuelve a abrir los emparejamientos",
-  "Il turno è cambiato: riapri gli abbinamenti": "La ronda ha cambiado: vuelve a abrir los emparejamientos"
+  "Il turno è cambiato: riapri gli abbinamenti": "La ronda ha cambiado: vuelve a abrir los emparejamientos",
+  "Liste chiuse dal {quando}": "Listas cerradas desde el {quando}",
+  "Per inviare la lista chiedi all'organizzatore di riaprirle.": "Para enviar tu lista, pide al organizador que las reabra.",
+  "Per riaprirle, scegli una scadenza più avanti e salva.": "Para reabrirlas, elige un plazo posterior y guarda.",
+  "Le liste sono chiuse: chiedi all'organizzatore di riaprirle": "Las listas están cerradas: pide al organizador que las reabra"
 }

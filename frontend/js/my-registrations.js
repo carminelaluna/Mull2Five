@@ -185,7 +185,10 @@ async function buildCard(t, reg) {
     if (deckOpen) {
       parti.push(`<button class="mini-button" data-action="upload-deck" data-tournament-id="${t.id}" data-reg-id="${reg.id}" data-format="${esc(fmt)}" data-tformat="${esc(t.format)}" data-tname="${esc(t.name)}" data-edit="${ok ? '1' : ''}" type="button">${ok ? 'Modifica' : 'Carica'}</button>`);
     } else if (!ok) {
-      parti.push('<span class="badge warn">Liste chiuse</span>');
+      parti.push(`<span class="badge warn" title="${esc(tr("Per inviare la lista chiedi all'organizzatore di riaprirle."))}">${
+        t.status === 'published' && t.decklist_locks_at
+          ? esc(tr('Liste chiuse dal {quando}', { quando: fmtDeadline(t.decklist_locks_at) }))
+          : esc(tr('Liste chiuse'))}</span>`);
     }
     return `<span class="deck-segment">${parti.join(' ')}</span>`;
   };

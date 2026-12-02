@@ -355,9 +355,18 @@ async function fillRegDecks(t) {
 const deckButtonLabel = (t, reg) => (deckSegments(t).every((seg) => (reg.decklist_formats || []).includes(seg))
   ? tr('Cambia la lista') : tr('Invia la lista'));
 
-/** Da iscritto, accanto a "✓ Iscritto", finché le liste sono aperte. */
+/** Da iscritto, accanto a "✓ Iscritto". A liste chiuse dice che lo sono: senza,
+    il pulsante spariva e non si capiva perché. */
 function deckButton(t, reg) {
-  if (!t.decklist_required || t.decklist_locked || reg.dropped) return '';
+  if (!t.decklist_required || reg.dropped) return '';
+  if (t.decklist_locked) {
+    if (t.status !== 'published') return '';
+    const quando = t.decklist_locks_at
+      ? new Date(t.decklist_locks_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      : '';
+    return `<span class="badge warn">${esc(tr('Liste chiuse dal {quando}', { quando }))}</span>
+      <p class="muted-text" style="margin:0;text-align:left">${esc(tr("Per inviare la lista chiedi all'organizzatore di riaprirle."))}</p>`;
+  }
   return `<button class="secondary" id="deckSendOpen" type="button">${esc(deckButtonLabel(t, reg))}</button>`;
 }
 

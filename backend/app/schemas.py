@@ -140,7 +140,7 @@ class TournamentCreate(BaseModel):
     registration_mode: str = Field(default="open", pattern="^(open|closed)$")
     pairings_public: bool = False
     standings_public: bool = True
-    decklists_public: bool = False
+    decklists_public: bool = True
     round_timer_minutes: int = Field(default=50, ge=1, le=120)
     refund_policy: str = ""
     email_notifications_enabled: bool = False

@@ -36,8 +36,10 @@ Chiudi.
 **Nuovo evento** chiede il minimo: nome, gioco, formato (da una tendina, con
 "Altro" per i formati di casa), data e ora, luogo e città, posti, quota. Se il
 negozio ha delle sedi, ne scegli una e luogo e città li eredita da lì. Le
-opzioni avanzate tengono pagamenti, visibilità, ID EventLink, patte
-intenzionali e "solo iscrizioni". **Early bird**, **match in svizzera** e
+opzioni avanzate tengono pagamenti, visibilità, ID EventLink e patte
+intenzionali. Le liste diventano pubbliche a fine torneo, se non si toglie la
+spunta (dal 02/12/2026). **"Solo iscrizioni"** non si sceglie più, dallo stesso
+giorno: un torneo nato così resta com'è. **Early bird**, **match in svizzera** e
 **formula** non si scelgono più: tolti dalla creazione il 24/11/2026 e dalle
 Impostazioni il 25/11. Il torneo nasce con il formato dei match del gioco (o
 quello del modello) e individuale; cambiando gioco dalle Impostazioni, il
@@ -88,6 +90,9 @@ staging punta allo staging.
   richiesto** e due pulsanti: **Rimborsa** fa partire il rimborso online dove
   si può, e al banco registra che i soldi glieli hai ridati tu; **Rifiuta**
   lascia il pagamento incassato.
+  Le liste si chiudono 30 minuti prima dell'inizio, anche se il torneo non è
+  ancora partito: per riaprirle si sposta in avanti la scadenza in **Controlli
+  liste**, e un avviso lo ricorda. All'avvio si chiudono comunque.
 - **Annunci** — un messaggio a chi è iscritto, in pagina e via email o push se
   accese. Si può restringere ai portatori di certi tag: vedi sotto.
 - **Staff** — chi ti aiuta su *questo* torneo: capojudge (uno solo) e judge.

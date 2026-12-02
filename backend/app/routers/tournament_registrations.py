@@ -1632,7 +1632,7 @@ def submit_decklist(
     if not registration:
         raise HTTPException(status_code=404, detail="Iscrizione non trovata")
     if decklists_locked(registration.tournament):
-        raise HTTPException(status_code=409, detail="Le liste sono bloccate")
+        raise HTTPException(status_code=409, detail="Le liste sono chiuse: chiedi all'organizzatore di riaprirle")
 
     tournament = registration.tournament
     validation = validate_decklist(payload.raw_text, payload.format or tournament.format, tournament.game)

@@ -62,12 +62,13 @@ function fitHeader() {
   document.fonts?.ready.then(fit);
 }
 
-/* Il back-office non è per chi gioca: a un giocatore la voce "Organizza" non
-   compare nemmeno. A chi non è collegato resta, perché lì è un invito. */
-function hideOrganizerNav() {
+/* Il back-office non è per chi gioca: a un giocatore i link che ci portano (la
+   voce "Organizza", il pulsante della home) non compaiono nemmeno. A chi non è
+   collegato restano, perché lì sono un invito. */
+function hideOrganizerLinks() {
   const s = getSession();
   if (!s || s.role === 'organizer' || s.role === 'admin') return;
-  document.querySelectorAll('.public-nav a[href="organizer.html"]').forEach((a) => a.remove());
+  document.querySelectorAll('a[href="organizer.html"], a[href="/organizer.html"]').forEach((a) => a.remove());
 }
 
 function countVisit() {
@@ -139,7 +140,7 @@ export function stickyCta(source) {
 
 onReady(() => {
   testingBanner();
-  hideOrganizerNav();
+  hideOrganizerLinks();
   mountInbox();       // prima di fitHeader: la campanella occupa posto nell'header
   fitHeader();
   countVisit();

@@ -277,6 +277,23 @@ def test_staff_tournament_shows_in_mine(client):
         assert tid in [t["id"] for t in mine.json()]
 
 
+def test_back_office_lists_only_tournaments_one_works_on(client):
+    """Chi gioca soltanto, anche con un account da organizzatore, non trova il torneo
+    nel back-office né nella Regia; fra i propri sì."""
+    tid, org, head, judge = _staffed_tournament(client)
+    playing = _register_user(client, "hier-plays@example.com", role="organizer")
+    assert client.post(f"/api/tournaments/{tid}/registrations", headers=playing,
+                       json={"wizards_account": ""}).status_code == 201
+
+    def ids(headers, query=""):
+        return [t["id"] for t in client.get(f"/api/tournaments/mine{query}", headers=headers).json()]
+
+    assert tid in ids(playing)
+    assert ids(playing, "?working=true") == []
+    for headers in (org, head, judge):
+        assert tid in ids(headers, "?working=true")
+
+
 def test_staff_sees_unpublished_pairings(client):
     """Con i pairing nascosti al pubblico il judge deve comunque vedere i tavoli."""
     tid, org, head, judge = _staffed_tournament(client, pairings_public=False)

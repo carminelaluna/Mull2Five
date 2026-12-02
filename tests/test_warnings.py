@@ -4,7 +4,7 @@ test_warnings.py — Avvisi all'organizzatore.
 Il sistema accetta queste configurazioni perché possono avere senso, ma quasi
 sempre sono sviste: vanno dette a chi organizza, e solo a lui.
 """
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -188,6 +188,27 @@ def _enroll(client, tid, email, with_list):
         sent = client.post(f"/api/tournaments/{tid}/decklist", headers=headers,
                            json={"raw_text": "4 Lightning Bolt\n56 Mountain", "archetype": "Burn"})
         assert sent.status_code == 200, sent.text
+
+
+def test_lists_closed_before_the_start_are_explained(client, org):
+    """Passata l'ora d'inizio le liste si chiudono anche se il torneo è fermo."""
+    tid = _tournament(client, org, starts_on="2020-01-01", start_time="10:00", decklist_required=True)
+    player = _register_user(client, "closed-lists@example.com")
+    reg = client.post(f"/api/tournaments/{tid}/registrations", headers=player, json={"wizards_account": ""})
+    assert reg.status_code == 201, reg.text
+    sent = client.post(f"/api/tournaments/{tid}/decklist", headers=player,
+                       json={"raw_text": "4 Lightning Bolt\n56 Mountain", "archetype": "Burn"})
+    assert sent.status_code == 409 and "riaprirle" in sent.json()["detail"]
+    closed = {w["code"]: w for w in _warnings(client, org, tid)}["decklists_closed"]
+    assert "01/01 alle 09:30" in closed["message"]
+
+    later = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+    assert client.patch(f"/api/tournaments/{tid}/controls", headers=org,
+                        json={"decklist_deadline": later}).status_code == 200
+    codes = _codes(_warnings(client, org, tid))
+    assert "decklists_closed" not in codes and "decklist_deadline_after_start" not in codes
+    assert client.post(f"/api/tournaments/{tid}/decklist", headers=player,
+                       json={"raw_text": "4 Lightning Bolt\n56 Mountain", "archetype": "Burn"}).status_code == 200
 
 
 def test_missing_decklists_only_close_to_the_start(client, org):

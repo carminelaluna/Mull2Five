@@ -590,7 +590,7 @@ class Tournament(Base):
     registration_mode: Mapped[str] = mapped_column(String(32), default=RegistrationMode.OPEN)
     pairings_public: Mapped[bool] = mapped_column(Boolean, default=False)
     standings_public: Mapped[bool] = mapped_column(Boolean, default=True)
-    decklists_public: Mapped[bool] = mapped_column(Boolean, default=False)
+    decklists_public: Mapped[bool] = mapped_column(Boolean, default=True)
     round_timer_minutes: Mapped[int] = mapped_column(Integer, default=50)
     refund_policy: Mapped[str] = mapped_column(Text, default="")
     invite_code_required: Mapped[bool] = mapped_column(Boolean, default=False)

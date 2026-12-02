@@ -6,9 +6,11 @@ l'**incarico su un torneo**.
 ## Il ruolo dell'account
 
 - **Giocatore** — si iscrive, carica liste, apre segnalazioni. Non vede il
-  back-office e non vede nemmeno la voce "Organizza".
+  back-office e non vede nemmeno i link che ci portano ("Organizza" e il
+  pulsante della home). La Regia gli si apre solo per i tornei in cui è judge.
 - **Organizzatore** — tutto quello che fa un giocatore, più il back-office: i
-  propri tornei e quelli dei negozi di cui fa parte.
+  propri tornei, quelli dei negozi di cui fa parte e quelli in cui è nello
+  staff. I tornei che gioca soltanto stanno ne "Le mie iscrizioni".
 - **Admin** — in più: le statistiche del sito, l'import dal Wizards Locator, la
   creazione dei profili dei minori, le segnalazioni indirizzate al sito.
 

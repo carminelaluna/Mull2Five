@@ -45,11 +45,13 @@ const EVENT_TABS = [
 ];
 
 /* Un giocatore che arriva qui (link vecchio, indirizzo scritto a mano) non
-   vede una pagina vuota: gli si dice perché, e dove andare. */
+   vede una pagina vuota: gli si dice perché, e dove andare. La pagina parte
+   nascosta (organizer.html): le sezioni non si vedono nemmeno per un attimo. */
 function organizerOnly() {
+  const main = document.querySelector('main');
+  main.hidden = false;
   if (['organizer', 'admin'].includes(session.role)) return true;
-  document.querySelector('.bo-layout, main')?.replaceChildren();
-  document.querySelector('main').innerHTML = `<div class="status-page">
+  main.innerHTML = `<div class="status-page">
     <div>
       <h1>${esc(tr('Questa parte è di chi organizza'))}</h1>
       <p class="muted">${esc(tr('Il tuo account è da giocatore. Se organizzi tornei, scrivici e ti abilitiamo.'))}</p>
@@ -112,7 +114,7 @@ let _warnings = {};
 
 async function loadTournaments() {
   const [tournaments, warnings, stores] = await Promise.all([
-    apiFetch('/tournaments/mine').catch(() => []),
+    apiFetch('/tournaments/mine?working=true').catch(() => []),
     // Solo chi organizza ha avvisi: a un judge l'endpoint dice di no, ed e giusto.
     apiFetch('/tournaments/warnings/mine').catch(() => ({})),
     apiFetch('/organizations/memberships').catch(() => []),
@@ -133,7 +135,7 @@ function warnChip(list) {
 
 function activeT() { return _tournaments.find(t => String(t.id) === String(_activeId)); }
 
-/** Entra in un evento e mostra le sue sezioni. */
+/* Non si sceglie più (tolto il 02/12/2026): resta per i tornei nati così. */
 const registrationOnly = (t) => t?.structure === 'registration_only';
 
 /* Senza turni la regia e i risultati non hanno niente da mostrare. */
@@ -141,6 +143,7 @@ const tabsFor = (t) => (registrationOnly(t)
   ? EVENT_TABS.filter((x) => !['regia', 'risultati'].includes(x.id))
   : EVENT_TABS);
 
+/** Entra in un evento e mostra le sue sezioni. */
 function openEvent(id, tab = null) {
   const t = _tournaments.find(x => String(x.id) === String(id));
   tab = tab || (t?.status === 'running' && !registrationOnly(t) ? 'regia' : 'giocatori');
@@ -202,6 +205,7 @@ const WARNING_ACTIONS = {
   suspended_players:             { tab: 'giocatori', label: 'Apri Giocatori' },
   missing_decklists:             { tab: 'annunci',   label: 'Manda un annuncio' },
   decklist_deadline_after_start: { tab: 'giocatori', label: 'Apri Giocatori' },
+  decklists_closed:              { tab: 'giocatori', label: 'Apri Giocatori' },
 };
 
 async function renderWarnings(t) {
@@ -424,7 +428,7 @@ function openNewEventDialog() {
           <label class="bo-check pay-online"><input id="nPaypal" type="checkbox" /> Online PayPal</label>
           <label class="bo-check"><input id="nPairPub" type="checkbox" checked /> Abbinamenti pubblici</label>
           <label class="bo-check"><input id="nStandPub" type="checkbox" checked /> Classifica pubblica</label>
-          <label class="bo-check"><input id="nDeckPub" type="checkbox" /> Liste pubbliche a fine torneo</label>
+          <label class="bo-check"><input id="nDeckPub" type="checkbox" checked /> Liste pubbliche a fine torneo</label>
           <label class="bo-check"><input id="nIds" type="checkbox" checked /> ${esc(tr('Patte intenzionali'))}</label>
           <label class="span-2">${esc(tr('ID evento (EventLink)'))}<input id="nSanction" maxlength="60" placeholder="${esc(tr('se è un evento ufficiale'))}" /></label>
           <!-- Early bird, match in svizzera e formula non si scelgono più: tolti
@@ -433,7 +437,6 @@ function openNewEventDialog() {
                portare: il formato dei match e la grandezza delle squadre. -->
           <input id="nBestOf" type="hidden" value="" />
           <input id="nTeam" type="hidden" value="1" />
-          <label class="bo-check" style="grid-column:1/-1"><input id="nRegOnly" type="checkbox" /> ${esc(tr('Solo iscrizioni: niente turni né classifica (serata casual, draft tra amici, presentazione)'))}</label>
         </div>
       </details>
       <menu>
@@ -509,7 +512,6 @@ async function applyTemplate(p) {
   testo('#nBestOf', p.best_of);
   segno('#nIds', p.allow_intentional_draws);
   testo('#nTeam', p.team_size);
-  segno('#nRegOnly', p.structure === 'registration_only');
 }
 
 async function saveAsTemplate(id) {
@@ -598,7 +600,6 @@ async function createTournament(e) {
     game: $('#nGame').value || 'mtg',
     best_of: +$('#nBestOf').value || null,
     allow_intentional_draws: $('#nIds').checked,
-    ...($('#nRegOnly').checked ? { structure: 'registration_only' } : {}),
     team_size: +$('#nTeam').value || 1,
     starts_on: $('#nDate').value,
     start_time: $('#nTime').value || null,
@@ -977,7 +978,7 @@ function drawGiocatori(t) {
         <div class="profile-stat"><strong>${_penalties.length}</strong><span>penalità</span></div>
       </div>
 
-      <details class="bo-more" style="margin-bottom:12px">
+      <details class="bo-more" style="margin-bottom:12px"${t.decklist_required && t.decklist_locked && t.status === 'published' ? ' open' : ''}>
         <summary>${esc(tr('Controlli liste — scadenza e visibilità'))}</summary>
         <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
           <label>Scadenza invio liste
@@ -993,6 +994,7 @@ function drawGiocatori(t) {
             ? `Le liste ${t.decklist_locked ? 'sono chiuse dal' : 'si chiudono il'} ${fmtLocal(t.decklist_locks_at)}.`
             : 'Nessuna scadenza impostata: valgono le regole di default.'}
           Senza scadenza esplicita le liste chiudono 30 minuti prima dell'orario di inizio.
+          ${t.decklist_locked && t.status === 'published' ? esc(tr('Per riaprirle, scegli una scadenza più avanti e salva.')) : ''}
         </p>
       </details>
 
@@ -2642,7 +2644,7 @@ async function renderImpostazioni() {
             ${option('swiss', tr('Svizzera'), t.structure)}
             ${option('swiss_topcut', tr('Svizzera + top cut'), t.structure)}
             ${option('single_elimination', tr('Eliminazione diretta'), t.structure)}
-            ${option('registration_only', tr('Solo iscrizioni, senza turni'), t.structure)}</select></label>
+            ${registrationOnly(t) ? option('registration_only', tr('Solo iscrizioni, senza turni'), t.structure) : ''}</select></label>
           <label>${esc(tr('Turni svizzeri (0 = automatico)'))}<input id="sRounds" type="number" min="0" value="${t.swiss_rounds || 0}" ${lock('swiss_rounds')} /></label>
           <label>${esc(tr('Top cut'))}<select id="sCut" ${lock('top_cut_size')}>
             ${[2, 4, 8, 16].map((n) => option(n, `Top ${n}`, t.top_cut_size || 8)).join('')}</select></label>

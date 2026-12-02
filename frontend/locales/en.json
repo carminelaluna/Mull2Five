@@ -709,7 +709,6 @@
   "soglia qualificazione": "qualification threshold",
   "Solo i vincitori": "Winners only",
   "Solo iscrizioni, senza turni": "Registration only, no rounds",
-  "Solo iscrizioni: niente turni né classifica (serata casual, draft tra amici, presentazione)": "Registration only: no rounds or standings (casual night, draft among friends, launch party)",
   "Solo organizzatore e capojudge nominano staff.": "Only the organizer and head judge appoint staff.",
   "Sospendi": "Suspend",
   "Sospendi dal negozio": "Suspend from the store",
@@ -1074,6 +1073,7 @@
   "Email del genitore": "Parent's email",
   "Crea il profilo": "Create the profile",
   "Creato: {nome}. Ora il genitore lo vede fra i suoi profili.": "Created: {nome}. The parent now sees it among their profiles.",
+  "Qui lavorano organizzatori e judge del torneo.": "Tournament organizers and judges work here.",
   "Questa parte è di chi organizza": "This part is for organizers",
   "Il tuo account è da giocatore. Se organizzi tornei, scrivici e ti abilitiamo.": "Your account is a player account. If you run tournaments, write to us and we will enable it.",
   "Scrivici": "Write to us",
@@ -1414,5 +1414,9 @@
   "Il turno ha già dei risultati: gli abbinamenti non si cambiano più": "The round already has results: its pairings can no longer change",
   "C'è un risultato da confermare: gli abbinamenti non si cambiano più": "A result is waiting to be confirmed: the pairings can no longer change",
   "Il turno è già stato creato: riapri gli abbinamenti": "The round has already been created: reopen the pairings",
-  "Il turno è cambiato: riapri gli abbinamenti": "The round has changed: reopen the pairings"
+  "Il turno è cambiato: riapri gli abbinamenti": "The round has changed: reopen the pairings",
+  "Liste chiuse dal {quando}": "Lists closed since {quando}",
+  "Per inviare la lista chiedi all'organizzatore di riaprirle.": "To send your list, ask the organizer to reopen them.",
+  "Per riaprirle, scegli una scadenza più avanti e salva.": "To reopen them, choose a later deadline and save.",
+  "Le liste sono chiuse: chiedi all'organizzatore di riaprirle": "Lists are closed: ask the organizer to reopen them"
 }

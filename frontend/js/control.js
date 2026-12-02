@@ -31,8 +31,21 @@ async function init() {
 
   let mine = [];
   try {
-    mine = await apiRequest('/tournaments/mine', { requireLogin: true });
+    mine = await apiRequest('/tournaments/mine?working=true', { requireLogin: true });
   } catch { mine = []; }
+  // La Regia è di chi ci lavora: chi gioca soltanto non ne vede nemmeno il titolo.
+  const main = document.querySelector('main');
+  main.hidden = false;
+  if (!mine.length && !['organizer', 'admin'].includes(session.role)) {
+    main.innerHTML = `<div class="status-page">
+      <div>
+        <h1>${esc(tr('Questa parte è di chi organizza'))}</h1>
+        <p class="muted">${esc(tr('Qui lavorano organizzatori e judge del torneo.'))}</p>
+        <div class="hero-cta"><a class="primary-btn" href="events.html">${esc(tr('Trova un torneo'))}</a></div>
+      </div>
+    </div>`;
+    return;
+  }
 
   const running = mine.filter((t) => ['running', 'published'].includes(t.status));
   const list = running.length ? running : mine;
