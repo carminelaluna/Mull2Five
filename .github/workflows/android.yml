@@ -1,0 +1,58 @@
+name: App Android
+
+# L'app si compila anche qui, non solo sul PC con android\compila.ps1: un errore
+# di compilazione, un test dell'app rosso o una regola di R8 sbagliata si vedono
+# al push. Gira solo quando cambia l'app o le traduzioni che si porta dietro
+# (frontend/locales): Render pubblica a CI verde, e una compilazione Android a
+# ogni push del backend rallenterebbe ogni deploy. Che il backend non rompa le
+# chiamate dell'app lo controlla tests/test_app_contract.py, nella CI di sempre.
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "android/**"
+      - "frontend/locales/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "frontend/locales/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+jobs:
+  apk:
+    name: Test e APK
+    # Non ubuntu-latest: la 24.04 ha l'Android SDK con le licenze accettate, e
+    # Gradle scarica da sé la piattaforma e i build-tools che mancano.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Unit test dell'app
+        run: bash ./gradlew testProduzioneDebugUnitTest --no-daemon --console=plain
+
+      # Firmati con la chiave di debug di questa macchina, che cambia a ogni
+      # giro: si provano su un telefono, ma non si installano sopra quelli
+      # compilati sul PC (la firma è diversa). Per Google Play resta compila.ps1
+      # con la chiave di caricamento, che qui non c'è e non deve esserci.
+      - name: APK di staging e di produzione
+        run: bash ./gradlew assembleStagingRelease assembleProduzioneRelease -PfirmaDebug --no-daemon --console=plain
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ github.sha }}
+          path: android/app/build/outputs/apk/*/release/*.apk
+          retention-days: 14

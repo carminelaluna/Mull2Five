@@ -219,6 +219,7 @@ fun phrase(context: Context, n: AppNotification): String {
             else context.getString(R.string.inbox_reminder)
         "started" -> context.getString(R.string.inbox_started)
         "pairings" -> context.getString(R.string.inbox_pairings, d)
+        "result_to_confirm" -> context.getString(R.string.inbox_result_to_confirm, d)
         "announcement" -> context.getString(R.string.inbox_announcement)
         "cancelled" -> context.getString(
             when (d) {

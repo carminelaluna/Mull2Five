@@ -42,6 +42,7 @@ export function phrase(n) {
     case 'reminder': return d ? tr('Si gioca domani alle {ora}', { ora: d }) : tr('Si gioca domani');
     case 'started': return tr('Il torneo è iniziato');
     case 'pairings': return tr('Turno {turno}: abbinamenti pronti', { turno: d });
+    case 'result_to_confirm': return tr("Turno {turno}: c'è un risultato da confermare", { turno: d });
     case 'announcement': return tr('Nuovo annuncio');
     case 'cancelled':
       if (d === 'refunded') return tr('Torneo annullato: il rimborso è partito');

@@ -106,7 +106,7 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 622 backend (SQLite e
+ESLint sul frontend, Alembic sullo schema. Test: 702 backend (SQLite e
 PostgreSQL), 79 frontend, 20 dell'app Android, 9 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
@@ -284,6 +284,20 @@ Il 25 novembre, tre richieste:
   chiusa.
   Firebase BoM 35.2: porta `kotlin-stdlib` 2.1.21, il Kotlin dell'app — una più
   nuova va provata prima.
+
+Il 2 dicembre, dalla bacheca Trello:
+- **Il risultato da confermare suona**: quando un giocatore segna il risultato,
+  l'avversario riceve `result_to_confirm` nella campanella e sul telefono (solo
+  lì, niente email). Il test del sito legge i tipi da `KINDS`: un tipo nuovo
+  senza frase fallisce.
+- **Il contratto app-backend è nella CI**: `tests/test_app_contract.py` legge
+  `data/Api.kt` e i modelli dell'app e li confronta con lo schema OpenAPI. Una
+  chiamata sparita o un campo rinominato rompono i test del backend, non l'app
+  installata. Eccezioni volute in `ALLOWED_GAPS`, col perché.
+- **L'APK si compila su GitHub** (`.github/workflows/android.yml`), solo quando
+  cambiano `android/` o `frontend/locales/`: test dell'app e APK firmati con una
+  chiave di debug usa e getta, fra gli *Artifacts* per 14 giorni. Google Play
+  resta a `compila.ps1`.
 
 ## Cosa resta — in ordine
 

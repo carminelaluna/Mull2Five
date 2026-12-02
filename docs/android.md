@@ -310,6 +310,21 @@ Prima, `JAVA_HOME` e `ANDROID_HOME` come li mette `compila.ps1`:
 $c = Get-Content "$HOME\.bubblewrap\config.json" -Raw | ConvertFrom-Json; $env:JAVA_HOME = $c.jdkPath; $env:ANDROID_HOME = $c.androidSdkPath
 ```
 
+**Il contratto con il backend** lo controlla `tests/test_app_contract.py`, nei
+test del backend (quindi nella CI a ogni push): legge le chiamate di
+`data/Api.kt` e i modelli `@Serializable` dell'app, e li confronta con lo schema
+OpenAPI. Fallisce se una chiamata dell'app non c'è più, se un campo che l'app
+legge manca dalla risposta, o se uno che manda non c'è nella richiesta. Un campo
+che una risposta può non avere perché il modello serve a due chiamate va in
+`ALLOWED_GAPS`, col perché.
+
+**L'APK nella CI**: `.github/workflows/android.yml` fa girare i test dell'app e
+compila gli APK di staging e di produzione quando cambia `android/` o
+`frontend/locales/`; gli APK restano 14 giorni fra gli *Artifacts* del giro su
+GitHub. Sono firmati con la chiave di debug della macchina di GitHub, che cambia
+ogni volta: si installano su un telefono pulito, non sopra quelli compilati sul
+PC. Quelli per Google Play li fa solo `compila.ps1`, con la chiave di caricamento.
+
 Il giro dell'accesso con Google lato server lo provano i test del backend
 (`tests/test_google_login.py`, quelli con `app`, anche il collegamento
 dall'account). La lettura delle liste (`DeckLines`, la stessa regola di

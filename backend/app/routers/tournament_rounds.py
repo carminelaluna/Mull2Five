@@ -58,7 +58,7 @@ from backend.app.schemas import (
 )
 from backend.app.security import get_current_user, require_organizer
 from backend.app.services.audit import write_audit
-from backend.app.services.notifications import notify_pairings_ready
+from backend.app.services.notifications import notify_pairings_ready, notify_result_to_confirm
 from backend.app.services.pairings import (
     apply_pairing_result,
     calculate_standings,
@@ -640,6 +640,7 @@ def report_player_result(
         )
     db.commit()
     db.refresh(pairing.round)
+    notify_result_to_confirm(pairing, reporter_id)
     # Invalida PRIMA di ricostruire: così l'avversario vede subito il report e
     # gli compare la sezione "Conferma / Chiama Judge" (no attesa del TTL cache).
     cache_invalidate(f"result-reports:{tournament_id}")

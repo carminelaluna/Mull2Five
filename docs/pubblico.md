@@ -251,10 +251,12 @@ Dal 25/11/2026, in alto accanto alla lingua, a chi è collegato: lo **storico
 delle notifiche**, in un menu a tendina. Ci finisce tutto quello che il sito
 dice da solo — iscrizione confermata o lista d'attesa, posto liberato,
 pagamento ricevuto, promemoria del giorno prima, torneo iniziato, abbinamenti
-di ogni turno, annunci dell'organizzatore, torneo annullato, segnalazioni nuove
-e risposte — **anche con le email del torneo spente**: quell'interruttore
-spegne le email, non la campanella. Le risposte alle segnalazioni, che email
-non ne mandano, arrivano solo qui.
+di ogni turno, il **risultato da confermare** (l'avversario l'ha segnato: va
+confermato o rifiutato, dal 02/12/2026), annunci dell'organizzatore, torneo
+annullato, segnalazioni nuove e risposte — **anche con le email del torneo
+spente**: quell'interruttore spegne le email, non la campanella. Le risposte
+alle segnalazioni e i risultati da confermare, che email non ne mandano,
+arrivano solo qui (e sul telefono, con l'app).
 
 Il numero sulla campanella sono quelle non lette; aprire il menu le segna come
 viste, e quelle nuove restano evidenziate finché è aperto. Ogni riga porta alla

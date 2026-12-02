@@ -495,6 +495,7 @@
     <string name="inbox_reminder_at">Se juega mañana a las %1$s</string>
     <string name="inbox_started">El torneo ha comenzado</string>
     <string name="inbox_pairings">Ronda %1$s: emparejamientos listos</string>
+    <string name="inbox_result_to_confirm">Ronda %1$s: hay un resultado por confirmar</string>
     <string name="inbox_announcement">Nuevo anuncio</string>
     <string name="inbox_cancelled">Torneo cancelado</string>
     <string name="inbox_cancelled_refunded">Torneo cancelado: el reembolso está en camino</string>

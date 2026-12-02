@@ -78,6 +78,30 @@ def test_a_tournament_rings_the_bell_even_with_its_emails_off(client):
     assert _bell(client, org)["items"] == []
 
 
+def test_a_reported_result_asks_the_opponent_to_confirm_it(client):
+    org = _user(client, "bell-org5@example.com", role="organizer")
+    tid = _tournament(client, org)
+    players = {}
+    for i in range(2):
+        player = _user(client, f"bell-res{i}@example.com")
+        reg = client.post(f"/api/tournaments/{tid}/registrations", headers=player, json={}).json()
+        client.post(f"/api/tournaments/{tid}/registrations/{reg['id']}/mark-paid", headers=org)
+        players[reg["id"]] = player
+    pairing = next(p for p in client.post(f"/api/tournaments/{tid}/start", headers=org).json()["pairings"]
+                   if p.get("player_b_registration_id"))
+    reporter = players[pairing["player_a_registration_id"]]
+    opponent = players[pairing["player_b_registration_id"]]
+
+    reported = client.patch(f"/api/tournaments/{tid}/pairings/{pairing['id']}/player-result",
+                            headers=reporter, json={"match_wins_a": 2, "match_wins_b": 1})
+    assert reported.status_code == 200, reported.text
+    note = _bell(client, opponent)["items"][0]
+    assert (note["kind"], note["detail"], note["context"], note["url"]) == (
+        "result_to_confirm", "1", "Serata della campanella", f"/my-registrations.html?t={tid}")
+    # Chi l'ha segnato non deve confermare niente.
+    assert "result_to_confirm" not in [kind for kind, _ in _kinds(client, reporter)]
+
+
 def test_only_the_owner_marks_a_notification_as_read(client):
     org = _user(client, "bell-org2@example.com", role="organizer")
     tid = _tournament(client, org)

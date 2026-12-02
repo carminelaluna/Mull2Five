@@ -35,6 +35,7 @@ KINDS = (
     "reminder",       # si gioca domani; detail = l'ora
     "started",        # il torneo è iniziato
     "pairings",       # abbinamenti pronti; detail = il turno
+    "result_to_confirm",  # l'avversario ha segnato il risultato; detail = il turno
     "announcement",   # un annuncio dell'organizzatore: title e body sono suoi
     "cancelled",      # torneo annullato; detail = "refunded", "requested" o niente
     "ticket_new",     # una segnalazione da leggere: title è l'oggetto
