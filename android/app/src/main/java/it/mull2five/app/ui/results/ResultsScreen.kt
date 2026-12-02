@@ -180,7 +180,7 @@ private fun MetaList(rows: List<MetaRow>) {
             Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(m.archetype.ifBlank { stringResource(R.string.archive_no_archetype) }, Modifier.weight(1f), maxLines = 2)
                 Text("${m.players}", Modifier.width(64.dp))
-                Text("${m.wins}/${m.draws}/${m.losses}", Modifier.width(72.dp), color = muted)
+                Text("${m.wins}/${m.losses}/${m.draws}", Modifier.width(72.dp), color = muted)
                 Text(percent(m.winRate), Modifier.width(64.dp), fontWeight = FontWeight.Bold)
             }
         }

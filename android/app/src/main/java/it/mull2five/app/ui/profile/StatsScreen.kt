@@ -96,7 +96,7 @@ private fun ProfileStats(publicId: String?, onBack: () -> Unit, onTournament: (i
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Stat("${p.tournamentsPlayed}", stringResource(R.string.stats_tournaments), Modifier.weight(1f))
                         Stat("${p.totalPoints}", stringResource(R.string.standings_points), Modifier.weight(1f))
-                        Stat("${p.wins}/${p.draws}/${p.losses}", stringResource(R.string.record_header), Modifier.weight(1f))
+                        Stat("${p.wins}/${p.losses}/${p.draws}", stringResource(R.string.record_header), Modifier.weight(1f))
                         Stat(
                             if (played > 0) percent(p.wins * 100.0 / played) else "–",
                             stringResource(R.string.results_win_rate),
@@ -139,7 +139,7 @@ private fun BreakdownTable(rows: List<Breakdown>) {
                         Text(b.label.ifBlank { stringResource(R.string.archive_no_archetype) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(pluralStringResource(R.plurals.circuit_row_tournaments, b.tournaments, b.tournaments), style = MaterialTheme.typography.bodySmall, color = muted)
                     }
-                    Text("${b.wins}/${b.draws}/${b.losses}", Modifier.width(72.dp), color = muted)
+                    Text("${b.wins}/${b.losses}/${b.draws}", Modifier.width(72.dp), color = muted)
                     Text(percent(b.winRate), Modifier.width(64.dp), fontWeight = FontWeight.Bold)
                 }
             }

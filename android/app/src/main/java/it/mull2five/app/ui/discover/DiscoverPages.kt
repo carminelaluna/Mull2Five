@@ -245,7 +245,7 @@ private fun Leaderboard(rows: List<LeaderboardRow>, s: Circuit) {
                         Text(detail.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = muted)
                     }
                     Text("${r.points}", Modifier.width(48.dp), fontWeight = FontWeight.Bold)
-                    Text("${r.wins}/${r.draws}/${r.losses}", Modifier.width(64.dp), color = muted)
+                    Text("${r.wins}/${r.losses}/${r.draws}", Modifier.width(64.dp), color = muted)
                 }
             }
         }

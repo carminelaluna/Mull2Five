@@ -202,7 +202,7 @@
     <string name="filter_reset">Effacer les filtres</string>
     <string name="acting_banner">Vous utilisez le profil de %1$s</string>
     <string name="acting_stop">Revenir au vôtre</string>
-    <string name="record_header">V/N/D</string>
+    <string name="record_header">V/D/N</string>
     <string name="standings_player">Joueur</string>
     <string name="standings_points">Points</string>
 

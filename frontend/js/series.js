@@ -16,12 +16,12 @@ function leaderboardTable(rows, threshold) {
       <td class="col-name">${esc(r.player_name)}
         ${qualified ? '<span class="col-sub dist-badge">Qualificato</span>' : ''}</td>
       <td><strong>${r.points}</strong></td>
-      <td>${r.wins}/${r.draws}/${r.losses}</td>
+      <td>${r.wins}/${r.losses}/${r.draws}</td>
       <td>${r.tournaments_played}</td>
     </tr>`;
   }).join('');
   return `<table class="results-table">
-    <thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>V/P/S</th><th>${esc(tr('Tappe'))}</th></tr></thead>
+    <thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('Tappe'))}</th></tr></thead>
     <tbody>${body}</tbody>
   </table>`;
 }

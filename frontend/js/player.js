@@ -44,13 +44,13 @@ async function loadProfile() {
         <div class="table-wrap"><table class="split-table">
           <thead><tr>
             <th>${esc(colonna)}</th><th>${esc(tr('% vittorie'))}</th>
-            <th>${esc(tr('Record'))}</th><th>${esc(tr('Tornei'))}</th>
+            <th>${esc(tr('V/S/P'))}</th><th>${esc(tr('Tornei'))}</th>
           </tr></thead>
           <tbody>${righe.map((r) => `
             <tr>
               <td><strong>${esc(r.label)}</strong></td>
               <td><strong>${r.win_rate}%</strong></td>
-              <td>${r.wins}V ${r.draws}P ${r.losses}S</td>
+              <td>${r.wins}/${r.losses}/${r.draws}</td>
               <td>${r.tournaments}</td>
             </tr>`).join('')}</tbody>
         </table></div>
@@ -83,7 +83,7 @@ async function loadProfile() {
       <h2 style="margin:24px 0 8px">${esc(tr('📊 Risultati da giocatore'))}</h2>
       <div class="stats-grid" style="margin-bottom:16px">
         <article class="metric"><span>Punti totali</span><strong>${totalPts}</strong></article>
-        <article class="metric"><span>Record totale</span><strong>${totalW}V ${totalD}P ${totalL}S</strong></article>
+        <article class="metric"><span>${esc(tr('Record totale'))} (${esc(tr('V/S/P'))})</span><strong>${totalW}/${totalL}/${totalD}</strong></article>
         <article class="metric"><span>% vittorie</span><strong>${winPct}%</strong></article>
         <article class="metric"><span>Tornei giocati</span><strong>${totalTournaments}</strong></article>
         ${invites ? `<article class="metric"><span>Inviti ottenuti</span><strong>${invites}</strong></article>` : ''}

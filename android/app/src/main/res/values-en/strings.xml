@@ -202,7 +202,7 @@
     <string name="filter_reset">Clear filters</string>
     <string name="acting_banner">You are using %1$s\'s profile</string>
     <string name="acting_stop">Back to yours</string>
-    <string name="record_header">W/D/L</string>
+    <string name="record_header">W/L/D</string>
     <string name="standings_player">Player</string>
     <string name="standings_points">Points</string>
 

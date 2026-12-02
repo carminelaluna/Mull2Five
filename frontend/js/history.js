@@ -109,7 +109,7 @@ async function loadMeta(tid, box) {
   panel.style.marginTop = '12px';
   panel.innerHTML = `<h3 style="margin-top:0">${esc(tr('Metagame'))}</h3>
     <table class="data-table" style="width:100%">
-      <thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>V/S/P</th><th>${esc(tr('Win rate'))}</th></tr></thead>
+      <thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('Win rate'))}</th></tr></thead>
       <tbody>${body}</tbody>
     </table>`;
   box.appendChild(panel);

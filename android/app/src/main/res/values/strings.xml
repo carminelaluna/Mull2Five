@@ -218,7 +218,7 @@
     <string name="filter_reset">Togli i filtri</string>
     <string name="acting_banner">Stai usando il profilo di %1$s</string>
     <string name="acting_stop">Torna al tuo</string>
-    <string name="record_header">V/P/S</string>
+    <string name="record_header">V/S/P</string>
     <string name="standings_player">Giocatore</string>
     <string name="standings_points">Punti</string>
 

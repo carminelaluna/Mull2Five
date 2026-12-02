@@ -176,14 +176,14 @@ function leaderboardTable(rows, threshold) {
       <td><strong>${esc(r.player_name)}</strong>
         ${threshold != null && r.points >= threshold ? `<span class="pill ok">${esc(tr('qualificato'))}</span>` : ''}</td>
       <td><strong>${r.points}</strong></td>
-      <td>${r.wins}/${r.draws}/${r.losses}</td>
+      <td>${r.wins}/${r.losses}/${r.draws}</td>
       <td>${r.tournaments_played}</td>
       <td>${r.titles || ''}</td>
       ${undefeated ? `<td>${r.undefeated || ''}</td>` : ''}
       ${discarded ? `<td>${r.discarded ? `−${r.discarded}` : ''}</td>` : ''}
     </tr>`).join('');
   return `<div class="table-scroll"><table class="bo">
-    <thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>V/P/S</th>
+    <thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th>
       <th>${esc(tr('Tappe'))}</th><th>${esc(tr('Vinti'))}</th>
       ${undefeated ? `<th>${esc(tr('Imbattuto'))}</th>` : ''}
       ${discarded ? `<th>${esc(tr('Scarti'))}</th>` : ''}</tr></thead>

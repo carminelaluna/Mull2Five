@@ -868,7 +868,7 @@ async function showTournamentDetail(tid) {
 
   const stats = `<div class="profile-stats" style="margin-bottom:18px">
     <div class="profile-stat"><strong>${row?.placement ? row.placement + 'º' : '—'}</strong><span>piazzamento</span></div>
-    <div class="profile-stat"><strong>${esc(row?.record || '—')}</strong><span>V / S / P</span></div>
+    <div class="profile-stat"><strong>${esc(row?.record || '—')}</strong><span>${esc(tr('V/S/P'))}</span></div>
     <div class="profile-stat"><strong>${row?.points ?? 0}</strong><span>punti</span></div>
     <div class="profile-stat"><strong>${esc(row?.format || '—')}</strong><span>formato</span></div>
   </div>`;

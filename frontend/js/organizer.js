@@ -1869,7 +1869,7 @@ async function renderOfficial() {
       ${done ? '' : ` · ${esc(tr('gli inviti si assegnano a torneo concluso'))}`}</p>
     ${missing}
     <div class="table-scroll"><table class="bo"><thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th>
-      <th>${esc(report.publisher_id_label)}</th><th>V/S/P</th><th>${esc(tr('Punti'))}</th><th></th></tr></thead>
+      <th>${esc(report.publisher_id_label)}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('Punti'))}</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table></div>
   </div>`);
   $('#officialCsv').addEventListener('click', async () => {
@@ -1917,12 +1917,12 @@ async function renderClassifica({ prepend = false } = {}) {
   if ((t.team_size || 1) > 1) {
     const teamRows = await apiFetch(`/tournaments/${t.id}/team-standings`).catch(() => []);
     teamHtml = `<div class="panel" style="margin-bottom:16px"><h3>${esc(tr('Classifica a squadre'))}</h3>
-      <table class="bo"><thead><tr><th>#</th><th>${esc(tr('Squadra'))}</th><th>${esc(tr('Punti'))}</th><th>V/S/P</th><th>OMW%</th><th>${esc(tr('Posti vinti'))}</th></tr></thead>
+      <table class="bo"><thead><tr><th>#</th><th>${esc(tr('Squadra'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th><th>OMW%</th><th>${esc(tr('Posti vinti'))}</th></tr></thead>
       <tbody>${teamRows.map((r) => `<tr><td>${r.position}</td><td><strong>${esc(r.name)}</strong></td><td>${r.points}</td><td>${esc(r.record)}</td><td>${r.opponent_match_win_percentage}%</td><td>${r.seat_wins}</td></tr>`).join('')
         || `<tr><td colspan="6" class="muted">${esc(tr('Nessun incontro concluso.'))}</td></tr>`}</tbody></table></div>`;
   }
   const html = `${teamHtml}<div class="panel" style="margin-bottom:16px"><h3>${esc(tr('Classifica'))}</h3>
-    <table class="bo"><thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>V/S/P</th>
+    <table class="bo"><thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th>
       ${columns.map((c) => `<th>${esc(c.label)}</th>`).join('')}${t.can_manage ? `<th>${esc(tr('Premio'))}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>`;
   if (prepend) $('#panel').insertAdjacentHTML('afterbegin', html);
   else $('#panel').innerHTML = html;
@@ -1998,11 +1998,11 @@ async function loadMetaStats(tid) {
     <tr>
       <td><strong>${esc(s.archetype)}</strong></td>
       <td>${s.players}</td>
-      <td>${s.wins}-${s.draws}-${s.losses}</td>
+      <td>${s.wins}/${s.losses}/${s.draws}</td>
       <td>${s.win_rate.toFixed(1)}%</td>
     </tr>`).join('');
   box.innerHTML = `<div class="panel"><h3>${esc(tr('Statistiche meta'))}</h3>
-    <table class="bo"><thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>Record (W-D-L)</th><th>${esc(tr('Win rate'))}</th></tr></thead>
+    <table class="bo"><thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('Win rate'))}</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 
