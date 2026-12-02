@@ -414,8 +414,12 @@ aggiornamento si alzano `versionCode` (2, 3, 4…: l'1 era la prima versione) e
    - **Accesso all'app**: alcune parti vogliono un account; si dà a Google un
      account di prova creato apposta sul sito di produzione;
    - **Sicurezza dei dati**: coerente con `privacy.html`. Come URL per
-     eliminare l'account si dà `https://mull2five.it/elimina-account.html`: dice
-     cosa fa `delete_my_account`, e va cambiata con lui. L'app **raccoglie la
+     eliminare l'account si dà `https://mull2five.it/elimina-account.html?app=android`:
+     dice cosa fa `delete_my_account`, e va cambiata con lui. Il `?app=android`
+     c'è perché la prima volta l'URL era stato salvato quando la pagina non era
+     ancora in produzione: Google si è tenuto il 404 e ha bloccato l'invio anche
+     a pagina online, finché l'URL non è cambiato (02/12/2026). La pagina va
+     pubblicata **prima** di scriverne l'indirizzo. L'app **raccoglie la
      posizione approssimativa** quando si tocca «vicino a me»: parte verso il
      server dentro la ricerca;
    - **Pubblico di destinazione**: dai 14 anni in su, come i termini (sotto i 13

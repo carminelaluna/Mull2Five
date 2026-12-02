@@ -12,7 +12,7 @@ Testi e risposte pronti da incollare. La procedura è in `docs/android.md`,
 - **Sito**: `https://mull2five.it`
 - **Privacy policy**: `https://mull2five.it/privacy.html`
 - **URL per eliminare l'account** (in *Sicurezza dei dati*):
-  `https://mull2five.it/elimina-account.html` — passaggi dal sito e dall'app,
+  `https://mull2five.it/elimina-account.html?app=android` — passaggi dal sito e dall'app,
   cosa si cancella e cosa resta, come Google chiede.
 
 ## Scheda dello store — italiano (lingua predefinita)
@@ -123,7 +123,7 @@ L'app **non contiene pubblicità**.
 Coerente con `frontend/privacy.html`. Tutto viaggia **cifrato** (HTTPS). Chi
 usa l'app **può chiedere la cancellazione**: da Profilo → Account e privacy →
 Elimina account, o dal sito. Il link da dare a Google è
-`https://mull2five.it/elimina-account.html`.
+`https://mull2five.it/elimina-account.html?app=android`.
 
 | Tipo di dato (Google) | Raccolto | Condiviso | Obbligatorio | Perché |
 |---|---|---|---|---|
