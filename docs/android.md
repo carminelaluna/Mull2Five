@@ -320,7 +320,10 @@ che una risposta può non avere perché il modello serve a due chiamate va in
 
 **L'APK nella CI**: `.github/workflows/android.yml` fa girare i test dell'app e
 compila gli APK di staging e di produzione quando cambia `android/` o
-`frontend/locales/`; gli APK restano 14 giorni fra gli *Artifacts* del giro su
+`frontend/locales/`, a ogni push su `develop` (non su `main`: Render pubblica la
+produzione solo a check verdi, e un 429 di Maven Central ai runner di GitHub, il
+02/12/2026, ha fermato il deploy due volte; se succede su develop, *Re-run failed
+jobs*). Gli APK restano 14 giorni fra gli *Artifacts* del giro su
 GitHub. Sono firmati con la chiave di debug della macchina di GitHub, che cambia
 ogni volta: si installano su un telefono pulito, non sopra quelli compilati sul
 PC. Quelli per Google Play li fa solo `compila.ps1`, con la chiave di caricamento.

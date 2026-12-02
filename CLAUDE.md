@@ -297,7 +297,8 @@ Il 2 dicembre, dalla bacheca Trello:
 - **L'APK si compila su GitHub** (`.github/workflows/android.yml`), solo quando
   cambiano `android/` o `frontend/locales/`: test dell'app e APK firmati con una
   chiave di debug usa e getta, fra gli *Artifacts* per 14 giorni. Google Play
-  resta a `compila.ps1`.
+  resta a `compila.ps1`. Gira su `develop`, **non su `main`**: Render pubblica a
+  check verdi, e un 429 di Maven Central ai runner ha fermato il deploy.
 
 ## Cosa resta — in ordine
 

@@ -6,10 +6,14 @@ name: App Android
 # (frontend/locales): Render pubblica a CI verde, e una compilazione Android a
 # ogni push del backend rallenterebbe ogni deploy. Che il backend non rompa le
 # chiamate dell'app lo controlla tests/test_app_contract.py, nella CI di sempre.
+#
+# Non su main: Render pubblica la produzione solo a check verdi, e il 02/12/2026
+# un 429 di Maven Central ai runner di GitHub ha fermato il deploy due volte.
+# Lo stesso commit arriva a main già compilato su develop.
 
 on:
   push:
-    branches: [main, develop]
+    branches: [develop]
     paths:
       - "android/**"
       - "frontend/locales/**"
