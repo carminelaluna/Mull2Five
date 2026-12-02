@@ -304,8 +304,8 @@
         <item quantity="other">%1$d puntos por cada etapa jugada</item>
     </plurals>
     <plurals name="circuit_rule_champion">
-        <item quantity="one">%1$d punto extra para quien gana la etapa</item>
-        <item quantity="other">%1$d puntos extra para quien gana la etapa</item>
+        <item quantity="one">%1$d punto extra a quien gana la etapa</item>
+        <item quantity="other">%1$d puntos extra a quien gana la etapa</item>
     </plurals>
     <plurals name="circuit_rule_undefeated">
         <item quantity="one">%1$d punto extra a quien gana todos los matches de una etapa</item>

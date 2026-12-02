@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -113,13 +114,17 @@ fun LoginScreen(auth: AuthViewModel, onBack: () -> Unit) {
 private fun SignInForm(auth: AuthViewModel) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    val focus = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         EmailField(email) { email = it }
         PasswordField(password) { password = it }
         SubmitButton(stringResource(R.string.login_submit), auth.busy, enabled = email.isNotBlank() && password.isNotEmpty()) {
             auth.login(email, password)
         }
-        TextButton(onClick = { auth.forgotPassword(email) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(
+            onClick = { focus.clearFocus(); auth.forgotPassword(email) },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        ) {
             Text(stringResource(R.string.login_forgot))
         }
     }
@@ -201,9 +206,15 @@ private fun PasswordField(value: String, supporting: String? = null, onChange: (
     )
 }
 
+/** Chiude la tastiera prima di inviare: la risposta (un errore, un avviso) compare sotto, e la tastiera la copriva. */
 @Composable
 fun SubmitButton(text: String, busy: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled && !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+    val focus = LocalFocusManager.current
+    Button(
+        onClick = { focus.clearFocus(); onClick() },
+        enabled = enabled && !busy,
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+    ) {
         if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(text)
     }
 }
