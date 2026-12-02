@@ -407,7 +407,9 @@ aggiornamento si alzano `versionCode` (2, 3, 4…: l'1 era la prima versione) e
    tagliata):
    - **Accesso all'app**: alcune parti vogliono un account; si dà a Google un
      account di prova creato apposta sul sito di produzione;
-   - **Sicurezza dei dati**: coerente con `privacy.html`. L'app **raccoglie la
+   - **Sicurezza dei dati**: coerente con `privacy.html`. Come URL per
+     eliminare l'account si dà `https://mull2five.it/elimina-account.html`: dice
+     cosa fa `delete_my_account`, e va cambiata con lui. L'app **raccoglie la
      posizione approssimativa** quando si tocca «vicino a me»: parte verso il
      server dentro la ricerca;
    - **Pubblico di destinazione**: dai 14 anni in su, come i termini (sotto i 13

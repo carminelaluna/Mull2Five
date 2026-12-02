@@ -68,6 +68,7 @@ export default defineConfig({
         privacy:           'privacy.html',
         termini:           'termini.html',
         cookie:            'cookie.html',
+        'elimina-account': 'elimina-account.html', // il link di Google Play per eliminare l'account
       },
     },
   },

@@ -5,6 +5,7 @@ registrazione e il ritorno dal pagamento sulla pagina di ringraziamento.
 """
 import xml.etree.ElementTree as ET
 from datetime import date, timedelta
+from pathlib import Path
 
 from backend.app.core.config import get_settings
 from backend.app.models import PageView, Registration, User, UserRole
@@ -61,10 +62,22 @@ def test_the_sitemap_lists_public_pages_tournaments_and_stores(client):
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     urls = {loc.text for loc in ET.fromstring(sitemap.text).findall("s:url/s:loc", ns)}
     assert "http://testserver/events.html" in urls and "http://testserver/privacy.html" in urls
+    # Il link che Google Play mostra per eliminare l'account: va trovato anche dai motori.
+    assert "http://testserver/elimina-account.html" in urls
     assert f"http://testserver/event.html?id={ids['published']}" in urls
     assert f"http://testserver/event.html?id={ids['draft']}" not in urls
     assert f"http://testserver/store.html?s={slug}" in urls
     assert not any("organizer.html" in url or "player.html" in url for url in urls)
+
+
+def test_every_public_page_exists_and_is_built():
+    """Una pagina nella sitemap che Vite non compila è un 404 in produzione."""
+    from backend.app.routers.site import PUBLIC_PAGES
+    frontend = Path(__file__).resolve().parents[1] / "frontend"
+    vite = (frontend / "vite.config.js").read_text(encoding="utf-8")
+    for page in filter(None, PUBLIC_PAGES):
+        assert (frontend / page).is_file(), page
+        assert f"'{page}'" in vite, f"{page} manca fra gli input di vite.config.js"
 
 
 def test_assetlinks_names_the_android_app_only_when_it_has_a_key(client, monkeypatch):

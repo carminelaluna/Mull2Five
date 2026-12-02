@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Eliminare l'account — Mull2Five</title>
+    <meta name="description" content="Come eliminare il tuo account Mull2Five, dal sito o dall'app Android: i passaggi, i dati che vengono cancellati e quelli che restano." />
+    <link rel="canonical" href="__SITE_URL__/elimina-account.html" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0d0d0f" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mull2Five" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:title" content="Eliminare l'account — Mull2Five" />
+    <meta property="og:description" content="Come eliminare il tuo account Mull2Five, dal sito o dall'app Android: i passaggi, i dati che vengono cancellati e quelli che restano." />
+    <meta property="og:url" content="__SITE_URL__/elimina-account.html" />
+    <meta property="og:image" content="__SITE_URL__/og-image-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Mull2Five — tornei di Magic vicino a te" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="__SITE_URL__/og-image-1200x630.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header class="public-header">
+      <a class="brand" href="/">
+        <img src="/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" class="brand-logo" />
+      </a>
+      <nav class="public-nav" aria-label="Navigazione">
+        <a href="/events.html">Eventi</a>
+        <a href="/stores.html">Negozi</a>
+        <a href="/circuits.html">Circuiti</a>
+        <a href="/decklists.html">Liste</a>
+        <a href="/organizer.html">Organizza</a>
+      </nav>
+      <div class="public-auth" id="publicAuth"></div>
+    </header>
+
+    <!-- La pagina che Google Play mostra nella scheda dell'app ("URL per eliminare
+         l'account"): dice come si fa senza l'app, e cosa si cancella e cosa resta.
+         Quello che dice lo fa delete_my_account in backend/app/routers/auth.py:
+         se cambia lì, va cambiato qui e nella privacy (punto 8). -->
+    <main class="public-main">
+      <p class="legal legal-lang-note" hidden>Il testo legale è in italiano: è la versione che fa fede.</p>
+      <article class="legal" translate="no">
+        <span class="eyebrow">Account</span>
+        <h1>Eliminare l'account Mull2Five</h1>
+        <p class="legal-meta">Ultimo aggiornamento: 2 dicembre 2026</p>
+        <p>Questa pagina vale per l'account di <strong>Mull2Five</strong>, il sito mull2five.it e l'app Android Mull2Five: è lo stesso account. Puoi eliminarlo da solo, in ogni momento e senza costi, dal sito o dall'app. Non serve l'app: basta un browser.</p>
+
+        <h2>1. Dal sito</h2>
+        <ol>
+          <li>Accedi su <a href="/login.html?next=account.html">mull2five.it</a> con email e password o con Google.</li>
+          <li>Apri <strong>Profilo</strong>, in alto, e poi la scheda <strong>Account</strong> (oppure vai direttamente su <a href="/account.html">mull2five.it/account.html</a>).</li>
+          <li>Nella sezione «Il tuo account» premi <strong>Elimina account</strong> e conferma.</li>
+        </ol>
+
+        <h2>2. Dall'app Android</h2>
+        <ol>
+          <li>Apri l'app e accedi.</li>
+          <li>Vai su <strong>Profilo → Account e privacy</strong>.</li>
+          <li>Premi <strong>Elimina l'account</strong> e conferma.</li>
+        </ol>
+
+        <h2>3. Se non riesci ad accedere</h2>
+        <p>Dalla pagina di accesso usa <strong>Password dimenticata?</strong> per riceverne una nuova all'email dell'account, oppure entra con Google se l'account usa la stessa email. Poi segui i passaggi qui sopra.</p>
+        <p data-legal-if="email" hidden>Se non riesci comunque, scrivi a <span data-legal="email"></span> dall'indirizzo email dell'account e lo eliminiamo noi entro 30 giorni.</p>
+
+        <h2>4. Cosa viene cancellato</h2>
+        <p>Subito, appena confermi:</p>
+        <ul>
+          <li>l'indirizzo email, il nome e la password;</li>
+          <li>l'ID Wizards indicato nelle iscrizioni;</li>
+          <li>le liste salvate nel tuo profilo;</li>
+          <li>il collegamento con Google;</li>
+          <li>le notifiche della campanella e il codice del telefono per le notifiche dell'app;</li>
+          <li>le stesse cose dei profili dei figli che gestisci;</li>
+          <li>le sessioni aperte: l'account esce da tutti i dispositivi.</li>
+        </ul>
+        <p>L'eliminazione non si può annullare. Puoi registrarti di nuovo con la stessa email, ma come un account nuovo.</p>
+
+        <h2>5. Cosa resta, e per quanto</h2>
+        <ul>
+          <li><strong>I risultati dei tornei già giocati</strong> (abbinamenti, punteggi, classifiche) e le liste mandate ai tornei restano, senza il tuo nome: compari come «Utente eliminato». Servono a tenere corrette le classifiche degli altri giocatori.</li>
+          <li><strong>Le segnalazioni</strong> già inviate restano a chi le ha ricevute, firmate «Utente eliminato».</li>
+          <li><strong>I dati dei pagamenti</strong> delle iscrizioni (importo, data, riferimento della transazione) restano per il tempo richiesto dalla legge fiscale.</li>
+          <li><strong>Le copie di sicurezza</strong> del database si sovrascrivono da sole entro 30 giorni; i registri tecnici restano per un tempo limitato.</li>
+        </ul>
+
+        <h2>6. Se gestisci un negozio</h2>
+        <p>Se sei l'unica persona dello staff, il negozio chiude con l'account: nome, profilo e sedi spariscono dal sito, e i tornei in calendario vengono annullati con il rimborso degli iscritti. Se nello staff c'è qualcun altro, il negozio va avanti con lui.</p>
+
+        <p>Tutti i dettagli su come trattiamo i dati sono nell'<a href="/privacy.html">informativa privacy</a>.</p>
+      </article>
+    </main>
+
+    <footer class="public-footer">
+      <nav aria-label="Informazioni legali">
+        <a href="/privacy.html">Privacy</a>
+        <a href="/termini.html">Termini</a>
+        <a href="/cookie.html">Cookie</a>
+        <a href="/docs">API</a>
+      </nav>
+      <p>© 2026 Mull2Five · Non affiliato a Wizards of the Coast</p>
+    </footer>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="js/info-page.js"></script>
+    <script type="module" src="js/site.js"></script>
+  </body>
+</html>

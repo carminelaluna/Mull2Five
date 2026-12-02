@@ -23,6 +23,9 @@ async function fillLegal() {
     });
     const todo = document.querySelector('#legalTodo');
     if (todo) todo.hidden = legal.complete;
+    // Una frase che ha senso solo se il dato c'è (l'email per chiedere aiuto):
+    // senza, resta nascosta invece di mostrare un segnaposto.
+    document.querySelectorAll('[data-legal-if]').forEach((el) => { el.hidden = !legal[el.dataset.legalIf]; });
   }
   if (rules?.min_account_age) ages.forEach((el) => { el.textContent = rules.min_account_age; });
 }

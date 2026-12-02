@@ -6,8 +6,8 @@ si segue in `TODO.md`, "Da monitorare".
 
 ## 1. Privacy, termini e cookie
 
-Le pagine pubblicate (`frontend/privacy.html`, `termini.html`, `cookie.html`)
-sono **bozze scritte da noi**. Da rivedere per intero.
+Le pagine pubblicate (`frontend/privacy.html`, `termini.html`, `cookie.html`, e
+`elimina-account.html`, che Google Play vuole) sono **bozze scritte da noi**. Da rivedere per intero.
 
 - **Titolare**: mancano nome, indirizzo, email e partita IVA. Si mettono nei
   valori `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`, `LEGAL_VAT_ID` su Render
