@@ -392,8 +392,11 @@ aggiornamento si alzano `versionCode` (2, 3, 4…: l'1 era la prima versione) e
 
 ### Il primo caricamento
 
-1. Play Console → *Crea app*: nome **Mull2Five**, lingua predefinita italiano,
-   app, gratuita.
+1. Play Console → *Crea app*: nome **Mull2Five**, pacchetto
+   **`it.mull2five.app`**, lingua predefinita italiano, app, gratuita. Il
+   pacchetto si sceglie qui e non si cambia più: un'app creata con quello
+   sbagliato va rifatta da capo (successo il 02/12/2026), dichiarazioni e
+   immagini comprese.
 2. *Test e rilascio* → *Test chiuso* (con l'account personale) → nuova versione
    → carica `mull2five-produzione.aab`. La firma la lascia gestire a Google Play
    (è la scelta proposta).
@@ -401,10 +404,13 @@ aggiornamento si alzano `versionCode` (2, 3, 4…: l'1 era la prima versione) e
    mandare loro. Servono 12 tester che restino iscritti per 14 giorni.
 4. Le schede da compilare prima di uscire. Testi e risposte pronti da
    incollare sono in **`android/play/scheda.md`**, con l'immagine in evidenza
-   (`android/play/grafica-1024x500.png`) e quattro schermate
-   (`android/play/schermate/`, 1080×2160: Google Play non accetta un lato lungo
-   più del doppio dell'altro, quindi la schermata intera del telefono va
-   tagliata):
+   (`android/play/grafica-1024x500.png`) e cinque schermate
+   (`android/play/schermate/`, **1080×1920**: Google Play vuole le schermate del
+   telefono in 9:16, e una 1080×2160 la segna "Richiede taglio". Si fanno con lo
+   schermo dell'emulatore portato a quella misura, `adb shell wm size 1080x1920`,
+   e poi `wm size reset`). Le immagini si caricano con la **lingua predefinita**
+   (italiano) scelta in cima alla scheda: caricate su un'altra lingua valgono
+   solo per quella, e l'italiano resta "senza asset":
    - **Accesso all'app**: alcune parti vogliono un account; si dà a Google un
      account di prova creato apposta sul sito di produzione;
    - **Sicurezza dei dati**: coerente con `privacy.html`. Come URL per
@@ -420,8 +426,12 @@ aggiornamento si alzano `versionCode` (2, 3, 4…: l'1 era la prima versione) e
 
    Le schermate sono fatte con l'app di prova sull'API locale e dati inventati
    (`scripts/seed_bulk_staging.py` e `seed_meta_staging.py` con `--force`, poi
-   nomi italiani al posto di `Bulk Player`): mai giocatori o negozi veri, e
-   niente marchi di Wizards nei nomi dei tornei.
+   nomi italiani al posto di `Bulk Player` e dei codici `[BULK27]`/`[META27]`):
+   mai giocatori o negozi veri, e niente marchi di Wizards nei nomi dei tornei
+   né nei tipi di evento ("Store Championship", "RCQ"). Lo staging non va bene
+   per le schermate: i suoi dati di prova portano quei codici nei nomi. Il
+   telefono in tema scuro, perché l'app lascia le icone della barra di stato al
+   tema del sistema.
 5. Dopo i 14 giorni: *Richiedi l'accesso alla produzione*.
 
 ### Il legame col sito
