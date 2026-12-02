@@ -376,6 +376,10 @@ async def static_cache_headers(request: Request, call_next):
     HTML e tutto il resto (icone, font, sw.js) non hanno hash: una build nuova
     deve vedersi subito, quindi restano senza cache lunga."""
     response = await call_next(request)
+    # Le risposte a chi è collegato sono sue: nessuna cache le tiene, o il prossimo
+    # account sullo stesso computer potrebbe riceverle.
+    if request.url.path.startswith("/api/") and "authorization" in request.headers:
+        response.headers["Cache-Control"] = "no-store"
     if not settings.frontend_dist or request.url.path.startswith("/api/"):
         return response
     if request.url.path in _STATIC_ROOT_PATHS:

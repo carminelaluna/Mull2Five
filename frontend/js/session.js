@@ -8,7 +8,7 @@
  *   acting        — per chi gestisce il profilo di un figlio: agisce per lui (X-Act-As);
  *   requireLogin  — senza sessione valida si torna al login, e poi di nuovo qui.
  */
-import { actingHeaders } from './acting.js';
+import { actingHeaders, setActing } from './acting.js';
 import { t as tr } from './i18n.js';
 
 export const TOKEN_KEY = 'mull2five-jwt-v1';
@@ -24,8 +24,10 @@ export function setToken(token) {
   localStorage.setItem(TOKEN_KEY, token);
 }
 
+/** Chiude la sessione. Il profilo che si stava gestendo è di quell'account: va via con lui. */
 export function clearToken() {
   try { localStorage.removeItem(TOKEN_KEY); } catch { /* niente da togliere */ }
+  setActing(null);
 }
 
 /** Il contenuto del token, senza verificarlo: la verifica la fa il server. */
@@ -42,6 +44,31 @@ export function decodeToken(token = getToken()) {
 export function getSession() {
   const payload = decodeToken();
   return payload && payload.exp * 1000 > Date.now() ? payload : null;
+}
+
+/* L'account del token, anche scaduto: un token scaduto non è un altro account. */
+const accountId = () => String(decodeToken()?.sub ?? '');
+
+/**
+ * Una pagina mostra i dati di chi era collegato quando si è aperta. Se l'account
+ * cambia in un'altra scheda, o il tasto Indietro ripesca la pagina com'era, quei
+ * dati sono di qualcun altro: si nascondono subito e la pagina si ricarica. Fino
+ * al 03/12/2026 restavano lì, e un giocatore vedeva gli eventi dell'organizzatore.
+ * @returns {() => void} smette di guardare
+ */
+export function watchAccount() {
+  const openedBy = accountId();
+  const stop = new AbortController();
+  const { signal } = stop;
+  const check = () => {
+    if (accountId() === openedBy) return;
+    document.documentElement.style.visibility = 'hidden';
+    location.reload();
+  };
+  addEventListener('storage', (e) => { if (e.key === TOKEN_KEY || e.key === null) check(); }, { signal });
+  addEventListener('pageshow', (e) => { if (e.persisted) check(); }, { signal });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }, { signal });
+  return () => stop.abort();
 }
 
 /* Il login, e al ritorno di nuovo la pagina di adesso. */
@@ -185,9 +212,12 @@ export async function refreshSession(now = Date.now()) {
   if (!payload.iat || now / 1000 - payload.iat < REFRESH_AFTER_SECONDS) return false;
   try {
     const r = await fetch(`${API}/auth/refresh`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    const renewed = r.ok ? (await r.json()).access_token : null;
+    // Mentre si aspettava si è usciti, o entrati con un altro account: si lascia stare.
+    if (getToken() !== token) return false;
     if (r.status === 401) { clearToken(); return false; }
-    if (!r.ok) return false;
-    setToken((await r.json()).access_token);
+    if (!renewed) return false;
+    setToken(renewed);
     return true;
   } catch {
     return false;   // offline: si riprova alla prossima pagina

@@ -4,11 +4,13 @@
  * I token qui sono finti (la firma non conta: la verifica la fa il server),
  * fetch è sostituita da una spia.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   apiRequest, clearToken, decodeToken, errorText, finishGoogleLogin, getSession, getToken,
-  refreshSession, requireSession, safeNext, setToken,
+  refreshSession, requireSession, safeNext, setToken, watchAccount,
+  TOKEN_KEY,
 } from '../js/session.js';
+import { actingAs, setActing } from '../js/acting.js';
 
 /* Un token con le rivendicazioni date: intestazione finta, firma finta. */
 function fakeToken(claims) {
@@ -124,6 +126,64 @@ describe('il rinnovo del token', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(response(401));
     expect(await refreshSession()).toBe(false);
     expect(getToken()).toBe(null);
+  });
+});
+
+describe("quando l'account cambia", () => {
+  const token = (sub) => fakeToken({ sub, iat: now(), exp: now() + 3600 });
+  const otherTab = () => window.dispatchEvent(new StorageEvent('storage', { key: TOKEN_KEY }));
+  let reload;
+  let stop;
+  afterEach(() => stop?.());
+  beforeEach(() => {
+    reload = vi.fn();
+    document.documentElement.style.visibility = '';
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ reload, pathname: '/organizer.html', search: '' });
+  });
+
+  it("in un'altra scheda, la pagina si nasconde e si ricarica", () => {
+    setToken(token('1'));
+    stop = watchAccount();
+    setToken(token('2'));
+    otherTab();
+    expect(reload).toHaveBeenCalled();
+    expect(document.documentElement.style.visibility).toBe('hidden');
+  });
+
+  it('anche se si esce soltanto, o se la pagina torna dal tasto Indietro', () => {
+    setToken(token('3'));
+    stop = watchAccount();
+    clearToken();
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(reload).toHaveBeenCalled();
+  });
+
+  it('un token rinnovato dello stesso account non tocca niente', () => {
+    setToken(token('4'));
+    stop = watchAccount();
+    setToken(fakeToken({ sub: '4', iat: now() + 5, exp: now() + 9000 }));
+    otherTab();
+    setToken(fakeToken({ sub: '4', iat: now() - 9000, exp: now() - 1 }));   // scaduto: è sempre lui
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(reload).not.toHaveBeenCalled();
+    expect(document.documentElement.style.visibility).toBe('');
+  });
+
+  it('uscendo si smette di agire per un profilo', () => {
+    setToken(token('5'));
+    setActing({ id: 9, name: 'Figlio' });
+    clearToken();
+    expect(actingAs()).toBe(null);
+  });
+
+  it('un rinnovo che arriva tardi non rimette dentro chi è uscito', async () => {
+    setToken(fakeToken({ sub: '6', iat: now() - 13 * 3600, exp: now() + 3600 }));
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      setToken(token('7'));   // intanto è entrato un altro
+      return response(200, { access_token: token('6') });
+    });
+    expect(await refreshSession()).toBe(false);
+    expect(decodeToken().sub).toBe('7');
   });
 });
 

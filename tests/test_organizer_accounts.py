@@ -63,3 +63,10 @@ def test_only_an_admin_can(client):
     _login(client, "amico@example.com")
     assert client.post("/api/admin/organizers", headers=organizer,
                        json={"email": "amico@example.com"}).status_code == 403
+
+
+def test_answers_to_a_logged_in_account_are_never_cached(client):
+    """Sullo stesso computer può entrare un altro account: niente deve restargli."""
+    headers = _login(client, "cache@example.com")
+    assert client.get("/api/tournaments/mine", headers=headers).headers["cache-control"] == "no-store"
+    assert "cache-control" not in client.get("/api/tournaments").headers

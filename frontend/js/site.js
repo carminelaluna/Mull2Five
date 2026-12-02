@@ -14,7 +14,9 @@ import { onReady } from './lang.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { mountInbox } from './inbox.js';
-import { getSession, refreshSession } from './session.js';
+import { getSession, refreshSession, watchAccount } from './session.js';
+
+watchAccount();   // subito: se l'account cambia, la pagina si ricarica
 
 const NOTICE_KEY = 'mull2five-privacy-notice-v1';
 // Finché il sito è in prova lo dice in cima a ogni pagina.
