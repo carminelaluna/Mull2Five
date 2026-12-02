@@ -176,7 +176,8 @@ gratuito ne concede due), prima di averne bisogno davvero.
 1. Primo deploy su Render: nei log deve comparire `Application startup complete`.
    Lo schema su Supabase è creato.
 2. Supabase → *Advisors → Security*: nessun avviso "RLS disabled".
-3. Aprire il sito, registrare un account organizzatore, creare un torneo di prova.
+3. Aprire il sito, registrare un account, renderlo admin (`docs/comandi.md`, sezione 6),
+   rientrare e creare un torneo di prova.
 4. *Actions → Backup → Run workflow*, scaricare l'artifact e verificare che si decifri.
 
 ## Passo 8 — Dominio vero e server sempre acceso
@@ -260,9 +261,10 @@ scritti nelle pagine al momento della build (`ARG SITE_URL` nel `Dockerfile`).
 
 ## Da sapere prima di mandare il link
 
-- **Chiunque può registrarsi come organizzatore**: la registrazione accetta il ruolo
-  scelto da chi si iscrive (`backend/app/routers/auth.py`). Per una prova va bene,
-  anzi serve; per l'apertura vera no.
+- **Chi si registra è un giocatore** (dal 02/12/2026): a organizzatore lo abilita
+  un admin, da Negozio → "Account organizzatore". Su staging, in sviluppo e nei
+  test l'API accetta ancora `role: "organizer"`, per preparare i dati di prova
+  (`signup_role` in `backend/app/security.py`).
 - In produzione si paga solo al banco (vedi "Pagamenti"); le email partono solo con
   un SMTP configurato.
 - Primo accesso lento (Render che si sveglia); database in pausa dopo una settimana

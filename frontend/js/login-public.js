@@ -19,7 +19,8 @@ const REDIRECT = NEXT || 'my-registrations.html';
 const fromGoogle = params.has('google') || params.has('google_error');
 
 /* Dopo l'accesso: la pagina chiesta; senza, gli organizzatori partono dal back-office. */
-function goOn(role = getSession()?.role) {
+function goOn() {
+  const role = getSession()?.role;
   location.replace(NEXT ? REDIRECT : (role === 'organizer' || role === 'admin' ? 'organizer.html' : REDIRECT));
 }
 
@@ -78,7 +79,6 @@ onReady(() => {
     const email    = document.querySelector('#regEmail').value.trim();
     const password = document.querySelector('#regPassword').value;
     const confirm  = document.querySelector('#regConfirm').value;
-    const role     = document.querySelector('#regRole')?.value === 'organizer' ? 'organizer' : 'player';
     errEl.textContent = '';
     clearErrors(formReg);
 
@@ -91,11 +91,10 @@ onReady(() => {
     try {
       const { access_token } = await apiRequest('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ display_name: name, email, password, role, age_confirmed: true, terms_accepted: true }),
+        body: JSON.stringify({ display_name: name, email, password, age_confirmed: true, terms_accepted: true }),
       });
       setToken(access_token);
-      // Un organizzatore parte dal back-office; un giocatore dalle sue iscrizioni.
-      goOn(role);
+      goOn();
     } catch (err) {
       if (err.status === 409) fieldError(document.querySelector('#regEmail'), 'Questa email ha già un account: accedi.');
       else errEl.textContent = err.message;
@@ -124,15 +123,14 @@ onReady(() => {
     const btn   = formGoogle.querySelector('button[type="submit"]');
     const errEl = document.querySelector('#errGoogle');
     const name  = document.querySelector('#googleName').value.trim();
-    const role  = document.querySelector('#googleRole').value === 'organizer' ? 'organizer' : 'player';
     errEl.textContent = '';
     clearErrors(formGoogle);
     if (!checkAgeAndTerms('#googleAge', '#googleTerms')) return;
 
     busy(btn, true, 'Registrazione in corso…');
     try {
-      await completeGoogleSignup({ display_name: name, role, age_confirmed: true, terms_accepted: true });
-      goOn(role);
+      await completeGoogleSignup({ display_name: name, age_confirmed: true, terms_accepted: true });
+      goOn();
     } catch (err) {
       errEl.textContent = err.message;
       busy(btn, false);

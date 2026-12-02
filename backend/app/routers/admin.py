@@ -10,6 +10,7 @@ from backend.app.core.config import get_settings
 from backend.app.db import get_db
 from backend.app.models import Organization, Payment, Registration, Tournament, User, UserRole
 from backend.app.schemas import (
+    AdminOrganizerIn,
     AdminProfileIn,
     LocatorImportIn,
     LocatorImportOut,
@@ -125,6 +126,26 @@ def test_alert(admin: User = Depends(require_admin)) -> dict:
         level="info",
     )
     return {"status": "sent" if sent else "suppressed"}
+
+
+@router.post("/organizers", response_model=UserOut)
+def enable_organizer(
+    payload: AdminOrganizerIn,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> User:
+    """Abilita un account a organizzare. Dalla registrazione non si sceglie più."""
+    user = db.scalar(select(User).where(User.email == payload.email.lower(), User.is_active.is_(True)))
+    if not user:
+        raise HTTPException(status_code=404, detail="Nessun account con questa email: deve prima registrarsi")
+    if user.guardian_id or user.is_guest:
+        raise HTTPException(status_code=409, detail="Un profilo gestito non può organizzare")
+    if user.role != UserRole.PLAYER:
+        raise HTTPException(status_code=409, detail="Questo account può già organizzare")
+    user.role = UserRole.ORGANIZER
+    db.commit()
+    db.refresh(user)
+    return user
 
 
 @router.post("/profiles", response_model=ProfileOut, status_code=201)

@@ -1419,6 +1419,7 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
 .reg-check > .field-msg { flex-basis: 100%; margin: 0 0 0 21px; }
 .reg-check > span { flex: 1 1 0; min-width: 0; }
 .reg-legal-links a { color: var(--muted); }
+.reg-organizer { margin: 0; font-size: .85rem; }
 
 /* Accesso con Google (login.html): sotto i moduli, dopo un "oppure". */
 .google-box { display: grid; gap: 14px; }

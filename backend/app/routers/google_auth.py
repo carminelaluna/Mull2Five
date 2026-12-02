@@ -67,7 +67,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import get_settings
 from backend.app.core.limiter import limiter
 from backend.app.db import get_db
-from backend.app.models import Organization, User, UserIdentity, UserRole
+from backend.app.models import Organization, User, UserIdentity
 from backend.app.schemas import (
     GoogleAppCodeIn,
     GoogleAppLinkIn,
@@ -78,7 +78,7 @@ from backend.app.schemas import (
     GoogleStatusOut,
     TokenOut,
 )
-from backend.app.security import SCARTO_OROLOGIO, create_access_token, get_current_user
+from backend.app.security import SCARTO_OROLOGIO, create_access_token, get_current_user, signup_role
 from backend.app.services import google_login
 from backend.app.services.email import Sender, send_email
 from backend.app.services.google_login import GoogleAccount, GoogleLoginError
@@ -519,12 +519,11 @@ def _create_from_google(claims: dict, payload: GoogleSignupIn, db: Session) -> U
         user = db.get(User, identity.user_id) if identity else _user_by_email(db, account.email)
         merged = False
         if user is None:
-            role = payload.role if payload.role in {UserRole.PLAYER, UserRole.ORGANIZER} else UserRole.PLAYER
             default_org = db.scalar(select(Organization).where(Organization.is_default.is_(True)))
             user = User(
                 email=account.email,
                 display_name=payload.display_name.strip(),
-                role=role,
+                role=signup_role(payload.role),
                 password_hash=None,   # se la vuole, la sceglie con «Password dimenticata»
                 organization_id=default_org.id if default_org else None,
                 terms_accepted_at=datetime.now(UTC),

@@ -8,11 +8,13 @@ l'**incarico su un torneo**.
 - **Giocatore** — si iscrive, carica liste, apre segnalazioni. Non vede il
   back-office e non vede nemmeno i link che ci portano ("Organizza" e il
   pulsante della home). La Regia gli si apre solo per i tornei in cui è judge.
-- **Organizzatore** — tutto quello che fa un giocatore, più il back-office: i
+- **Organizzatore** — lo abilita un admin (Negozio → "Account organizzatore") o il
+  titolare di un negozio, aggiungendolo allo staff: dalla registrazione non si
+  sceglie (dal 02/12/2026). Fa tutto quello che fa un giocatore, più il back-office: i
   propri tornei, quelli dei negozi di cui fa parte e quelli in cui è nello
   staff. I tornei che gioca soltanto stanno ne "Le mie iscrizioni".
 - **Admin** — in più: le statistiche del sito, l'import dal Wizards Locator, la
-  creazione dei profili dei minori, le segnalazioni indirizzate al sito.
+  creazione dei profili dei minori, abilitare gli organizzatori, le segnalazioni indirizzate al sito.
 
 ## L'incarico su un torneo
 

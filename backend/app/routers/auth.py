@@ -20,7 +20,6 @@ from backend.app.models import (
     Tournament,
     User,
     UserIdentity,
-    UserRole,
 )
 from backend.app.schemas import (
     ChangeEmailIn,
@@ -41,6 +40,7 @@ from backend.app.security import (
     get_current_user,
     hash_password,
     password_needs_rehash,
+    signup_role,
     verify_email_change_token,
     verify_password,
     verify_reset_token,
@@ -59,7 +59,6 @@ def register(request: Request, payload: UserCreate, db: Session = Depends(get_db
     existing = db.scalar(select(User).where(User.email == payload.email.lower()))
     if existing:
         raise HTTPException(status_code=409, detail="Questa email ha già un account")
-    role = payload.role if payload.role in {UserRole.PLAYER, UserRole.ORGANIZER} else UserRole.PLAYER
     if payload.age_confirmed is False:
         raise HTTPException(
             status_code=422,
@@ -73,7 +72,7 @@ def register(request: Request, payload: UserCreate, db: Session = Depends(get_db
     user = User(
         email=payload.email.lower(),
         display_name=payload.display_name,
-        role=role,
+        role=signup_role(payload.role),
         password_hash=hash_password(payload.password),
         organization_id=default_org.id if default_org else None,
         terms_accepted_at=datetime.now(UTC) if payload.terms_accepted else None,

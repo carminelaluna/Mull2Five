@@ -10,7 +10,7 @@ const uniqueEmail = () => `e2e_${Date.now()}_${Math.floor(Math.random() * 1e4)}@
 
 /* Registra un account nuovo dal modulo, come farebbe una persona: età minima
    e termini vanno spuntati, altrimenti il modulo si ferma con l'errore sul campo. */
-async function register(page, { name, email, role = 'player' }) {
+async function register(page, { name, email }) {
   await page.goto('/login.html');
   await page.click('#tabRegister');
   await page.fill('#regName', name);
@@ -19,8 +19,21 @@ async function register(page, { name, email, role = 'player' }) {
   await page.fill('#regConfirm', 'password123');
   await page.check('#regAge');
   await page.check('#regTerms');
-  if (role !== 'player') await page.selectOption('#regRole', role);
   await page.click('#formRegister button[type="submit"]');
+}
+
+/* Un organizzatore non nasce dal modulo: qui lo crea l'API (il backend dei test la
+   lascia fare), e poi entra dal login come una persona. */
+async function loginAsOrganizer(page, name) {
+  const email = uniqueEmail();
+  const created = await page.request.post('/api/auth/register', {
+    data: { display_name: name, email, password: 'password123', role: 'organizer', age_confirmed: true, terms_accepted: true },
+  });
+  expect(created.status()).toBe(201);
+  await page.goto('/login.html');
+  await page.fill('#loginEmail', email);
+  await page.fill('#loginPassword', 'password123');
+  await page.click('#formLogin button[type="submit"]');
 }
 
 test.beforeEach(async ({ page }) => {
@@ -57,9 +70,8 @@ test('registrazione → redirect a "Le mie iscrizioni" con token salvato', async
   expect(token).toBeTruthy();
 });
 
-test('registrazione come Organizzatore → back-office accessibile', async ({ page }) => {
-  const email = uniqueEmail();
-  await register(page, { name: 'E2E Organizer', email, role: 'organizer' });
+test('un organizzatore entra → back-office accessibile', async ({ page }) => {
+  await loginAsOrganizer(page, 'E2E Organizer');
 
   // Un organizzatore viene portato direttamente al back-office.
   await page.waitForURL('**/organizer.html', { timeout: 15_000 });
@@ -127,7 +139,7 @@ test('una pagina riservata porta al login, non a una pagina rotta', async ({ pag
 });
 
 test('un organizzatore crea un evento e se lo ritrova nella lista', async ({ page }) => {
-  await register(page, { name: 'E2E Crea', email: uniqueEmail(), role: 'organizer' });
+  await loginAsOrganizer(page, 'E2E Crea');
   await page.waitForURL('**/organizer.html', { timeout: 15_000 });
   await expect(page.locator('#panel')).toContainText('Nessun evento in corso');
 

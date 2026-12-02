@@ -161,6 +161,15 @@ def get_current_user(
     return user
 
 
+def signup_role(requested: str) -> str:
+    """Il ruolo con cui nasce un account. Dal 02/12/2026 sul sito vero si nasce
+    giocatori, e a organizzatore abilita un admin (`POST /api/admin/organizers`).
+    Staging, sviluppo e test si scelgono il ruolo, per preparare i dati di prova."""
+    if requested == UserRole.ORGANIZER and get_settings().is_copy:
+        return UserRole.ORGANIZER
+    return UserRole.PLAYER
+
+
 def require_organizer(user: User = Depends(get_current_user)) -> User:
     if user.role not in {UserRole.ORGANIZER, UserRole.ADMIN}:
         raise HTTPException(status_code=403, detail="Serve un account da organizzatore")

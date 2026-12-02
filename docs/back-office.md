@@ -266,4 +266,5 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
 - **Chiavi API** — sola lettura, per chi vuole costruirci sopra qualcosa. La
   chiave si vede una volta sola.
 - Se sei admin, qui compaiono anche **le visite al sito**, l'**import dal
-  Wizards Locator** e la creazione dei **profili dei minori**.
+  Wizards Locator**, gli **account organizzatore** (si abilita con l'email chi ha già
+  un account) e la creazione dei **profili dei minori**.

@@ -26,6 +26,11 @@ class ProfileIn(BaseModel):
     display_name: str = Field(min_length=2, max_length=160)
 
 
+class AdminOrganizerIn(BaseModel):
+    """L'account da abilitare a organizzare."""
+    email: EmailStr
+
+
 class AdminProfileIn(BaseModel):
     """Un profilo gestito creato da un admin, su richiesta di chi lo gestirà."""
     guardian_email: EmailStr

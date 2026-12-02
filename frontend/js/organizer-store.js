@@ -91,11 +91,13 @@ export async function renderNegozio() {
   ${apiPanel(org, apiKeys)}
   ${locatorPanel()}
   ${analyticsPanel()}
+  ${organizersPanel()}
   ${profilesPanel()}`;
   cityInput($('#sCity'));
   bindStoreSwitcher();
   bindLocatorPanel();
   bindAnalyticsPanel();
+  bindOrganizersPanel();
   bindProfilesPanel();
   bindLocationsPanel(org, locations);
   bindStaffPanel(org, members);
@@ -161,11 +163,13 @@ async function renderNoStore() {
   </div>
   ${locatorPanel()}
   ${analyticsPanel()}
+  ${organizersPanel()}
   ${profilesPanel()}`;
   cityInput($('#nsCity'));
   bindStoreSwitcher();
   bindLocatorPanel();
   bindAnalyticsPanel();
+  bindOrganizersPanel();
   bindProfilesPanel();
   $('#newStore').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -293,6 +297,39 @@ function bindLocatorPanel() {
 /* ── Visite al sito (solo admin) ─────────────────────────
    Statistiche anonime senza cookie (backend/app/routers/site.py): pagine viste,
    visite (gli ingressi nel sito), da dove arrivano e su che schermi. */
+/* ── Account organizzatore (solo admin) ──────────────────
+   Dalla registrazione non si sceglie più: chi organizza scrive una segnalazione
+   al sito, e l'admin abilita il suo account da qui. */
+function organizersPanel() {
+  if (session.role !== 'admin') return '';
+  return `<div class="panel" style="margin-top:16px">
+    <h3>${esc(tr('Account organizzatore'))}</h3>
+    <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Chi si registra è un giocatore. Da qui abiliti chi organizza tornei: deve avere già un account.'))}</p>
+    <form id="organizerAdminForm" class="bo-grid">
+      <label class="span-2">${esc(tr("Email dell'account"))}<input id="oaEmail" type="email" required /></label>
+      <button class="primary" type="submit" style="grid-column:1/-1">${esc(tr('Abilita a organizzare'))}</button>
+    </form>
+    <p class="muted" id="oaResult" role="status" style="margin:10px 0 0;font-size:.85rem" hidden></p>
+  </div>`;
+}
+
+function bindOrganizersPanel() {
+  $('#organizerAdminForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const result = $('#oaResult');
+    try {
+      const user = await apiFetch('/admin/organizers', {
+        method: 'POST', body: JSON.stringify({ email: $('#oaEmail').value.trim() }),
+      });
+      result.textContent = tr('{nome} ora può organizzare. Se è già dentro al sito, deve uscire e rientrare.', { nome: user.display_name });
+      $('#oaEmail').value = '';
+    } catch (err) {
+      result.textContent = err.message;
+    }
+    result.hidden = false;
+  });
+}
+
 /* ── Profili dei minori (solo admin) ─────────────────────
    Non si creano più dal proprio profilo: il genitore apre una segnalazione al
    sito e il profilo nasce qui, così qualcuno guarda chi chiede cosa prima che
