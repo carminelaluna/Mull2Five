@@ -308,8 +308,8 @@
         <item quantity="other">%1$d points bonus au vainqueur de l\'étape</item>
     </plurals>
     <plurals name="circuit_rule_undefeated">
-        <item quantity="one">%1$d point bonus pour qui gagne tous les matchs d\'une étape</item>
-        <item quantity="other">%1$d points bonus pour qui gagne tous les matchs d\'une étape</item>
+        <item quantity="one">%1$d point bonus au joueur qui gagne tous ses matchs d\'une étape</item>
+        <item quantity="other">%1$d points bonus au joueur qui gagne tous ses matchs d\'une étape</item>
     </plurals>
     <plurals name="circuit_rule_drop">
         <item quantity="one">Le pire score est retiré au-delà de %2$d étapes jouées</item>
@@ -393,7 +393,7 @@
     <!-- Account -->
     <string name="account_title">Compte et confidentialité</string>
     <string name="account_data">Vos données</string>
-    <string name="account_name_note">Votre nom apparaît dans les classements et appariements. Pour le changer, ouvrez une demande au site.</string>
+    <string name="account_name_note">Votre nom apparaît dans les classements et appariements. Pour le changer, envoyez une demande au site.</string>
     <string name="account_access">Connexion</string>
     <string name="account_profiles">Profils des enfants</string>
     <string name="account_privacy">Confidentialité</string>
