@@ -268,5 +268,8 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
 - **Chiavi API** — sola lettura, per chi vuole costruirci sopra qualcosa. La
   chiave si vede una volta sola.
 - Se sei admin, qui compaiono anche **le visite al sito**, l'**import dal
-  Wizards Locator**, gli **account organizzatore** (si abilita con l'email chi ha già
-  un account) e la creazione dei **profili dei minori**.
+  Wizards Locator**, gli **account organizzatore** e la creazione dei **profili dei
+  minori**. In "Account organizzatore" si abilita con l'email chi ha già un account,
+  e sotto c'è l'elenco di chi può organizzare: "Rendi giocatore" gli toglie il
+  permesso e chiude le sue sessioni. Non si può finché ha tornei aperti che nessun
+  altro gestisce. I tornei e il negozio restano: se lo si riabilita li ritrova.

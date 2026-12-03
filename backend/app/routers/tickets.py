@@ -16,7 +16,7 @@ import logging
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from backend.app.core.config import get_settings
@@ -109,7 +109,7 @@ def recipients(ticket: Ticket, db: Session) -> list[User]:
             ids.update(db.scalars(select(StoreMember.user_id).where(
                 StoreMember.organization_id == tournament.organization_id)))
         ids.discard(None)
-        who = User.id.in_(ids)
+        who = and_(User.id.in_(ids), User.role.in_([UserRole.ORGANIZER, UserRole.ADMIN]))
     return list(db.scalars(
         select(User).where(who, User.is_active.is_(True), User.id != ticket.opened_by_id).order_by(User.id)
     ))

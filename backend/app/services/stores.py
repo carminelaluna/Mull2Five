@@ -11,7 +11,7 @@ suo nome (`working_store`). Prima quei tornei uscivano a nome di "Mull2Five".
 """
 import re
 
-from sqlalchemy import ColumnElement, delete, false, or_, select, text
+from sqlalchemy import ColumnElement, and_, delete, false, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from backend.app.core.clock import local_today
@@ -25,6 +25,7 @@ from backend.app.models import (
     StoreRole,
     Suspension,
     Tournament,
+    TournamentStatus,
     TournamentTemplate,
     User,
     UserRole,
@@ -44,6 +45,12 @@ _OWN_ROWS = (
     (TournamentTemplate, TournamentTemplate.created_by_id),
     (PlayerTag, PlayerTag.created_by_id),
 )
+
+
+def can_organize(user: User) -> bool:
+    """Un giocatore non gestisce tornei, nemmeno quelli che aveva creato quando
+    era organizzatore."""
+    return user.role in {UserRole.ORGANIZER, UserRole.ADMIN}
 
 
 def store_role(user_id: int, organization_id: int | None, db: Session) -> str | None:
@@ -74,9 +81,33 @@ def is_store_owner(user: User, organization_id: int, db: Session) -> bool:
 
 def managed_tournaments(user: User, db: Session) -> ColumnElement[bool]:
     """Condizione per i tornei che si gestiscono: i propri e quelli dei propri negozi."""
+    if not can_organize(user):
+        return false()
     stores = store_ids(user, db)
     in_store = Tournament.organization_id.in_(stores) if stores else false()
     return or_(Tournament.organizer_id == user.id, in_store)
+
+
+def open_tournaments() -> ColumnElement[bool]:
+    """In corso, o pubblicati e non ancora passati."""
+    return or_(
+        Tournament.status == TournamentStatus.RUNNING,
+        and_(Tournament.status == TournamentStatus.PUBLISHED, Tournament.starts_on >= local_today()),
+    )
+
+
+def only_organizer_of_open_tournaments(user: User, db: Session) -> bool:
+    """Vero se, togliendogli il permesso di organizzare, un torneo aperto
+    resterebbe senza nessuno che lo gestisce."""
+    other = and_(User.id != user.id, User.is_active.is_(True),
+                 User.role.in_([UserRole.ORGANIZER, UserRole.ADMIN]))
+    in_store = select(StoreMember.id).join(User, User.id == StoreMember.user_id).where(
+        StoreMember.organization_id == Tournament.organization_id, other).correlate(Tournament).exists()
+    creator = select(User.id).where(User.id == Tournament.organizer_id, other).correlate(Tournament).exists()
+    return bool(db.scalar(
+        select(func.count(Tournament.id)).where(
+            managed_tournaments(user, db), open_tournaments(), ~in_store, ~creator)
+    ))
 
 
 def active_suspension(user_id: int, organization_id: int | None, db: Session) -> Suspension | None:

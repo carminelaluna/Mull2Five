@@ -1,8 +1,11 @@
 """
 test_organizer_accounts.py — Sul sito vero si nasce giocatori; a organizzatore abilita un admin.
 """
+from datetime import timedelta
+
 import pytest
 
+from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
 from backend.app.models import User, UserRole
 from backend.app.security import signup_role
@@ -63,6 +66,87 @@ def test_only_an_admin_can(client):
     _login(client, "amico@example.com")
     assert client.post("/api/admin/organizers", headers=organizer,
                        json={"email": "amico@example.com"}).status_code == 403
+
+
+def _tournament(client, headers, name="Serata"):
+    res = client.post("/api/tournaments", headers=headers, json={
+        "name": name, "format": "Modern", "starts_on": str(local_today() + timedelta(days=3)), "capacity": 8,
+        "entry_fee_cents": 0, "currency": "EUR", "status": "published", "pay_at_event": True,
+    })
+    return res
+
+
+def _user_id(db_session, email):
+    return db_session.query(User).filter_by(email=email).one().id
+
+
+def test_the_admin_sees_who_can_organize(client, db_session):
+    admin = _admin(client, db_session)
+    organizer = _login(client, "elenco-org@example.com", role="organizer")
+    _login(client, "elenco-giocatore@example.com")
+    assert _tournament(client, organizer).status_code == 201
+
+    rows = client.get("/api/admin/organizers", headers=admin).json()
+    assert [(r["email"], r["tournaments"], r["open_tournaments"]) for r in rows] == [("elenco-org@example.com", 1, 1)]
+    assert client.get("/api/admin/organizers", headers=organizer).status_code == 403
+
+
+def test_back_to_player_stops_everything(client, db_session):
+    admin = _admin(client, db_session)
+    organizer = _login(client, "ex-org@example.com", role="organizer")
+    tid = _tournament(client, organizer).json()["id"]
+    uid = _user_id(db_session, "ex-org@example.com")
+
+    # Con un torneo aperto che non gestisce nessun altro no: gli iscritti resterebbero soli.
+    blocked = client.delete(f"/api/admin/organizers/{uid}", headers=admin)
+    assert blocked.status_code == 409 and "tornei aperti" in blocked.json()["detail"]
+    assert client.delete(f"/api/admin/organizers/{uid}", headers=organizer).status_code == 403
+
+    slug = client.get("/api/organizations/mine", headers=organizer).json()["slug"]
+    _login(client, "socio@example.com", role="organizer")
+    assert client.post(f"/api/organizations/{slug}/members", headers=organizer,
+                       json={"email": "socio@example.com", "role": "organizer"}).status_code == 201
+    removed = client.delete(f"/api/admin/organizers/{uid}", headers=admin)
+    assert removed.status_code == 200 and removed.json()["role"] == "player"
+
+    # La sessione di prima non vale più, e quella nuova è da giocatore.
+    assert client.get("/api/auth/me", headers=organizer).status_code == 401
+    player = _login(client, "ex-org@example.com")
+    assert _tournament(client, player).status_code == 403
+    assert client.get(f"/api/tournaments/{tid}/my-role", headers=player).json()["role"] == "none"
+    assert client.get("/api/tournaments/mine?working=true", headers=player).json() == []
+    assert client.post(f"/api/tournaments/{tid}/staff", headers=player,
+                       json={"email": "socio@example.com", "role": "judge"}).status_code == 404
+    # Il socio continua a gestirlo.
+    partner = _login(client, "socio@example.com")
+    assert client.get(f"/api/tournaments/{tid}/my-role", headers=partner).json()["role"] == "organizer"
+
+    # Se torna organizzatore ritrova tutto.
+    assert client.post("/api/admin/organizers", headers=admin, json={"email": "ex-org@example.com"}).status_code == 200
+    assert client.get(f"/api/tournaments/{tid}/my-role", headers=player).json()["role"] == "organizer"
+
+
+def test_a_player_who_owned_an_event_does_not_manage_it(client, db_session):
+    admin = _admin(client, db_session)
+    organizer = _login(client, "weekend-org@example.com", role="organizer")
+    event = client.post("/api/events", headers=organizer, json={
+        "name": "Weekend", "starts_on": str(local_today() + timedelta(days=9))}).json()
+    uid = _user_id(db_session, "weekend-org@example.com")
+    assert client.delete(f"/api/admin/organizers/{uid}", headers=admin).status_code == 200
+
+    player = _login(client, "weekend-org@example.com")
+    assert client.get(f"/api/events/{event['id']}/role", headers=player).json()["role"] != "organizer"
+    assert client.post("/api/events", headers=player, json={
+        "name": "Altro", "starts_on": str(local_today() + timedelta(days=9))}).status_code == 403
+    assert client.post("/api/seasons", headers=player, json={"name": "Lega"}).status_code == 403
+
+
+def test_only_organizers_go_back_to_player(client, db_session):
+    admin = _admin(client, db_session)
+    _login(client, "gia-giocatore@example.com")
+    for email in ("gia-giocatore@example.com", "org-admin@example.com"):
+        assert client.delete(f"/api/admin/organizers/{_user_id(db_session, email)}", headers=admin).status_code == 409
+    assert client.delete("/api/admin/organizers/999999", headers=admin).status_code == 404
 
 
 def test_answers_to_a_logged_in_account_are_never_cached(client):

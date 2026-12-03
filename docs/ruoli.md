@@ -8,9 +8,12 @@ l'**incarico su un torneo**.
 - **Giocatore** — si iscrive, carica liste, apre segnalazioni. Non vede il
   back-office e non vede nemmeno i link che ci portano ("Organizza" e il
   pulsante della home). La Regia gli si apre solo per i tornei in cui è judge.
+  Vale anche per chi era organizzatore ed è tornato giocatore: non gestisce più
+  nemmeno i tornei che aveva creato (`can_organize` in `services/stores.py`).
 - **Organizzatore** — lo abilita un admin (Negozio → "Account organizzatore") o il
   titolare di un negozio, aggiungendolo allo staff: dalla registrazione non si
-  sceglie (dal 02/12/2026). Fa tutto quello che fa un giocatore, più il back-office: i
+  sceglie (dal 02/12/2026). Chi se l'era scelto prima è rimasto organizzatore finché
+  un admin non lo riporta a giocatore, dallo stesso riquadro. Fa tutto quello che fa un giocatore, più il back-office: i
   propri tornei, quelli dei negozi di cui fa parte e quelli in cui è nello
   staff. I tornei che gioca soltanto stanno ne "Le mie iscrizioni".
 - **Admin** — in più: le statistiche del sito, l'import dal Wizards Locator, la

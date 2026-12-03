@@ -310,10 +310,47 @@ function organizersPanel() {
       <button class="primary" type="submit" style="grid-column:1/-1">${esc(tr('Abilita a organizzare'))}</button>
     </form>
     <p class="muted" id="oaResult" role="status" style="margin:10px 0 0;font-size:.85rem" hidden></p>
+    <div id="oaList" style="margin-top:14px"></div>
   </div>`;
 }
 
+/* Chi può organizzare adesso. Prima del 02/12/2026 il ruolo si sceglieva alla
+   registrazione: da qui chi è un giocatore torna giocatore. */
+async function renderOrganizers() {
+  const host = $('#oaList');
+  if (!host) return;
+  let people;
+  try { people = await apiFetch('/admin/organizers'); } catch (err) {
+    host.innerHTML = `<p class="muted" style="margin:0">${esc(err.message)}</p>`;
+    return;
+  }
+  if (!people.length) {
+    host.innerHTML = `<p class="muted" style="margin:0">${esc(tr('Nessun account può organizzare, oltre agli admin.'))}</p>`;
+    return;
+  }
+  host.innerHTML = `<div class="table-scroll"><table class="bo"><thead><tr><th>${esc(tr('Nome'))}</th><th>Email</th>
+      <th>${esc(tr('Tornei creati'))}</th><th>${esc(tr('Ancora aperti'))}</th><th></th></tr></thead>
+    <tbody>${people.map((p) => `<tr>
+      <td>${esc(p.display_name)}</td>
+      <td class="muted">${esc(p.email)}</td>
+      <td>${p.tournaments}</td>
+      <td>${p.open_tournaments}</td>
+      <td class="row-actions"><button class="mini-button" data-organizer-drop="${p.id}" type="button"
+        style="color:var(--danger,#ef6a5e)">${esc(tr('Rendi giocatore'))}</button></td>
+    </tr>`).join('')}</tbody></table></div>`;
+  host.querySelectorAll('[data-organizer-drop]').forEach((b) => b.addEventListener('click', async () => {
+    const person = people.find((p) => String(p.id) === b.dataset.organizerDrop);
+    if (!confirm(tr('{nome} non potrà più organizzare e dovrà accedere di nuovo. I tornei già creati restano. Continuare?', { nome: person.display_name }))) return;
+    try {
+      await apiFetch(`/admin/organizers/${person.id}`, { method: 'DELETE' });
+      toast(tr('{nome} ora è un giocatore.', { nome: person.display_name }));
+    } catch (err) { toast('Errore: ' + err.message); }
+    renderOrganizers();
+  }));
+}
+
 function bindOrganizersPanel() {
+  renderOrganizers();
   $('#organizerAdminForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const result = $('#oaResult');
@@ -323,6 +360,7 @@ function bindOrganizersPanel() {
       });
       result.textContent = tr('{nome} ora può organizzare. Se è già dentro al sito, deve uscire e rientrare.', { nome: user.display_name });
       $('#oaEmail').value = '';
+      renderOrganizers();
     } catch (err) {
       result.textContent = err.message;
     }

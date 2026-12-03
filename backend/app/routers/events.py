@@ -33,7 +33,7 @@ from backend.app.schemas import (
     StaffOut,
 )
 from backend.app.security import get_current_user, require_organizer
-from backend.app.services.stores import store_ids, store_role, working_store
+from backend.app.services.stores import can_organize, store_ids, store_role, working_store
 from backend.app.services.tournament_access import owns_tournament
 from backend.app.services.tournament_views import tournament_with_counts
 from backend.app.services.warnings import event_warnings
@@ -304,7 +304,9 @@ def my_event_role(
     event = db.get(Event, event_id)
     if not event:
         raise HTTPException(status_code=404, detail="Evento non trovato")
-    if event.organizer_id == user.id or store_role(user.id, event.organization_id, db):
+    if can_organize(user) and (
+        event.organizer_id == user.id or store_role(user.id, event.organization_id, db)
+    ):
         return {"role": "organizer"}
     role = db.scalar(
         select(EventStaff.role).where(

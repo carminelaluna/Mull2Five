@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import get_settings
@@ -11,6 +11,7 @@ from backend.app.db import get_db
 from backend.app.models import Organization, Payment, Registration, Tournament, User, UserRole
 from backend.app.schemas import (
     AdminOrganizerIn,
+    AdminOrganizerOut,
     AdminProfileIn,
     LocatorImportIn,
     LocatorImportOut,
@@ -22,6 +23,7 @@ from backend.app.schemas import (
 )
 from backend.app.security import require_admin
 from backend.app.services import wizards_locator
+from backend.app.services.stores import only_organizer_of_open_tournaments, open_tournaments
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -143,6 +145,64 @@ def enable_organizer(
     if user.role != UserRole.PLAYER:
         raise HTTPException(status_code=409, detail="Questo account può già organizzare")
     user.role = UserRole.ORGANIZER
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.get("/organizers", response_model=list[AdminOrganizerOut])
+def list_organizers(
+    limit: int = Query(default=500, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[AdminOrganizerOut]:
+    """Chi può organizzare, con quanti tornei ha creato. Serve anche a ritrovare chi
+    si era scelto il ruolo da solo, quando la registrazione lo permetteva."""
+    people = db.scalars(
+        select(User)
+        .where(User.role == UserRole.ORGANIZER, User.is_active.is_(True),
+               User.email != wizards_locator.IMPORT_USER_EMAIL)
+        .order_by(func.lower(User.display_name), User.id).limit(limit).offset(offset)
+    ).all()
+    counts = {
+        organizer_id: (created, still_open or 0)
+        for organizer_id, created, still_open in db.execute(
+            select(Tournament.organizer_id, func.count(Tournament.id),
+                   func.sum(case((open_tournaments(), 1), else_=0)))
+            .where(Tournament.organizer_id.in_([p.id for p in people]))
+            .group_by(Tournament.organizer_id)
+        )
+    } if people else {}
+    return [
+        AdminOrganizerOut(id=p.id, email=p.email, display_name=p.display_name,
+                          tournaments=counts.get(p.id, (0, 0))[0],
+                          open_tournaments=counts.get(p.id, (0, 0))[1])
+        for p in people
+    ]
+
+
+@router.delete("/organizers/{user_id}", response_model=UserOut)
+def disable_organizer(
+    user_id: int,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> User:
+    """Riporta un organizzatore a giocatore. I tornei e il negozio restano; se
+    torna organizzatore li ritrova. Le sue sessioni si chiudono, perché la pagina
+    aperta crede ancora al ruolo di prima."""
+    user = db.get(User, user_id)
+    if not user or not user.is_active:
+        raise HTTPException(status_code=404, detail="Account non trovato")
+    if user.role != UserRole.ORGANIZER:
+        raise HTTPException(status_code=409, detail="Questo account non è un organizzatore")
+    if only_organizer_of_open_tournaments(user, db):
+        raise HTTPException(
+            status_code=409,
+            detail="Ha tornei aperti che nessun altro gestisce: prima vanno conclusi, annullati o affidati a un altro organizzatore",
+        )
+    user.role = UserRole.PLAYER
+    user.token_version = (user.token_version or 0) + 1
     db.commit()
     db.refresh(user)
     return user

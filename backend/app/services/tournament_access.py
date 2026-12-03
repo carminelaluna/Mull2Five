@@ -22,7 +22,7 @@ from backend.app.models import (
 from backend.app.schemas import (
     StaffOut,
 )
-from backend.app.services.stores import store_role
+from backend.app.services.stores import can_organize, store_role
 
 # Dal piu forte al piu debole: serve a scegliere quando un utente ha due
 # incarichi, uno sul torneo e uno sull'evento che lo contiene.
@@ -101,7 +101,10 @@ def load_tournament_for_staff(tournament_id: int, user: User, db: Session) -> To
 
 def owns_tournament(tournament: Tournament, user: User, db: Session) -> bool:
     """Proprietario del torneo, dell'evento che lo contiene, o nello staff del
-    negozio che lo organizza."""
+    negozio che lo organizza. Mai un giocatore: chi non è più organizzatore
+    perde anche i tornei che aveva creato."""
+    if not can_organize(user):
+        return False
     if tournament.organizer_id == user.id:
         return True
     if store_role(user.id, tournament.organization_id, db):

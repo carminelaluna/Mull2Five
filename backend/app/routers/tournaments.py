@@ -118,7 +118,13 @@ from backend.app.services.registrations import (
     promote_from_waitlist,
 )
 from backend.app.services.schedule_import import parse_schedule_csv
-from backend.app.services.stores import managed_tournaments, own_store, store_ids, working_store
+from backend.app.services.stores import (
+    can_organize,
+    managed_tournaments,
+    own_store,
+    store_ids,
+    working_store,
+)
 from backend.app.services.tournament_access import (
     ensure_head_judge_seat_free,
     is_tournament_staff,
@@ -257,7 +263,7 @@ def my_tournaments(
     """I tornei di chi chiama. Con `working` solo quelli in cui lavora (li gestisce
     o è nello staff): back-office e Regia non elencano quelli che gioca soltanto."""
     # I propri, quelli del negozio e quelli dentro i propri eventi.
-    organizer_stmt = select(Tournament).where(or_(
+    organizer_stmt = select(Tournament).where(can_organize(user), or_(
         managed_tournaments(user, db),
         Tournament.event_id.in_(select(Event.id).where(Event.organizer_id == user.id)),
     ))

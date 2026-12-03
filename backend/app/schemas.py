@@ -31,6 +31,15 @@ class AdminOrganizerIn(BaseModel):
     email: EmailStr
 
 
+class AdminOrganizerOut(BaseModel):
+    """Un account che può organizzare, per l'elenco dell'admin."""
+    id: int
+    email: str
+    display_name: str
+    tournaments: int
+    open_tournaments: int
+
+
 class AdminProfileIn(BaseModel):
     """Un profilo gestito creato da un admin, su richiesta di chi lo gestirà."""
     guardian_email: EmailStr
