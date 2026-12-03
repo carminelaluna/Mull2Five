@@ -124,7 +124,17 @@ vuol dire che non arriva più l'indirizzo scritto da Cloudflare.
    davanti al sito.
 
 Se invece capita solo in un negozio, è il Wi-Fi condiviso: per il sito chi sta
-sulla stessa rete è un indirizzo solo.
+sulla stessa rete è un indirizzo solo. I limiti (`backend/app/core/limiter.py`):
+
+| Cosa | Per rete |
+|---|---|
+| Entrare, anche con Google | 60 al minuto, 100 in dieci minuti |
+| Account nuovi | 30 al minuto, 60 in dieci minuti |
+| Link "password dimenticata" | 10 al minuto, 30 in dieci minuti |
+| Aprire la stessa pagina o gli stessi abbinamenti | 600 al minuto |
+
+Al più dura dieci minuti, e chi è già entrato continua a usare il sito. Chi ha
+fretta passa dai dati del telefono, oppure **Restart** del servizio.
 
 ### Il database non risponde
 1. Supabase → progetto di produzione: c'è scritto *Paused*? → **Resume project**

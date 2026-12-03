@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_invalidate
 from backend.app.core.config import get_settings
-from backend.app.core.limiter import limiter
+from backend.app.core.limiter import ACCESS_LIMIT, EMAIL_LINK_LIMIT, SIGNUP_LIMIT, limiter
 from backend.app.core.lockout import is_locked, record_failed
 from backend.app.core.lockout import reset as lockout_reset
 from backend.app.db import get_db
@@ -39,6 +39,7 @@ from backend.app.schemas import (
     UserOut,
 )
 from backend.app.security import (
+    account_or_ip,
     create_access_token,
     create_email_change_token,
     create_reset_token,
@@ -60,7 +61,7 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/register", response_model=TokenOut, status_code=201)
-@limiter.limit("5/minute")
+@limiter.limit(SIGNUP_LIMIT)
 def register(request: Request, payload: UserCreate, db: Session = Depends(get_db)) -> TokenOut:
     existing = db.scalar(select(User).where(User.email == payload.email.lower()))
     if existing:
@@ -90,7 +91,7 @@ def register(request: Request, payload: UserCreate, db: Session = Depends(get_db
 
 
 @router.post("/login", response_model=TokenOut)
-@limiter.limit("10/minute")
+@limiter.limit(ACCESS_LIMIT)
 def login(request: Request, payload: LoginIn, db: Session = Depends(get_db)) -> TokenOut:
     email = payload.email.lower()
 
@@ -114,7 +115,7 @@ def login(request: Request, payload: LoginIn, db: Session = Depends(get_db)) -> 
 
 
 @router.post("/refresh", response_model=TokenOut)
-@limiter.limit("30/minute")
+@limiter.limit("30/minute", key_func=account_or_ip)
 def refresh(request: Request, user: User = Depends(get_current_user)) -> TokenOut:
     """Un token nuovo al posto di uno ancora valido: chi usa il sito non deve
     rifare l'accesso, e un token rubato scade comunque presto."""
@@ -137,7 +138,7 @@ def me(user: User = Depends(get_current_user)) -> User:
 
 
 @router.post("/forgot-password")
-@limiter.limit("3/minute")
+@limiter.limit(EMAIL_LINK_LIMIT)
 def forgot_password(
     request: Request, payload: ForgotPasswordIn, db: Session = Depends(get_db)
 ) -> dict[str, str]:
@@ -160,7 +161,7 @@ def forgot_password(
 
 
 @router.post("/reset-password")
-@limiter.limit("5/minute")
+@limiter.limit(ACCESS_LIMIT)
 def reset_password(
     request: Request, payload: ResetPasswordIn, db: Session = Depends(get_db)
 ) -> dict[str, str]:
@@ -201,7 +202,7 @@ def _own_account_with_password(request: Request, user: User, password: str) -> N
 
 
 @router.post("/me/password")
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=account_or_ip)
 def change_password(
     request: Request, payload: ChangePasswordIn,
     user: User = Depends(get_current_user), db: Session = Depends(get_db),
@@ -218,7 +219,7 @@ def change_password(
 
 
 @router.post("/me/email")
-@limiter.limit("3/minute")
+@limiter.limit("3/minute", key_func=account_or_ip)
 def change_email(
     request: Request, payload: ChangeEmailIn,
     user: User = Depends(get_current_user), db: Session = Depends(get_db),
@@ -247,7 +248,7 @@ def change_email(
 
 
 @router.post("/confirm-email")
-@limiter.limit("10/minute")
+@limiter.limit(ACCESS_LIMIT)
 def confirm_email(request: Request, payload: ConfirmEmailIn, db: Session = Depends(get_db)) -> dict[str, str]:
     """Il clic sul link della nuova casella: da qui l'account usa quell'email.
     Il link vale una volta sola, perché porta l'email di prima. All'indirizzo

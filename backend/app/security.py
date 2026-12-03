@@ -22,6 +22,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import get_settings
+from backend.app.core.visitor import visitor_ip
 from backend.app.db import get_db
 from backend.app.models import User, UserRole
 
@@ -130,23 +131,37 @@ def verify_email_change_token(token: str) -> tuple[int, str, str] | None:
         return None
 
 
+def _session_claims(token: str) -> tuple[int, int] | None:
+    """(user_id, versione dei token) di una sessione, o None se il token non vale."""
+    try:
+        payload = jwt.decode(token, get_settings().secret_key, algorithms=["HS256"], leeway=SCARTO_OROLOGIO)
+        if payload.get("purpose"):   # un token di reset non apre la sessione
+            return None
+        return int(payload.get("sub", "0")), int(payload.get("tv", 0))
+    except (jwt.PyJWTError, ValueError):
+        return None
+
+
+def account_or_ip(request: Request) -> str:
+    """Su cosa contare le richieste di chi è già entrato: l'account, e senza un
+    token valido l'indirizzo. Mai per accesso e registrazione: con tanti account
+    si avrebbero tanti tentativi (lì vale l'indirizzo, core/limiter.py)."""
+    claims = _session_claims(request.headers.get("Authorization", "").removeprefix("Bearer "))
+    return f"account:{claims[0]}" if claims else visitor_ip(request)
+
+
 def get_current_user(
     request: Request, token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
 ) -> User:
-    settings = get_settings()
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Accesso non valido o scaduto: accedi di nuovo",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"], leeway=SCARTO_OROLOGIO)
-        user_id = int(payload.get("sub", "0"))
-        version = int(payload.get("tv", 0))
-    except (jwt.PyJWTError, ValueError):
-        raise credentials_error from None
-    if payload.get("purpose"):   # un token di reset non apre la sessione
+    claims = _session_claims(token)
+    if not claims:
         raise credentials_error
+    user_id, version = claims
     user = db.get(User, user_id)
     if not user or not user.is_active or version != (user.token_version or 0):
         raise credentials_error

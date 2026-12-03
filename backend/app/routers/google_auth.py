@@ -65,7 +65,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import get_settings
-from backend.app.core.limiter import limiter
+from backend.app.core.limiter import ACCESS_LIMIT, SIGNUP_LIMIT, limiter
 from backend.app.db import get_db
 from backend.app.models import Organization, User, UserIdentity
 from backend.app.schemas import (
@@ -78,7 +78,13 @@ from backend.app.schemas import (
     GoogleStatusOut,
     TokenOut,
 )
-from backend.app.security import SCARTO_OROLOGIO, create_access_token, get_current_user, signup_role
+from backend.app.security import (
+    SCARTO_OROLOGIO,
+    account_or_ip,
+    create_access_token,
+    get_current_user,
+    signup_role,
+)
 from backend.app.services import google_login
 from backend.app.services.email import Sender, send_email
 from backend.app.services.google_login import GoogleAccount, GoogleLoginError
@@ -261,7 +267,7 @@ def _start(response: Response, next_page: str, link_user: User | None = None,
 # ── Gli endpoint ──────────────────────────────────────────────────────────
 
 @router.post("/start")
-@limiter.limit("10/minute")
+@limiter.limit(ACCESS_LIMIT)
 def start(request: Request, response: Response, payload: GoogleStartIn) -> dict[str, str]:
     """Accesso o registrazione: dove mandare il browser."""
     _require_enabled()
@@ -269,7 +275,7 @@ def start(request: Request, response: Response, payload: GoogleStartIn) -> dict[
 
 
 @router.post("/link")
-@limiter.limit("10/minute")
+@limiter.limit("10/minute", key_func=account_or_ip)
 def start_link(
     request: Request, response: Response,
     user: User = Depends(own_account), db: Session = Depends(get_db),
@@ -282,7 +288,7 @@ def start_link(
 
 
 @router.post("/app/link")
-@limiter.limit("10/minute")
+@limiter.limit("10/minute", key_func=account_or_ip)
 def ticket_for_app_link(
     request: Request, payload: GoogleAppLinkIn,
     user: User = Depends(own_account), db: Session = Depends(get_db),
@@ -306,7 +312,7 @@ def _ticket_user(ticket: str, challenge: str, db: Session) -> User:
 
 
 @router.get("/app/start", include_in_schema=False)
-@limiter.limit("10/minute")
+@limiter.limit(ACCESS_LIMIT)
 def start_from_app(
     request: Request,
     app: str = Query(max_length=60),
@@ -329,7 +335,7 @@ def start_from_app(
 
 
 @router.get("/callback", include_in_schema=False)
-@limiter.limit("20/minute")
+@limiter.limit(ACCESS_LIMIT)
 def callback(
     request: Request, code: str = "", state: str = "", error: str = "",
     db: Session = Depends(get_db),
@@ -443,7 +449,7 @@ def finish(request: Request, response: Response, db: Session = Depends(get_db)) 
 
 
 @router.post("/app/finish", response_model=GoogleFinishOut)
-@limiter.limit("20/minute")
+@limiter.limit(ACCESS_LIMIT)
 def finish_in_app(request: Request, payload: GoogleAppCodeIn,
                   db: Session = Depends(get_db)) -> GoogleFinishOut:
     """L'app, di ritorno da Google: come /finish, col `code` e il segreto al posto del cookie."""
@@ -451,7 +457,7 @@ def finish_in_app(request: Request, payload: GoogleAppCodeIn,
 
 
 @router.post("/app/link/finish", response_model=GoogleStatusOut)
-@limiter.limit("20/minute")
+@limiter.limit("20/minute", key_func=account_or_ip)
 def finish_link_in_app(
     request: Request, payload: GoogleAppCodeIn,
     user: User = Depends(own_account), db: Session = Depends(get_db),
@@ -477,7 +483,7 @@ def finish_link_in_app(
 
 
 @router.post("/complete", response_model=TokenOut, status_code=201)
-@limiter.limit("5/minute")
+@limiter.limit(SIGNUP_LIMIT)
 def complete_signup(
     request: Request, response: Response, payload: GoogleSignupIn, db: Session = Depends(get_db),
 ) -> TokenOut:
@@ -491,7 +497,7 @@ def complete_signup(
 
 
 @router.post("/app/complete", response_model=TokenOut, status_code=201)
-@limiter.limit("5/minute")
+@limiter.limit(SIGNUP_LIMIT)
 def complete_signup_in_app(
     request: Request, payload: GoogleAppSignupIn, db: Session = Depends(get_db),
 ) -> TokenOut:

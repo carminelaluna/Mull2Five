@@ -38,6 +38,9 @@ millisecondi in più. Dati dei giocatori in UE, come vuole il GDPR.
   di Cloudflare (`CF-Connecting-IP`), che il visitatore non può scrivere da sé. Si
   accende da solo: Render mette `RENDER=true` in ogni servizio. Se un giorno si
   cambia hosting, o si mette un altro proxy davanti, va rivisto questo file.
+  Chi è già entrato si conta per account (`account_or_ip` in `security.py`).
+  Quanto è permesso sta in `core/limiter.py`: largo nel minuto, perché il Wi-Fi di
+  un negozio è un indirizzo solo, e stretto su dieci minuti.
 - `backend/app/main.py`: con `FRONTEND_DIST` (impostata nell'immagine) le pagine
   sono servite su `/`, dopo `/api`, `/health` e `/docs`. In sviluppo non cambia niente.
 - `backend/app/db.py`: pool da `DB_POOL_SIZE` / `DB_MAX_OVERFLOW`; RLS attiva su

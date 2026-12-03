@@ -24,7 +24,7 @@ from backend.app.schemas import (
     SavedDeckIn,
     SavedDeckOut,
 )
-from backend.app.security import get_current_user
+from backend.app.security import account_or_ip, get_current_user
 from backend.app.services.deck_names import deck_names
 from backend.app.services.decklists import (
     CARD_SOURCES,
@@ -69,7 +69,7 @@ def my_decks(user: User = Depends(get_current_user), db: Session = Depends(get_d
 
 
 @router.get("/decks/names", response_model=DeckNamesOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=account_or_ip)
 def names_to_pick(
     request: Request,
     game: str = Query(default="mtg", max_length=20),
@@ -117,7 +117,7 @@ def delete_deck(deck_id: int, user: User = Depends(get_current_user), db: Sessio
 
 
 @router.post("/decks/validate", response_model=DeckValidateOut)
-@limiter.limit("60/minute")
+@limiter.limit("60/minute", key_func=account_or_ip)
 def check_deck(request: Request, payload: DeckValidateIn, user: User = Depends(get_current_user)) -> DeckValidateOut:
     """Le regole del formato; con legality=true anche le carte bandite o non legali."""
     validation = validate_decklist(payload.raw_text, payload.format, payload.game)
@@ -138,7 +138,7 @@ def _card_source(game: str) -> CardSource:
 
 
 @router.get("/cards/search")
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=account_or_ip)
 def search_cards(
     request: Request,
     q: str = Query(default="", max_length=80),
@@ -157,7 +157,7 @@ def search_cards(
 
 
 @router.post("/cards/lookup", response_model=list[CardOut])
-@limiter.limit("60/minute")
+@limiter.limit("60/minute", key_func=account_or_ip)
 def lookup_cards(request: Request, payload: CardLookupIn) -> list[dict]:
     """Costo, tipo e immagine delle carte di una lista: il costruttore le raggruppa
     per tipo, la vista grafica (deck-view.js) le mostra. Senza accesso: le liste
