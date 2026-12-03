@@ -331,7 +331,7 @@ async function sendPicked(box, t, headers = {}) {
     const out = await apiFetch(`/tournaments/${t.id}/decklist`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ raw_text: deck.raw_text, archetype: deck.archetype || '', format: select.dataset.segment }),
+      body: JSON.stringify({ raw_text: deck.raw_text, archetype: deck.archetype || deck.name, format: select.dataset.segment }),
     });
     invalid ||= out?.status === 'invalid';
   }

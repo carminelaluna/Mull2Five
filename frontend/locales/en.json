@@ -1427,5 +1427,12 @@
   "Torneo annullato: non si può più avviare.": "Tournament cancelled: it can no longer be started.",
   "Torneo avviato.": "Tournament started.",
   "▶ Avvia torneo": "▶ Start tournament",
-  "Il torneo non è ancora iniziato.": "The tournament has not started yet."
+  "Il torneo non è ancora iniziato.": "The tournament has not started yet.",
+  "Nome del mazzo": "Deck name",
+  "Nome del mazzo *": "Deck name *",
+  "Nome della lista": "Decklist name",
+  "Scrivi il nome del mazzo": "Type the deck name",
+  "— Scegli il mazzo —": "— Choose the deck —",
+  "Altro: lo scrivo io": "Other: I'll type it",
+  "Scegli il nome del mazzo.": "Choose the deck name."
 }

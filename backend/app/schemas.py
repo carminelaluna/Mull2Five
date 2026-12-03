@@ -1396,7 +1396,9 @@ class BracketMatchOut(BaseModel):
 
 class DecklistCreate(BaseModel):
     raw_text: str = Field(min_length=5)
-    archetype: str = ""
+    # Sul sito e nell'app il nome è obbligatorio. Qui no: l'app già installata
+    # incolla una lista senza nome, e deve poter continuare.
+    archetype: str = Field(default="", max_length=120)
     # Vuoto = lista principale. Valorizzato sui segmenti di un evento misto.
     format: str = Field(default="", max_length=80)
 
@@ -1512,6 +1514,10 @@ class SavedDeckIn(BaseModel):
     @classmethod
     def _strip(cls, value: str) -> str:
         return value.strip()
+
+
+class DeckNamesOut(BaseModel):
+    names: list[str]
 
 
 class SavedDeckOut(BaseModel):
@@ -1657,6 +1663,8 @@ class DecklistOut(BaseModel):
     format: str = ""
     # Il giocatore deve poter rileggere la propria lista per correggerla e vederla.
     raw_text: str = ""
+    # Il nome del mazzo, che sta sull'iscrizione.
+    archetype: str = ""
     main_count: int
     side_count: int
     status: str

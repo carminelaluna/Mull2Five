@@ -12,6 +12,7 @@ import { bindCardPreview } from './card-preview.js';
 import {
   CATEGORY_ORDER, categoryLabel, deckToText, manaSymbols, mergeCards, parseDeck, renderDeck,
 } from './deck-view.js';
+import { bindDeckName, deckNamePicker, fillDeckNames, focusDeckName } from './deck-name.js';
 import { esc } from './escape.js';
 import { loadGames } from './games.js';
 import { t as tr } from './i18n.js';
@@ -120,9 +121,9 @@ function renderEditor() {
   if (!hasTools()) mode = 'text';
   $('#deckEditor').innerHTML = `
     <div class="deck-fields">
-      <label>${esc(tr('Nome'))}<input id="dName" maxlength="120" placeholder="${esc(tr('Es. Burn del giovedì'))}" value="${esc(current.name)}" /></label>
+      <label>${esc(tr('Nome della lista'))}<input id="dName" maxlength="120" placeholder="${esc(tr('Es. Burn del giovedì'))}" value="${esc(current.name)}" /></label>
       <label>${esc(tr('Formato'))}<select id="dFormat">${formatOptions()}</select></label>
-      <label>${esc(tr('Archetipo'))}<input id="dArchetype" maxlength="120" placeholder="Burn, Domain Ramp…" value="${esc(current.archetype)}" /></label>
+      <label>${esc(tr('Nome del mazzo'))}${deckNamePicker('dDeckName')}</label>
     </div>
     <div class="deck-toolbar">
       <div class="deck-mode" role="tablist">
@@ -145,8 +146,10 @@ function renderEditor() {
     </div>`;
 
   $('#dName').addEventListener('input', (e) => { current.name = e.target.value; dirty = true; });
-  $('#dArchetype').addEventListener('input', (e) => { current.archetype = e.target.value; dirty = true; });
-  $('#dFormat').addEventListener('change', (e) => { current.format = e.target.value; markDirty(); });
+  const fillNames = () => fillDeckNames('dDeckName', { game: current.game, format: current.format, current: current.archetype });
+  bindDeckName('dDeckName', (name) => { current.archetype = name; dirty = true; });
+  fillNames();
+  $('#dFormat').addEventListener('change', (e) => { current.format = e.target.value; markDirty(); fillNames(); });
   $('#deckEditor').querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
     if (b.disabled || mode === b.dataset.mode) return;
     mode = b.dataset.mode;
@@ -486,6 +489,7 @@ function fillSegments(row) {
 
 async function openSendDialog() {
   if (!deckToText(current).trim()) { toast(tr('La lista è vuota.')); return; }
+  if (!current.archetype.trim()) { toast(tr('Scegli il nome del mazzo.')); focusDeckName('dDeckName'); return; }
   $('#sendError').textContent = '';
   $('#sendHint').textContent = tr('Mandi «{name}» come sta adesso, anche se non è ancora salvata.', { name: current.name || tr('questa lista') });
   $('#sendTournament').innerHTML = `<option value="">${esc(tr('Caricamento…'))}</option>`;
@@ -519,7 +523,7 @@ async function sendDeck() {
       method: 'POST',
       body: JSON.stringify({
         raw_text: deckToText(current),
-        archetype: current.archetype || '',
+        archetype: current.archetype.trim(),
         format: $('#sendSegmentRow').style.display === 'none' ? '' : $('#sendSegment').value,
       }),
     });

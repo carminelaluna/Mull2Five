@@ -1430,5 +1430,12 @@
   "Torneo annullato: non si può più avviare.": "Torneo cancelado: ya no se puede iniciar.",
   "Torneo avviato.": "Torneo iniciado.",
   "▶ Avvia torneo": "▶ Iniciar torneo",
-  "Il torneo non è ancora iniziato.": "El torneo aún no ha empezado."
+  "Il torneo non è ancora iniziato.": "El torneo aún no ha empezado.",
+  "Nome del mazzo": "Nombre del mazo",
+  "Nome del mazzo *": "Nombre del mazo *",
+  "Nome della lista": "Nombre de la lista",
+  "Scrivi il nome del mazzo": "Escribe el nombre del mazo",
+  "— Scegli il mazzo —": "— Elige el mazo —",
+  "Altro: lo scrivo io": "Otro: lo escribo yo",
+  "Scegli il nome del mazzo.": "Elige el nombre del mazo."
 }

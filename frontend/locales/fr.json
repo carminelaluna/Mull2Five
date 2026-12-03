@@ -1433,5 +1433,12 @@
   "Torneo annullato: non si può più avviare.": "Tournoi annulé : il ne peut plus être lancé.",
   "Torneo avviato.": "Tournoi lancé.",
   "▶ Avvia torneo": "▶ Lancer le tournoi",
-  "Il torneo non è ancora iniziato.": "Le tournoi n'a pas encore commencé."
+  "Il torneo non è ancora iniziato.": "Le tournoi n'a pas encore commencé.",
+  "Nome del mazzo": "Nom du deck",
+  "Nome del mazzo *": "Nom du deck *",
+  "Nome della lista": "Nom de la liste",
+  "Scrivi il nome del mazzo": "Écrivez le nom du deck",
+  "— Scegli il mazzo —": "— Choisissez le deck —",
+  "Altro: lo scrivo io": "Autre : je l'écris",
+  "Scegli il nome del mazzo.": "Choisissez le nom du deck."
 }

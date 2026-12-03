@@ -274,6 +274,10 @@ data class RejectIn(val note: String = "")
 @Serializable
 data class CheckoutIn(val provider: String)
 
+/** DeckNamesOut. */
+@Serializable
+data class DeckNames(val names: List<String> = emptyList())
+
 /** DecklistCreate. */
 @Serializable
 data class DecklistIn(

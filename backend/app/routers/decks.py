@@ -18,12 +18,14 @@ from backend.app.models import SavedDeck, User, now_utc
 from backend.app.schemas import (
     CardLookupIn,
     CardOut,
+    DeckNamesOut,
     DeckValidateIn,
     DeckValidateOut,
     SavedDeckIn,
     SavedDeckOut,
 )
 from backend.app.security import get_current_user
+from backend.app.services.deck_names import deck_names
 from backend.app.services.decklists import (
     CARD_SOURCES,
     CardSource,
@@ -64,6 +66,18 @@ def my_decks(user: User = Depends(get_current_user), db: Session = Depends(get_d
         .order_by(SavedDeck.updated_at.desc(), SavedDeck.id.desc())
     ).all()
     return [saved_deck_out(deck) for deck in decks]
+
+
+@router.get("/decks/names", response_model=DeckNamesOut)
+@limiter.limit("120/minute")
+def names_to_pick(
+    request: Request,
+    game: str = Query(default="mtg", max_length=20),
+    fmt: str = Query(default="", alias="format", max_length=80),
+    db: Session = Depends(get_db),
+) -> DeckNamesOut:
+    """I nomi dei mazzi di un formato, da scegliere caricando una lista."""
+    return DeckNamesOut(names=deck_names(game, fmt, db))
 
 
 @router.post("/decks", response_model=SavedDeckOut, status_code=201)

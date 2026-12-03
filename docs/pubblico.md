@@ -283,6 +283,16 @@ stesso al contrario: dalla pagina del torneo (iscrivendosi o da iscritto) e
 dalla finestra "Carica lista" di "Le mie iscrizioni" si sceglie una delle liste
 salvate. Quali offrire e in che ordine lo decide `js/saved-decks.js`.
 
+**Il nome del mazzo è obbligatorio** quando si manda una lista (dal 03/12/2026),
+anche per lo staff che la carica al banco. Si sceglie da una tendina con i mazzi
+del formato; con "Altro: lo scrivo io" si scrive (`js/deck-name.js`, `GET
+/api/decks/names`). I nomi di base stanno in `services/deck_names.py` e
+invecchiano, soprattutto in Standard: si aggiornano lì. A quelli si aggiungono i
+nomi usati almeno due volte nei tornei conclusi con le liste pubbliche. Un formato
+senza nomi mostra solo il campo da scrivere. Una lista salvata senza nome del
+mazzo, scelta dalla pagina del torneo, usa il nome della lista. Il server accetta
+ancora una lista senza nome: l'app installata prima non lo chiede.
+
 **Come si guarda una lista** (`js/deck-view.js`, dal 25/11/2026), uguale
 nell'archivio, nello storico, in Le mie iscrizioni, nel costruttore e nel
 back-office. Tre modi:

@@ -379,6 +379,9 @@
     </plurals>
     <string name="deck_edit_title">Lista</string>
     <string name="deck_name">Nome della lista</string>
+    <string name="deck_played_name">Nome del mazzo (obbligatorio)</string>
+    <string name="deck_played_name_pick">Scegli il mazzo dall\'elenco</string>
+    <string name="deck_played_name_missing">Scegli il nome del mazzo.</string>
     <string name="deck_no_format">Nessun formato</string>
     <string name="deck_text">La lista (una carta per riga: 4 Nome)</string>
     <string name="deck_search_card">Cerca una carta da aggiungere</string>

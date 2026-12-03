@@ -10,6 +10,7 @@ import { EVENT_TYPES, RELS, toast, typeLabel } from './catalog.js';
 import { mountConsole } from './console.js';
 import { renderDeck } from './deck-view.js';
 import { cityInput } from './city-input.js';
+import { bindDeckName, deckNamePicker, deckNameValue, fillDeckNames, focusDeckName } from './deck-name.js';
 import { esc } from './escape.js';
 import { bindFormatPicker, formatOptions, formatPicker, formatValue, setFormatValue } from './formats.js';
 import { gameInfo, gameLabel, loadGames, tiebreakerColumns } from './games.js';
@@ -1539,7 +1540,7 @@ function openDeckDialog(tid, reg) {
       <label>Carica da file (.txt/.dec)<input id="duFile" type="file" accept=".txt,.dec,.csv,text/plain" /></label>
       <label>…oppure incolla
         <textarea id="duText" style="min-height:220px">${esc(reg.decklist_raw_text || '')}</textarea></label>
-      <label>Archetipo<input id="duArch" value="${esc(reg.archetype || '')}" placeholder="Izzet Murktide…" /></label>
+      <label>${esc(tr('Nome del mazzo *'))}${deckNamePicker('duName')}</label>
       <p class="muted" style="font-size:.85rem;margin:6px 0 0">
         Caricata dallo staff: non è soggetta alla scadenza che vale per i giocatori.</p>
       <menu>
@@ -1548,6 +1549,12 @@ function openDeckDialog(tid, reg) {
       </menu>
     </form>`;
   dlg.showModal();
+  const fillNames = (current) => fillDeckNames('duName', {
+    game: activeT()?.game, format: $('#duFormat')?.value || segmenti[0] || activeT()?.format, current,
+  });
+  bindDeckName('duName');
+  fillNames(reg.archetype || '');
+  $('#duFormat')?.addEventListener('change', () => fillNames(deckNameValue('duName')));
   $('#duFile').addEventListener('change', async (e) => {
     const f = e.target.files[0];
     if (f) $('#duText').value = await f.text();
@@ -1555,6 +1562,8 @@ function openDeckDialog(tid, reg) {
   $('#duSubmit').addEventListener('click', async () => {
     const raw = $('#duText').value.trim();
     if (raw.length < 5) { toast('Incolla o carica una lista valida.'); return; }
+    const name = deckNameValue('duName');
+    if (!name) { toast(tr('Scegli il nome del mazzo.')); focusDeckName('duName'); return; }
     const btn = $('#duSubmit');
     btn.disabled = true;
     try {
@@ -1562,7 +1571,7 @@ function openDeckDialog(tid, reg) {
         method: 'POST',
         body: JSON.stringify({
           raw_text: raw,
-          archetype: $('#duArch').value.trim(),
+          archetype: name,
           format: $('#duFormat')?.value || '',
         }),
       });

@@ -363,6 +363,9 @@
     </plurals>
     <string name="deck_edit_title">Lista</string>
     <string name="deck_name">Nombre de la lista</string>
+    <string name="deck_played_name">Nombre del mazo (obligatorio)</string>
+    <string name="deck_played_name_pick">Elige el mazo de la lista</string>
+    <string name="deck_played_name_missing">Elige el nombre del mazo.</string>
     <string name="deck_no_format">Sin formato</string>
     <string name="deck_text">La lista (una carta por línea: 4 Nombre)</string>
     <string name="deck_search_card">Busca una carta para añadir</string>

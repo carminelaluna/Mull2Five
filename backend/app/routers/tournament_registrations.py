@@ -1636,7 +1636,8 @@ def submit_decklist(
 
     tournament = registration.tournament
     validation = validate_decklist(payload.raw_text, payload.format or tournament.format, tournament.game)
-    registration.archetype = payload.archetype.strip()
+    # Senza nome (l'app di prima) resta quello che c'era.
+    registration.archetype = payload.archetype.strip() or registration.archetype
     errors = validation.errors[:]
     if tournament.legal_validation_enabled:
         errors.extend(validate_card_legality(payload.raw_text, payload.format or tournament.format, tournament.game))
@@ -1686,7 +1687,8 @@ def submit_decklist_for_registration(
     registration = load_registration_for_tournament(tournament_id, registration_id, db)
 
     validation = validate_decklist(payload.raw_text, payload.format or tournament.format, tournament.game)
-    registration.archetype = payload.archetype.strip()
+    # Senza nome (l'app di prima) resta quello che c'era.
+    registration.archetype = payload.archetype.strip() or registration.archetype
     errors = validation.errors[:]
     if tournament.legal_validation_enabled:
         errors.extend(validate_card_legality(payload.raw_text, payload.format or tournament.format, tournament.game))

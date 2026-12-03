@@ -1436,5 +1436,12 @@
   "Torneo annullato: non si può più avviare.": "Turnier abgesagt: Es kann nicht mehr gestartet werden.",
   "Torneo avviato.": "Turnier gestartet.",
   "▶ Avvia torneo": "▶ Turnier starten",
-  "Il torneo non è ancora iniziato.": "Das Turnier hat noch nicht begonnen."
+  "Il torneo non è ancora iniziato.": "Das Turnier hat noch nicht begonnen.",
+  "Nome del mazzo": "Deckname",
+  "Nome del mazzo *": "Deckname *",
+  "Nome della lista": "Name der Deckliste",
+  "Scrivi il nome del mazzo": "Decknamen eingeben",
+  "— Scegli il mazzo —": "— Deck auswählen —",
+  "Altro: lo scrivo io": "Anderes: selbst eingeben",
+  "Scegli il nome del mazzo.": "Wähle den Decknamen."
 }

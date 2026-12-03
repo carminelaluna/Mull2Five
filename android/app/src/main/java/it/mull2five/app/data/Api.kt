@@ -157,6 +157,10 @@ class Api(siteUrl: String, private val session: Session, private val texts: Serv
     suspend fun searchCards(query: String, game: String): List<String> =
         get<CardNames>("/cards/search", listOf("q" to query, "game" to game)).names
 
+    /** I nomi dei mazzi di un formato, da scegliere mandando una lista. */
+    suspend fun deckNames(game: String, format: String): List<String> =
+        get<DeckNames>("/decks/names", listOf("game" to game, "format" to format)).names
+
     // ── Scoprire: negozi, circuiti, manifestazioni, liste, risultati ──────
 
     suspend fun stores(near: Pair<Double, Double>?): List<Store> =

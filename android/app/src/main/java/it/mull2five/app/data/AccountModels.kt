@@ -46,6 +46,8 @@ data class SubmittedDeck(
     val id: Int,
     val format: String = "",
     @SerialName("raw_text") val rawText: String = "",
+    /** Il nome del mazzo. */
+    val archetype: String = "",
     @SerialName("main_count") val mainCount: Int = 0,
     @SerialName("side_count") val sideCount: Int = 0,
     val status: String = "",

@@ -1,6 +1,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { renderDeck } from './deck-view.js';
 import { decksFor, deckOptions } from './saved-decks.js';
+import { bindDeckName, deckNamePicker, deckNameValue, fillDeckNames, focusDeckName, setDeckName } from './deck-name.js';
 import { esc } from './escape.js';
 import { gameInfo, gameLabel, scoresFor } from './games.js';
 import { t as tr } from './i18n.js';
@@ -47,7 +48,7 @@ async function loadRegistrations() {
     /* Event handlers */
     container.querySelectorAll('[data-action="upload-deck"]').forEach(btn => {
       btn.addEventListener('click', () => openDeckDialog(btn.dataset.tournamentId, btn.dataset.regId, btn.dataset.edit === '1', btn.dataset.format || '',
-        { format: btn.dataset.tformat || '', name: btn.dataset.tname || '' }));
+        { format: btn.dataset.tformat || '', name: btn.dataset.tname || '', game: btn.dataset.tgame || '' }));
     });
     container.querySelectorAll('[data-action="view-deck"]').forEach(btn => {
       btn.addEventListener('click', () => showMyDeck(btn.dataset.tournamentId, btn.dataset.name, btn.dataset.format || ''));
@@ -183,7 +184,7 @@ async function buildCard(t, reg) {
       parti.push(`<button class="mini-button" data-action="view-deck" data-tournament-id="${t.id}" data-name="${esc(t.name)}" data-format="${esc(fmt)}" type="button">${esc(tr('Vedi'))}</button>`);
     }
     if (deckOpen) {
-      parti.push(`<button class="mini-button" data-action="upload-deck" data-tournament-id="${t.id}" data-reg-id="${reg.id}" data-format="${esc(fmt)}" data-tformat="${esc(t.format)}" data-tname="${esc(t.name)}" data-edit="${ok ? '1' : ''}" type="button">${ok ? 'Modifica' : 'Carica'}</button>`);
+      parti.push(`<button class="mini-button" data-action="upload-deck" data-tournament-id="${t.id}" data-reg-id="${reg.id}" data-format="${esc(fmt)}" data-tformat="${esc(t.format)}" data-tname="${esc(t.name)}" data-tgame="${esc(t.game || '')}" data-edit="${ok ? '1' : ''}" type="button">${ok ? 'Modifica' : 'Carica'}</button>`);
     } else if (!ok) {
       parti.push(`<span class="badge warn" title="${esc(tr("Per inviare la lista chiedi all'organizzatore di riaprirle."))}">${
         t.status === 'published' && t.decklist_locks_at
@@ -417,13 +418,13 @@ function fmtDeadline(iso) {
 async function openDeckDialog(tournamentId, regId, isEdit = false, fmt = '', tournament = {}) {
   _activeFormat = fmt;
   _activeTournamentId = tournamentId;
-  _activeTournament = { format: fmt || tournament.format || '', name: tournament.name || '' };
+  _activeTournament = { format: fmt || tournament.format || '', name: tournament.name || '', game: tournament.game || 'mtg' };
   document.querySelector('#deckSaveCopy').checked = false;
   fillSavedDecks();
   document.querySelector('#deckDialogTitle').textContent =
     `${isEdit ? 'Modifica lista' : 'Carica lista'}${fmt ? ' — ' + fmt : ''}`;
   document.querySelector('#deckText').value              = '';
-  document.querySelector('#deckArchetype').value         = '';
+  const names = fillDeckNames('deckName', { game: _activeTournament.game, format: _activeTournament.format });
   document.querySelector('#deckError').textContent       = '';
   const file = document.querySelector('#deckFile');
   if (file) file.value = '';
@@ -433,6 +434,8 @@ async function openDeckDialog(tournamentId, regId, isEdit = false, fmt = '', tou
   try {
     const deck = await apiFetch(`/tournaments/${tournamentId}/decklist?format=${encodeURIComponent(fmt)}`);
     document.querySelector('#deckText').value = deck?.raw_text || '';
+    await names;
+    setDeckName('deckName', deck?.archetype || '');
   } catch {
     document.querySelector('#deckError').textContent =
       'Non sono riuscito a rileggere la lista attuale: reincollala per intero.';
@@ -474,9 +477,10 @@ async function showMyDeck(tournamentId, tournamentName, fmt = '') {
 
 async function submitDeck() {
   const raw       = document.querySelector('#deckText').value.trim();
-  const archetype = document.querySelector('#deckArchetype').value.trim();
+  const archetype = deckNameValue('deckName');
   const errEl     = document.querySelector('#deckError');
-  if (!raw) { errEl.textContent = 'Incolla la tua lista prima di inviare.'; return; }
+  if (!raw) { errEl.textContent = tr('Incolla la tua lista prima di inviare.'); return; }
+  if (!archetype) { errEl.textContent = tr('Scegli il nome del mazzo.'); focusDeckName('deckName'); return; }
   const btn = document.querySelector('#submitDeck');
   btn.disabled = true; btn.textContent = 'Invio in corso…';
   try {
@@ -489,7 +493,7 @@ async function submitDeck() {
       await apiFetch('/decks', {
         method: 'POST',
         body: JSON.stringify({
-          name: archetype || _activeTournament.name || tr('Lista'), format: _activeTournament.format,
+          name: archetype, format: _activeTournament.format,
           archetype, raw_text: raw,
         }),
       }).catch((err) => toast(tr('Lista inviata, ma non salvata tra le tue: {err}', { err: err.message })));
@@ -702,12 +706,14 @@ onReady(() => {
   loadRegistrations();
   loadHistory();
   setupPushToggle();
+  document.querySelector('#deckNameRow').insertAdjacentHTML('beforeend', deckNamePicker('deckName'));
+  bindDeckName('deckName');
   document.querySelector('#submitDeck').addEventListener('click', submitDeck);
   document.querySelector('#deckSaved').addEventListener('change', (e) => {
     const deck = _savedDecks.find((d) => d.id === +e.target.value);
     if (!deck) return;
     document.querySelector('#deckText').value = deck.raw_text;
-    document.querySelector('#deckArchetype').value = deck.archetype || '';
+    setDeckName('deckName', deck.archetype || '');
   });
   document.querySelector('#submitResult').addEventListener('click', submitResult);
   // Carica la lista da file nel textarea

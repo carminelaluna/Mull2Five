@@ -1014,7 +1014,7 @@ html[data-online-payments="off"] .pay-online { display: none; }
 .deck-item-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: .82rem; }
 
 .deck-editor { display: grid; gap: 16px; container-type: inline-size; }
-.deck-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.deck-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .deck-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .deck-mode { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .deck-mode-btn { padding: 8px 14px; border: 0; background: transparent; color: var(--muted); font-weight: 800; cursor: pointer; }

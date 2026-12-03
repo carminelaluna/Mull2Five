@@ -171,6 +171,10 @@ class DeckEditorViewModel(private val c: AppContainer, id: Int) : ViewModel() {
         private set
     var archetype by mutableStateOf("")
         private set
+
+    /** I nomi dei mazzi del formato scelto. */
+    var deckNames by mutableStateOf<List<String>>(emptyList())
+        private set
     var format by mutableStateOf("")
         private set
     var rawText by mutableStateOf("")
@@ -233,6 +237,11 @@ class DeckEditorViewModel(private val c: AppContainer, id: Int) : ViewModel() {
 
     fun editName(value: String) {
         name = value.take(120)
+    }
+
+    /** Da richiamare quando cambia il formato. */
+    suspend fun loadDeckNames() {
+        deckNames = if (format.isBlank()) emptyList() else c.attempt { c.api.deckNames(game, format) }.getOrDefault(emptyList())
     }
 
     fun editArchetype(value: String) {
@@ -302,6 +311,11 @@ class DeckEditorViewModel(private val c: AppContainer, id: Int) : ViewModel() {
 
     /** I tornei dello stesso gioco a cui si è iscritti e che aspettano ancora la lista. */
     fun openTargets() {
+        if (archetype.isBlank()) {
+            message = UiText.Res(R.string.deck_played_name_missing)
+            messageIsError = true
+            return
+        }
         viewModelScope.launch {
             targets = c.attempt { c.api.myRegistrations() }.getOrDefault(emptyList()).filter { (t, r) ->
                 t.status == "published" && !t.decklistLocked && !r.dropped && t.game == game
@@ -346,6 +360,7 @@ fun DeckEditorScreen(id: Int, onBack: () -> Unit) {
     val pickFile = rememberTextFilePicker(vm::editText)
     var deleting by remember { mutableStateOf(false) }
     LaunchedEffect(vm) { vm.closed.collect { onBack() } }
+    LaunchedEffect(vm.format) { vm.loadDeckNames() }
 
     SubScreen(stringResource(if (vm.deckId == 0) R.string.decks_new else R.string.deck_edit_title), onBack) { padding ->
         val error = vm.loadError
@@ -363,22 +378,14 @@ fun DeckEditorScreen(id: Int, onBack: () -> Unit) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ChoiceChip(
-                        label = stringResource(R.string.events_format),
-                        options = vm.formats.map { it to it },
-                        selected = vm.format,
-                        onSelect = vm::editFormat,
-                        allLabel = stringResource(R.string.deck_no_format),
-                    )
-                    OutlinedTextField(
-                        vm.archetype,
-                        vm::editArchetype,
-                        label = { Text(stringResource(R.string.archive_archetype)) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                ChoiceChip(
+                    label = stringResource(R.string.events_format),
+                    options = vm.formats.map { it to it },
+                    selected = vm.format,
+                    onSelect = vm::editFormat,
+                    allLabel = stringResource(R.string.deck_no_format),
+                )
+                DeckNameField(vm.archetype, vm.deckNames, vm::editArchetype)
                 CardSearch(vm)
                 OutlinedTextField(
                     vm.rawText,

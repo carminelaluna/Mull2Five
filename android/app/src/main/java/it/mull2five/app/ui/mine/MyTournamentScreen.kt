@@ -78,6 +78,7 @@ import it.mull2five.app.ui.LoadingBox
 import it.mull2five.app.ui.LocalContainer
 import it.mull2five.app.ui.Panel
 import it.mull2five.app.ui.SectionTitle
+import it.mull2five.app.ui.decks.DeckNameField
 import it.mull2five.app.ui.Tone
 import it.mull2five.app.ui.UiText
 import it.mull2five.app.ui.appViewModel
@@ -132,6 +133,10 @@ class MyTournamentViewModel(private val c: AppContainer, private val id: Int) : 
 
     /** La lista già consegnata per ogni segmento, per ripartire da lì quando la si cambia. */
     var currentDecks by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    /** Il nome del mazzo già consegnato. */
+    var currentName by mutableStateOf("")
         private set
 
     /** La lista consegnata che si sta guardando. */
@@ -207,14 +212,17 @@ class MyTournamentViewModel(private val c: AppContainer, private val id: Int) : 
     fun openDecks(t: Tournament, hasDeck: Boolean) {
         viewModelScope.launch {
             // In modifica si riparte dalla lista già consegnata, non da un foglio bianco.
-            currentDecks = if (hasDeck) {
-                t.decklistFormats.associateWith { format ->
-                    c.attempt { c.api.submittedDeck(id, format) }.getOrNull()?.rawText.orEmpty()
-                }
+            val sent = if (hasDeck) {
+                t.decklistFormats.associateWith { format -> c.attempt { c.api.submittedDeck(id, format) }.getOrNull() }
             } else emptyMap()
+            currentDecks = sent.mapValues { it.value?.rawText.orEmpty() }
+            currentName = sent.values.firstNotNullOfOrNull { it?.archetype }.orEmpty()
             decks = c.attempt { c.api.decks() }.getOrDefault(emptyList()).filter { it.game == t.game }
         }
     }
+
+    suspend fun deckNames(game: String, format: String): List<String> =
+        c.attempt { c.api.deckNames(game, format) }.getOrDefault(emptyList())
 
     fun closeDecks() {
         decks = null
@@ -286,7 +294,10 @@ fun MyTournamentScreen(id: Int, onBack: () -> Unit, onOpenEvent: () -> Unit, onR
     val ready = (vm.state as? Load.Ready)?.value
     val decks = vm.decks
     if (ready != null && decks != null) {
-        DeckSheet(ready.tournament, decks, vm.currentDecks, vm.busy, onDismiss = vm::closeDecks, onSend = vm::sendDeck)
+        DeckSheet(
+            ready.tournament, decks, vm.currentDecks, vm.currentName, vm.busy,
+            namesOf = vm::deckNames, onDismiss = vm::closeDecks, onSend = vm::sendDeck,
+        )
     }
     vm.shownDeck?.let { deck ->
         AlertDialog(
@@ -776,13 +787,18 @@ private fun DeckSheet(
     t: Tournament,
     decks: List<SavedDeck>,
     current: Map<String, String>,
+    currentName: String,
     busy: Boolean,
+    namesOf: suspend (String, String) -> List<String>,
     onDismiss: () -> Unit,
     onSend: (DecklistIn) -> Unit,
 ) {
     var picked by remember { mutableStateOf<SavedDeck?>(null) }
     var format by rememberSaveable { mutableStateOf(t.decklistFormats.firstOrNull().orEmpty()) }
     var pasted by rememberSaveable { mutableStateOf(current[format].orEmpty()) }
+    var name by rememberSaveable { mutableStateOf(currentName) }
+    var names by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(format) { names = namesOf(t.game, format.ifBlank { t.format }) }
     val pickFile = rememberTextFilePicker {
         pasted = it
         picked = null
@@ -811,6 +827,7 @@ private fun DeckSheet(
                     Choice("${deck.name} · ${deck.mainCount}+${deck.sideCount}", selected = picked?.id == deck.id) {
                         picked = deck
                         pasted = ""
+                        name = deck.archetype
                     }
                 }
             } else {
@@ -827,12 +844,11 @@ private fun DeckSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
             TextButton(onClick = pickFile) { Text(stringResource(R.string.deck_import_file)) }
+            DeckNameField(name, names, { name = it })
             val deck = picked
-            SubmitButton(stringResource(R.string.send), busy, enabled = deck != null || pasted.trim().length >= 5) {
-                onSend(
-                    if (deck != null) DecklistIn(deck.rawText, deck.archetype, format)
-                    else DecklistIn(pasted.trim(), "", format)
-                )
+            val ready = name.isNotBlank() && (deck != null || pasted.trim().length >= 5)
+            SubmitButton(stringResource(R.string.send), busy, enabled = ready) {
+                onSend(DecklistIn(deck?.rawText ?: pasted.trim(), name.trim(), format))
             }
         }
     }

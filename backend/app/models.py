@@ -789,6 +789,10 @@ class Decklist(Base):
 
     registration: Mapped[Registration] = relationship(back_populates="decklists")
 
+    @property
+    def archetype(self) -> str:
+        return self.registration.archetype
+
 
 class DecklistRevision(Base):
     __tablename__ = "decklist_revisions"
