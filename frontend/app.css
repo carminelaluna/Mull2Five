@@ -1482,6 +1482,7 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
 .hand-dialog [data-hand="error"][hidden] { display: none; }
 .hand-dialog [data-hand="error"] { margin: 0; white-space: normal; text-align: left; }
 .hand-dialog [data-hand="save"]:disabled { opacity: .45; cursor: not-allowed; }
+.ctl-console button:disabled { opacity: .45; cursor: not-allowed; }
 .hand-rows { display: grid; gap: 8px; max-height: 52vh; overflow-y: auto; }
 .hand-row {
   display: grid;

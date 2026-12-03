@@ -34,9 +34,10 @@ Servono a copiare un torneo che si gioca altrove, per esempio su EventLink: gli
 abbinamenti li scrive chi sta in Regia, i risultati e la classifica restano del
 sito. Li può scrivere l'organizzatore o il capojudge.
 
-- **▶ Avvia a mano**, nel back-office accanto ad "Avvia": il torneo parte senza
-  il primo turno, che si scrive dalla Regia. I giocatori ricevono "torneo
-  iniziato", ma non vedono nessun abbinamento finché non lo si salva.
+- **▶ Avvia a mano**, accanto ad "Avvia" nel back-office e ad "Avvia torneo" in
+  Regia: il torneo parte senza il primo turno, che si scrive dalla Regia. I
+  giocatori ricevono "torneo iniziato", ma non vedono nessun abbinamento finché
+  non lo si salva.
 - **✎ Round successivo a mano** — apre il turno nuovo, già riempito come lo
   abbinerebbe il sito. Niente è salvato finché non si preme "Salva abbinamenti":
   solo allora il turno esiste e parte l'avviso. Con turni svizzeri in più del

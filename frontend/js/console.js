@@ -73,6 +73,8 @@ const SHELL = `
   </details>
 
   <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="primary" data-el="start" type="button" style="display:none">${esc(tr('▶ Avvia torneo'))}</button>
+    <button class="secondary" data-el="startHand" type="button" style="display:none" title="${esc(tr('Il primo round lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>
     <button class="secondary" data-el="genRound" type="button">${esc(tr('Genera round successivo'))}</button>
     <button class="secondary" data-el="handRound" type="button">${esc(tr('✎ Round successivo a mano'))}</button>
     <button class="secondary" data-el="closeTournament" type="button" style="display:none">${esc(tr('🏁 Chiudi torneo'))}</button>
@@ -82,7 +84,7 @@ const SHELL = `
  * Disegna la console dentro `host` e la tiene viva.
  * @returns {{destroy: () => void, tournamentId: string}}
  */
-export function mountConsole(host, tournamentId, { screenLinks = true, onClosed = null } = {}) {
+export function mountConsole(host, tournamentId, { screenLinks = true, onStatusChange = null } = {}) {
   const tid = String(tournamentId);
 
   let rounds = [];
@@ -145,13 +147,22 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
   function renderLifecycle() {
     const closed = isClosed();
     el('closedBanner').style.display = closed ? 'block' : 'none';
-    for (const name of ['restart', 'stop', 'extend5', 'extend10', 'genRound', 'handRound']) {
-      el(name).disabled = closed;
-    }
+    el('closedBanner').textContent = tournament?.status === 'cancelled'
+      ? tr('Torneo annullato: non si può più avviare.')
+      : tr('Torneo chiuso: risultati e classifica restano consultabili, ma non si generano altri turni.');
+    for (const name of ['genRound', 'handRound']) el(name).disabled = closed;
+    // Il cronometro è dei turni: prima dell'inizio il suo "Avvia" sembrava l'avvio del torneo.
+    const notStarted = tournament?.status === 'published';
+    for (const name of ['restart', 'stop', 'extend5', 'extend10']) el(name).disabled = closed || notStarted;
     // Chiudere il torneo spetta all'organizzatore, non ai judge.
     el('closeTournament').style.display = (myRole === 'organizer' && !closed) ? '' : 'none';
-    el('genRound').style.display = canRunRounds() ? '' : 'none';
-    el('handRound').style.display = canRunRounds() && canPairByHand() ? '' : 'none';
+    // Prima dell'inizio non ci sono turni da generare: al loro posto c'è l'avvio,
+    // che spetta all'organizzatore.
+    const canStart = notStarted && myRole === 'organizer';
+    el('start').style.display = canStart ? '' : 'none';
+    el('startHand').style.display = canStart && canPairByHand() ? '' : 'none';
+    el('genRound').style.display = canRunRounds() && !notStarted ? '' : 'none';
+    el('handRound').style.display = canRunRounds() && canPairByHand() && !notStarted ? '' : 'none';
   }
 
   function renderScreens() {
@@ -181,6 +192,17 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
     }
   }
 
+  async function startTournament(byHand) {
+    try {
+      await apiFetch(`/tournaments/${tid}/start${byHand ? '?by_hand=true' : ''}`, { method: 'POST' });
+      toast(byHand
+        ? tr('Torneo avviato: ora scrivi gli abbinamenti del primo round.')
+        : tr('Torneo avviato.'));
+      await refresh();
+      onStatusChange?.();
+    } catch (e) { toast('Errore: ' + e.message); }
+  }
+
   async function closeTournament() {
     const pending = rounds.at(-1)?.pairings?.filter((p) => p.player_b && !p.result).length || 0;
     const warning = pending
@@ -192,7 +214,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
       await apiFetch(`/tournaments/${tid}/close`, { method: 'POST' });
       toast('Torneo chiuso.');
       await refresh();
-      onClosed?.();
+      onStatusChange?.();
     } catch (e) { toast('Errore: ' + e.message); }
   }
 
@@ -454,7 +476,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
     if (!round) {
       tables.innerHTML = `<p class="empty">${esc(tournament?.status === 'running'
         ? tr('Nessun round: generalo, o scrivi a mano gli abbinamenti.')
-        : tr('Nessun round. Avvia il torneo e genera il primo round.'))}</p>`;
+        : tr('Il torneo non è ancora iniziato.'))}</p>`;
       el('roundLabel').textContent = '';
       return;
     }
@@ -623,6 +645,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onClosed 
     () => apiFetch(`/tournaments/${tid}/timer/stop`, { method: 'POST' }), 'Timer fermato.'));
   el('extend5').addEventListener('click', () => call(() => extend(5), '+5 minuti al round.'));
   el('extend10').addEventListener('click', () => call(() => extend(10), '+10 minuti al round.'));
+  el('start').addEventListener('click', () => startTournament(false));
+  el('startHand').addEventListener('click', () => startTournament(true));
   el('genRound').addEventListener('click', () => genRound());
   el('handRound').addEventListener('click', () => openHandPairings());
   el('closeTournament').addEventListener('click', closeTournament);

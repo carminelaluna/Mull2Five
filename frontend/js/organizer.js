@@ -158,6 +158,15 @@ function closeEvent() {
   render();
 }
 
+/* Avviare si può dalla lista degli eventi e da dentro il torneo, in ogni scheda. */
+function startButtons(t) {
+  if (t.status !== 'published' || registrationOnly(t) || !t.can_manage) return '';
+  const byHand = (t.team_size || 1) <= 1
+    ? `<button class="mini-button" data-act="start-hand" data-id="${t.id}" type="button" title="${esc(tr('Il primo round lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>`
+    : '';
+  return `<button class="mini-button active" data-act="start" data-id="${t.id}" type="button">${esc(tr('▶ Avvia'))}</button>${byHand}`;
+}
+
 function renderCrumb() {
   const t = activeT();
   const crumb = $('#boCrumb');
@@ -177,6 +186,7 @@ function renderCrumb() {
         <span class="pill ${t.status === 'running' ? 'ok' : 'warn'}">${esc(statusLabel(t.status))}</span></span>
     </div>
     <div class="bo-crumb-actions">
+      ${startButtons(t)}
       ${registrationOnly(t) ? '' : `<a class="mini-button" href="control.html?t=${t.id}" target="_blank" rel="noopener"
          title="Apre la stessa console a tutto schermo: per un secondo monitor o per i judge">🖥 Regia a parte</a>
       <a class="mini-button" href="display.html?t=${t.id}" target="_blank" rel="noopener">📺 Display</a>`}
@@ -186,6 +196,8 @@ function renderCrumb() {
       ${isClosed(t) ? `<a class="mini-button" href="coverage.html?t=${t.id}" target="_blank" rel="noopener">🖼 Scheda social</a>` : ''}
     </div>`;
   $('#boBack').addEventListener('click', closeEvent);
+  crumb.querySelectorAll('[data-act]').forEach(b =>
+    b.addEventListener('click', () => tournamentAction(b.dataset.act, b.dataset.id)));
 
   tabs.style.display = '';
   if (!tabsFor(t).some((x) => x.id === _tab)) _tab = 'giocatori';
@@ -210,6 +222,15 @@ const WARNING_ACTIONS = {
 
 async function renderWarnings(t) {
   const box = $('#boWarnings');
+  // Su un torneo annullato mancano i comandi per giocarlo: qui si dice perché.
+  if (t?.status === 'cancelled') {
+    box.style.display = '';
+    box.innerHTML = `<div class="bo-warning info">
+      <span class="bo-warning-icon" aria-hidden="true">ℹ</span>
+      <span class="bo-warning-text">${esc(tr('Torneo annullato: non si può più avviare. Per giocarlo, duplicalo dalla lista degli eventi.'))}</span>
+    </div>`;
+    return;
+  }
   // Gli avvisi sono di chi organizza: un judge nel back-office non li vede.
   if (!t || isClosed(t) || !t.can_manage) {
     box.style.display = 'none';
@@ -284,7 +305,7 @@ function renderRegia() {
   stopConsole();
   _console = mountConsole($('#panel'), t.id, {
     screenLinks: false,
-    onClosed: async () => { await loadTournaments(); render(); },
+    onStatusChange: async () => { await loadTournaments(); render(); },
   });
 }
 
@@ -328,8 +349,7 @@ function eventCard(t) {
         </div>
       </div>
       <div class="bo-event-actions row-actions">
-        ${t.status === 'published' && !registrationOnly(t) ? `<button class="mini-button" data-act="start" data-id="${t.id}" type="button">${esc(tr('▶ Avvia'))}</button>` : ''}
-        ${t.status === 'published' && !registrationOnly(t) && (t.team_size || 1) <= 1 ? `<button class="mini-button" data-act="start-hand" data-id="${t.id}" type="button" title="${esc(tr('Il primo round lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>` : ''}
+        ${startButtons(t)}
         ${registrationOnly(t) ? '' : `<a class="mini-button" href="control.html?t=${t.id}" target="_blank" rel="noopener">🖥 Regia a parte</a>`}
         <button class="mini-button" data-act="edit" data-id="${t.id}" type="button">✏ ${esc(tr('Modifica'))}</button>
         <button class="mini-button" data-act="dup" data-id="${t.id}" type="button">${esc(tr('Duplica'))}</button>
@@ -647,10 +667,12 @@ async function tournamentAction(act, id) {
     : null;
   if (confirmMsg && !window.confirm(confirmMsg)) return;
   try {
-    if (act === 'start') await apiFetch(`/tournaments/${id}/start`, { method: 'POST' });
-    if (act === 'start-hand') {
-      await apiFetch(`/tournaments/${id}/start?by_hand=true`, { method: 'POST' });
-      toast(tr('Torneo avviato: ora scrivi gli abbinamenti del primo round.'));
+    if (act === 'start' || act === 'start-hand') {
+      const byHand = act === 'start-hand';
+      await apiFetch(`/tournaments/${id}/start${byHand ? '?by_hand=true' : ''}`, { method: 'POST' });
+      toast(byHand
+        ? tr('Torneo avviato: ora scrivi gli abbinamenti del primo round.')
+        : tr('Torneo avviato.'));
       await loadTournaments();
       openEvent(id, 'regia');
       return;

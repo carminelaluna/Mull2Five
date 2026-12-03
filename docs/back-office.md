@@ -31,7 +31,9 @@ ricevono un'email, anche con le email del torneo spente.
 
 Su ogni scheda: un contatore di avvisi (solo quelli veri, non le note) e le
 azioni rapide — Avvia, Avvia a mano, Regia a parte, Modifica, Duplica, Ripeti, ★ Modello,
-Chiudi.
+Chiudi. **Avvia** e **Avvia a mano** ci sono anche dentro il torneo, in alto, da
+qualunque scheda: dopo l'avvio si apre la Regia. Un torneo annullato non si può
+più avviare, e una riga in alto lo dice.
 
 **Nuovo evento** chiede il minimo: nome, gioco, formato (da una tendina, con
 "Altro" per i formati di casa), data e ora, luogo e città, posti, quota. Se il

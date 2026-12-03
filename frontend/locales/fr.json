@@ -457,7 +457,6 @@
   "Nessun metodo di pagamento configurato — contatta l'organizzatore": "Aucun moyen de paiement configuré — contactez l'organisateur",
   "Nessun negozio configurato.": "Aucune boutique configurée.",
   "Nessun risultato.": "Aucun résultat.",
-  "Nessun round. Avvia il torneo e genera il primo round.": "Aucune ronde. Lancez le tournoi et générez la première ronde.",
   "Nessun tag selezionato: scegline almeno uno, o torna a \"Tutti gli iscritti\".": "Aucun tag sélectionné : choisissez-en au moins un, ou revenez à « Tous les inscrits ».",
   "Nessun tag: creane uno qui sotto.": "Aucun tag : créez-en un ci-dessous.",
   "Nessun torneo concluso ancora.": "Aucun tournoi terminé pour l'instant.",
@@ -1429,5 +1428,10 @@
   "Liste chiuse dal {quando}": "Listes fermées depuis le {quando}",
   "Per inviare la lista chiedi all'organizzatore di riaprirle.": "Pour envoyer votre liste, demandez à l'organisateur de les rouvrir.",
   "Per riaprirle, scegli una scadenza più avanti e salva.": "Pour les rouvrir, choisissez une échéance plus tardive et enregistrez.",
-  "Le liste sono chiuse: chiedi all'organizzatore di riaprirle": "Les listes sont fermées : demandez à l'organisateur de les rouvrir"
+  "Le liste sono chiuse: chiedi all'organizzatore di riaprirle": "Les listes sont fermées : demandez à l'organisateur de les rouvrir",
+  "Torneo annullato: non si può più avviare. Per giocarlo, duplicalo dalla lista degli eventi.": "Tournoi annulé : il ne peut plus être lancé. Pour le jouer, dupliquez-le depuis la liste des événements.",
+  "Torneo annullato: non si può più avviare.": "Tournoi annulé : il ne peut plus être lancé.",
+  "Torneo avviato.": "Tournoi lancé.",
+  "▶ Avvia torneo": "▶ Lancer le tournoi",
+  "Il torneo non è ancora iniziato.": "Le tournoi n'a pas encore commencé."
 }

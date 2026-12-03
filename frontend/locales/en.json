@@ -454,7 +454,6 @@
   "Nessun metodo di pagamento configurato — contatta l'organizzatore": "No payment method set up — contact the organizer",
   "Nessun negozio configurato.": "No store set up.",
   "Nessun risultato.": "No results.",
-  "Nessun round. Avvia il torneo e genera il primo round.": "No rounds. Start the tournament and generate the first round.",
   "Nessun tag selezionato: scegline almeno uno, o torna a \"Tutti gli iscritti\".": "No tag selected: pick at least one, or go back to \"All registered players\".",
   "Nessun tag: creane uno qui sotto.": "No tags: create one below.",
   "Nessun torneo concluso ancora.": "No completed tournament yet.",
@@ -1423,5 +1422,10 @@
   "Liste chiuse dal {quando}": "Lists closed since {quando}",
   "Per inviare la lista chiedi all'organizzatore di riaprirle.": "To send your list, ask the organizer to reopen them.",
   "Per riaprirle, scegli una scadenza più avanti e salva.": "To reopen them, choose a later deadline and save.",
-  "Le liste sono chiuse: chiedi all'organizzatore di riaprirle": "Lists are closed: ask the organizer to reopen them"
+  "Le liste sono chiuse: chiedi all'organizzatore di riaprirle": "Lists are closed: ask the organizer to reopen them",
+  "Torneo annullato: non si può più avviare. Per giocarlo, duplicalo dalla lista degli eventi.": "Tournament cancelled: it can no longer be started. To play it, duplicate it from the event list.",
+  "Torneo annullato: non si può più avviare.": "Tournament cancelled: it can no longer be started.",
+  "Torneo avviato.": "Tournament started.",
+  "▶ Avvia torneo": "▶ Start tournament",
+  "Il torneo non è ancora iniziato.": "The tournament has not started yet."
 }

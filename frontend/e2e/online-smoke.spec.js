@@ -159,3 +159,35 @@ test('un organizzatore crea un evento e se lo ritrova nella lista', async ({ pag
   await expect(page.locator('#panel')).toContainText(nome, { timeout: 15_000 });
   await expect(page.locator('#panel')).not.toContainText('Nessun evento in corso');
 });
+
+test('un torneo si avvia da dentro, dalla scheda Giocatori, e si apre la Regia', async ({ page }) => {
+  await loginAsOrganizer(page, 'E2E Avvia');
+  await page.waitForURL('**/organizer.html', { timeout: 15_000 });
+  const headers = { Authorization: `Bearer ${await page.evaluate((k) => localStorage.getItem(k), TOKEN_KEY)}` };
+  const domani = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const created = await page.request.post('/api/tournaments', {
+    headers,
+    data: {
+      name: `E2E Avvio ${Date.now()}`, format: 'Modern', starts_on: domani, start_time: '20:00', capacity: 8,
+      entry_fee_cents: 0, currency: 'EUR', status: 'published', pay_at_event: true, decklist_required: false,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { id, name } = await created.json();
+  for (const player of ['Uno', 'Due']) {
+    const added = await page.request.post(`/api/tournaments/${id}/walk-in`, {
+      headers, data: { display_name: `E2E ${player}`, email: uniqueEmail() },
+    });
+    expect(added.status()).toBe(201);
+  }
+
+  await page.reload();
+  await page.click(`[data-open="${id}"] .bo-event-name`);
+  await expect(page.locator('#boCrumb')).toContainText(name);
+  await page.click('#boCrumb [data-act="start"]');
+
+  await expect(page.locator('#boCrumb')).toContainText('In corso', { timeout: 15_000 });
+  await expect(page.locator('.bo-tab.active')).toContainText('Regia');
+  await expect(page.locator('#panel')).toContainText('E2E Uno', { timeout: 15_000 });
+  await expect(page.locator('#boCrumb [data-act="start"]')).toHaveCount(0);
+});
