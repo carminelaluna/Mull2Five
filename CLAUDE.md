@@ -95,6 +95,10 @@ va aggiornato quando cambia una procedura o arriva un avviso nuovo.
   avanti. Erano i rossi intermittenti della suite — sempre un 401, ogni volta su
   un test diverso. `SCARTO_OROLOGIO` in `backend/app/security.py` concede
   sessanta secondi.
+- **L'indirizzo di chi visita si chiede solo a `visitor_ip`** (`core/visitor.py`),
+  mai a `request.client` né a `X-Forwarded-For`: quell'intestazione comincia con
+  quello che manda il visitatore (03/12/2026). Su Render vale `CF-Connecting-IP`.
+  Un limite nuovo con una `key_func` sua passa da lì (`tests/test_visitor_address.py`).
 - **ID e secret Google scambiati su Render** (24/11/2026): il bottone compare lo
   stesso, ma Google rifiuta l'accesso e il secret finisce nell'URL pubblico che
   restituisce `/api/auth/google/start`. Controllo: lì il `client_id` deve finire
@@ -106,7 +110,7 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 853 backend (SQLite e
+ESLint sul frontend, Alembic sullo schema. Test: 859 backend (SQLite e
 PostgreSQL), 101 frontend, 24 dell'app Android, 10 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 

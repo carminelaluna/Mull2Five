@@ -31,8 +31,13 @@ millisecondi in più. Dati dei giocatori in UE, come vuole il GDPR.
 ## Passo 1 — Codice ✓ fatto
 
 - `Dockerfile` in due fasi: Node costruisce `frontend/dist`, l'immagine Python lo
-  serve. Porta da `$PORT` (la assegna Render); si fida dell'IP inoltrato dal proxy,
-  altrimenti il rate limit vedrebbe tutti i visitatori come uno solo.
+  serve. Porta da `$PORT` (la assegna Render); dal proxy
+  prende solo se la richiesta era in HTTPS (`FORWARDED_ALLOW_IPS`).
+- `backend/app/core/visitor.py`: l'indirizzo di chi visita, su cui contano i
+  limiti alle richieste (accesso, iscrizione, reset password…). Su Render è quello
+  di Cloudflare (`CF-Connecting-IP`), che il visitatore non può scrivere da sé. Si
+  accende da solo: Render mette `RENDER=true` in ogni servizio. Se un giorno si
+  cambia hosting, o si mette un altro proxy davanti, va rivisto questo file.
 - `backend/app/main.py`: con `FRONTEND_DIST` (impostata nell'immagine) le pagine
   sono servite su `/`, dopo `/api`, `/health` e `/docs`. In sviluppo non cambia niente.
 - `backend/app/db.py`: pool da `DB_POOL_SIZE` / `DB_MAX_OVERFLOW`; RLS attiva su

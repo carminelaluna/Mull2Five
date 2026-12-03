@@ -111,6 +111,21 @@ riuscito) sono in **Events**.
 ⚠️ Render → `mull2five` → **Manual Deploy** → **Deploy latest commit**.
 Se il problema era la cache della build: **Clear build cache & deploy**.
 
+### A tutti esce "troppe richieste" (429)
+
+I limiti contano per indirizzo di chi visita (`backend/app/core/visitor.py`). Se
+un 429 esce a persone in posti diversi, il sito le sta vedendo come una sola:
+vuol dire che non arriva più l'indirizzo scritto da Cloudflare.
+
+1. Render → il servizio → **Restart**: i conti ripartono da zero, e c'è un minuto
+   di respiro.
+2. Torna alla versione precedente (sezione 4) se è cominciato con un deploy.
+3. Altrimenti guarda su `status.render.com`: potrebbe essere cambiato qualcosa
+   davanti al sito.
+
+Se invece capita solo in un negozio, è il Wi-Fi condiviso: per il sito chi sta
+sulla stessa rete è un indirizzo solo.
+
 ### Il database non risponde
 1. Supabase → progetto di produzione: c'è scritto *Paused*? → **Resume project**
    (circa sei minuti), poi su Render **Deploy latest commit**. In produzione non

@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     # "staging", "test" — è una copia, e una copia non va né indicizzata dai
     # motori di ricerca né scambiata per l'originale da chi ci capita.
     app_env: str = "development"
+    # Vero su Render, che mette da solo RENDER=true: davanti c'è Cloudflare, e
+    # l'indirizzo di chi visita si prende da lì (core/visitor.py).
+    render: bool = False
     app_url: AnyHttpUrl = "http://127.0.0.1:8000"
     frontend_url: AnyHttpUrl = "http://127.0.0.1:8000"
     secret_key: str = Field(default="dev-secret-change-me", min_length=16)

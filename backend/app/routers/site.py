@@ -30,6 +30,7 @@ from backend.app.core.cache import cache_get, cache_set
 from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
 from backend.app.core.limiter import limiter
+from backend.app.core.visitor import visitor_ip
 from backend.app.db import get_db
 from backend.app.models import (
     AnalyticsDay,
@@ -249,8 +250,7 @@ def _visitor_code(request: Request, salt: str) -> str:
     """L'impronta di chi sta guardando, per contarlo una volta sola al giorno.
     L'IP e lo user agent entrano nel conto ma non vengono mai salvati, e il
     segreto del giorno si cancella il giorno dopo: il codice resta un numero."""
-    forwarded = request.headers.get("x-forwarded-for", "")
-    ip = forwarded.split(",")[0].strip() or (request.client.host if request.client else "")
+    ip = visitor_ip(request)
     agent = request.headers.get("user-agent", "")
     return hashlib.sha256(f"{salt}|{ip}|{agent}".encode()).hexdigest()[:32]
 

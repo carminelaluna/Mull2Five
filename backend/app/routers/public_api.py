@@ -10,11 +10,11 @@ personali (email, ID presso l'editore, pagamenti) da qui non escono mai.
 from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from slowapi.util import get_remote_address
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from backend.app.core.limiter import limiter
+from backend.app.core.visitor import visitor_ip
 from backend.app.db import get_db
 from backend.app.models import (
     ApiKey,
@@ -37,7 +37,7 @@ LAST_USED_EVERY = timedelta(minutes=1)
 
 def _key_or_ip(request: Request) -> str:
     """Il limite di richieste vale per chiave: più siti dietro lo stesso IP non si pestano i piedi."""
-    return request.headers.get("X-API-Key") or get_remote_address(request)
+    return request.headers.get("X-API-Key") or visitor_ip(request)
 
 
 def store_for_key(request: Request, db: Session = Depends(get_db)) -> Organization:

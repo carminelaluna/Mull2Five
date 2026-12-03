@@ -182,15 +182,19 @@ def test_internal_navigation_behind_a_proxy_is_not_a_new_visit(client, db_sessio
     assert (row.referrer, row.views, row.entries) == ("", 1, 0)
 
 
-def test_unique_visitors_are_counted_without_storing_the_ip(client, db_session):
+def test_unique_visitors_are_counted_without_storing_the_ip(client, db_session, monkeypatch):
+    from backend.app.core.config import get_settings
     from backend.app.models import AnalyticsDay, VisitorDay
+
+    monkeypatch.setattr(get_settings(), "render", True)
 
     page = {"path": "/", "referrer": "https://google.com/", "width": 390}
     hit = lambda headers: client.post("/api/analytics/hit", json=page, headers=headers)  # noqa: E731
-    visitor = {**BROWSER, "X-Forwarded-For": "203.0.113.7"}
+    visitor = {**BROWSER, "CF-Connecting-IP": "203.0.113.7"}
     hit(visitor)
     hit(visitor)                                   # stessa persona, stesso giorno: una sola
-    hit({**BROWSER, "X-Forwarded-For": "203.0.113.9"})
+    hit({**visitor, "X-Forwarded-For": "198.51.100.1"})   # un indirizzo inventato non è un'altra persona
+    hit({**BROWSER, "CF-Connecting-IP": "203.0.113.9"})
 
     day = db_session.query(AnalyticsDay).one()
     assert day.visitors == 2 and day.salt                # il segreto di oggi c'è

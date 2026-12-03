@@ -16,9 +16,10 @@ RUN npm run build
 # ── Fase 2: backend, che serve anche le pagine ─────────────
 FROM python:3.12-slim
 
-# FORWARDED_ALLOW_IPS: davanti c'è il proxy di Render. Senza fidarsi del suo
-# X-Forwarded-For ogni visitatore avrebbe lo stesso IP, quello del proxy, e il
-# rate limit per IP bloccherebbe tutti insieme.
+# FORWARDED_ALLOW_IPS: davanti c'è il proxy di Render, che dice se la richiesta
+# era in HTTPS (X-Forwarded-Proto). L'indirizzo di chi visita NON si prende da
+# qui, perché l'inizio di X-Forwarded-For lo scrive chi visita: i limiti contano
+# su core/visitor.py.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     FRONTEND_DIST=/app/frontend/dist \
