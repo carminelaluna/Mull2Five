@@ -51,7 +51,8 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   tavolo e avversario e tutti gli abbinamenti del turno, il risultato da
   mandare, confermare o contestare, la classifica, i risultati pubblici, e
   "Ritirati" o "Annulla l'iscrizione". Mentre il torneo è in corso la
-  schermata si aggiorna ogni 30 secondi.
+  schermata si aggiorna ogni 30 secondi. Chi è nello staff di un torneo trova in
+  cima **Tornei da gestire**: vedi "Gestire un torneo".
 - **Profilo** — accesso con password o con Google, registrazione, password
   dimenticata, uscita, la **lingua** (dal 30/11/2026: come il telefono o una
   delle cinque del sito, `data/AppLanguage.kt`; da Android 13 è la lingua
@@ -110,7 +111,26 @@ registrato: "Esci da tutti i dispositivi", un reset della password o Google che
 prende il posto della password lo spengono (`token_version`). Dieci telefoni al
 massimo per account; i token che Google non riconosce più se ne vanno da soli.
 
-**Non c'è** il back-office: gli organizzatori usano il sito.
+**Gestire un torneo** (dal 03/12/2026, `ui/manage`): chi fa parte dello staff del
+negozio, e chi è capojudge, scorekeeper o judge di un torneo, lo manda avanti dal
+telefono. È la Regia del sito, con le stesse chiamate e gli stessi permessi (li
+controlla il server a ogni chiamata, l'app nasconde solo i pulsanti):
+
+- **Tavoli** — il turno col conto alla rovescia (avvia, riavvia, +5 minuti,
+  ferma), i tavoli con filtri e ricerca, "Genera il turno", "Avvia il torneo" e
+  "Chiudi il torneo". Toccando un tavolo: risultato (o conferma di quello
+  proposto), chi lo segue, tempo in più, stato del tavolo, e per ogni giocatore
+  penalità, deck check e "Assente". Si aggiorna ogni dieci secondi.
+- **Classifica**.
+- **Giocatori**, solo per chi organizza: check-in, "Segna come pagato", ritira e
+  rimetti in gioco.
+- **Staff** — chi c'è; l'organizzatore e il capojudge aggiungono e tolgono.
+
+L'elenco mostra i tornei in corso, in programma e conclusi da meno di una
+settimana. **Creare o modificare un torneo dall'app non si può**: il back-office
+resta sul sito, con gli abbinamenti a mano, le bozze e i rimborsi. Queste
+chiamate partono sempre a nome dell'account (`staffApi`), anche con il profilo di
+un figlio aperto.
 
 **Le lingue** sono quelle del sito: italiano, inglese, spagnolo, francese e
 tedesco, scelte da quella del telefono. I testi dell'app stanno in

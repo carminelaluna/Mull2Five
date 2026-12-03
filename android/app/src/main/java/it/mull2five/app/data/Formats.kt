@@ -1,9 +1,13 @@
 package it.mull2five.app.data
 
 import java.text.NumberFormat
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Currency
 import java.util.Locale
@@ -44,6 +48,21 @@ object Formats {
         runCatching {
             OffsetDateTime.parse(isoDateTime).atZoneSameInstant(zone).format(DateTimeFormatter.ofPattern("HH:mm"))
         }.getOrDefault("")
+
+    /** I secondi che mancano a un istante del server, negativi se è passato; null se non è una data. */
+    fun secondsTo(isoDateTime: String, now: Instant = Instant.now()): Long? =
+        runCatching { Duration.between(now, instant(isoDateTime)).seconds }.getOrNull()
+
+    // Senza fuso (SQLite, in sviluppo) l'ora del server è UTC.
+    private fun instant(text: String): Instant =
+        runCatching { OffsetDateTime.parse(text).toInstant() }
+            .getOrElse { LocalDateTime.parse(text).toInstant(ZoneOffset.UTC) }
+
+    /** 3005 → "50:05"; a tempo scaduto quanto è passato, "-1:03". */
+    fun countdown(seconds: Long): String {
+        val abs = kotlin.math.abs(seconds)
+        return (if (seconds < 0) "-" else "") + "%d:%02d".format(abs / 60, abs % 60)
+    }
 
     private fun parse(iso: String): LocalDate? = runCatching { LocalDate.parse(iso.take(10)) }.getOrNull()
 }

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,10 +50,12 @@ import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.LoadingBox
 import it.mull2five.app.ui.LocalContainer
 import it.mull2five.app.ui.MessageBox
+import it.mull2five.app.ui.NavRow
 import it.mull2five.app.ui.SectionTitle
 import it.mull2five.app.ui.Tone
 import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.inbox.InboxAction
+import it.mull2five.app.ui.manage.manageable
 import it.mull2five.app.ui.theme.Brand
 import kotlinx.coroutines.launch
 
@@ -59,6 +64,10 @@ class MyRegistrationsViewModel(private val c: AppContainer) : ViewModel() {
     var state by mutableStateOf<Load<List<MyRegistration>>>(Load.Loading)
         private set
     var refreshing by mutableStateOf(false)
+        private set
+
+    /** Quanti tornei si gestiscono: chi è nello staff trova qui la porta (ui/manage). */
+    var managed by mutableStateOf(0)
         private set
 
     fun load(pull: Boolean = false) {
@@ -70,12 +79,15 @@ class MyRegistrationsViewModel(private val c: AppContainer) : ViewModel() {
                 .onFailure { if (state !is Load.Ready || pull) state = Load.Failed(c.messageOf(it)) }
             refreshing = false
         }
+        viewModelScope.launch {
+            c.attempt { c.staffApi.workingTournaments().manageable().size }.onSuccess { managed = it }
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyRegistrationsScreen(onOpen: (Int) -> Unit, onLogin: () -> Unit, onBrowse: () -> Unit) {
+fun MyRegistrationsScreen(onOpen: (Int) -> Unit, onLogin: () -> Unit, onBrowse: () -> Unit, onManage: () -> Unit) {
     val vm = appViewModel { MyRegistrationsViewModel(it) }
     val session = LocalContainer.current.session
     val user by session.user.collectAsStateWithLifecycle()
@@ -94,6 +106,17 @@ fun MyRegistrationsScreen(onOpen: (Int) -> Unit, onLogin: () -> Unit, onBrowse: 
         }
         Column(modifier.fillMaxSize()) {
             acting?.let { ActingBanner(it.name, onStop = { session.actAs(null) }) }
+            // Con il profilo di un figlio si guardano le sue iscrizioni: lo staff è dell'account.
+            if (vm.managed > 0 && acting == null) {
+                Surface(color = Brand.AccentDim, shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+                    NavRow(
+                        stringResource(R.string.manage_title),
+                        icon = Icons.Filled.Build,
+                        detail = pluralStringResource(R.plurals.manage_count, vm.managed, vm.managed),
+                        onClick = onManage,
+                    )
+                }
+            }
             PullToRefreshBox(isRefreshing = vm.refreshing, onRefresh = { vm.load(pull = true) }, modifier = Modifier.fillMaxSize()) {
                 when (val state = vm.state) {
                     Load.Loading -> LoadingBox()

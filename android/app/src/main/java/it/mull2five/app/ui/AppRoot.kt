@@ -55,6 +55,8 @@ import it.mull2five.app.ui.login.AuthEvent
 import it.mull2five.app.ui.login.AuthViewModel
 import it.mull2five.app.ui.login.GoogleSignupScreen
 import it.mull2five.app.ui.login.LoginScreen
+import it.mull2five.app.ui.manage.ManageListScreen
+import it.mull2five.app.ui.manage.ManageScreen
 import it.mull2five.app.ui.mine.MyRegistrationsScreen
 import it.mull2five.app.ui.mine.MyTournamentScreen
 import it.mull2five.app.ui.profile.PlayerScreen
@@ -89,10 +91,13 @@ object Routes {
     const val TICKET = "segnalazione/{id}"
     const val NEW_TICKET = "nuova-segnalazione?profilo={profilo}"
     const val INBOX = "campanella"
+    const val MANAGE_LIST = "gestione"
+    const val MANAGE = "gestione/{id}"
 
     fun event(id: Int, register: Boolean = false) = "evento/$id?iscriviti=$register"
     fun myTournament(id: Int) = "torneo/$id"
     fun results(id: Int) = "risultati/$id"
+    fun manage(id: Int) = "gestione/$id"
     fun store(slug: String) = "negozio/${Uri.encode(slug)}"
     fun circuit(slug: String) = "circuito/${Uri.encode(slug)}"
     fun manifestation(slug: String) = "manifestazione/${Uri.encode(slug)}"
@@ -260,6 +265,7 @@ fun AppRoot(container: AppContainer) {
                         onOpen = { nav.navigate(Routes.myTournament(it)) },
                         onLogin = { nav.navigate(Routes.LOGIN) },
                         onBrowse = { nav.switchTab(Routes.EVENTS) },
+                        onManage = { nav.navigate(Routes.MANAGE_LIST) },
                     )
                 }
                 composable(Routes.MY_TOURNAMENT, arguments = idArgument) { backStack ->
@@ -270,6 +276,14 @@ fun AppRoot(container: AppContainer) {
                         onOpenEvent = { openEvent(id) },
                         onResults = { nav.navigate(Routes.results(id)) },
                     )
+                }
+
+                // Gestire un torneo: solo chi è nello staff ci arriva, e il server controlla a ogni chiamata.
+                composable(Routes.MANAGE_LIST) {
+                    ManageListScreen(onBack = back, onOpen = { nav.navigate(Routes.manage(it)) })
+                }
+                composable(Routes.MANAGE, arguments = idArgument) { backStack ->
+                    ManageScreen(backStack.id(), onBack = back)
                 }
 
                 composable(Routes.PROFILE) {

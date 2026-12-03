@@ -37,6 +37,9 @@ class AppContainer(context: Context) {
     val session = Session(context)
     val texts = ServerText(context)
     val api = Api(siteUrl, session, texts)
+
+    /** Per chi gestisce un torneo: le stesse chiamate, sempre a nome dell'account. */
+    val staffApi = Api(siteUrl, session, texts, actsForProfiles = false)
     val inbox = Inbox(context, api, session)
 
     /** Un indirizzo arrivato da fuori, in attesa che l'interfaccia lo prenda. */

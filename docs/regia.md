@@ -2,7 +2,9 @@
 
 La schermata che si tiene aperta in sala mentre si gioca. Sta dentro l'evento
 (scheda **Regia**) e anche a tutto schermo su `control.html`, per un secondo
-monitor o per i judge, che nel back-office non entrano.
+monitor o per i judge, che nel back-office non entrano. Dal 03/12/2026 sta anche
+**nell'app Android**: scheda Iscrizioni, "Tornei da gestire" (`docs/android.md`).
+Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
 
 ## Cosa c'è
 

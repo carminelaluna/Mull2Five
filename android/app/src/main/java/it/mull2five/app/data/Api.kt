@@ -28,7 +28,13 @@ class ApiException(val status: Int, message: String) : Exception(message)
  * nell'intestazione Authorization. Un 401 con un token in mano vuol dire
  * sessione scaduta o chiusa altrove: la sessione si svuota e l'app lo vede.
  */
-class Api(siteUrl: String, private val session: Session, private val texts: ServerText) {
+class Api(
+    siteUrl: String,
+    private val session: Session,
+    private val texts: ServerText,
+    /** Falso per chi lavora a un torneo: lo fa a nome suo, anche con il profilo di un figlio aperto. */
+    private val actsForProfiles: Boolean = true,
+) {
     private val base = "$siteUrl/api"
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -144,6 +150,76 @@ class Api(siteUrl: String, private val session: Session, private val texts: Serv
 
     suspend fun sendDecklist(id: Int, body: DecklistIn) {
         send("POST", "/tournaments/$id/decklist", json.encodeToString(body))
+    }
+
+    // ── Gestire un torneo: staff e judge (docs/regia.md) ──────────────────
+
+    /** I tornei in cui si lavora: i propri, quelli del negozio e quelli in cui si è nello staff. */
+    suspend fun workingTournaments(): List<Tournament> = get("/tournaments/mine", listOf("working" to "true"))
+    suspend fun myRole(id: Int): TournamentRole = get("/tournaments/$id/my-role")
+
+    suspend fun startTournament(id: Int) { send("POST", "/tournaments/$id/start", null) }
+    suspend fun closeTournament(id: Int) { send("POST", "/tournaments/$id/close", null) }
+    /** `force` per un turno oltre quelli previsti: senza, il server risponde 409. */
+    suspend fun createRound(id: Int, force: Boolean) {
+        send("POST", "/tournaments/$id/rounds", null, listOf("force" to "$force"))
+    }
+
+    suspend fun restartTimer(id: Int, minutes: Int) {
+        send("POST", "/tournaments/$id/timer/restart", json.encodeToString(MinutesIn(minutes)))
+    }
+    suspend fun extendTimer(id: Int, minutes: Int) {
+        send("POST", "/tournaments/$id/timer/extend", json.encodeToString(MinutesIn(minutes)))
+    }
+    suspend fun stopTimer(id: Int) { send("POST", "/tournaments/$id/timer/stop", null) }
+
+    suspend fun setResult(id: Int, pairingId: Int, body: ResultIn) {
+        send("PATCH", "/tournaments/$id/pairings/$pairingId/result", json.encodeToString(body))
+    }
+    /** Cambiare un risultato già scritto: solo l'organizzatore, e resta nel registro. */
+    suspend fun correctResult(id: Int, pairingId: Int, body: ResultIn) {
+        send("PATCH", "/tournaments/$id/pairings/$pairingId/correct", json.encodeToString(body))
+    }
+    suspend fun confirmReport(id: Int, pairingId: Int) {
+        send("POST", "/tournaments/$id/pairings/$pairingId/confirm-report", null)
+    }
+    suspend fun extendTable(id: Int, pairingId: Int, minutes: Int) {
+        send("PATCH", "/tournaments/$id/pairings/$pairingId/extend", json.encodeToString(MinutesIn(minutes)))
+    }
+    suspend fun assignTable(id: Int, pairingId: Int, userId: Int?) {
+        send("PATCH", "/tournaments/$id/pairings/$pairingId/assign", json.encodeToString(TableAssignIn(userId)))
+    }
+    suspend fun setTableStatus(id: Int, pairingId: Int, status: String) {
+        send("PATCH", "/tournaments/$id/pairings/$pairingId/status", json.encodeToString(TableStatusIn(status)))
+    }
+    suspend fun noShow(id: Int, pairingId: Int, body: NoShowIn) {
+        send("POST", "/tournaments/$id/pairings/$pairingId/tardiness", json.encodeToString(body))
+    }
+
+    suspend fun penalties(id: Int): List<Penalty> = get("/tournaments/$id/penalties")
+    suspend fun addPenalty(id: Int, body: PenaltyIn) {
+        send("POST", "/tournaments/$id/penalties", json.encodeToString(body))
+    }
+    suspend fun tableDeckChecks(id: Int): List<TableDeckCheck> = get("/tournaments/$id/deck-checks")
+    suspend fun addDeckCheck(id: Int, body: TableDeckCheckIn) {
+        send("POST", "/tournaments/$id/deck-checks", json.encodeToString(body))
+    }
+
+    suspend fun staff(id: Int): List<StaffMember> = get("/tournaments/$id/staff")
+    suspend fun addStaff(id: Int, body: StaffIn) { send("POST", "/tournaments/$id/staff", json.encodeToString(body)) }
+    suspend fun removeStaff(id: Int, staffId: Int) { send("DELETE", "/tournaments/$id/staff/$staffId", null) }
+
+    /** Gli iscritti, per il banco: li vede solo chi organizza. Duecento per pagina. */
+    suspend fun players(id: Int, page: Int): List<DeskRegistration> =
+        get("/tournaments/$id/registrations", listOf("page" to "$page", "page_size" to "$PLAYERS_PAGE"))
+    suspend fun setCheckIn(id: Int, registrationId: Int, checkedIn: Boolean) {
+        send("PATCH", "/tournaments/$id/registrations/$registrationId/check-in", null, listOf("checked_in" to "$checkedIn"))
+    }
+    suspend fun setDropped(id: Int, registrationId: Int, dropped: Boolean) {
+        send("PATCH", "/tournaments/$id/registrations/$registrationId/drop", null, listOf("dropped" to "$dropped"))
+    }
+    suspend fun markPaid(id: Int, registrationId: Int) {
+        send("POST", "/tournaments/$id/registrations/$registrationId/mark-paid", null)
     }
 
     // ── Le liste salvate ──────────────────────────────────────────────────
@@ -303,7 +379,7 @@ class Api(siteUrl: String, private val session: Session, private val texts: Serv
         }
         val token = bearer ?: session.token
         // Per il profilo di un figlio: iscrizioni, pagamenti e liste (acting.js). L'account no.
-        val acting = session.acting.value?.takeIf { token != null && ACTING_PATHS.any(path::startsWith) }
+        val acting = session.acting.value?.takeIf { actsForProfiles && token != null && ACTING_PATHS.any(path::startsWith) }
         val request = Request.Builder().url(url).method(method, content)
             .header("Accept", "application/json")
             .apply { if (token != null) header("Authorization", "Bearer $token") }
@@ -335,9 +411,10 @@ class Api(siteUrl: String, private val session: Session, private val texts: Serv
         } ?: texts.generic(status)
     }
 
-    private companion object {
-        val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
-        val ACTING_PATHS = listOf("/tournaments", "/decks", "/payments", "/cards")
+    companion object {
+        const val PLAYERS_PAGE = 200
+        private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
+        private val ACTING_PATHS = listOf("/tournaments", "/decks", "/payments", "/cards")
     }
 }
 

@@ -107,7 +107,7 @@ critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
 ESLint sul frontend, Alembic sullo schema. Test: 702 backend (SQLite e
-PostgreSQL), 79 frontend, 20 dell'app Android, 9 end-to-end. `/health` dice quale commit sta girando
+PostgreSQL), 79 frontend, 24 dell'app Android, 9 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -228,7 +228,8 @@ e metagame), risultati pubblici, le mie iscrizioni con il torneo dal vivo
 (check-in, pagamento, lista, turno e tutti gli abbinamenti, risultato,
 classifica, ritiro, ID Wizards), statistiche, le mie liste con l'editor,
 segnalazioni, account (Google, profili dei figli con `X-Act-As`, esporta,
-elimina) — sulla stessa API del sito; niente back-office. Pacchetto `it.mull2five.app`, e `it.mull2five.app.staging` che parla
+elimina) — sulla stessa API del sito. Dal 3 dicembre chi è nello staff ci
+gestisce i tornei (`ui/manage`, la Regia sul telefono); crearli no, il back-office resta sul sito. Pacchetto `it.mull2five.app`, e `it.mull2five.app.staging` che parla
 con lo staging. **L'accesso con Google dell'app** è un giro a sé con PKCE
 (`/api/auth/google/app/start|finish|complete` in `routers/google_auth.py`):
 Chrome non passa il cookie all'app, quindi la `/callback` rimanda a

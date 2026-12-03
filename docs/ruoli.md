@@ -43,11 +43,16 @@ Indipendente dal ruolo: un giocatore può essere capojudge di un torneo.
 - **Organizzatore del negozio** — gestisce **tutti** i tornei del negozio, non
   solo quelli che ha creato lui.
 
+## Dal sito e dall'app
+
+Creare e modificare un torneo si fa **solo dal sito**. Mandarlo avanti si fa dal
+sito (Regia) e dall'app ("Tornei da gestire"), con gli stessi permessi.
+
 ## In pratica
 
 | Azione | Chi |
 |---|---|
-| Creare e modificare un torneo | organizzatore del torneo |
+| Creare e modificare un torneo (solo dal sito) | organizzatore del torneo |
 | Avviare il torneo | organizzatore del torneo |
 | Generare il turno successivo | organizzatore **o capojudge** |
 | Inserire un risultato | organizzatore, capojudge, judge |

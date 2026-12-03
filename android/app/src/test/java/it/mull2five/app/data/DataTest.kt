@@ -6,6 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Base64
+import java.time.Instant
 import java.util.Locale
 
 class PkceTest {
@@ -78,6 +79,59 @@ class FormatsTest {
     fun `una data rotta resta com'e`() {
         assertEquals("domani", Formats.date("domani"))
         assertEquals("5", Formats.day("2026-12-05"))
+    }
+}
+
+class ManageTest {
+    private fun table(number: Int, result: String = "", report: String = "", status: String = "playing", judge: Int? = null, bye: Boolean = false) =
+        Pairing(
+            id = number, tableNumber = number, playerA = "Anna $number", playerARegistrationId = number * 2,
+            playerB = if (bye) null else "Bruno $number", playerBRegistrationId = if (bye) null else number * 2 + 1,
+            result = result, reportStatus = report, tableStatus = status, assignedJudgeId = judge,
+        )
+
+    @Test
+    fun `il risultato conta piu del referto, e il referto piu dello stato a mano`() {
+        assertEquals(TableState.BYE, table(1, bye = true).state)
+        assertEquals(TableState.DONE, table(1, result = "A", report = "conflict").state)
+        assertEquals(TableState.CONFLICT, table(1, report = "conflict", status = "called").state)
+        assertEquals(TableState.PROPOSED, table(1, report = "pending", status = "attention").state)
+        assertEquals(TableState.ATTENTION, table(1, status = "attention").state)
+        assertFalse(table(1, bye = true).isOpen)
+        assertTrue(table(1, report = "pending").isOpen)
+    }
+
+    @Test
+    fun `i tavoli si filtrano per stato, judge, numero e nome`() {
+        val all = listOf(table(12, report = "pending"), table(2, judge = 7), table(1, result = "A"))
+        assertEquals(listOf(1, 2, 12), all.filtered(TableFilter.ALL, "", 7).map { it.tableNumber })
+        assertEquals(listOf(2, 12), all.filtered(TableFilter.OPEN, "", 7).map { it.tableNumber })
+        assertEquals(listOf(12), all.filtered(TableFilter.TO_CONFIRM, "", 7).map { it.tableNumber })
+        assertEquals(listOf(2), all.filtered(TableFilter.MINE, "", 7).map { it.tableNumber })
+        assertEquals(listOf(2), all.filtered(TableFilter.ALL, "2", 7).map { it.tableNumber })
+        assertEquals(listOf(12), all.filtered(TableFilter.ALL, "bruno 12", 7).map { it.tableNumber })
+    }
+
+    @Test
+    fun `ognuno fa quello che il suo incarico permette`() {
+        assertTrue(TournamentRole("organizer").isOrganizer)
+        assertTrue(TournamentRole("head_judge").canRunRounds)
+        assertFalse(TournamentRole("head_judge").isOrganizer)
+        assertTrue(TournamentRole("scorekeeper").canConfirm)
+        assertFalse(TournamentRole("scorekeeper").canRunRounds)
+        assertTrue(TournamentRole("judge").isStaff)
+        assertFalse(TournamentRole("judge").canConfirm)
+        assertFalse(TournamentRole("player").isStaff)
+    }
+
+    @Test
+    fun `il conto alla rovescia, anche a tempo scaduto`() {
+        assertEquals("50:05", Formats.countdown(3005))
+        assertEquals("-1:03", Formats.countdown(-63))
+        val now = Instant.parse("2026-12-03T10:00:00Z")
+        assertEquals(60L, Formats.secondsTo("2026-12-03T11:01:00+01:00", now))
+        assertEquals(60L, Formats.secondsTo("2026-12-03T10:01:00.5", now))
+        assertNull(Formats.secondsTo("domani", now))
     }
 }
 

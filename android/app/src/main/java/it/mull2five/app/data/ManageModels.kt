@@ -1,0 +1,149 @@
+package it.mull2five.app.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/*
+ * Gestire un torneo dall'app: staff del negozio, capojudge, scorekeeper e judge
+ * (la Regia del sito, frontend/js/console.js). Creare un torneo no: quello resta
+ * al sito.
+ */
+
+/** TournamentRoleOut: che cosa si è su questo torneo, e quindi cosa si può fare. */
+@Serializable
+data class TournamentRole(
+    val role: String = "none",
+    @SerialName("can_manage_judges") val canManageJudges: Boolean = false,
+) {
+    val isOrganizer: Boolean get() = role == "organizer"
+    val canRunRounds: Boolean get() = role == "organizer" || role == "head_judge"
+    val canConfirm: Boolean get() = canRunRounds || role == "scorekeeper"
+    val isStaff: Boolean get() = canConfirm || role == "judge"
+}
+
+/** StaffOut. */
+@Serializable
+data class StaffMember(
+    val id: Int,
+    @SerialName("user_id") val userId: Int,
+    @SerialName("display_name") val displayName: String,
+    val role: String = "judge",
+)
+
+/** PenaltyOut. */
+@Serializable
+data class Penalty(
+    val id: Int,
+    @SerialName("registration_id") val registrationId: Int,
+    @SerialName("round_id") val roundId: Int? = null,
+    val kind: String = "warning",
+    val note: String = "",
+)
+
+/** DeckCheckOut: il controllo di una lista al tavolo. */
+@Serializable
+data class TableDeckCheck(
+    val id: Int,
+    @SerialName("registration_id") val registrationId: Int,
+    @SerialName("round_number") val roundNumber: Int? = null,
+    @SerialName("judge_name") val judgeName: String = "",
+    val result: String = "ok",
+    val note: String = "",
+)
+
+/** UserOut, il nome di un iscritto. */
+@Serializable
+data class DeskPlayer(@SerialName("display_name") val displayName: String)
+
+/** OrganizerRegistrationOut: un iscritto come lo vede il banco. */
+@Serializable
+data class DeskRegistration(
+    val id: Int,
+    val player: DeskPlayer,
+    @SerialName("checked_in") val checkedIn: Boolean = false,
+    val dropped: Boolean = false,
+    val waitlisted: Boolean = false,
+    @SerialName("decklist_status") val decklistStatus: String = "missing",
+    @SerialName("payment_status") val paymentStatus: String = "pending",
+    @SerialName("amount_due_cents") val amountDueCents: Int = 0,
+) {
+    val isPaid: Boolean get() = paymentStatus == "paid" || paymentStatus == "confirmed"
+    val owes: Boolean get() = !isPaid && amountDueCents > 0
+}
+
+/** In che stato è un tavolo: il risultato e il referto contano più dello stato messo a mano. */
+enum class TableState { BYE, DONE, CONFLICT, PROPOSED, ATTENTION, CALLED, PLAYING }
+
+val Pairing.state: TableState
+    get() = when {
+        playerBRegistrationId == null -> TableState.BYE
+        result.isNotBlank() -> TableState.DONE
+        reportStatus == "conflict" -> TableState.CONFLICT
+        reportStatus == "pending" -> TableState.PROPOSED
+        tableStatus == "attention" -> TableState.ATTENTION
+        tableStatus == "called" -> TableState.CALLED
+        else -> TableState.PLAYING
+    }
+
+/** Il tavolo aspetta ancora un risultato. */
+val Pairing.isOpen: Boolean get() = state != TableState.BYE && state != TableState.DONE
+
+/** I tavoli da mostrare: uno dei filtri, e il numero del tavolo o un pezzo di nome. */
+enum class TableFilter { ALL, OPEN, TO_CONFIRM, MINE }
+
+fun List<Pairing>.filtered(filter: TableFilter, query: String, userId: Int?): List<Pairing> {
+    val q = query.trim()
+    return filter {
+        when (filter) {
+            TableFilter.ALL -> true
+            TableFilter.OPEN -> it.isOpen
+            TableFilter.TO_CONFIRM -> it.state == TableState.PROPOSED || it.state == TableState.CONFLICT
+            TableFilter.MINE -> userId != null && it.assignedJudgeId == userId
+        }
+    }.filter {
+        // Un numero è un tavolo: cercando il 2 non si vuole anche il 12.
+        if (q.isNotEmpty() && q.all(Char::isDigit)) it.tableNumber.toString() == q
+        else it.playerA.contains(q, ignoreCase = true) || it.playerB.orEmpty().contains(q, ignoreCase = true)
+    }.sortedBy { it.tableNumber }
+}
+
+// ── Quello che l'app manda ────────────────────────────────────────────────
+
+/** TimerRestartIn, TimerExtendIn, TableExtendIn. */
+@Serializable
+data class MinutesIn(val minutes: Int)
+
+/** TableAssignIn: senza `userId` il tavolo torna libero. */
+@Serializable
+data class TableAssignIn(@SerialName("user_id") val userId: Int?)
+
+@Serializable
+data class TableStatusIn(val status: String)
+
+/** TardinessIn: chi non si presenta perde il match, e si può anche ritirare. */
+@Serializable
+data class NoShowIn(
+    @SerialName("registration_id") val registrationId: Int,
+    val drop: Boolean,
+    val penalty: String = "match_loss",
+)
+
+/** PenaltyCreate. */
+@Serializable
+data class PenaltyIn(
+    @SerialName("registration_id") val registrationId: Int,
+    @SerialName("round_id") val roundId: Int,
+    val kind: String,
+    val note: String,
+)
+
+/** DeckCheckIn. */
+@Serializable
+data class TableDeckCheckIn(
+    @SerialName("registration_id") val registrationId: Int,
+    val result: String,
+    val note: String,
+)
+
+@Serializable
+data class StaffIn(val email: String, val role: String)
