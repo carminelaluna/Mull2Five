@@ -299,6 +299,11 @@ def _shared_space_tag(db_session, creator, name="Nuovi"):
 def test_tag_lifecycle_and_bulk_assignment(client):
     org = _store_organizer(client, "tag-org@example.com")
     players = [_register_user(client, f"tagged{i}@example.com") for i in range(2)]
+    # I tag sono per i giocatori del negozio: chi si è iscritto a un suo torneo.
+    tid = _make(client, org, entry_fee_cents=0)
+    for player in players:
+        assert client.post(f"/api/tournaments/{tid}/registrations", headers=player,
+                           json={"wizards_account": ""}).status_code == 201
 
     created = client.post("/api/tags", headers=org,
                           json={"name": "Nuovi", "color": "#3ba55d", "description": "Prima volta"})

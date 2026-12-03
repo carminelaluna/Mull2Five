@@ -55,6 +55,7 @@ from backend.app.services.stores import (
     can_manage_store,
     is_store_owner,
     keep_place,
+    known_players,
     open_store,
     staff_only,
     store_ids,
@@ -672,8 +673,13 @@ def suspend_player(
     """Esclude un giocatore dagli eventi del negozio. Le iscrizioni che ha già
     restano: l'organizzatore le vede segnalate negli avvisi del torneo e decide."""
     org = _managed_store(slug, user, db)
-    person = (db.get(User, payload.user_id) if payload.user_id
-              else db.scalar(select(User).where(User.email == payload.email.lower())))
+    if payload.user_id:
+        known = known_players([payload.user_id], org.id, user, db)
+        person = db.get(User, payload.user_id) if known else None
+    else:
+        person = db.scalar(select(User).where(User.email == payload.email.lower()))
+    if not person and payload.user_id:
+        raise HTTPException(status_code=404, detail="Non si è mai iscritto a un torneo del negozio")
     if not person:
         raise HTTPException(status_code=404, detail="Nessun account con questa email")
     today = local_today()

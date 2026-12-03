@@ -207,7 +207,8 @@ private fun Bracket(matches: List<BracketMatch>) {
                     },
                 )
             }
-            itemsIndexed(list.sortedBy { it.tableNumber }, key = { _, m -> "match-${m.pairingId}" }) { _, m ->
+            // Già in ordine di tabellone: il numero del tavolo non c'entra.
+            itemsIndexed(list, key = { _, m -> "match-${m.pairingId}" }) { _, m ->
                 Panel {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Side(m.playerA, m.matchWinsA, m.winner != null && m.winner == m.playerA)

@@ -208,6 +208,28 @@ def compute_standings(
     return rows
 
 
+def rank_by_bracket(rows: list[dict], rounds: list[list[tuple]]) -> list[dict]:
+    """Il piazzamento quando c'è un tabellone: conta fin dove si è arrivati.
+
+    `rows` è la classifica della svizzera, `rounds` gli incontri del tabellone
+    turno per turno: (giocatore a, giocatore b o None per un bye, risultato).
+    Davanti chi è andato più avanti; a pari turno vale l'ordine della svizzera.
+    Chi non è entrato nel tabellone resta dietro.
+    """
+    reached: dict[int, float] = {}
+    for number, matches in enumerate(rounds, start=1):
+        for a, b, result in matches:
+            if b is None:
+                reached[a] = number + 1
+            elif result in ("A", "B"):
+                reached[a if result == "A" else b] = number + 1
+                reached[b if result == "A" else a] = number
+            else:
+                reached[a] = reached[b] = number + 0.5      # si gioca ancora
+    ordered = sorted(rows, key=lambda row: -reached.get(row["registration_id"], 0))
+    return [{**row, "position": position} for position, row in enumerate(ordered, start=1)]
+
+
 # ── Squadre ───────────────────────────────────────────────────
 
 

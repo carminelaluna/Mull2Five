@@ -154,6 +154,13 @@ torna alla scheda Eventi.
   ritirato tenendola, perché il torneo non si gioca: pagata online sul conto
   della piattaforma parte subito, le altre restano **rimborso richiesto** e le
   decide il negozio (tutte, se il torneo era già iniziato);
+- **eliminare l'account** (dal profilo) annulla le iscrizioni ai tornei non
+  ancora iniziati, sue e dei figli, con le stesse regole: il posto passa a chi
+  aspetta e chi ha pagato chiede il rimborso. Da un torneo in corso ci si ritira.
+  Le partite giocate restano come «Utente eliminato», senza ID e senza le
+  risposte ai moduli (`leave_tournaments` e `delete_my_account`);
+- **scaricare i propri dati**: iscrizioni con risposte, liste e pagamenti,
+  segnalazioni, notifiche, e le stesse cose per ogni figlio;
 - i **profili che gestisci** (i figli): li iscrivi e paghi tu, al tavolo
   giocano col loro nome. Per aggiungerne uno si apre una segnalazione: nasce un
   account per un minore, quindi lo creiamo noi.

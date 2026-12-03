@@ -193,7 +193,9 @@ gli iscritti. I tag creati prima, quando bastava essere organizzatori, seguono
 chi li ha creati dentro il negozio che apre.
 
 Si crea in Community (nome, colore, descrizione) e si assegna in blocco:
-scegli un torneo, scegli il tag, spunti i giocatori e assegni.
+scegli un torneo, scegli il tag, spunti i giocatori e assegni. Un tag vale solo
+per chi si è iscritto almeno una volta a un torneo del negozio, e l'elenco di chi
+lo porta dà il nome, non l'email.
 
 **A cosa servono davvero**, cioè la parte che mancava:
 
@@ -215,7 +217,8 @@ continua a vederlo — e chi non l'ha ricevuto non se lo ritrova.
 
 Una sospensione vale per gli eventi **del tuo negozio**, con motivo e scadenza.
 Blocca le iscrizioni nuove e segnala chi era già iscritto. Senza data vale
-finché non la revochi.
+finché non la revochi. Si sospende una persona dalla lista iscritti di un proprio
+torneo, o scrivendo l'email del suo account.
 
 ## Negozio
 

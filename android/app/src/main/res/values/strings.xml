@@ -422,7 +422,7 @@
     <string name="account_logout_all">Esci da tutti i dispositivi</string>
     <string name="account_logout_all_text">Le sessioni aperte su telefoni e computer si chiudono, anche questa.</string>
     <string name="account_delete">Elimina l\'account</string>
-    <string name="account_delete_text">Email, nome, ID Wizards e liste salvate vengono cancellati, anche dei profili dei figli; i risultati restano senza il tuo nome. Non si può tornare indietro. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.</string>
+    <string name="account_delete_text">Email, nome, ID Wizards e liste salvate vengono cancellati, anche dei profili dei figli; i risultati restano senza il tuo nome. Non si può tornare indietro. Le iscrizioni ai tornei non ancora iniziati vengono annullate, anche quelle dei figli. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.</string>
     <string name="account_profile_delete">Elimina il profilo</string>
     <string name="account_profile_delete_text">Eliminare il profilo di %1$s? Iscrizioni e liste del profilo si cancellano.</string>
     <plurals name="account_profile_tournaments">

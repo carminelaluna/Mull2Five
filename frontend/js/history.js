@@ -137,7 +137,7 @@ async function loadBracket(tid, box) {
   const byRound = {};
   for (const m of matches) (byRound[m.round_number] ||= []).push(m);
   const cols = Object.keys(byRound).sort((a, b) => a - b).map(rn => {
-    const cells = byRound[rn].sort((a, b) => a.table_number - b.table_number).map(m => {
+    const cells = byRound[rn].map(m => {   // già in ordine di tabellone
       const aw = m.winner && m.winner === m.player_a, bw = m.winner && m.winner === m.player_b;
       return `<div class="bracket-match">
         <div class="${aw ? 'bw' : ''}">${esc(m.player_a)} <span class="muted">${m.match_wins_a}</span></div>

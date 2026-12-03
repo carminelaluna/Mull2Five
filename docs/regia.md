@@ -74,6 +74,49 @@ Una **sconfitta a tavolino** (match loss) e una **squalifica** chiudono il
 tavolo 2-0 per l'avversario, da sole. Un **game loss** no: quella è una
 partita, il match si gioca lo stesso.
 
+## Come si abbina un turno
+
+In svizzera, dal 03/12/2026 (`services/swiss.py`), le regole in ordine sono:
+
+1. nessuno rigioca contro lo stesso avversario, se si può evitare;
+2. si gioca contro chi ha gli stessi punti, o il più vicino possibile;
+3. se i giocatori sono dispari, il bye va al più basso in classifica che non
+   l'ha ancora avuto;
+4. a pari punti decide il caso (prima decidevano gli spareggi).
+
+Il sorteggio è sempre lo stesso finché non cambia niente: il turno proposto da
+**Round successivo a mano** è quello che farebbe **Genera round successivo**.
+Chi ha il bye non occupa un tavolo: gli altri si siedono dal tavolo 1.
+
+**I turni previsti** si contano su tutti quelli che hanno giocato almeno un
+turno, ritirati compresi. Così un ritiro non accorcia il torneo e non anticipa
+la Top cut. Il numero scritto nelle Impostazioni vale sempre di più.
+
+## Il tabellone
+
+Vale per la Top cut e per l'eliminazione diretta (`services/bracket.py`).
+
+- **Top cut**: entrano i primi in classifica che non si sono ritirati. Se uno
+  dei primi si ritira prima del taglio, entra il successivo.
+- Con 8 giocatori gli incontri sono 1-8, 4-5, 2-7 e 3-6: il primo e il secondo
+  si possono incontrare solo in finale.
+- **Eliminazione diretta**: le posizioni sono sorteggiate. Se i giocatori non
+  sono 4, 8, 16…, alcuni saltano il primo turno, e solo quello.
+- Un tavolo fisso cambia il numero del tavolo, non l'avversario del turno dopo.
+- Un turno scritto a mano con incontri diversi segue i suoi tavoli: chi vince al
+  tavolo 1 gioca contro chi vince al tavolo 2.
+
+## La classifica finale
+
+Con un tabellone il **piazzamento** lo decide il tabellone: primo chi vince la
+finale, poi l'altro finalista, poi chi ha perso in semifinale, e così via. Fra
+chi è uscito nello stesso turno vale l'ordine della svizzera; chi non è entrato
+nella Top resta dietro. I **punti** e gli **spareggi** sono quelli della
+svizzera; **vittorie e sconfitte** contano anche le partite del tabellone.
+
+È la stessa classifica dappertutto: Regia, pagina pubblica, storico, profili,
+report per l'editore e inviti.
+
 ## Chi si ritira
 
 Dal turno successivo non viene più abbinato, ma **resta in classifica** con

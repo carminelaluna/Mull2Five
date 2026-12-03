@@ -20,6 +20,7 @@ from backend.app.models import (
     Location,
     Organization,
     PlayerTag,
+    Registration,
     Season,
     StoreMember,
     StoreRole,
@@ -104,6 +105,22 @@ def managed_tournaments(user: User, db: Session) -> ColumnElement[bool]:
     stores = store_ids(user, db)
     in_store = Tournament.organization_id.in_(stores) if stores else false()
     return or_(Tournament.organizer_id == user.id, in_store)
+
+
+def known_players(user_ids: list[int], organization_id: int, user: User, db: Session) -> set[int]:
+    """Fra questi, i giocatori del negozio: chi ha un'iscrizione a un suo torneo, o
+    a uno che l'organizzatore gestisce. Tag e sospensioni per id valgono solo per
+    loro: dei clienti degli altri un negozio non sa niente."""
+    return set(db.scalars(
+        select(Registration.player_id).join(Tournament).where(
+            Registration.player_id.in_(user_ids),
+            or_(
+                Tournament.organization_id == organization_id,
+                managed_tournaments(user, db),
+                Tournament.event_id.in_(select(Event.id).where(Event.organizer_id == user.id)),
+            ),
+        )
+    ))
 
 
 def open_tournaments() -> ColumnElement[bool]:

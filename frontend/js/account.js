@@ -51,7 +51,7 @@ function setupAccount() {
     }
   });
   document.querySelector('#deleteAccount')?.addEventListener('click', async () => {
-    if (!confirm(tr("Eliminare l'account? Email, nome e ID vengono cancellati e non si può tornare indietro. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati."))) return;
+    if (!confirm(tr("Eliminare l'account? Email, nome e ID vengono cancellati e non si può tornare indietro. Le iscrizioni ai tornei non ancora iniziati vengono annullate, anche quelle dei figli. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati."))) return;
     try {
       await apiFetch('/auth/me', { method: 'DELETE' });
       clearToken();

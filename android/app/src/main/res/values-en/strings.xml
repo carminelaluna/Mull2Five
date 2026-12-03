@@ -406,7 +406,7 @@
     <string name="account_logout_all">Sign out everywhere</string>
     <string name="account_logout_all_text">Sessions open on phones and computers are closed, this one too.</string>
     <string name="account_delete">Delete account</string>
-    <string name="account_delete_text">Email, name, Wizards ID and saved decklists are deleted, children\'s profiles included; results stay without your name. This can\'t be undone. If you run a store on your own, it closes: its upcoming tournaments are cancelled and the players refunded.</string>
+    <string name="account_delete_text">Email, name, Wizards ID and saved decklists are deleted, children\'s profiles included; results stay without your name. This can\'t be undone. Registrations for tournaments that haven\'t started yet are cancelled, your children\'s included. If you run a store on your own, it closes: its upcoming tournaments are cancelled and the players refunded.</string>
     <string name="account_profile_delete">Delete profile</string>
     <string name="account_profile_delete_text">Delete %1$s\'s profile? The profile\'s registrations and decklists are deleted.</string>
     <plurals name="account_profile_tournaments">

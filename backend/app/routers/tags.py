@@ -13,9 +13,9 @@ from sqlalchemy.orm import Session, joinedload
 
 from backend.app.db import get_db
 from backend.app.models import Organization, PlayerTag, PlayerTagAssignment, User
-from backend.app.schemas import PlayerTagIn, PlayerTagOut, TagAssignIn, UserOut
+from backend.app.schemas import PlayerTagIn, PlayerTagOut, TagAssignIn, TaggedPlayerOut
 from backend.app.security import require_organizer
-from backend.app.services.stores import can_manage_store
+from backend.app.services.stores import can_manage_store, known_players
 
 router = APIRouter(prefix="/tags", tags=["tags"])
 
@@ -131,7 +131,7 @@ def delete_tag(
     db.commit()
 
 
-@router.get("/{tag_id}/players", response_model=list[UserOut])
+@router.get("/{tag_id}/players", response_model=list[TaggedPlayerOut])
 def list_tagged_players(
     tag_id: int,
     organizer: User = Depends(require_organizer),
@@ -154,12 +154,13 @@ def assign_tag(
     db: Session = Depends(get_db),
 ) -> PlayerTagOut:
     """Assegna il tag a uno o più giocatori. Chi ce l'ha già viene ignorato, così
-    la stessa chiamata si può ripetere senza effetti collaterali."""
+    la stessa chiamata si può ripetere senza effetti collaterali. Chi non si è mai
+    iscritto a un torneo del negozio non è un suo giocatore, e viene ignorato."""
     tag = _load_tag(tag_id, organizer, db)
     existing = set(db.scalars(
         select(PlayerTagAssignment.user_id).where(PlayerTagAssignment.tag_id == tag.id)
     ).all())
-    valid = set(db.scalars(select(User.id).where(User.id.in_(payload.user_ids))).all())
+    valid = known_players(payload.user_ids, tag.organization_id, organizer, db)
     for user_id in valid - existing:
         db.add(PlayerTagAssignment(tag_id=tag.id, user_id=user_id, assigned_by_id=organizer.id))
     db.commit()

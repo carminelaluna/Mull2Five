@@ -4,7 +4,7 @@ test_standings.py — Spareggi per gioco, su tornei scritti a mano.
 I valori attesi sono calcolati a mano dai regolamenti (vedi services/standings.py):
 se cambiano, è cambiata la regola, non un dettaglio.
 """
-from backend.app.services.standings import Match, Player, compute_standings
+from backend.app.services.standings import Match, Player, compute_standings, rank_by_bracket
 
 
 def _order(rows):
@@ -109,3 +109,41 @@ def test_pokemon_head_to_head_settles_a_full_tie():
     rows = compute_standings(players, matches, system="pokemon", total_rounds=2)
     names = _order(rows)
     assert names.index("A") < names.index("B")
+
+
+# ── Il piazzamento con un tabellone ──
+
+
+def _rows(*names):
+    return [{"registration_id": i, "name": n, "position": i} for i, n in enumerate(names, start=1)]
+
+
+def test_the_winner_of_the_final_is_first():
+    # Svizzera: A, B, C, D, E. Semifinali A-D e B-C, finale A-B vinta da B.
+    rounds = [[(1, 4, "A"), (2, 3, "A")], [(1, 2, "B")]]
+    rows = rank_by_bracket(_rows("A", "B", "C", "D", "E"), rounds)
+    # Chi perde in semifinale resta nell'ordine della svizzera; chi non è entrato, dietro.
+    assert _order(rows) == ["B", "A", "C", "D", "E"]
+    assert [r["position"] for r in rows] == [1, 2, 3, 4, 5]
+
+
+def test_the_cut_is_above_everybody_else_even_if_it_has_fewer_points():
+    # Il terzo si è ritirato prima della Top 2: al suo posto è entrato il quarto.
+    rows = rank_by_bracket(_rows("A", "B", "Ritirato", "D"), [[(1, 4, "B")]])
+    assert _order(rows) == ["D", "A", "B", "Ritirato"]
+
+
+def test_while_the_cut_is_being_played():
+    # Prima semifinale finita (vince D), seconda ancora in gioco.
+    rows = rank_by_bracket(_rows("A", "B", "C", "D", "E"), [[(1, 4, "B"), (2, 3, "")]])
+    assert _order(rows) == ["D", "B", "C", "A", "E"]
+
+
+def test_a_bye_in_the_bracket_is_a_step_forward():
+    rows = rank_by_bracket(_rows("A", "B", "C"), [[(1, None, "A"), (2, 3, "B")], [(1, 3, "B")]])
+    assert _order(rows) == ["C", "A", "B"]
+
+
+def test_without_a_bracket_nothing_moves():
+    rows = _rows("A", "B")
+    assert rank_by_bracket(rows, []) == rows

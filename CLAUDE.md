@@ -106,8 +106,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 702 backend (SQLite e
-PostgreSQL), 79 frontend, 24 dell'app Android, 9 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 853 backend (SQLite e
+PostgreSQL), 101 frontend, 24 dell'app Android, 10 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -300,6 +300,25 @@ Il 2 dicembre, dalla bacheca Trello:
   chiave di debug usa e getta, fra gli *Artifacts* per 14 giorni. Google Play
   resta a `compila.ps1`. Gira su `develop`, **non su `main`**: Render pubblica a
   check verdi, e un 429 di Maven Central ai runner ha fermato il deploy.
+
+Il 3 dicembre, privacy e classifiche:
+- **Classifica finale e tabellone**: con una Top cut il piazzamento lo decide il
+  tabellone (`rank_by_bracket` in `services/standings.py`), punti e spareggi sono
+  quelli della svizzera, e `record` conta tutte le partite. `services/bracket.py`
+  fa il tabellone classico (1 e 2 solo in finale, bye solo al primo turno): l'ordine
+  degli incontri **si ricava dal tabellone, mai dal numero del tavolo**, e
+  `/bracket` risponde già in ordine. Pagine e app non lo riordinano.
+- **Abbinamenti svizzeri** (`services/swiss.py`): il turno che costa meno, con le
+  ripetizioni evitate se si può e il caso a pari punti. Il sorteggio è riproducibile
+  (`draw`): l'anteprima a mano è il turno che poi si crea, quindi le query da cui
+  parte hanno sempre un `order_by`. I turni previsti contano anche i ritirati.
+- **Account eliminato**: `leave_tournaments` annulla le iscrizioni future (anche dei
+  figli) con le regole di `cancel_before_start`, e spariscono risposte, ID e tag.
+  Un dato personale nuovo va tolto lì, aggiunto all'esportazione e scritto in
+  `elimina-account.html` e `privacy.html`.
+- **Liste pubbliche solo a torneo concluso**; tag e sospensioni per id solo per chi
+  si è iscritto a un torneo del negozio (`known_players`). Test in
+  `test_privacy.py`, `test_top_cut.py`, `test_swiss.py`, `test_bracket.py`.
 
 ## Cosa resta — in ordine
 

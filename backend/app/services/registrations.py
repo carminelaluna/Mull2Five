@@ -1,16 +1,20 @@
 """
 registrations.py — I pezzi sugli iscritti che servono a piu di un router.
 
-Le domande di un torneo, quante penalita ha gia preso un giocatore e la
-promozione dalla lista d'attesa: li usano sia il router del torneo sia quello
-degli iscritti, quindi non possono stare ne in uno ne nell'altro.
+Le domande di un torneo, quante penalita ha gia preso un giocatore, la
+promozione dalla lista d'attesa e l'annullamento di un'iscrizione: li usano sia
+il router del torneo sia quello degli iscritti (e chi elimina l'account), quindi
+non possono stare ne in uno ne nell'altro.
 """
+import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, func, or_, select, update
+from anyio import from_thread
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.core.cache import cache_invalidate
+from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
 from backend.app.models import (
     DiscountCode,
@@ -24,7 +28,17 @@ from backend.app.models import (
 )
 from backend.app.services.email import Sender, send_email
 from backend.app.services.inbox import event_url, notify
-from backend.app.services.payments import HOLD_GRACE_MINUTES, amount_due, payment_methods
+from backend.app.services.payments import (
+    HOLD_GRACE_MINUTES,
+    amount_due,
+    close_stripe_checkout,
+    payment_methods,
+    refund_now,
+)
+
+logger = logging.getLogger(__name__)
+
+CANCEL_REFUND_HOURS = 24   # annullando prima di così, chi ha pagato chiede il rimborso
 
 
 def fields_of(tournament_id: int, db: Session) -> list[RegistrationField]:
@@ -179,6 +193,101 @@ def release_hold(registration: Registration, db: Session) -> None:
         registration.payment_due_by = None
         return
     db.execute(delete(Registration).where(Registration.id == registration.id))
+
+
+def delete_unpaid(registration: Registration, db: Session) -> bool:
+    """Toglie del tutto un'iscrizione su cui non è passato denaro.
+
+    Sparisce dalle sue iscrizioni e dalla pagina del torneo, e può iscriversi
+    di nuovo. Falso se resta: ha pagato (o è in rimborso), e quella riga serve
+    ai conti; oppure Stripe non chiude la pagina di pagamento ancora aperta
+    (già pagata, per esempio), e allora decide la notifica del pagamento.
+    """
+    payment = registration.payment
+    if payment and payment.status not in (PaymentStatus.PENDING, PaymentStatus.FAILED):
+        return False
+    if payment and payment.provider == "stripe" and payment.provider_checkout_id.startswith("cs_"):
+        if not close_stripe_checkout(payment.provider_checkout_id):
+            return False
+    was_active = not registration.waitlisted and not registration.dropped
+    tournament, player_id = registration.tournament, registration.player_id
+    release_hold(registration, db)
+    db.commit()
+    cache_invalidate("tournaments:")
+    cache_invalidate(f"registrations:{tournament.id}")
+    cache_invalidate(f"my-reg:{tournament.id}:{player_id}")
+    if was_active:
+        promote_from_waitlist(tournament, db)
+    return True
+
+
+def cancel_before_start(registration: Registration, db: Session) -> dict:
+    """Annulla un'iscrizione a un torneo non ancora iniziato.
+
+    Si chiama da una funzione non `async`: il rimborso parla col fornitore.
+    """
+    # Niente pagato (al banco, o online non completato): l'iscrizione sparisce
+    # e può iscriversi di nuovo. Prima restava "ritirata": la vedeva ancora tra
+    # i suoi tornei, e riprovando gli si diceva "Sei già iscritto" (23/11/2026).
+    if delete_unpaid(registration, db):
+        return {"status": "cancelled", "refunded": False, "refund_requested": False}
+
+    tournament, payment = registration.tournament, registration.payment
+    start_dt = tournament.starts_at
+    in_time = start_dt is None or datetime.now(UTC) <= start_dt - timedelta(hours=CANCEL_REFUND_HOURS)
+    to_refund = payment is not None and payment.status == PaymentStatus.PAID and in_time
+    if to_refund:
+        # Prima si scrive la richiesta, poi si chiama il fornitore: se dopo
+        # qualcosa si rompe resta un rimborso da decidere, mai soldi senza traccia.
+        payment.status = PaymentStatus.REFUND_REQUESTED
+        payment.refund_reason = "Annullamento self-service"
+        payment.refund_requested_at = datetime.now(UTC)
+
+    # Niente hard-delete (le relazioni non hanno cascade: lascerebbe pagamento/lista
+    # orfani con FK NOT NULL). Marca come ritirato e libera il posto, come il drop.
+    was_active = not registration.waitlisted and not registration.dropped
+    registration.dropped = True
+    registration.waitlisted = False
+    db.commit()
+    cache_invalidate(f"registrations:{tournament.id}")
+    cache_invalidate(f"my-reg:{tournament.id}:{registration.player_id}")
+    refunded = to_refund and from_thread.run(refund_now, payment, db)
+    if was_active:
+        promote_from_waitlist(tournament, db)
+    return {"status": "cancelled", "refunded": refunded, "refund_requested": to_refund and not refunded}
+
+
+def leave_tournaments(player_ids: list[int], db: Session) -> None:
+    """Chi elimina l'account non gioca più: lascia il posto nei tornei in
+    calendario, come se annullasse l'iscrizione, e si ritira da quelli in corso.
+    I tornei già giocati, o passati senza essere stati avviati, restano com'erano,
+    e così le iscrizioni da cui si era già ritirato.
+    """
+    open_ids = db.scalars(
+        select(Registration.id).join(Tournament).where(
+            Registration.player_id.in_(player_ids),
+            Registration.dropped.is_(False),
+            or_(
+                Tournament.status == TournamentStatus.RUNNING,
+                and_(Tournament.status.in_([TournamentStatus.DRAFT, TournamentStatus.PUBLISHED]),
+                     Tournament.starts_on >= local_today()),
+            ),
+        )
+    ).all()
+    for registration_id in open_ids:
+        try:
+            registration = db.get(Registration, registration_id)
+            if registration.tournament.status == TournamentStatus.RUNNING:
+                registration.dropped, registration.waitlisted = True, False
+                db.commit()
+                cache_invalidate(f"registrations:{registration.tournament_id}")
+                cache_invalidate(f"my-reg:{registration.tournament_id}:{registration.player_id}")
+            else:
+                cancel_before_start(registration, db)
+        except Exception:
+            # Un'iscrizione che non si annulla non ferma l'eliminazione dell'account.
+            db.rollback()
+            logger.exception("Iscrizione %s non annullata eliminando l'account", registration_id)
 
 
 def release_unpaid_holds(db: Session, tournament_id: int | None = None) -> int:

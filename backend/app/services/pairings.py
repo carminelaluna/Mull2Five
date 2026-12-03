@@ -2,10 +2,13 @@
 pairings.py — Il motore del torneo: abbinamenti, turni, risultati e classifica.
 
 Svizzera e tabellone a eliminazione, tavoli, bye, squadre e pod, punteggi e
-spareggi. Qui non si risponde a nessuna richiesta: si calcola soltanto.
+spareggi. Qui non si risponde a nessuna richiesta: si calcola soltanto. I conti
+puri stanno a parte: le coppie in swiss.py, il tabellone in bracket.py, la
+classifica in standings.py.
 """
 import math
 import random
+from collections import Counter
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -30,6 +33,7 @@ from backend.app.schemas import (
     RoundOut,
     StandingOut,
 )
+from backend.app.services.bracket import bracket_rounds
 from backend.app.services.standings import (
     Match as StandingMatch,
 )
@@ -40,7 +44,11 @@ from backend.app.services.standings import (
     TeamMatch,
     compute_standings,
     compute_team_standings,
+    rank_by_bracket,
 )
+from backend.app.services.swiss import swiss_pairs
+
+BRACKET_PHASES = ("elimination", "topcut")
 
 NO_ROUNDS = "Evento di sola iscrizione: non ci sono turni. Quando è finito, chiudilo."
 
@@ -70,6 +78,9 @@ def eligible_registrations(tournament: Tournament, db: Session) -> list[Registra
             selectinload(Registration.decklists),
             selectinload(Registration.payment),
         )
+        # Sempre nello stesso ordine: i sorteggi partono da qui, e l'anteprima di
+        # un turno deve essere il turno che poi si crea.
+        .order_by(Registration.id)
     ).all()
     return [
         registration
@@ -140,7 +151,7 @@ def plan_round(tournament: Tournament, db: Session) -> tuple[str, list[Seat]]:
         raise HTTPException(status_code=409, detail="Servono almeno due giocatori idonei")
 
     current_round_number = len(tournament.rounds) + 1
-    phase = next_phase(tournament, len(tournament.rounds), len(eligible))
+    phase = next_phase(tournament, len(tournament.rounds), swiss_field_size(tournament, eligible))
     # Chi ha bye assegnati salta i primi turni della svizzera: li vince senza giocare.
     with_bye = [r for r in eligible if phase == "swiss" and (r.byes or 0) >= current_round_number]
     playing = [r for r in eligible if r not in with_bye]
@@ -153,13 +164,16 @@ def plan_round(tournament: Tournament, db: Session) -> tuple[str, list[Seat]]:
     # In svizzera con i pod di draft ogni pod gioca per conto suo: al primo turno
     # contro chi siede di fronte, poi svizzera dentro il pod.
     elif phase == "swiss" and playing and all(r.pod for r in playing):
-        groups = [pod_pair_order(tournament, [r for r in playing if r.pod == pod], db)
-                  for pod in sorted({r.pod for r in playing})]
+        groups = [pair for pod in sorted({r.pod for r in playing})
+                  for pair in pod_pairs(tournament, [r for r in playing if r.pod == pod], db)]
+    elif phase == "swiss":
+        groups = swiss_round(tournament, playing, db)
     else:
-        groups = [pair_order(tournament, playing, phase, db)] if playing else []
+        groups = bracket_round(tournament, playing, phase, db)
 
-    matches = [(group[i], group[i + 1] if i + 1 < len(group) else None)
-               for group in groups for i in range(0, len(group), 2)]
+    # Chi ha il bye non occupa un tavolo: gli altri si siedono dal primo in poi.
+    groups = sorted(groups, key=lambda group: len(group) < 2)
+    matches = [(group[0], group[1] if len(group) > 1 else None) for group in groups]
     seats: list[Seat] = [(table, a, b) for (a, b), table in zip(matches, assign_tables(matches), strict=True)]
     first_free = max([table for table, _, _ in seats], default=0) + 1
     seats += [(table, registration, None) for table, registration in enumerate(with_bye, start=first_free)]
@@ -168,7 +182,7 @@ def plan_round(tournament: Tournament, db: Session) -> tuple[str, list[Seat]]:
 
 def bracket_is_over(phase: str, seats: list[Seat]) -> bool:
     """Nel tabellone è rimasto un giocatore solo: non c'è un altro turno."""
-    return phase in {"elimination", "topcut"} and sum(1 + (b is not None) for _, _, b in seats) < 2
+    return phase in BRACKET_PHASES and sum(1 + (b is not None) for _, _, b in seats) < 2
 
 
 def create_round_for_tournament(tournament: Tournament, db: Session) -> RoundOut:
@@ -246,27 +260,82 @@ def next_phase(tournament: Tournament, completed_rounds: int, player_count: int)
     return "swiss"
 
 
-def pair_order(tournament: Tournament, eligible: list[Registration], phase: str, db: Session) -> list[Registration]:
-    if phase in {"elimination", "topcut"}:
-        advancing = elimination_advancers(tournament.id, phase, db)
-        if advancing is not None:
-            return advancing
-        standings = calculate_standings(tournament.id, db)
-        top_cut_size = tournament.top_cut_size if phase == "topcut" else len(eligible)
-        seed_ids = [standing.registration_id for standing in standings[:top_cut_size]]
-        seeded = [registration for registration_id in seed_ids for registration in eligible if registration.id == registration_id]
-        return seed_for_elimination(seeded)
-
+def swiss_round(tournament: Tournament, players: list[Registration], db: Session) -> list[list[Registration]]:
+    """Un turno svizzero, come gruppi da due (un match) o da uno (il bye): il
+    primo a caso, poi contro chi ha gli stessi punti (swiss.py)."""
     if not tournament.rounds:
-        shuffled = eligible[:]
+        shuffled = players[:]
         draw(tournament.id, len(shuffled)).shuffle(shuffled)
-        return shuffled
+        return [shuffled[i:i + 2] for i in range(0, len(shuffled), 2)]
 
-    standings = calculate_standings(tournament.id, db)
-    by_id = {registration.id: registration for registration in eligible}
-    ordered = [by_id[standing.registration_id] for standing in standings if standing.registration_id in by_id]
-    ordered, bye = set_aside_bye(ordered, players_with_bye(tournament.id, db))
-    return swiss_pair_order(ordered, previous_opponents(tournament.id, db)) + bye
+    by_id = {registration.id: registration for registration in players}
+    table = [row for row in calculate_standings(tournament.id, db) if row.registration_id in by_id]
+    pairs = swiss_pairs(
+        [row.registration_id for row in table],
+        {row.registration_id: row.points for row in table},
+        previous_opponents(tournament.id, db),
+        players_with_bye(tournament.id, db),
+        draw(tournament.id, len(tournament.rounds), len(players)),
+    )
+    return [[by_id[rid] for rid in pair if rid is not None] for pair in pairs]
+
+
+def bracket_seeds(tournament: Tournament, players: list[Registration], phase: str, db: Session) -> list[int]:
+    """Le teste di serie, dalla prima: in Top cut la classifica della svizzera,
+    nell'eliminazione diretta un sorteggio."""
+    if phase == "topcut":
+        ids = {registration.id for registration in players}
+        return [row.registration_id for row in calculate_standings(tournament.id, db, final=False)
+                if row.registration_id in ids]
+    seeds = sorted(registration.id for registration in players)
+    draw(tournament.id, len(seeds)).shuffle(seeds)
+    return seeds
+
+
+def bracket_round(
+    tournament: Tournament, eligible: list[Registration], phase: str, db: Session
+) -> list[list[Registration]]:
+    """Il prossimo turno del tabellone, incontro per incontro (bracket.py)."""
+    played = load_bracket(tournament.id, db, phase)
+    if not played:
+        seeds = bracket_seeds(tournament, eligible, phase, db)
+        # Prima si toglie chi si è ritirato, poi si taglia: il posto libero nella
+        # Top passa al successivo.
+        if phase == "topcut":
+            seeds = seeds[:tournament.top_cut_size]
+        _, matches = bracket_rounds([], seeds)
+        by_id = {registration.id: registration for registration in eligible}
+    else:
+        if any(not p.result and p.player_b_registration_id for p in played[-1].pairings):
+            raise HTTPException(status_code=409, detail="Prima completa i risultati del tabellone")
+        by_id = {r.id: r for p in played[0].pairings for r in (p.player_a, p.player_b) if r}
+        seeds = bracket_seeds(tournament, list(by_id.values()), phase, db)
+        _, matches = bracket_rounds([round_obj.pairings for round_obj in played], seeds)
+    return [[by_id[rid] for rid in match] for match in matches]
+
+
+def load_bracket(tournament_id: int, db: Session, *phases: str) -> list[Round]:
+    """I turni del tabellone, dal primo."""
+    return list(db.scalars(
+        select(Round)
+        .where(Round.tournament_id == tournament_id, Round.phase.in_(phases or BRACKET_PHASES))
+        .options(
+            selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
+            selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
+        )
+        .order_by(Round.number)
+    ))
+
+
+def bracket_in_order(tournament: Tournament, db: Session) -> list[tuple[Round, list[Pairing]]]:
+    """I turni del tabellone con gli incontri dall'alto in basso, per mostrarlo."""
+    played = load_bracket(tournament.id, db)
+    if not played:
+        return []
+    players = [r for p in played[0].pairings for r in (p.player_a, p.player_b) if r]
+    seeds = bracket_seeds(tournament, players, played[0].phase, db)
+    ordered, _ = bracket_rounds([round_obj.pairings for round_obj in played], seeds)
+    return list(zip(played, ordered, strict=True))
 
 
 def complete_teams(tournament: Tournament, eligible: list[Registration], db: Session) -> list[tuple[Team, list[Registration]]]:
@@ -322,10 +391,14 @@ def team_round_groups(tournament: Tournament, eligible: list[Registration], db: 
         draw(tournament.id, len(ordered)).shuffle(ordered)
     else:
         table = compute_team_standings({t.id: t.name for t, _ in teams}, played)
-        ordered = [by_id[row["team_id"]][0] for row in table]
-        ordered, bye = set_aside_bye(ordered, {m.a for m in played if m.b is None})
-        previous = {tuple(sorted((m.a, m.b))) for m in played if m.b is not None}
-        ordered = swiss_pair_order(ordered, previous) + bye
+        pairs = swiss_pairs(
+            [row["team_id"] for row in table],
+            {row["team_id"]: row["points"] for row in table},
+            Counter(frozenset((m.a, m.b)) for m in played if m.b is not None),
+            {m.a for m in played if m.b is None},
+            draw(tournament.id, len(tournament.rounds), len(table)),
+        )
+        ordered = [by_id[tid][0] for pair in pairs for tid in pair if tid is not None]
     groups: list[list[Registration]] = []
     for i in range(0, len(ordered), 2):
         home = by_id[ordered[i].id][1]
@@ -358,19 +431,15 @@ def assign_tables(matches: list[tuple[Registration, Registration | None]]) -> li
     return tables
 
 
-def pod_pair_order(tournament: Tournament, members: list[Registration], db: Session) -> list[Registration]:
-    """L'ordine di abbinamento dentro un pod. Al primo turno si gioca contro chi
-    siede di fronte (posto 1 contro 5, 2 contro 6 in un pod da 8); con un pod
-    dispari resta senza avversario l'ultimo della prima metà. Poi svizzera."""
+def pod_pairs(tournament: Tournament, members: list[Registration], db: Session) -> list[list[Registration]]:
+    """Gli incontri dentro un pod. Al primo turno si gioca contro chi siede di
+    fronte (posto 1 contro 5, 2 contro 6 in un pod da 8); con un pod dispari resta
+    senza avversario l'ultimo della prima metà. Poi svizzera."""
     if tournament.rounds:
-        return pair_order(tournament, members, "swiss", db)
+        return swiss_round(tournament, members, db)
     seated = sorted(members, key=lambda r: r.pod_seat or 0)
     half = (len(seated) + 1) // 2
-    ordered: list[Registration] = []
-    for i in range(half):
-        if i + half < len(seated):
-            ordered += [seated[i], seated[i + half]]
-    return ordered + [r for r in seated[:half] if r not in ordered]
+    return [[seated[i], *seated[i + half:i + half + 1]] for i in range(half)]
 
 
 def players_with_bye(tournament_id: int, db: Session) -> set[int]:
@@ -381,77 +450,13 @@ def players_with_bye(tournament_id: int, db: Session) -> set[int]:
     ).all())
 
 
-def set_aside_bye(ordered: list[Registration], had_bye: set[int]) -> tuple[list[Registration], list[Registration]]:
-    """Con un numero dispari il bye va al più basso in classifica che non l'ha
-    ancora avuto (se l'hanno avuto tutti, all'ultimo): lo si mette da parte prima
-    di abbinare gli altri, così non finisce abbinato per sbaglio."""
-    if len(ordered) % 2 == 0:
-        return ordered, []
-    chosen = next((r for r in reversed(ordered) if r.id not in had_bye), ordered[-1])
-    return [r for r in ordered if r is not chosen], [chosen]
-
-
-def elimination_advancers(tournament_id: int, phase: str, db: Session) -> list[Registration] | None:
-    latest_phase_round = db.scalar(
-        select(Round)
-        .where(Round.tournament_id == tournament_id, Round.phase == phase)
-        .options(
-            selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
-            selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
-            selectinload(Round.pairings).selectinload(Pairing.assigned_judge),
-        )
-        .order_by(Round.number.desc())
+def previous_opponents(tournament_id: int, db: Session) -> Counter[frozenset]:
+    """Quante volte ogni coppia si è già incontrata."""
+    pairs = db.execute(
+        select(Pairing.player_a_registration_id, Pairing.player_b_registration_id).join(Round)
+        .where(Round.tournament_id == tournament_id, Pairing.player_b_registration_id.is_not(None))
     )
-    if not latest_phase_round:
-        return None
-    if any(not pairing.result and pairing.player_b_registration_id for pairing in latest_phase_round.pairings):
-        raise HTTPException(status_code=409, detail="Prima completa i risultati del tabellone")
-
-    winners: list[Registration] = []
-    for pairing in sorted(latest_phase_round.pairings, key=lambda item: item.table_number):
-        if not pairing.player_b_registration_id or pairing.result == "A":
-            winners.append(pairing.player_a)
-        elif pairing.result == "B" and pairing.player_b:
-            winners.append(pairing.player_b)
-    return winners
-
-
-def swiss_pair_order(ordered: list[Registration], previous: set[tuple[int, int]]) -> list[Registration]:
-    remaining = ordered[:]
-    pairs: list[Registration] = []
-    while remaining:
-        player = remaining.pop(0)
-        opponent_index = 0
-        for index, candidate in enumerate(remaining):
-            if tuple(sorted((player.id, candidate.id))) not in previous:
-                opponent_index = index
-                break
-        pairs.append(player)
-        if remaining:
-            pairs.append(remaining.pop(opponent_index))
-    return pairs
-
-
-def seed_for_elimination(seeded: list[Registration]) -> list[Registration]:
-    ordered: list[Registration] = []
-    left = 0
-    right = len(seeded) - 1
-    while left <= right:
-        ordered.append(seeded[left])
-        if left != right:
-            ordered.append(seeded[right])
-        left += 1
-        right -= 1
-    return ordered
-
-
-def previous_opponents(tournament_id: int, db: Session) -> set[tuple[int, int]]:
-    pairs = db.scalars(select(Pairing).join(Round).where(Round.tournament_id == tournament_id)).all()
-    return {
-        tuple(sorted((pairing.player_a_registration_id, pairing.player_b_registration_id)))
-        for pairing in pairs
-        if pairing.player_b_registration_id
-    }
+    return Counter(frozenset(pair) for pair in pairs)
 
 
 def ensure_latest_round_has_results(tournament_id: int, db: Session) -> None:
@@ -520,35 +525,65 @@ def default_swiss_rounds(player_count: int) -> int:
     return max(1, math.ceil(math.log2(max(2, player_count))))
 
 
-def planned_swiss_rounds(tournament: Tournament, eligible_count: int) -> int:
+def swiss_field_size(tournament: Tournament, eligible: list[Registration]) -> int:
+    """Quanti giocatori ha avuto il torneo: chi gioca adesso e chi ha già giocato
+    un turno. Un ritirato conta ancora, o i turni previsti calerebbero a torneo
+    iniziato (da 9 a 8 giocatori spariva il quarto)."""
+    seated = {rid for round_obj in tournament.rounds for p in round_obj.pairings
+              for rid in (p.player_a_registration_id, p.player_b_registration_id) if rid}
+    return len(seated | {registration.id for registration in eligible})
+
+
+def planned_swiss_rounds(tournament: Tournament, field_size: int) -> int:
     """Turni svizzeri previsti per il torneo: override manuale se impostato,
     altrimenti calcolo automatico ceil(log2(iscritti))."""
-    return tournament.swiss_rounds or default_swiss_rounds(eligible_count)
+    return tournament.swiss_rounds or default_swiss_rounds(field_size)
 
 
-def calculate_standings(tournament_id: int, db: Session) -> list[StandingOut]:
-    """La classifica del torneo, con gli spareggi del suo gioco (services/standings.py)."""
+def calculate_standings(tournament_id: int, db: Session, final: bool = True) -> list[StandingOut]:
+    """La classifica del torneo, con gli spareggi del suo gioco (services/standings.py).
 
+    Punti e spareggi sono quelli della svizzera; con un tabellone (Top cut o
+    eliminazione diretta) il piazzamento lo decide il tabellone. Sommando tutto,
+    chi perdeva la finale poteva risultare primo (03/12/2026). Vittorie e sconfitte
+    contano invece tutte le partite. Con `final=False` si ferma alla svizzera: è
+    l'ordine delle teste di serie.
+    """
     tournament = db.get(Tournament, tournament_id)
     registrations = db.scalars(
         select(Registration)
         .where(Registration.tournament_id == tournament_id)
         .options(selectinload(Registration.player))
+        # A pari merito resta davanti chi si è iscritto prima, sempre.
+        .order_by(Registration.id)
     ).all()
-    pairings = db.scalars(select(Pairing).join(Round).where(Round.tournament_id == tournament_id)).all()
-    swiss_rounds = db.scalar(
-        select(func.count(Round.id)).where(Round.tournament_id == tournament_id, Round.phase == "swiss")
-    ) or 0
-    rows = compute_standings(
-        [StandingPlayer(r.id, r.player.display_name, dropped=r.dropped) for r in registrations],
-        [
-            StandingMatch(p.player_a_registration_id, p.player_b_registration_id, p.result,
-                          p.match_wins_a, p.match_wins_b, p.draws)
-            for p in pairings
-        ],
-        system=get_game(tournament.game if tournament else None).tiebreakers,
-        total_rounds=swiss_rounds,
-    )
+    pairings = db.execute(
+        select(Pairing, Round.phase, Round.number).join(Round)
+        .where(Round.tournament_id == tournament_id).order_by(Round.number, Pairing.id)
+    ).all()
+    swiss = [p for p, phase, _ in pairings if phase not in BRACKET_PHASES]
+    bracket: dict[int, list[tuple]] = {}
+    for p, phase, number in pairings:
+        if phase in BRACKET_PHASES:
+            bracket.setdefault(number, []).append((p.player_a_registration_id, p.player_b_registration_id, p.result))
+    system = get_game(tournament.game if tournament else None).tiebreakers
+    players = [StandingPlayer(r.id, r.player.display_name, dropped=r.dropped) for r in registrations]
+    total_rounds = len({number for _, phase, number in pairings if phase == "swiss"})
+
+    def table(counted: list[Pairing]) -> list[dict]:
+        return compute_standings(
+            players,
+            [StandingMatch(p.player_a_registration_id, p.player_b_registration_id, p.result,
+                           p.match_wins_a, p.match_wins_b, p.draws) for p in counted],
+            system=system, total_rounds=total_rounds,
+        )
+
+    everything = [p for p, _, _ in pairings]
+    rows = table(swiss or everything)     # eliminazione diretta: non c'è svizzera
+    if final and bracket:
+        records = {row["registration_id"]: row["record"] for row in table(everything)}
+        rows = [{**row, "record": records[row["registration_id"]]}
+                for row in rank_by_bracket(rows, [bracket[number] for number in sorted(bracket)])]
     return [StandingOut(**row) for row in rows]
 
 

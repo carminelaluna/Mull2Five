@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 
 from anyio import from_thread
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_invalidate
 from backend.app.core.config import get_settings
@@ -15,8 +15,13 @@ from backend.app.db import get_db
 from backend.app.models import (
     DeviceToken,
     Notification,
+    PlayerTagAssignment,
+    PushSubscription,
     Registration,
+    RegistrationAnswer,
+    RegistrationField,
     SavedDeck,
+    Ticket,
     Tournament,
     User,
     UserIdentity,
@@ -47,6 +52,7 @@ from backend.app.security import (
 )
 from backend.app.services import google_login
 from backend.app.services.email import Sender, send_email
+from backend.app.services.registrations import leave_tournaments
 from backend.app.services.stores import leave_stores
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -296,10 +302,60 @@ def export_my_data(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> dict:
     """GDPR: esporta tutti i dati personali dell'utente in JSON."""
-    registrations = db.scalars(
-        select(Registration).where(Registration.player_id == user.id)
-    ).all()
     profiles = db.scalars(select(User).where(User.guardian_id == user.id)).all()
+
+    def registrations_of(player_id: int) -> list[dict]:
+        registrations = db.scalars(
+            select(Registration).where(Registration.player_id == player_id)
+            .options(joinedload(Registration.tournament), joinedload(Registration.payment),
+                     selectinload(Registration.decklists))
+            .order_by(Registration.id)
+        ).all()
+        answers: dict[int, list[dict]] = {}
+        for registration_id, question, value in db.execute(
+            select(RegistrationAnswer.registration_id, RegistrationField.label, RegistrationAnswer.value)
+            .join(RegistrationField, RegistrationField.id == RegistrationAnswer.field_id)
+            .where(RegistrationAnswer.registration_id.in_([r.id for r in registrations]))
+            .order_by(RegistrationField.position, RegistrationField.id)
+        ):
+            answers.setdefault(registration_id, []).append({"question": question, "answer": value})
+        return [
+            {
+                "tournament_id": reg.tournament_id,
+                "tournament": reg.tournament.name,
+                "starts_on": reg.tournament.starts_on.isoformat(),
+                "archetype": reg.archetype,
+                "wizards_account": reg.wizards_account,
+                "game_handle": reg.game_handle,
+                "checked_in": reg.checked_in,
+                "dropped": reg.dropped,
+                "waitlisted": reg.waitlisted,
+                "created_at": reg.created_at.isoformat(),
+                "answers": answers.get(reg.id, []),
+                "decklists": [{"format": deck.format, "raw_text": deck.raw_text} for deck in reg.decklists],
+                "payment": {
+                    "provider": reg.payment.provider, "status": reg.payment.status,
+                    "amount_cents": reg.payment.amount_cents, "currency": reg.payment.currency,
+                    "created_at": reg.payment.created_at.isoformat(),
+                    "paid_at": reg.payment.paid_at.isoformat() if reg.payment.paid_at else None,
+                } if reg.payment else None,
+            }
+            for reg in registrations
+        ]
+
+    def tickets_of(opener_id: int) -> list[dict]:
+        return [
+            {"subject": ticket.subject, "scope": ticket.scope, "status": ticket.status,
+             "created_at": ticket.created_at.isoformat(),
+             "messages": [
+                 {"from_me": message.author_id == opener_id, "body": message.body,
+                  "created_at": message.created_at.isoformat()}
+                 for message in ticket.messages
+             ]}
+            for ticket in db.scalars(
+                select(Ticket).where(Ticket.opened_by_id == opener_id)
+                .options(selectinload(Ticket.messages)).order_by(Ticket.id))
+        ]
 
     def decks_of(owner_id: int) -> list[dict]:
         return [
@@ -314,10 +370,12 @@ def export_my_data(
             {
                 "display_name": profile.display_name,
                 "created_at": profile.created_at.isoformat(),
-                "tournaments": [reg.tournament_id for reg in db.scalars(
-                    select(Registration).where(Registration.player_id == profile.id)
-                ).all()],
+                "tournaments": list(db.scalars(
+                    select(Registration.tournament_id).where(Registration.player_id == profile.id)
+                )),
+                "registrations": registrations_of(profile.id),
                 "saved_decks": decks_of(profile.id),
+                "tickets": tickets_of(profile.id),
             }
             for profile in profiles
         ],
@@ -348,18 +406,8 @@ def export_my_data(
              "last_seen_at": device.last_seen_at.isoformat()}
             for device in db.scalars(select(DeviceToken).where(DeviceToken.user_id == user.id))
         ],
-        "registrations": [
-            {
-                "tournament_id": reg.tournament_id,
-                "archetype": reg.archetype,
-                "wizards_account": reg.wizards_account,
-                "checked_in": reg.checked_in,
-                "dropped": reg.dropped,
-                "waitlisted": reg.waitlisted,
-                "created_at": reg.created_at.isoformat(),
-            }
-            for reg in registrations
-        ],
+        "registrations": registrations_of(user.id),
+        "tickets": tickets_of(user.id),
     }
 
 
@@ -371,14 +419,27 @@ def delete_my_account(
     (integrità delle classifiche) ma senza dati personali."""
     # I profili dei minori gestiti se ne vanno con l'account del genitore.
     profiles = db.scalars(select(User).where(User.guardian_id == user.id)).all()
+    people = [user.id, *(p.id for p in profiles)]
+    # Prima i tornei in calendario, finché l'account è ancora il suo: il posto
+    # torna agli altri e chi ha pagato chiede il rimborso.
+    leave_tournaments(people, db)
     # Le liste salvate sono solo sue: non servono a nessuna classifica.
-    db.execute(delete(SavedDeck).where(SavedDeck.owner_id.in_([user.id, *(p.id for p in profiles)])))
+    db.execute(delete(SavedDeck).where(SavedDeck.owner_id.in_(people)))
     # Anche Google: l'account anonimo non si riapre, e la persona può registrarsi di nuovo.
     db.execute(delete(UserIdentity).where(UserIdentity.user_id == user.id))
     # La campanella: dentro ci sono segnalazioni e annunci scritti per lei.
-    db.execute(delete(Notification).where(Notification.user_id.in_([user.id, *(p.id for p in profiles)])))
+    db.execute(delete(Notification).where(Notification.user_id.in_(people)))
     # E nessun telefono si sveglia più per un account che non c'è.
-    db.execute(delete(DeviceToken).where(DeviceToken.user_id == user.id))
+    db.execute(delete(DeviceToken).where(DeviceToken.user_id.in_(people)))
+    db.execute(delete(PushSubscription).where(PushSubscription.user_id.in_(people)))
+    # Le etichette dei negozi su una persona che non c'è più.
+    db.execute(delete(PlayerTagAssignment).where(PlayerTagAssignment.user_id.in_(people)))
+    # Le iscrizioni ai tornei giocati restano, ma senza dati personali: le
+    # risposte ai moduli (un'allergia, per esempio) e gli ID, anche dei figli.
+    played = select(Registration.id).where(Registration.player_id.in_(people))
+    db.execute(delete(RegistrationAnswer).where(RegistrationAnswer.registration_id.in_(played)))
+    db.execute(update(Registration).where(Registration.player_id.in_(people))
+               .values(wizards_account="", game_handle=""))
     # Il negozio nato da solo porta il suo nome: se non resta nessuno a
     # gestirlo, si chiude; altrimenti va avanti con lo staff.
     leave_stores(user, db)
@@ -391,9 +452,6 @@ def delete_my_account(
     user.password_hash = None
     user.is_active = False
     user.token_version = (user.token_version or 0) + 1
-    # Rimuove i dati personali dalle iscrizioni
-    for reg in db.scalars(select(Registration).where(Registration.player_id == user.id)):
-        reg.wizards_account = ""
     db.commit()
     # Le liste dei tornei in cache hanno ancora il nome del negozio chiuso, e la
     # sitemap la sua vecchia pagina.

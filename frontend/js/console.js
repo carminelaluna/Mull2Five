@@ -288,7 +288,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const colonne = [...perTurno.entries()].sort((a, b) => a[0] - b[0]).map(([numero, partite]) => {
       const titolo = { 1: tr('Finale'), 2: tr('Semifinali'), 4: tr('Quarti'), 8: tr('Ottavi') }[partite.length]
         || tr('Turno {n}', { n: numero });
-      const righe = partite.sort((a, b) => a.table_number - b.table_number).map((m) => {
+      // Già in ordine di tabellone: il numero del tavolo (uno fisso, un bye) non c'entra.
+      const righe = partite.map((m) => {
         const vinto = (nome) => (m.winner && m.winner === nome ? ' won' : '');
         return `<div class="br-match">
           <div class="br-side${vinto(m.player_a)}">${esc(m.player_a || '—')}<span>${m.match_wins_a}</span></div>
@@ -305,7 +306,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   function roundName(round) {
     const fase = round.phase || 'swiss';
     if (fase === 'swiss') return tr('Round {n}', { n: round.number });
-    const partite = (round.pairings || []).filter((p) => p.player_b).length;
+    // Anche i bye: con 5 giocatori si gioca un match solo, ma sono i quarti.
+    const partite = (round.pairings || []).length;
     return { 1: tr('Finale'), 2: tr('Semifinali'), 4: tr('Quarti'), 8: tr('Ottavi') }[partite]
       || tr('Top {n}', { n: partite * 2 });
   }

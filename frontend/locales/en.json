@@ -948,7 +948,7 @@
   "Elimina l'account": "Delete the account",
   "Email, nome e ID vengono cancellati; i risultati dei tornei già giocati restano come «Utente eliminato». Non si può annullare. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.": "Email, name and IDs are erased; results of tournaments already played stay as “Deleted user”. This can't be undone. If you run a store on your own, it closes: its upcoming tournaments are cancelled and the players refunded.",
   "Elimina account": "Delete account",
-  "Eliminare l'account? Email, nome e ID vengono cancellati e non si può tornare indietro. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.": "Delete the account? Email, name and IDs are erased and there's no going back. If you run a store on your own, it closes: its upcoming tournaments are cancelled and the players refunded.",
+  "Eliminare l'account? Email, nome e ID vengono cancellati e non si può tornare indietro. Le iscrizioni ai tornei non ancora iniziati vengono annullate, anche quelle dei figli. Se il negozio lo gestisci solo tu, chiude: i suoi tornei in calendario vengono annullati e gli iscritti rimborsati.": "Delete the account? Email, name and IDs are erased and there's no going back. Registrations for tournaments that haven't started yet are cancelled, your children's included. If you run a store on your own, it closes: its upcoming tournaments are cancelled and the players refunded.",
   "Pagamento annullato: puoi riprovare quando vuoi da qui.": "Payment cancelled: you can try again from here whenever you like.",
   "Visite al sito": "Site visits",
   "Ultimi 7 giorni": "Last 7 days",

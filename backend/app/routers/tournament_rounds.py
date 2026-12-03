@@ -64,6 +64,7 @@ from backend.app.services.audit import write_audit
 from backend.app.services.notifications import notify_pairings_ready, notify_result_to_confirm
 from backend.app.services.pairings import (
     apply_pairing_result,
+    bracket_in_order,
     bracket_is_over,
     calculate_standings,
     create_round_for_tournament,
@@ -76,6 +77,7 @@ from backend.app.services.pairings import (
     round_out,
     save_round,
     seats_by_hand,
+    swiss_field_size,
 )
 from backend.app.services.stores import store_role
 from backend.app.services.tournament_access import (
@@ -204,15 +206,15 @@ def _confirm_extra_round(tournament: Tournament, force: bool, db: Session) -> No
     # Torneo svizzero "puro": i turni previsti sono ceil(log2(iscritti)). Generare
     # un turno oltre quel numero può ripetere gli abbinamenti → richiede conferma.
     if tournament.structure == TournamentStructure.SWISS and not force:
-        eligible_count = len(eligible_registrations(tournament, db))
-        planned = planned_swiss_rounds(tournament, eligible_count)
+        field_size = swiss_field_size(tournament, eligible_registrations(tournament, db))
+        planned = planned_swiss_rounds(tournament, field_size)
         next_number = len(tournament.rounds) + 1
         if next_number > planned:
             raise HTTPException(
                 status_code=409,
                 detail=(
                     f"EXTRA_SWISS_ROUND: i {planned} turni svizzeri previsti per "
-                    f"{eligible_count} giocatori sono completati. Un turno aggiuntivo "
+                    f"{field_size} giocatori sono completati. Un turno aggiuntivo "
                     "può ripetere gli abbinamenti: è sconsigliato."
                 ),
             )
@@ -414,23 +416,14 @@ def get_bracket(
         raise HTTPException(status_code=404, detail="Torneo non trovato")
     if not tournament.pairings_public and not owns_tournament(tournament, user, db):
         return []
-    return _build_bracket(tournament_id, db)
+    return _build_bracket(tournament, db)
 
 
-def _build_bracket(tournament_id: int, db: Session) -> list[BracketMatchOut]:
-    rounds = db.scalars(
-        select(Round)
-        .where(Round.tournament_id == tournament_id, Round.phase.in_(["elimination", "topcut"]))
-        .options(
-            selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
-            selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
-            selectinload(Round.pairings).selectinload(Pairing.assigned_judge),
-        )
-        .order_by(Round.number)
-    ).all()
+def _build_bracket(tournament: Tournament, db: Session) -> list[BracketMatchOut]:
+    """Il tabellone turno per turno, ogni turno dall'alto in basso."""
     matches: list[BracketMatchOut] = []
-    for round_obj in rounds:
-        for pairing in sorted(round_obj.pairings, key=lambda item: item.table_number):
+    for round_obj, pairings in bracket_in_order(tournament, db):
+        for pairing in pairings:
             winner = None
             if pairing.result == "A":
                 winner = pairing.player_a.player.display_name
@@ -731,7 +724,7 @@ def public_bracket(tournament_id: int, db: Session = Depends(get_db)) -> list[Br
         raise HTTPException(status_code=404, detail="Torneo non trovato")
     if not tournament.pairings_public:
         return []
-    return _build_bracket(tournament_id, db)
+    return _build_bracket(tournament, db)
 
 
 @router.patch("/{tournament_id}/pairings/{pairing_id}/player-result", response_model=RoundOut)
@@ -839,7 +832,8 @@ def reject_player_result(
 @router.get("/{tournament_id}/public-results", response_model=PublicResultsOut)
 def public_results(tournament_id: int, db: Session = Depends(get_db)) -> PublicResultsOut:
     """Risultati pubblici di un torneo (storico): vincitore, classifica e — se le
-    liste sono pubbliche — le decklist. Nessuna autenticazione richiesta."""
+    liste sono pubbliche e il torneo è concluso — le decklist. Prima della fine
+    chiunque leggerebbe cosa gioca l'avversario. Nessuna autenticazione richiesta."""
     tournament = db.get(Tournament, tournament_id)
     if not tournament:
         raise HTTPException(status_code=404, detail="Torneo non trovato")
@@ -848,7 +842,7 @@ def public_results(tournament_id: int, db: Session = Depends(get_db)) -> PublicR
     if tournament.standings_public:
         standings = calculate_standings(tournament_id, db)
         decks: dict[int, Registration] = {}
-        if tournament.decklists_public:
+        if tournament.decklists_public and tournament.status == TournamentStatus.COMPLETED:
             regs = db.scalars(
                 select(Registration)
                 .where(Registration.tournament_id == tournament_id)

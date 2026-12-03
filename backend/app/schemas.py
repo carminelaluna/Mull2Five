@@ -703,6 +703,15 @@ class PlayerTagOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class TaggedPlayerOut(BaseModel):
+    """Chi porta un tag. Senza email: quella sta nella lista iscritti del torneo."""
+    id: int
+    display_name: str
+    public_id: str = ""
+
+    model_config = {"from_attributes": True}
+
+
 class TagAssignIn(BaseModel):
     """Assegnazione singola o in blocco: la UI manda sempre una lista."""
     user_ids: list[int] = Field(min_length=1, max_length=500)

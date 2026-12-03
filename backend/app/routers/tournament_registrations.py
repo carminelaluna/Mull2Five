@@ -95,13 +95,13 @@ from backend.app.services.pairings import (
 from backend.app.services.payments import (
     PAYMENT_HOLD_MINUTES,
     amount_due,
-    close_stripe_checkout,
     payment_methods,
-    refund_now,
     start_checkout,
 )
 from backend.app.services.player_import import parse_players_csv
 from backend.app.services.registrations import (
+    cancel_before_start,
+    delete_unpaid,
     fields_of,
     lock_seats,
     prior_penalties,
@@ -123,9 +123,6 @@ from backend.app.services.tournament_views import (
 )
 
 router = APIRouter(prefix="/tournaments", tags=["tournaments"])
-
-
-CANCEL_REFUND_HOURS = 24   # annullando prima di così, chi ha pagato chiede il rimborso
 
 
 IMPORT_LIMIT = 500
@@ -773,35 +770,7 @@ def cancel_registration(
     tournament = registration.tournament
     if tournament.status != TournamentStatus.PUBLISHED:
         raise HTTPException(status_code=409, detail="Annullabile solo prima dell'inizio del torneo")
-    # Niente pagato (al banco, o online non completato): l'iscrizione sparisce
-    # e può iscriversi di nuovo. Prima restava "ritirata": la vedeva ancora tra
-    # i suoi tornei, e riprovando gli si diceva "Sei già iscritto" (23/11/2026).
-    if _delete_unpaid(registration, db):
-        return {"status": "cancelled", "refunded": False, "refund_requested": False}
-
-    payment = registration.payment
-    start_dt = tournament.starts_at
-    in_time = start_dt is None or datetime.now(UTC) <= start_dt - timedelta(hours=CANCEL_REFUND_HOURS)
-    to_refund = payment is not None and payment.status == PaymentStatus.PAID and in_time
-    if to_refund:
-        # Prima si scrive la richiesta, poi si chiama il fornitore: se dopo
-        # qualcosa si rompe resta un rimborso da decidere, mai soldi senza traccia.
-        payment.status = PaymentStatus.REFUND_REQUESTED
-        payment.refund_reason = "Annullamento self-service"
-        payment.refund_requested_at = datetime.now(UTC)
-
-    # Niente hard-delete (le relazioni non hanno cascade: lascerebbe pagamento/lista
-    # orfani con FK NOT NULL). Marca come ritirato e libera il posto, come il drop.
-    was_active = not registration.waitlisted and not registration.dropped
-    registration.dropped = True
-    registration.waitlisted = False
-    db.commit()
-    cache_invalidate(f"registrations:{tournament_id}")
-    cache_invalidate(f"my-reg:{tournament_id}:{user.id}")
-    refunded = to_refund and from_thread.run(refund_now, payment, db)
-    if was_active:
-        promote_from_waitlist(tournament, db)
-    return {"status": "cancelled", "refunded": refunded, "refund_requested": to_refund and not refunded}
+    return cancel_before_start(registration, db)
 
 
 @router.post("/{tournament_id}/my-registration/abandon-payment")
@@ -824,33 +793,7 @@ def abandon_payment(
     )
     if not registration or registration.payment_due_by is None:
         return {"released": False}   # paga al banco: il ritorno da un pagamento non lo tocca
-    return {"released": _delete_unpaid(registration, db)}
-
-
-def _delete_unpaid(registration: Registration, db: Session) -> bool:
-    """Toglie del tutto un'iscrizione su cui non è passato denaro.
-
-    Sparisce dalle sue iscrizioni e dalla pagina del torneo, e può iscriversi
-    di nuovo. Falso se resta: ha pagato (o è in rimborso), e quella riga serve
-    ai conti; oppure Stripe non chiude la pagina di pagamento ancora aperta
-    (già pagata, per esempio), e allora decide la notifica del pagamento.
-    """
-    payment = registration.payment
-    if payment and payment.status not in (PaymentStatus.PENDING, PaymentStatus.FAILED):
-        return False
-    if payment and payment.provider == "stripe" and payment.provider_checkout_id.startswith("cs_"):
-        if not close_stripe_checkout(payment.provider_checkout_id):
-            return False
-    was_active = not registration.waitlisted and not registration.dropped
-    tournament, player_id = registration.tournament, registration.player_id
-    release_hold(registration, db)
-    db.commit()
-    cache_invalidate("tournaments:")
-    cache_invalidate(f"registrations:{tournament.id}")
-    cache_invalidate(f"my-reg:{tournament.id}:{player_id}")
-    if was_active:
-        promote_from_waitlist(tournament, db)
-    return True
+    return {"released": delete_unpaid(registration, db)}
 
 
 @router.get("/{tournament_id}/player-card/{registration_id}", response_model=PlayerCardOut)
