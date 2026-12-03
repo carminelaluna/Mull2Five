@@ -11,7 +11,8 @@ l'**incarico su un torneo**.
   Vale anche per chi era organizzatore ed è tornato giocatore: non gestisce più
   nemmeno i tornei che aveva creato (`can_organize` in `services/stores.py`).
 - **Organizzatore** — lo abilita un admin (Negozio → "Account organizzatore") o il
-  titolare di un negozio, aggiungendolo allo staff: dalla registrazione non si
+  titolare di un negozio, aggiungendolo allo staff (ma allora i tornei li
+  gestisce e non li crea): dalla registrazione non si
   sceglie (dal 02/12/2026). Chi se l'era scelto prima è rimasto organizzatore finché
   un admin non lo riporta a giocatore, dallo stesso riquadro. Fa tutto quello che fa un giocatore, più il back-office: i
   propri tornei, quelli dei negozi di cui fa parte e quelli in cui è nello
@@ -38,10 +39,12 @@ Indipendente dal ruolo: un giocatore può essere capojudge di un torneo.
 
 ## Il negozio
 
-- **Titolare** — apre il negozio, gestisce lo staff, le chiavi API e gli
-  incassi.
-- **Organizzatore del negozio** — gestisce **tutti** i tornei del negozio, non
-  solo quelli che ha creato lui.
+- **Titolare** — apre il negozio, **crea i tornei**, gestisce lo staff, le chiavi
+  API e gli incassi. Un negozio può avere più titolari.
+- **Staff** — gestisce **tutti** i tornei del negozio: li modifica, li avvia, li
+  chiude. Non ne crea, in nessun modo (nuovo, duplicato, ripetuto, calendario), e
+  non apre un negozio suo. Eventi (il contenitore di un weekend) e circuiti invece
+  li crea.
 
 ## Dal sito e dall'app
 
@@ -52,7 +55,8 @@ sito (Regia) e dall'app ("Tornei da gestire"), con gli stessi permessi.
 
 | Azione | Chi |
 |---|---|
-| Creare e modificare un torneo (solo dal sito) | organizzatore del torneo |
+| Creare un torneo (solo dal sito) | titolare del negozio, o admin |
+| Modificare un torneo (solo dal sito) | organizzatore del torneo |
 | Avviare il torneo | organizzatore del torneo |
 | Generare il turno successivo | organizzatore **o capojudge** |
 | Inserire un risultato | organizzatore, capojudge, judge |

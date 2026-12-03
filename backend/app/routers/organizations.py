@@ -56,6 +56,8 @@ from backend.app.services.stores import (
     is_store_owner,
     keep_place,
     open_store,
+    staff_only,
+    store_ids,
     store_role,
 )
 from backend.app.services.tournament_views import haversine_km, tournament_with_counts
@@ -207,6 +209,11 @@ def create_my_store(
 ) -> OrganizationOut:
     """Apre il proprio negozio: chi lo crea ne è il titolare. I tornei, gli
     eventi e i tag creati finora senza negozio vengono con lui."""
+    if user.role != UserRole.ADMIN and staff_only(user, db):
+        raise HTTPException(
+            status_code=403,
+            detail="Fai parte dello staff di un negozio: per aprirne uno tuo chiedi a chi gestisce il sito",
+        )
     org = open_store(user, payload.name, db, city=payload.city)
     db.commit()
     _forget_tournaments()
@@ -606,7 +613,8 @@ def remove_member(
     db: Session = Depends(get_db),
 ) -> None:
     """Toglie qualcuno dallo staff; ognuno può anche andarsene da sé. I tornei
-    che ha creato restano al negozio."""
+    che ha creato restano al negozio. Chi era solo nello staff, e non lavora per
+    nessun altro negozio, torna giocatore: sennò uscendo potrebbe aprirne uno."""
     org = _store(slug, db)
     if user_id != user.id and not is_store_owner(user, org.id, db):
         raise HTTPException(status_code=403, detail="Lo staff lo decide il titolare del negozio")
@@ -614,8 +622,13 @@ def remove_member(
     if member.role == StoreRole.OWNER and not _other_owners(org, user_id, db):
         raise HTTPException(status_code=409, detail="Il negozio resterebbe senza titolare")
     person = member.user
+    was_staff = member.role != StoreRole.OWNER
     db.delete(member)
     db.flush()
+    if was_staff and person.role == UserRole.ORGANIZER and not store_ids(person, db):
+        person.role = UserRole.PLAYER
+        # La pagina aperta crede ancora al ruolo di prima.
+        person.token_version = (person.token_version or 0) + 1
     if person.organization_id == org.id:
         # Torna al negozio di default, o a un altro di cui fa ancora parte.
         other = db.scalar(select(StoreMember.organization_id).where(StoreMember.user_id == person.id))

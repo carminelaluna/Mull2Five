@@ -26,7 +26,8 @@ setStoreReload(loadTournaments);
 // I circuiti scelgono fra i tornei già caricati qui, e li ricaricano dopo una modifica.
 setCircuitSource(() => _tournaments, loadTournaments);
 let _section = 'eventi';     // eventi | manifestazioni | circuiti | community | negozio
-let _myStores = new Set();   // slug dei negozi di cui si fa parte
+let _myStores = new Map();   // slug -> ruolo, nei negozi di cui si fa parte
+let _canCreate = true;       // si può creare un torneo nel negozio per cui si lavora
 let _suspendSlug = null;     // il negozio del torneo aperto, se lo si gestisce: da lì si sospende
 let _byesEditable = false;   // i bye si assegnano prima dell'inizio, e solo se ci sono turni
 let _tab = 'giocatori';      // sezione attiva DENTRO un evento
@@ -120,7 +121,11 @@ async function loadTournaments() {
     apiFetch('/tournaments/warnings/mine').catch(() => ({})),
     apiFetch('/organizations/memberships').catch(() => []),
   ]);
-  _myStores = new Set((stores || []).map((s) => s.slug));
+  _myStores = new Map((stores || []).map((s) => [s.slug, s.role]));
+  // I tornei li crea il titolare: lo decide il server, qui si tolgono i pulsanti.
+  const current = (stores || []).find((s) => s.current);
+  const roles = current ? [current.role] : [..._myStores.values()];
+  _canCreate = session?.role === 'admin' || !roles.length || roles.includes('owner');
   _tournaments = tournaments || [];
   _warnings = warnings || {};
   _tournaments.sort((a, b) => String(b.starts_on).localeCompare(String(a.starts_on)));
@@ -329,6 +334,13 @@ function followingInSeries(t) {
     && String(x.starts_on) > String(t.starts_on) && ['draft', 'published'].includes(x.status));
 }
 
+/** Duplicare e ripetere creano un torneo: lo fa il titolare di quel negozio. */
+function canCopy(t) {
+  if (!t.can_manage) return false;
+  const role = _myStores.get(t.organization_slug);
+  return session?.role === 'admin' || (role ? role === 'owner' : _canCreate);
+}
+
 function eventCard(t) {
   const posti = Math.max((t.capacity || 0) - (t.registered_players || 0), 0);
   const series = seriesInfo(t);
@@ -353,9 +365,9 @@ function eventCard(t) {
         ${startButtons(t)}
         ${registrationOnly(t) ? '' : `<a class="mini-button" href="control.html?t=${t.id}" target="_blank" rel="noopener">🖥 Regia a parte</a>`}
         <button class="mini-button" data-act="edit" data-id="${t.id}" type="button">✏ ${esc(tr('Modifica'))}</button>
-        <button class="mini-button" data-act="dup" data-id="${t.id}" type="button">${esc(tr('Duplica'))}</button>
+        ${canCopy(t) ? `<button class="mini-button" data-act="dup" data-id="${t.id}" type="button">${esc(tr('Duplica'))}</button>
         <button class="mini-button" data-act="repeat" data-id="${t.id}" type="button">${esc(tr('Ripeti…'))}</button>
-        <button class="mini-button" data-act="tpl" data-id="${t.id}" type="button">${esc(tr('★ Modello'))}</button>
+        <button class="mini-button" data-act="tpl" data-id="${t.id}" type="button">${esc(tr('★ Modello'))}</button>` : ''}
         ${isClosed(t) ? '' : `<button class="mini-button" data-act="close" data-id="${t.id}" type="button">${esc(tr('Chiudi'))}</button>`}
         ${isClosed(t) ? '' : `<button class="mini-button" data-act="del" data-id="${t.id}" type="button" style="color:var(--danger)">${esc(tr('Elimina'))}</button>`}
       </div>
@@ -369,15 +381,15 @@ function renderEventList() {
   $('#panel').innerHTML = `
     <div class="bo-head">
       <h2>${esc(tr('I tuoi eventi'))}</h2>
-      <div class="row-actions">
+      ${_canCreate ? `<div class="row-actions">
         <button class="secondary" id="boImport" type="button">${esc(tr('Importa calendario'))}</button>
         <button class="primary" id="boNew" type="button">${esc(tr('+ Nuovo evento'))}</button>
-      </div>
+      </div>` : `<span class="muted">${esc(tr('I tornei del negozio li crea il titolare: tu li gestisci.'))}</span>`}
     </div>
 
     ${active.length
       ? `<div class="bo-event-list">${active.map(eventCard).join('')}</div>`
-      : `<p class="empty">Nessun evento in corso. Creane uno con "Nuovo evento".</p>`}
+      : `<p class="empty">${esc(_canCreate ? tr('Nessun evento in corso. Creane uno con "Nuovo evento".') : tr('Nessun evento in corso.'))}</p>`}
 
     ${finished.length ? `
       <h2 class="rail-sub">${esc(tr('Conclusi'))}</h2>
@@ -385,8 +397,8 @@ function renderEventList() {
         Restano consultabili e non si possono eliminare: sono lo storico del negozio.</p>
       <div class="bo-event-list">${finished.map(eventCard).join('')}</div>` : ''}`;
 
-  $('#boNew').addEventListener('click', openNewEventDialog);
-  $('#boImport').addEventListener('click', openScheduleImportDialog);
+  $('#boNew')?.addEventListener('click', openNewEventDialog);
+  $('#boImport')?.addEventListener('click', openScheduleImportDialog);
   $('#panel').querySelectorAll('[data-open]').forEach(card =>
     card.addEventListener('click', (e) => {
       // I pulsanti dentro la scheda hanno la precedenza sull'apertura.

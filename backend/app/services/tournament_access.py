@@ -22,7 +22,7 @@ from backend.app.models import (
 from backend.app.schemas import (
     StaffOut,
 )
-from backend.app.services.stores import can_organize, store_role
+from backend.app.services.stores import can_create_tournaments, can_organize, store_role
 
 # Dal piu forte al piu debole: serve a scegliere quando un utente ha due
 # incarichi, uno sul torneo e uno sull'evento che lo contiene.
@@ -175,6 +175,11 @@ def load_owned_tournament(tournament_id: int, organizer: User, db: Session) -> T
     if not tournament or not owns_tournament(tournament, organizer, db):
         raise HTTPException(status_code=404, detail="Torneo non trovato")
     return tournament
+
+
+def check_can_create(user: User, organization_id: int | None, db: Session) -> None:
+    if not can_create_tournaments(user, organization_id, db):
+        raise HTTPException(status_code=403, detail="I tornei del negozio li crea solo il titolare")
 
 
 def load_registration_for_tournament(tournament_id: int, registration_id: int, db: Session) -> Registration:

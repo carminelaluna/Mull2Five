@@ -126,6 +126,7 @@ from backend.app.services.stores import (
     working_store,
 )
 from backend.app.services.tournament_access import (
+    check_can_create,
     ensure_head_judge_seat_free,
     is_tournament_staff,
     load_owned_tournament,
@@ -584,6 +585,7 @@ def preview_repeat(
 ) -> RepeatPreviewOut:
     """Le date che «Ripeti» creerebbe, per vederle prima di confermare."""
     src = load_owned_tournament(tournament_id, organizer, db)
+    check_can_create(organizer, src.organization_id, db)
     new, taken = _repeat_plan(src, payload, db)
     return RepeatPreviewOut(dates=new, already_there=taken)
 
@@ -599,6 +601,7 @@ def repeat_tournament(
     nessun iscritto. Stanno tutte nella stessa serie, per modificarle insieme."""
 
     src = load_owned_tournament(tournament_id, organizer, db)
+    check_can_create(organizer, src.organization_id, db)
     new_dates, _ = _repeat_plan(src, payload, db)
     if not new_dates:
         raise HTTPException(status_code=422, detail="Nessuna data nuova da creare")
@@ -624,6 +627,7 @@ def duplicate_tournament(
     """Duplica un torneo (stesse impostazioni, data +7 giorni, senza iscritti né round).
     Utile per gli eventi ricorrenti (es. FNM ogni venerdì)."""
     src = load_owned_tournament(tournament_id, organizer, db)
+    check_can_create(organizer, src.organization_id, db)
     copy = _copy_tournament(src, organizer, src.starts_on + timedelta(days=7))
     db.add(copy)
     db.commit()
@@ -735,7 +739,7 @@ def import_schedule(
     lo stesso file. Con dry_run dice cosa creerebbe, senza toccare niente."""
     from pydantic import ValidationError
 
-
+    check_can_create(organizer, own_store(organizer, db), db)
     check_location(payload.location_id, organizer, db)
     game = get_game("mtg")
     try:
@@ -804,6 +808,7 @@ def create_tournament(
     organizer: User = Depends(require_organizer),
     db: Session = Depends(get_db),
 ) -> TournamentOut:
+    check_can_create(organizer, own_store(organizer, db), db)
     # Prima il negozio, poi la sede: chi lo riceve adesso ci lavora già.
     store_id = working_store(organizer, db)
     check_location(payload.location_id, organizer, db)

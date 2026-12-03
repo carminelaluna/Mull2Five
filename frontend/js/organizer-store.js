@@ -138,7 +138,7 @@ export async function renderNegozio() {
 /* ── Negozio e staff ──────────────────────────────────────
    Far parte di un negozio è esplicito: chi non ne ha uno lo apre (e ne è il
    titolare) o si fa aggiungere dal titolare di uno che c'è già. */
-const STORE_ROLES = { owner: 'Titolare', organizer: 'Organizzatore' };
+const STORE_ROLES = { owner: 'Titolare', organizer: 'Staff' };
 const storeRoleLabel = (role) => tr(STORE_ROLES[role] || role);
 
 /** Dopo aver cambiato negozio cambiano i tornei in lista e quello attivo. */
@@ -225,7 +225,7 @@ function staffPanel(org, members) {
   }).join('');
   return `<div class="panel" style="margin-top:16px">
     <h3>${esc(tr('Staff del negozio'))}</h3>
-    <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr("Chi fa parte dello staff crea e gestisce tutti i tornei del negozio; chi ne fa parte lo decide il titolare. Per i judge di un solo torneo c'è la scheda Staff del torneo."))}</p>
+    <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr("Chi fa parte dello staff gestisce tutti i tornei del negozio; crearli, e decidere chi è nello staff, spetta al titolare. Per i judge di un solo torneo c'è la scheda Staff del torneo."))}</p>
     <table class="bo"><thead><tr><th>${esc(tr('Nome'))}</th><th>Email</th><th>${esc(tr('Ruolo'))}</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table>
     ${owner ? `<form id="memberForm" class="bo-grid" style="margin-top:12px">
@@ -234,7 +234,7 @@ function staffPanel(org, members) {
         ${Object.keys(STORE_ROLES).map((r) => `<option value="${r}"${r === 'organizer' ? ' selected' : ''}>${esc(storeRoleLabel(r))}</option>`).join('')}
       </select></label>
       <button class="primary" type="submit" style="grid-column:1/-1">${esc(tr('Aggiungi allo staff'))}</button>
-      <p class="muted" style="grid-column:1/-1;margin:0;font-size:.82rem">${esc(tr('Deve avere già un account. Se era solo giocatore, diventa organizzatore.'))}</p>
+      <p class="muted" style="grid-column:1/-1;margin:0;font-size:.82rem">${esc(tr('Deve avere già un account. Se era solo giocatore, gli si apre il back-office.'))}</p>
     </form>` : ''}
   </div>`;
 }
@@ -621,8 +621,8 @@ function bindStaffPanel(org, members) {
     const self = b.dataset.self === '1';
     const member = members.find((m) => String(m.user_id) === b.dataset.memberDrop);
     const question = self
-      ? tr('Uscire dallo staff di {negozio}? Non gestirai più i suoi tornei.', { negozio: org.name })
-      : tr('Togliere {nome} dallo staff? I tornei che ha creato restano al negozio.', { nome: member?.display_name || '' });
+      ? tr('Uscire dallo staff di {negozio}? Non gestirai più i suoi tornei. Se non lavori per altri negozi l\'account torna giocatore e devi rientrare.', { negozio: org.name })
+      : tr('Togliere {nome} dallo staff? I tornei che ha creato restano al negozio. Se non lavora per altri negozi torna giocatore.', { nome: member?.display_name || '' });
     if (!confirm(question)) return;
     try {
       await apiFetch(`${base}/${b.dataset.memberDrop}`, { method: 'DELETE' });

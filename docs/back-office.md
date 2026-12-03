@@ -263,8 +263,13 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
 - **Incassi online** — Stripe e PayPal, con la quota della piattaforma. Sui siti
   dove si paga solo al banco (`ONLINE_PAYMENTS_ENABLED=false`, oggi la
   produzione) le caselle "Online Stripe" e "Online PayPal" del torneo non ci sono.
-- **Staff del negozio** — titolare e organizzatori: gestiscono *tutti* i tornei
-  del negozio, non solo i propri.
+- **Staff del negozio** — gestisce *tutti* i tornei del negozio. Crearli spetta
+  al **titolare** (dal 03/12/2026): a chi è solo nello staff non compaiono "Nuovo
+  evento", "Importa calendario", "Duplica", "Ripeti" e "★ Modello", e il server
+  rifiuta (`can_create_tournaments` in `services/stores.py`). Chi è solo nello
+  staff non apre nemmeno un negozio suo, e quando ne esce, se non lavora per altri
+  negozi, torna giocatore: deve rientrare, e per organizzare lo riabilita un admin.
+  Test in `tests/test_store_staff.py`.
 - **Chiavi API** — sola lettura, per chi vuole costruirci sopra qualcosa. La
   chiave si vede una volta sola.
 - Se sei admin, qui compaiono anche **le visite al sito**, l'**import dal

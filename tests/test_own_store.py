@@ -22,13 +22,17 @@ def _user(client, email, name, role="organizer"):
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
-def _tournament(client, headers, name="Serata"):
-    created = client.post("/api/tournaments", headers=headers, json={
+def _create(client, headers, name="Serata"):
+    return client.post("/api/tournaments", headers=headers, json={
         "name": name, "format": "Modern",
         "starts_on": str(date.today() + timedelta(days=5)), "start_time": "20:00",
         "capacity": 16, "entry_fee_cents": 0, "currency": "EUR", "status": "published",
         "pay_at_event": True, "decklist_required": False,
     })
+
+
+def _tournament(client, headers, name="Serata"):
+    created = _create(client, headers, name)
     assert created.status_code == 201, created.text
     return created.json()
 
@@ -51,7 +55,7 @@ def test_the_first_tournament_opens_a_store_named_after_the_organizer(client):
     assert _stores(client) == ["fumetteria-x"]
 
 
-def test_staff_create_in_their_store_without_opening_another(client):
+def test_staff_neither_create_nor_open_another_store(client):
     owner = _user(client, "os-owner@example.com", "Titolare")
     slug = client.post("/api/organizations/mine", headers=owner,
                        json={"name": "Carte e Draghi", "city": "Pavia"}).json()["slug"]
@@ -59,7 +63,7 @@ def test_staff_create_in_their_store_without_opening_another(client):
     assert client.post(f"/api/organizations/{slug}/members", headers=owner,
                        json={"email": "os-help@example.com", "role": "organizer"}).status_code == 201
 
-    assert _tournament(client, helper)["organization_slug"] == slug
+    assert _create(client, helper).status_code == 403
     assert _stores(client) == [slug]
 
 

@@ -14,13 +14,17 @@ def _register_user(client, email, role="player"):
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
-def _tournament(client, headers, name="Serata del negozio"):
-    created = client.post("/api/tournaments", headers=headers, json={
+def _create(client, headers, name="Serata del negozio"):
+    return client.post("/api/tournaments", headers=headers, json={
         "name": name, "format": "Modern",
         "starts_on": str(date.today() + timedelta(days=5)), "start_time": "20:00",
         "capacity": 16, "entry_fee_cents": 0, "currency": "EUR", "status": "published",
         "pay_at_event": True, "decklist_required": False,
     })
+
+
+def _tournament(client, headers, name="Serata del negozio"):
+    created = _create(client, headers, name)
     assert created.status_code == 201, created.text
     return created.json()
 
@@ -90,11 +94,67 @@ def test_staff_manage_every_tournament_of_the_store(client):
     listed = {t["id"]: t for t in client.get("/api/tournaments/mine", headers=helper).json()}
     assert listed[tid]["can_manage"] is True
 
-    # I suoi tornei nuovi sono del negozio, e il titolare li gestisce.
-    own = _tournament(client, helper, name="Torneo dell'aiutante")
-    assert own["organization_slug"] == slug
-    assert client.patch(f"/api/tournaments/{own['id']}", headers=owner,
-                        json={"capacity": 20}).status_code == 200
+
+def _try_to_create(client, headers, tid):
+    """Tutte le strade che fanno nascere un torneo."""
+    repeat = {"frequency": "weekly", "count": 2}
+    return {
+        "nuovo": _create(client, headers, name="Torneo dell'aiutante").status_code,
+        "duplica": client.post(f"/api/tournaments/{tid}/duplicate", headers=headers).status_code,
+        "anteprima": client.post(f"/api/tournaments/{tid}/repeat/preview", headers=headers, json=repeat).status_code,
+        "ripeti": client.post(f"/api/tournaments/{tid}/repeat", headers=headers, json=repeat).status_code,
+        "calendario": client.post("/api/tournaments/import-schedule", headers=headers, json={
+            "csv_text": "nome;data;formato\nSerata;2099-01-01;Modern\n", "dry_run": False}).status_code,
+    }
+
+
+def test_staff_run_the_tournaments_but_only_the_owner_creates_them(client):
+    owner = _register_user(client, "staff-c1@example.com", role="organizer")
+    slug = _store(client, owner)
+    tid = _tournament(client, owner)["id"]
+    _register_user(client, "staff-c2@example.com")
+    uid = _add(client, owner, slug, "staff-c2@example.com").json()["user_id"]
+    helper = _register_user(client, "staff-c2@example.com")
+
+    assert set(_try_to_create(client, helper, tid).values()) == {403}
+    # Nemmeno aprendosi un negozio suo.
+    assert client.post("/api/organizations/mine", headers=helper,
+                       json={"name": "Scappatoia"}).status_code == 403
+    assert [t["id"] for t in client.get("/api/tournaments/mine", headers=owner).json()] == [tid]
+
+    # Da titolare sì.
+    assert client.patch(f"/api/organizations/{slug}/members/{uid}", headers=owner,
+                        json={"role": "owner"}).status_code == 200
+    made = _try_to_create(client, helper, tid)
+    assert (made["nuovo"], made["duplica"], made["ripeti"]) == (201, 201, 201), made
+    assert made["calendario"] == 200
+
+
+def test_leaving_the_staff_makes_a_player_again(client):
+    owner = _register_user(client, "staff-l1@example.com", role="organizer")
+    slug = _store(client, owner)
+    _register_user(client, "staff-l2@example.com")
+    uid = _add(client, owner, slug, "staff-l2@example.com").json()["user_id"]
+    helper = _register_user(client, "staff-l2@example.com")
+    assert client.delete(f"/api/organizations/{slug}/members/{uid}", headers=helper).status_code == 204
+
+    # La sessione di prima non vale più; quella nuova è da giocatore, e non crea.
+    assert client.get("/api/auth/me", headers=helper).status_code == 401
+    player = _register_user(client, "staff-l2@example.com")
+    assert client.get("/api/auth/me", headers=player).json()["role"] == "player"
+    assert client.post("/api/organizations/mine", headers=player, json={"name": "Mio"}).status_code == 403
+
+
+def test_leaving_one_staff_keeps_who_works_elsewhere(client):
+    """Chi ha un negozio suo, o lavora anche per un altro, resta organizzatore."""
+    owner = _register_user(client, "staff-k1@example.com", role="organizer")
+    slug = _store(client, owner, name="Negozio K")
+    partner = _register_user(client, "staff-k2@example.com", role="organizer")
+    _store(client, partner, name="Negozio del socio")
+    uid = _add(client, owner, slug, "staff-k2@example.com").json()["user_id"]
+    assert client.delete(f"/api/organizations/{slug}/members/{uid}", headers=owner).status_code == 204
+    assert client.get("/api/auth/me", headers=partner).json()["role"] == "organizer"
+    _tournament(client, partner)
 
 
 def test_outsiders_cannot_touch_the_store(client):
@@ -148,7 +208,8 @@ def test_removed_staff_lose_access(client):
     assert client.patch(f"/api/tournaments/{tid}", headers=gone, json={"name": "Ancora mio"}).status_code == 200
 
     assert client.delete(f"/api/organizations/{slug}/members/{member['user_id']}", headers=owner).status_code == 204
-    assert client.patch(f"/api/tournaments/{tid}", headers=gone, json={"name": "Non più"}).status_code == 404
+    gone = _register_user(client, "staff-gone@example.com")
+    assert client.patch(f"/api/tournaments/{tid}", headers=gone, json={"name": "Non più"}).status_code == 403
 
 
 def test_switching_between_stores(client):
@@ -163,7 +224,10 @@ def test_switching_between_stores(client):
         (slug_a, "owner", True), (slug_b, "organizer", False),
     ]
     assert client.post(f"/api/organizations/{slug_b}/use", headers=owner_a).status_code == 200
-    assert _tournament(client, owner_a)["organization_slug"] == slug_b
+    # Nel negozio B è solo nello staff: i tornei li crea nel suo.
+    assert _create(client, owner_a).status_code == 403
+    assert client.post(f"/api/organizations/{slug_a}/use", headers=owner_a).status_code == 200
+    assert _tournament(client, owner_a)["organization_slug"] == slug_a
     stranger = _register_user(client, "staff-nope@example.com", role="organizer")
     assert client.post(f"/api/organizations/{slug_b}/use", headers=stranger).status_code == 403
 

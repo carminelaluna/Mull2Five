@@ -79,6 +79,24 @@ def is_store_owner(user: User, organization_id: int, db: Session) -> bool:
     return user.role == UserRole.ADMIN or store_role(user.id, organization_id, db) == StoreRole.OWNER
 
 
+def staff_only(user: User, db: Session) -> bool:
+    """Lavora per qualche negozio, ma non è titolare di nessuno."""
+    roles = set(db.scalars(select(StoreMember.role).where(StoreMember.user_id == user.id)))
+    return bool(roles) and StoreRole.OWNER not in roles
+
+
+def can_create_tournaments(user: User, organization_id: int | None, db: Session) -> bool:
+    """I tornei di un negozio li crea il titolare: chi è solo nello staff li
+    gestisce. Senza negozio (None, o quello di default) crea chi non è nello
+    staff di nessuno: il primo torneo gliene apre uno."""
+    if user.role == UserRole.ADMIN:
+        return True
+    org = db.get(Organization, organization_id) if organization_id else None
+    if org and not org.is_default:
+        return store_role(user.id, org.id, db) == StoreRole.OWNER
+    return not staff_only(user, db)
+
+
 def managed_tournaments(user: User, db: Session) -> ColumnElement[bool]:
     """Condizione per i tornei che si gestiscono: i propri e quelli dei propri negozi."""
     if not can_organize(user):
