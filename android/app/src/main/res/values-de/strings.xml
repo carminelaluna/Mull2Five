@@ -190,6 +190,8 @@
     <string name="profile_decks">Meine Decklisten</string>
     <string name="profile_account">Konto und Datenschutz</string>
     <string name="profile_logout">Abmelden</string>
+    <string name="profile_logout_ask">Von deinem Konto abmelden?</string>
+    <string name="profile_logout_text">Du kannst dich mit E-Mail und Passwort oder mit Google wieder anmelden.</string>
     <string name="profile_version">Version %1$s</string>
     <string name="profile_language">Sprache</string>
     <string name="language_system">Wie das Telefon</string>

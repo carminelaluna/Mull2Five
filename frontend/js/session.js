@@ -96,6 +96,11 @@ export function logout(to = null) {
   else location.reload();
 }
 
+/** "Esci", da qualunque pagina: prima chiede, perché un tocco per sbaglio butta fuori. */
+export function askLogout(to = null) {
+  if (confirm(tr('Uscire dal tuo account?'))) logout(to);
+}
+
 /** Il messaggio d'errore del server nella lingua della pagina: una frase, o la lista di FastAPI. */
 export function errorText(detail, fallback = '') {
   if (Array.isArray(detail)) return detail.map((d) => d.msg).join(' · ') || fallback;

@@ -58,6 +58,7 @@ import it.mull2five.app.ui.MessageBox
 import it.mull2five.app.ui.NavRow
 import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.inbox.InboxAction
+import it.mull2five.app.ui.manage.ConfirmDialog
 import it.mull2five.app.ui.openInTab
 import it.mull2five.app.ui.theme.Brand
 import kotlinx.coroutines.launch
@@ -106,6 +107,21 @@ fun ProfileScreen(
     LaunchedEffect(user) { vm.load() }
     val context = LocalContext.current
     val open = { page: String -> context.openInTab("${container.siteUrl}/$page") }
+    var leaving by remember { mutableStateOf(false) }
+
+    if (leaving) {
+        ConfirmDialog(
+            title = stringResource(R.string.profile_logout_ask),
+            text = stringResource(R.string.profile_logout_text),
+            yes = stringResource(R.string.profile_logout),
+            onDismiss = { leaving = false },
+        ) {
+            leaving = false
+            // Chi esce torna alla home, come sul sito.
+            vm.logout()
+            onLoggedOut()
+        }
+    }
 
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.profile_title)) }, actions = { InboxAction() }) }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -131,11 +147,7 @@ fun ProfileScreen(
                 NavRow(stringResource(R.string.profile_decks), icon = Icons.AutoMirrored.Filled.List, onClick = onDecks)
                 NavRow(stringResource(R.string.profile_tickets), icon = Icons.Filled.Email, onClick = onTickets)
                 NavRow(stringResource(R.string.profile_account), icon = Icons.Filled.Lock, onClick = onAccount)
-                // Chi esce torna alla home, come sul sito.
-                Item(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.profile_logout)) {
-                    vm.logout()
-                    onLoggedOut()
-                }
+                Item(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.profile_logout)) { leaving = true }
                 HorizontalDivider(color = Brand.Line)
             }
             LanguageRow()

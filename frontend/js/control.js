@@ -9,7 +9,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { mountConsole } from './console.js';
 import { esc } from './escape.js';
-import { apiRequest, logout, requireSession } from './session.js';
+import { apiRequest, askLogout, requireSession } from './session.js';
 import { t as tr } from './i18n.js';
 
 const session = requireSession();
@@ -27,7 +27,7 @@ async function init() {
   $('#publicAuth').innerHTML =
     `<a class="secondary-link" href="player.html?p=${encodeURIComponent(session.pid || '')}">Profilo</a>
      <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`;
-  $('#logoutBtn').addEventListener('click', () => logout('index.html'));
+  $('#logoutBtn').addEventListener('click', () => askLogout('index.html'));
 
   let mine = [];
   try {

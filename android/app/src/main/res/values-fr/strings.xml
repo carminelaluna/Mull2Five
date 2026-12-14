@@ -190,6 +190,8 @@
     <string name="profile_decks">Mes listes</string>
     <string name="profile_account">Compte et confidentialité</string>
     <string name="profile_logout">Se déconnecter</string>
+    <string name="profile_logout_ask">Se déconnecter de votre compte ?</string>
+    <string name="profile_logout_text">Vous pourrez revenir avec e-mail et mot de passe, ou avec Google.</string>
     <string name="profile_version">Version %1$s</string>
     <string name="profile_language">Langue</string>
     <string name="language_system">Comme le téléphone</string>

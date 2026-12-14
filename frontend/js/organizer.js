@@ -19,7 +19,7 @@ import { t as tr } from './i18n.js';
 import { $, apiFetch, fmtDate, money, session } from './organizer-common.js';
 import { myLocations, myStore, renderNegozio, setStoreReload } from './organizer-store.js';
 import { leaveCircuits, renderCircuiti, setCircuitSource } from './organizer-circuits.js';
-import { apiDownload, logout } from './session.js';
+import { apiDownload, askLogout } from './session.js';
 
 // Ricaricare i tornei dopo un cambio di negozio lo sa fare solo questo file.
 setStoreReload(loadTournaments);
@@ -71,7 +71,7 @@ async function init() {
   $('#publicAuth').innerHTML =
     `<a class="secondary-link" href="player.html?p=${encodeURIComponent(session.pid || '')}">Profilo</a>
      <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`;
-  $('#logoutBtn').addEventListener('click', () => logout('index.html'));
+  $('#logoutBtn').addEventListener('click', () => askLogout('index.html'));
 
   // La sezione accesa si vede in due posti: la barra, e da telefono il menu a tendina.
   const navSelect = $('#boNavSelect');

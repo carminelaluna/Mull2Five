@@ -8,7 +8,7 @@
 import { esc } from './escape.js';
 import { gameLabel } from './games.js';
 import { t as tr } from './i18n.js';
-import { TOKEN_KEY, errorText, getSession, getToken, logout } from './session.js';
+import { TOKEN_KEY, askLogout, errorText, getSession, getToken } from './session.js';
 
 export const API = '/api';
 // La sessione la tiene session.js: qui si riespongono perché le pagine
@@ -105,7 +105,7 @@ export function updateAuthNav() {
        <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`
     : `<a class="secondary-link" href="login.html">Accedi</a>
        <a class="primary-btn" href="login.html">Registrati</a>`;
-  el.querySelector('#logoutBtn')?.addEventListener('click', () => logout(leavesOnLogout() ? 'index.html' : null));
+  el.querySelector('#logoutBtn')?.addEventListener('click', () => askLogout(leavesOnLogout() ? 'index.html' : null));
 }
 
 // Le pagine che senza account non hanno niente da mostrare.

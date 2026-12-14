@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  apiRequest, clearToken, decodeToken, errorText, finishGoogleLogin, getSession, getToken,
+  apiRequest, askLogout, clearToken, decodeToken, errorText, finishGoogleLogin, getSession, getToken,
   refreshSession, requireSession, safeNext, setToken, watchAccount,
   TOKEN_KEY,
 } from '../js/session.js';
@@ -205,6 +205,28 @@ describe('le pagine riservate', () => {
   it('con una sessione valida la restituiscono', () => {
     setToken(fakeToken({ sub: '7', email: 'a@b.it', role: 'organizer', exp: now() + 3600 }));
     expect(requireSession().email).toBe('a@b.it');
+  });
+});
+
+describe('Esci', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('chiede conferma, e chi annulla resta dentro', () => {
+    setToken(fakeToken({ sub: '7', exp: now() + 100 }));
+    const ask = vi.fn(() => false);
+    vi.stubGlobal('confirm', ask);
+    askLogout('index.html');
+    expect(ask).toHaveBeenCalledOnce();
+    expect(getToken()).not.toBe(null);
+    expect(location.replace).not.toHaveBeenCalled();
+  });
+
+  it('chi conferma esce e torna alla pagina indicata', () => {
+    setToken(fakeToken({ sub: '7', exp: now() + 100 }));
+    vi.stubGlobal('confirm', () => true);
+    askLogout('index.html');
+    expect(getToken()).toBe(null);
+    expect(location.replace).toHaveBeenCalledWith('index.html');
   });
 });
 

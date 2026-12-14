@@ -190,6 +190,8 @@
     <string name="profile_decks">Mis listas</string>
     <string name="profile_account">Cuenta y privacidad</string>
     <string name="profile_logout">Salir</string>
+    <string name="profile_logout_ask">¿Salir de tu cuenta?</string>
+    <string name="profile_logout_text">Puedes volver a entrar con email y contraseña, o con Google.</string>
     <string name="profile_version">Versión %1$s</string>
     <string name="profile_language">Idioma</string>
     <string name="language_system">Como el teléfono</string>

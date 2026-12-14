@@ -40,6 +40,7 @@ function setupAccount() {
   });
   const allBtn = document.querySelector('#logoutAll');
   allBtn?.addEventListener('click', async () => {
+    if (!confirm(tr('Uscire da tutti i dispositivi? Le sessioni aperte su telefoni e computer si chiudono, anche questa.'))) return;
     busy(allBtn, true);
     try {
       await apiFetch('/auth/logout-all', { method: 'POST' });

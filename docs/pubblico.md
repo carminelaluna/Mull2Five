@@ -127,7 +127,9 @@ fondo a "Le mie iscrizioni".
 **Esci** da una di queste pagine, o da Segnalazioni, porta alla home; da una
 pagina pubblica (un torneo, un negozio, la ricerca) si resta dove si è
 (`leavesOnLogout` in `js/catalog.js`). L'app fa lo stesso: "Esci" nel Profilo
-torna alla scheda Eventi.
+torna alla scheda Eventi. Dal 14/12/2026 "Esci" chiede prima conferma, sul sito
+(`askLogout` in `js/session.js`, per tutte le pagine) e nell'app; lo stesso vale
+per "Esci da tutti i dispositivi".
 
 ## Le mie iscrizioni
 
