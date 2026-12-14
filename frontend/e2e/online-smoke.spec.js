@@ -199,4 +199,9 @@ test('un torneo si avvia da dentro, dalla scheda Giocatori, e si apre la Regia',
   await expect(page.locator('.bo-tab.active')).toContainText('Regia');
   await expect(page.locator('#panel')).toContainText('E2E Uno', { timeout: 15_000 });
   await expect(page.locator('#boCrumb [data-act="start"]')).toHaveCount(0);
+
+  // La Regia è la scheda: nessun pulsante la apre a parte. Il link per i judge sta in Staff.
+  await expect(page.locator('#boCrumb a[href^="control.html"]')).toHaveCount(0);
+  await page.click('#boEventTabs [data-tab="staff"]');
+  await expect(page.locator('#panel a[href^="control.html"]')).toHaveAttribute('href', `control.html?t=${id}`);
 });

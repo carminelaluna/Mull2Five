@@ -30,7 +30,7 @@ partiti e quanti restano. Iscritti, lista d'attesa e chi ha una quota di mezzo
 ricevono un'email, anche con le email del torneo spente.
 
 Su ogni scheda: un contatore di avvisi (solo quelli veri, non le note) e le
-azioni rapide — Avvia, Avvia a mano, Regia a parte, Modifica, Duplica, Ripeti, ★ Modello,
+azioni rapide — Avvia, Avvia a mano, Modifica, Duplica, Ripeti, ★ Modello,
 Chiudi. **Avvia** e **Avvia a mano** ci sono anche dentro il torneo, in alto, da
 qualunque scheda: dopo l'avvio si apre la Regia. Un torneo annullato non si può
 più avviare, e una riga in alto lo dice.
@@ -97,7 +97,8 @@ staging punta allo staging.
   liste**, e un avviso lo ricorda. All'avvio si chiudono comunque.
 - **Annunci** — un messaggio a chi è iscritto, in pagina e via email o push se
   accese. Si può restringere ai portatori di certi tag: vedi sotto.
-- **Staff** — chi ti aiuta su *questo* torneo: capojudge (uno solo) e judge.
+- **Staff** — chi ti aiuta su *questo* torneo: capojudge (uno solo) e judge. In
+  fondo c'è il link alla Regia da mandare ai judge, che nel back-office non entrano.
 - **Impostazioni** — tutto il resto: struttura, turni previsti, timer, scadenza
   liste, visibilità di abbinamenti e classifica, domande all'iscrizione, quota
   e i **codici sconto**.

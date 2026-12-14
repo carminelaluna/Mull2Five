@@ -193,9 +193,7 @@ function renderCrumb() {
     </div>
     <div class="bo-crumb-actions">
       ${startButtons(t)}
-      ${registrationOnly(t) ? '' : `<a class="mini-button" href="control.html?t=${t.id}" target="_blank" rel="noopener"
-         title="Apre la stessa console a tutto schermo: per un secondo monitor o per i judge">🖥 Regia a parte</a>
-      <a class="mini-button" href="display.html?t=${t.id}" target="_blank" rel="noopener">📺 Display</a>`}
+      ${registrationOnly(t) ? '' : `<a class="mini-button" href="display.html?t=${t.id}" target="_blank" rel="noopener">📺 Display</a>`}
       <a class="mini-button" href="event.html?id=${t.id}" target="_blank" rel="noopener">↗ Pagina pubblica</a>
       ${isClosed(t) ? '' : `<a class="mini-button" href="qr.html?t=${t.id}" target="_blank" rel="noopener"
          title="${esc(tr('Il QR che apre l\'iscrizione: da stampare per il banco o da condividere'))}">▦ ${esc(tr('QR iscrizione'))}</a>`}
@@ -363,7 +361,6 @@ function eventCard(t) {
       </div>
       <div class="bo-event-actions row-actions">
         ${startButtons(t)}
-        ${registrationOnly(t) ? '' : `<a class="mini-button" href="control.html?t=${t.id}" target="_blank" rel="noopener">🖥 Regia a parte</a>`}
         <button class="mini-button" data-act="edit" data-id="${t.id}" type="button">✏ ${esc(tr('Modifica'))}</button>
         ${canCopy(t) ? `<button class="mini-button" data-act="dup" data-id="${t.id}" type="button">${esc(tr('Duplica'))}</button>
         <button class="mini-button" data-act="repeat" data-id="${t.id}" type="button">${esc(tr('Ripeti…'))}</button>
@@ -2989,6 +2986,9 @@ async function renderStaff() {
           <button class="primary" type="submit">${esc(tr('Nomina'))}</button>
         </form>${avviso}`
         : '<p class="muted" style="margin-top:12px;font-size:.85rem">Solo organizzatore e capojudge nominano staff.</p>'}
+      ${registrationOnly(t) ? '' : `<p class="muted" style="margin:12px 0 0;font-size:.85rem">
+        ${esc(tr('Nel back-office i judge non entrano: la Regia la aprono da qui, col loro account.'))}
+        <a class="secondary-link" href="control.html?t=${t.id}" target="_blank" rel="noopener">${esc(`${location.host}/control.html?t=${t.id}`)}</a></p>`}
     </div>`;
 
   $('#stForm')?.addEventListener('submit', async (e) => {
