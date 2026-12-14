@@ -1454,5 +1454,9 @@
   "Crei e gestisci i tornei. Il nome del negozio lo scegli dopo, nel back-office.": "Creas y gestionas los torneos. El nombre de la tienda lo eliges después, en el back-office.",
   "Lo scelgo dopo": "Lo elijo después",
   "Chi organizza lo sceglie alla registrazione. Da qui abiliti chi si era registrato come giocatore.": "Quien organiza lo elige al registrarse. Desde aquí habilitas a quien se registró como jugador.",
-  "Il timer è quello dell'ultimo turno: apri la sua scheda.": "El temporizador es el de la última ronda: abre su pestaña."
+  "Il timer è quello dell'ultimo turno: apri la sua scheda.": "El temporizador es el de la última ronda: abre su pestaña.",
+  "Genera finale": "Generar la final",
+  "Genera semifinali": "Generar las semifinales",
+  "Genera quarti": "Generar los cuartos",
+  "Genera ottavi": "Generar los octavos"
 }

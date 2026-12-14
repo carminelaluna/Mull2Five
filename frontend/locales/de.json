@@ -1460,5 +1460,9 @@
   "Crei e gestisci i tornei. Il nome del negozio lo scegli dopo, nel back-office.": "Du erstellst und leitest Turniere. Den Namen des Ladens wählst du später im Back-Office.",
   "Lo scelgo dopo": "Wähle ich später",
   "Chi organizza lo sceglie alla registrazione. Da qui abiliti chi si era registrato come giocatore.": "Veranstalter wählen das bei der Registrierung. Hier schaltest du frei, wer sich als Spieler registriert hat.",
-  "Il timer è quello dell'ultimo turno: apri la sua scheda.": "Der Timer gehört zur letzten Runde: Öffne ihren Tab."
+  "Il timer è quello dell'ultimo turno: apri la sua scheda.": "Der Timer gehört zur letzten Runde: Öffne ihren Tab.",
+  "Genera finale": "Finale erstellen",
+  "Genera semifinali": "Halbfinale erstellen",
+  "Genera quarti": "Viertelfinale erstellen",
+  "Genera ottavi": "Achtelfinale erstellen"
 }

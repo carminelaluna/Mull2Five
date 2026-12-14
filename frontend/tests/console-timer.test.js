@@ -6,7 +6,7 @@
  * Regia su un round lasciato aperto.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fmt, mountConsole } from '../js/console.js';
+import { fmt, mountConsole, nextBracketMatches } from '../js/console.js';
 
 describe('il tempo del round', () => {
   it('sono minuti e secondi, con lo zero davanti', () => {
@@ -40,12 +40,12 @@ const round = (number, ends_at = null) => ({ id: number, number, phase: 'swiss',
   player_a_registration_id: 1, player_b_registration_id: 2, result: '' }] });
 
 /** La Regia con questi turni, vista da un organizzatore. I turni si possono cambiare a partita in corso. */
-async function regia(rounds) {
+async function regia(rounds, tournament = {}) {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   const answers = { '/rounds': rounds, '/my-role': { role: 'organizer' }, '/deck-checks': [], '/standings': [], '/bracket': [] };
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     const path = Object.keys(answers).find((end) => String(url).endsWith(end));
-    const body = path ? structuredClone(answers[path]) : { id: 24, name: 'Prova', status: 'running' };
+    const body = path ? structuredClone(answers[path]) : { id: 24, name: 'Prova', status: 'running', ...tournament };
     return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
   }));
   const host = document.createElement('div');
@@ -94,6 +94,66 @@ describe('il tempo sui tavoli', () => {
     const ends = new Date(Date.now() + 42 * 60_000 + 19_500).toISOString();
     const { host, view } = await regia([round(1, ends)]);
     expect(host.querySelector('.tbl-clock').textContent).toMatch(/^42:1\d$/);
+    view.destroy();
+  });
+});
+
+describe('quale turno viene dopo', () => {
+  /* Un turno con questi tavoli: ogni coppia sono due iscrizioni, null è un bye. */
+  const played = (phase, ...tables) => ({ phase, pairings: tables.map(([a, b]) => (
+    { player_a_registration_id: a, player_b_registration_id: b })) });
+  const eight = played('swiss', [1, 2], [3, 4], [5, 6], [7, 8]);
+  const topCut = (swiss_rounds, top_cut_size) => ({ structure: 'swiss_topcut', swiss_rounds, top_cut_size });
+
+  it('otto giocatori, tre turni e Top 4: semifinali, finale, e poi basta', () => {
+    const rounds = [eight, eight];
+    expect(nextBracketMatches(topCut(3, 4), rounds, [])).toBe(null);
+    rounds.push(eight);
+    expect(nextBracketMatches(topCut(3, 4), rounds, [])).toBe(2);
+    rounds.push(played('topcut', [1, 4], [2, 3]));
+    expect(nextBracketMatches(topCut(3, 4), rounds, [])).toBe(1);
+    rounds.push(played('topcut', [1, 2]));
+    expect(nextBracketMatches(topCut(3, 4), rounds, [])).toBe(0);
+  });
+
+  it('senza un numero di turni scelto bastano quelli per i giocatori', () => {
+    expect(nextBracketMatches(topCut(0, 8), [eight, eight], [])).toBe(null);
+    expect(nextBracketMatches(topCut(0, 8), [eight, eight, eight], [])).toBe(4);
+  });
+
+  it('chi si ritira non conta: se restano in due è già la finale', () => {
+    const four = played('swiss', [1, 2], [3, 4]);
+    const standings = [{ registration_id: 3, dropped: true }, { registration_id: 4, dropped: true }];
+    expect(nextBracketMatches(topCut(2, 4), [four, four], standings)).toBe(1);
+  });
+
+  it('la svizzera pura non ha tabellone, l\'eliminazione diretta sì', () => {
+    expect(nextBracketMatches({ structure: 'swiss', swiss_rounds: 1, top_cut_size: 8 }, [eight], [])).toBe(null);
+    const direct = { structure: 'single_elimination', swiss_rounds: 0, top_cut_size: 8 };
+    expect(nextBracketMatches(direct, [played('elimination', [1, 8], [4, 5], [2, 7], [3, 6])], [])).toBe(2);
+    expect(nextBracketMatches(direct, [], [])).toBe(null);
+  });
+});
+
+describe('il pulsante del turno dopo', () => {
+  const label = (host) => host.querySelector('[data-el="genRound"]');
+
+  it('dice cosa genera, e con la finale sparisce', async () => {
+    const swiss = round(1);
+    const cut = { structure: 'swiss_topcut', swiss_rounds: 1, top_cut_size: 2 };
+    const before = await regia([swiss], cut);
+    expect(label(before.host).textContent).toBe('Genera finale');
+    before.view.destroy();
+    const final = await regia([swiss, { ...round(2), phase: 'topcut' }], cut);
+    expect(label(final.host).style.display).toBe('none');
+    expect(final.host.querySelector('[data-el="handRound"]').style.display).toBe('none');
+    expect(final.host.querySelector('[data-el="closeTournament"]').style.display).toBe('');
+    final.view.destroy();
+  });
+
+  it('in svizzera resta "Genera round successivo"', async () => {
+    const { host, view } = await regia([round(1)]);
+    expect(label(host).textContent).toBe('Genera round successivo');
     view.destroy();
   });
 });

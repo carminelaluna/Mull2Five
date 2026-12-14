@@ -19,6 +19,8 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
 - **La classifica** — sotto i tavoli, richiudibile. È la prima cosa che
   chiedono al banco.
 - **Genera round successivo**, **Round successivo a mano** e **Chiudi torneo**.
+  Quando tocca al tabellone il primo dice cosa genera ("Genera semifinali",
+  "Genera finale"); con la finale in corso resta solo **Chiudi torneo**.
 
 ## Su ogni tavolo
 

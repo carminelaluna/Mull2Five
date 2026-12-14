@@ -1457,5 +1457,9 @@
   "Crei e gestisci i tornei. Il nome del negozio lo scegli dopo, nel back-office.": "Vous créez et gérez les tournois. Vous choisirez le nom de la boutique plus tard, dans le back-office.",
   "Lo scelgo dopo": "Je le choisirai plus tard",
   "Chi organizza lo sceglie alla registrazione. Da qui abiliti chi si era registrato come giocatore.": "Les organisateurs le choisissent à l'inscription. Activez ici ceux qui se sont inscrits comme joueurs.",
-  "Il timer è quello dell'ultimo turno: apri la sua scheda.": "Le minuteur est celui de la dernière ronde : ouvrez son onglet."
+  "Il timer è quello dell'ultimo turno: apri la sua scheda.": "Le minuteur est celui de la dernière ronde : ouvrez son onglet.",
+  "Genera finale": "Générer la finale",
+  "Genera semifinali": "Générer les demi-finales",
+  "Genera quarti": "Générer les quarts",
+  "Genera ottavi": "Générer les huitièmes"
 }

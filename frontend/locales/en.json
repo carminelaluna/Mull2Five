@@ -1451,5 +1451,9 @@
   "Crei e gestisci i tornei. Il nome del negozio lo scegli dopo, nel back-office.": "You create and run tournaments. You choose the store name later, in the back office.",
   "Lo scelgo dopo": "I'll choose it later",
   "Chi organizza lo sceglie alla registrazione. Da qui abiliti chi si era registrato come giocatore.": "Organizers choose it when they sign up. Enable here those who signed up as players.",
-  "Il timer è quello dell'ultimo turno: apri la sua scheda.": "The timer belongs to the latest round: open its tab."
+  "Il timer è quello dell'ultimo turno: apri la sua scheda.": "The timer belongs to the latest round: open its tab.",
+  "Genera finale": "Generate final",
+  "Genera semifinali": "Generate semifinals",
+  "Genera quarti": "Generate quarterfinals",
+  "Genera ottavi": "Generate round of 16"
 }

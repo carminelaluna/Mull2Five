@@ -42,6 +42,23 @@ export function fmt(sec) {
   return `${oltre ? '-' : ''}${ore ? `${ore}:` : ''}${minuti}:${secondi}`;
 }
 
+/** Gli incontri del prossimo turno di tabellone, bye compresi: 2 sono le
+    semifinali. `null` se si gioca ancora la svizzera, 0 se la finale c'è già. */
+export function nextBracketMatches(tournament, rounds, standings) {
+  const last = rounds.at(-1);
+  if (last && (last.phase || 'swiss') !== 'swiss') return Math.floor(last.pairings.length / 2);
+  if (!last || tournament?.structure !== 'swiss_topcut') return null;
+  const seated = new Set(rounds.flatMap((r) => r.pairings)
+    .flatMap((p) => [p.player_a_registration_id, p.player_b_registration_id]).filter(Boolean));
+  const bracketSize = (players) => 2 ** Math.ceil(Math.log2(Math.max(2, players)));
+  // Senza un numero scelto i turni svizzeri sono quelli che bastano per i giocatori.
+  const planned = tournament.swiss_rounds || Math.log2(bracketSize(seated.size));
+  if (rounds.length < planned) return null;
+  const dropped = new Set(standings.filter((s) => s.dropped).map((s) => s.registration_id));
+  const playing = [...seated].filter((id) => !dropped.has(id)).length;
+  return bracketSize(Math.min(tournament.top_cut_size, playing)) / 2;
+}
+
 const SHELL = `
   <div class="ctl-screens" data-el="screens"></div>
 
@@ -168,8 +185,14 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const canStart = notStarted && myRole === 'organizer';
     el('start').style.display = canStart ? '' : 'none';
     el('startHand').style.display = canStart && canPairByHand() ? '' : 'none';
-    el('genRound').style.display = canRunRounds() && !notStarted ? '' : 'none';
-    el('handRound').style.display = canRunRounds() && canPairByHand() && !notStarted ? '' : 'none';
+    // Dopo la finale non c'è altro da generare: resta "Chiudi torneo".
+    const matches = nextBracketMatches(tournament, rounds, standings);
+    const canGenerate = canRunRounds() && !notStarted && matches !== 0;
+    el('genRound').style.display = canGenerate ? '' : 'none';
+    el('genRound').textContent = {
+      1: tr('Genera finale'), 2: tr('Genera semifinali'), 4: tr('Genera quarti'), 8: tr('Genera ottavi'),
+    }[matches] || tr('Genera round successivo');
+    el('handRound').style.display = canGenerate && canPairByHand() ? '' : 'none';
   }
 
   function renderScreens() {
