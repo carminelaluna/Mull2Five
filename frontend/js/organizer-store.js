@@ -130,7 +130,7 @@ export async function renderNegozio() {
         }),
       });
       toast('Profilo salvato.');
-      _myStore = null;
+      storeChanged();   // il nome sta anche nel titolo qui sopra e sui tornei
     } catch (err) { toast('Errore: ' + err.message); }
   });
 }
@@ -158,7 +158,10 @@ async function renderNoStore() {
     <form id="newStore" class="bo-grid">
       <label class="span-2">${esc(tr('Nome del negozio'))}<input id="nsName" required minlength="2" maxlength="120" /></label>
       <label class="span-2">${esc(tr('Città'))}<input id="nsCity" maxlength="120" /></label>
-      <button class="primary" type="submit" style="grid-column:1/-1">${esc(tr('Apri il negozio'))}</button>
+      <div class="row-actions" style="grid-column:1/-1">
+        <button class="primary" type="submit">${esc(tr('Apri il negozio'))}</button>
+        <button class="secondary" type="button" id="nsLater">${esc(tr('Lo scelgo dopo'))}</button>
+      </div>
     </form>
   </div>
   ${locatorPanel()}
@@ -171,6 +174,7 @@ async function renderNoStore() {
   bindAnalyticsPanel();
   bindOrganizersPanel();
   bindProfilesPanel();
+  $('#nsLater').addEventListener('click', () => $('.bo-nav-item[data-section="eventi"]').click());
   $('#newStore').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
@@ -304,7 +308,7 @@ function organizersPanel() {
   if (session.role !== 'admin') return '';
   return `<div class="panel" style="margin-top:16px">
     <h3>${esc(tr('Account organizzatore'))}</h3>
-    <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Chi si registra è un giocatore. Da qui abiliti chi organizza tornei: deve avere già un account.'))}</p>
+    <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Chi organizza lo sceglie alla registrazione. Da qui abiliti chi si era registrato come giocatore.'))}</p>
     <form id="organizerAdminForm" class="bo-grid">
       <label class="span-2">${esc(tr("Email dell'account"))}<input id="oaEmail" type="email" required /></label>
       <button class="primary" type="submit" style="grid-column:1/-1">${esc(tr('Abilita a organizzare'))}</button>

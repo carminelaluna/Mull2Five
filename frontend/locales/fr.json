@@ -1074,9 +1074,7 @@
   "Crea il profilo": "Créer le profil",
   "Creato: {nome}. Ora il genitore lo vede fra i suoi profili.": "Créé : {nome}. Le parent le voit désormais parmi ses profils.",
   "Qui lavorano organizzatori e judge del torneo.": "Ici travaillent les organisateurs et les arbitres du tournoi.",
-  "Organizzi tornei per un negozio? Crea l'account, poi scrivici da Segnalazioni: ti abilitiamo noi.": "Vous organisez des tournois pour une boutique ? Créez votre compte, puis écrivez-nous depuis Signalements : nous l'activerons.",
   "Account organizzatore": "Comptes organisateur",
-  "Chi si registra è un giocatore. Da qui abiliti chi organizza tornei: deve avere già un account.": "Les nouveaux comptes sont des comptes joueur. Activez ici les organisateurs : ils doivent déjà avoir un compte.",
   "Email dell'account": "E-mail du compte",
   "Nessun account può organizzare, oltre agli admin.": "Aucun compte ne peut organiser, à part les admins.",
   "Tornei creati": "Tournois créés",
@@ -1455,5 +1453,9 @@
   "I tornei del negozio li crea solo il titolare": "Seul le titulaire crée les tournois de la boutique",
   "Fai parte dello staff di un negozio: per aprirne uno tuo chiedi a chi gestisce il sito": "Tu fais partie de l'équipe d'une boutique : pour ouvrir la tienne, demande à la personne qui gère le site",
   "Staff": "Staff",
+  "Tipo di account": "Type de compte",
+  "Crei e gestisci i tornei. Il nome del negozio lo scegli dopo, nel back-office.": "Vous créez et gérez les tournois. Vous choisirez le nom de la boutique plus tard, dans le back-office.",
+  "Lo scelgo dopo": "Je le choisirai plus tard",
+  "Chi organizza lo sceglie alla registrazione. Da qui abiliti chi si era registrato come giocatore.": "Les organisateurs le choisissent à l'inscription. Activez ici ceux qui se sont inscrits comme joueurs.",
   "Il timer è quello dell'ultimo turno: apri la sua scheda.": "Le minuteur est celui de la dernière ronde : ouvrez son onglet."
 }

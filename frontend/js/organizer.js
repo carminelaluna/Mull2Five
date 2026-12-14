@@ -104,7 +104,11 @@ async function init() {
   // Passa da openEvent, cosi il link profondo prende la stessa scheda di default
   // di un clic sulla scheda dell'evento.
   if (wanted && _tournaments.some(t => String(t.id) === wanted)) openEvent(wanted);
-  else render();
+  // Un organizzatore nuovo parte dal nome del suo negozio, e lo può saltare:
+  // sennò il negozio nasce col primo torneo, col nome dell'account.
+  else if (!section && session.role === 'organizer' && !_myStores.size && !_tournaments.length) {
+    document.querySelector('.bo-nav-item[data-section="negozio"]').click();
+  } else render();
 }
 
 const STAFF_LABEL = { head_judge: 'capojudge', scorekeeper: 'scorekeeper', judge: 'judge' };

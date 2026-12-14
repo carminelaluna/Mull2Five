@@ -1077,9 +1077,7 @@
   "Crea il profilo": "Profil anlegen",
   "Creato: {nome}. Ora il genitore lo vede fra i suoi profili.": "Angelegt: {nome}. Die Eltern sehen es jetzt unter ihren Profilen.",
   "Qui lavorano organizzatori e judge del torneo.": "Hier arbeiten Veranstalter und Judges des Turniers.",
-  "Organizzi tornei per un negozio? Crea l'account, poi scrivici da Segnalazioni: ti abilitiamo noi.": "Organisierst du Turniere für einen Laden? Erstelle dein Konto und schreib uns dann über Meldungen: Wir schalten dich frei.",
   "Account organizzatore": "Veranstalterkonten",
-  "Chi si registra è un giocatore. Da qui abiliti chi organizza tornei: deve avere già un account.": "Neue Konten sind Spielerkonten. Hier schaltest du Veranstalter frei: Sie müssen bereits ein Konto haben.",
   "Email dell'account": "E-Mail des Kontos",
   "Nessun account può organizzare, oltre agli admin.": "Außer den Admins kann kein Konto veranstalten.",
   "Tornei creati": "Erstellte Turniere",
@@ -1458,5 +1456,9 @@
   "I tornei del negozio li crea solo il titolare": "Nur der Inhaber legt die Turniere des Ladens an",
   "Fai parte dello staff di un negozio: per aprirne uno tuo chiedi a chi gestisce il sito": "Du gehörst zum Team eines Ladens: für einen eigenen Laden frag die Betreiber der Seite",
   "Staff": "Staff",
+  "Tipo di account": "Kontotyp",
+  "Crei e gestisci i tornei. Il nome del negozio lo scegli dopo, nel back-office.": "Du erstellst und leitest Turniere. Den Namen des Ladens wählst du später im Back-Office.",
+  "Lo scelgo dopo": "Wähle ich später",
+  "Chi organizza lo sceglie alla registrazione. Da qui abiliti chi si era registrato come giocatore.": "Veranstalter wählen das bei der Registrierung. Hier schaltest du frei, wer sich als Spieler registriert hat.",
   "Il timer è quello dell'ultimo turno: apri la sua scheda.": "Der Timer gehört zur letzten Runde: Öffne ihren Tab."
 }

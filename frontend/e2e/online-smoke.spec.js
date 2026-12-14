@@ -10,7 +10,7 @@ const uniqueEmail = () => `e2e_${Date.now()}_${Math.floor(Math.random() * 1e4)}@
 
 /* Registra un account nuovo dal modulo, come farebbe una persona: età minima
    e termini vanno spuntati, altrimenti il modulo si ferma con l'errore sul campo. */
-async function register(page, { name, email }) {
+async function register(page, { name, email, role = 'player' }) {
   await page.goto('/login.html');
   await page.click('#tabRegister');
   await page.fill('#regName', name);
@@ -19,17 +19,21 @@ async function register(page, { name, email }) {
   await page.fill('#regConfirm', 'password123');
   await page.check('#regAge');
   await page.check('#regTerms');
+  await page.selectOption('#regRole', role);
   await page.click('#formRegister button[type="submit"]');
 }
 
-/* Un organizzatore non nasce dal modulo: qui lo crea l'API (il backend dei test la
-   lascia fare), e poi entra dal login come una persona. */
+/* Un organizzatore con il negozio già aperto, fatto dall'API, che entra dal login. */
 async function loginAsOrganizer(page, name) {
   const email = uniqueEmail();
   const created = await page.request.post('/api/auth/register', {
     data: { display_name: name, email, password: 'password123', role: 'organizer', age_confirmed: true, terms_accepted: true },
   });
   expect(created.status()).toBe(201);
+  const opened = await page.request.post('/api/organizations/mine', {
+    headers: { Authorization: `Bearer ${(await created.json()).access_token}` }, data: { name: `Negozio di ${name}` },
+  });
+  expect(opened.status()).toBe(201);
   await page.goto('/login.html');
   await page.fill('#loginEmail', email);
   await page.fill('#loginPassword', 'password123');
@@ -79,6 +83,36 @@ test('un organizzatore entra → back-office accessibile', async ({ page }) => {
   await expect(page.locator('.bo-nav-item[data-section="eventi"]')).toHaveClass(/active/);
   await expect(page.locator('#boNew')).toBeVisible();
   await expect(page.locator('#panel')).toContainText('Nessun evento in corso');
+});
+
+test('chi si registra come organizzatore sceglie il nome del negozio, anche dopo', async ({ page }) => {
+  await page.goto('/login.html');
+  await page.click('#tabRegister');
+  await expect(page.locator('#formRegister .reg-store-note')).toBeHidden();
+  await page.selectOption('#regRole', 'organizer');
+  await expect(page.locator('#formRegister .reg-store-note')).toBeVisible();
+
+  // La prima cosa che vede è il nome del negozio, e lo può saltare.
+  await register(page, { name: 'E2E Nuovo', email: uniqueEmail(), role: 'organizer' });
+  await page.waitForURL('**/organizer.html', { timeout: 15_000 });
+  await expect(page.locator('#nsName')).toBeVisible({ timeout: 15_000 });
+  await page.click('#nsLater');
+  await expect(page.locator('.bo-nav-item[data-section="eventi"]')).toHaveClass(/active/);
+  await expect(page.locator('#boNew')).toBeVisible();
+
+  // Quando vuole lo apre, e il nome si cambia ancora.
+  await page.click('button.bo-nav-item[data-section="negozio"]');
+  await page.fill('#nsName', 'La Tana');
+  await page.click('#newStore button[type="submit"]');
+  await expect(page.locator('#panel h3').first()).toContainText('La Tana', { timeout: 15_000 });
+  await page.fill('#sName', 'La Tana del Drago');
+  await page.click('#storeForm button[type="submit"]');
+  await expect(page.locator('#panel h3').first()).toContainText('La Tana del Drago', { timeout: 15_000 });
+
+  // Con un negozio si riparte dagli eventi.
+  await page.reload();
+  await expect(page.locator('.bo-nav-item[data-section="eventi"]')).toHaveClass(/active/);
+  await expect(page.locator('#boNew')).toBeVisible();
 });
 
 test('login con credenziali appena registrate', async ({ page }) => {

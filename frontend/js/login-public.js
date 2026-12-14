@@ -71,6 +71,13 @@ onReady(() => {
     }
   });
 
+  // Chi organizza sa subito che il negozio lo sistema dopo.
+  for (const form of [formReg, formGoogle]) {
+    form.querySelector('select').addEventListener('change', (e) => {
+      form.querySelector('.reg-store-note').hidden = e.target.value !== 'organizer';
+    });
+  }
+
   formReg.addEventListener('submit', async e => {
     e.preventDefault();
     const btn     = formReg.querySelector('button');
@@ -79,6 +86,7 @@ onReady(() => {
     const email    = document.querySelector('#regEmail').value.trim();
     const password = document.querySelector('#regPassword').value;
     const confirm  = document.querySelector('#regConfirm').value;
+    const role     = document.querySelector('#regRole').value;
     errEl.textContent = '';
     clearErrors(formReg);
 
@@ -91,7 +99,7 @@ onReady(() => {
     try {
       const { access_token } = await apiRequest('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ display_name: name, email, password, age_confirmed: true, terms_accepted: true }),
+        body: JSON.stringify({ display_name: name, email, password, role, age_confirmed: true, terms_accepted: true }),
       });
       setToken(access_token);
       goOn();
@@ -123,13 +131,14 @@ onReady(() => {
     const btn   = formGoogle.querySelector('button[type="submit"]');
     const errEl = document.querySelector('#errGoogle');
     const name  = document.querySelector('#googleName').value.trim();
+    const role  = document.querySelector('#googleRole').value;
     errEl.textContent = '';
     clearErrors(formGoogle);
     if (!checkAgeAndTerms('#googleAge', '#googleTerms')) return;
 
     busy(btn, true, 'Registrazione in corso…');
     try {
-      await completeGoogleSignup({ display_name: name, age_confirmed: true, terms_accepted: true });
+      await completeGoogleSignup({ display_name: name, role, age_confirmed: true, terms_accepted: true });
       goOn();
     } catch (err) {
       errEl.textContent = err.message;

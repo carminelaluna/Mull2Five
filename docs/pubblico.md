@@ -185,8 +185,9 @@ Con Google succede una di tre cose:
   chi avesse aperto un account con l'indirizzo di un altro resterebbe dentro con
   la sua password. Chi la vuole ancora ne sceglie una nuova da "Password
   dimenticata". Succede solo alla prima unione: dopo, Google è già collegato;
-- **nessun account**: un ultimo passo chiede nome, età minima e termini, come la
-  registrazione con la password, e nasce un account da giocatore.
+- **nessun account**: un ultimo passo chiede nome, età minima, termini e tipo di
+  account (giocatore o organizzatore), come la registrazione con la password, e
+  l'account nasce.
 
 Vale solo un'email che Google ha verificato: le altre vengono rifiutate.
 

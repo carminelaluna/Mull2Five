@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 866 backend (SQLite e
-PostgreSQL), 107 frontend, 24 dell'app Android, 10 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 870 backend (SQLite e
+PostgreSQL), 109 frontend, 24 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -259,7 +259,9 @@ Il 25 novembre, tre richieste:
   Mull2Five". Ora `working_store` (`services/stores.py`) gliene apre uno col
   nome dell'account al primo torneo, evento o circuito; chi aveva già creato
   qualcosa lo riceve all'avvio da `seed_own_stores` (`db.py`), una volta, con
-  tornei, eventi, circuiti, modelli e tag (`_OWN_ROWS`). Il negozio di default
+  tornei, eventi, circuiti, modelli e tag (`_OWN_ROWS`). Organizzatore lo si
+  sceglie alla registrazione (tolto il 2/12, rimesso il 14/12/2026), e senza
+  negozio il back-office si apre sul nome da dargli. Il negozio di default
   non è più di nessuno e non compare fra i Negozi. Test in
   `tests/test_own_store.py`. **Quando l'ultimo dello staff elimina
   l'account il negozio chiude** (`close_store`, schema `0017`): niente nome,

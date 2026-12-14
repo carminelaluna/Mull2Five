@@ -177,12 +177,9 @@ def get_current_user(
 
 
 def signup_role(requested: str) -> str:
-    """Il ruolo con cui nasce un account. Dal 02/12/2026 sul sito vero si nasce
-    giocatori, e a organizzatore abilita un admin (`POST /api/admin/organizers`).
-    Staging, sviluppo e test si scelgono il ruolo, per preparare i dati di prova."""
-    if requested == UserRole.ORGANIZER and get_settings().is_copy:
-        return UserRole.ORGANIZER
-    return UserRole.PLAYER
+    """Il ruolo con cui nasce un account: chi si registra sceglie se gioca o se
+    organizza. Admin non si diventa mai da qui."""
+    return UserRole.ORGANIZER if requested == UserRole.ORGANIZER else UserRole.PLAYER
 
 
 def require_organizer(user: User = Depends(get_current_user)) -> User:

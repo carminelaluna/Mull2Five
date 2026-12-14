@@ -269,10 +269,9 @@ scritti nelle pagine al momento della build (`ARG SITE_URL` nel `Dockerfile`).
 
 ## Da sapere prima di mandare il link
 
-- **Chi si registra è un giocatore** (dal 02/12/2026): a organizzatore lo abilita
-  un admin, da Negozio → "Account organizzatore". Su staging, in sviluppo e nei
-  test l'API accetta ancora `role: "organizer"`, per preparare i dati di prova
-  (`signup_role` in `backend/app/security.py`).
+- **Chiunque può registrarsi come organizzatore** e pubblicare tornei: lo sceglie
+  nel modulo (`signup_role` in `backend/app/security.py`). Da Negozio → "Account
+  organizzatore" un admin vede chi può organizzare e lo riporta a giocatore.
 - In produzione si paga solo al banco (vedi "Pagamenti"); le email partono solo con
   un SMTP configurato.
 - Primo accesso lento (Render che si sveglia); database in pausa dopo una settimana

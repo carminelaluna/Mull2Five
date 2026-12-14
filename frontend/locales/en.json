@@ -1067,9 +1067,7 @@
   "Crea il profilo": "Create the profile",
   "Creato: {nome}. Ora il genitore lo vede fra i suoi profili.": "Created: {nome}. The parent now sees it among their profiles.",
   "Qui lavorano organizzatori e judge del torneo.": "Tournament organizers and judges work here.",
-  "Organizzi tornei per un negozio? Crea l'account, poi scrivici da Segnalazioni: ti abilitiamo noi.": "Do you run tournaments for a store? Create your account, then write to us from Reports: we'll enable you.",
   "Account organizzatore": "Organizer accounts",
-  "Chi si registra è un giocatore. Da qui abiliti chi organizza tornei: deve avere già un account.": "New accounts are player accounts. Enable tournament organizers here: they must already have an account.",
   "Email dell'account": "Account email",
   "Nessun account può organizzare, oltre agli admin.": "No account can organize, apart from admins.",
   "Tornei creati": "Tournaments created",
@@ -1449,5 +1447,9 @@
   "I tornei del negozio li crea solo il titolare": "Only the owner creates the store's tournaments",
   "Fai parte dello staff di un negozio: per aprirne uno tuo chiedi a chi gestisce il sito": "You're on a store's staff: to open your own, ask whoever runs the site",
   "Staff": "Staff",
+  "Tipo di account": "Account type",
+  "Crei e gestisci i tornei. Il nome del negozio lo scegli dopo, nel back-office.": "You create and run tournaments. You choose the store name later, in the back office.",
+  "Lo scelgo dopo": "I'll choose it later",
+  "Chi organizza lo sceglie alla registrazione. Da qui abiliti chi si era registrato come giocatore.": "Organizers choose it when they sign up. Enable here those who signed up as players.",
   "Il timer è quello dell'ultimo turno: apri la sua scheda.": "The timer belongs to the latest round: open its tab."
 }

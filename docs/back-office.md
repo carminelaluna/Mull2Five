@@ -226,7 +226,10 @@ torneo, o scrivendo l'email del suo account.
 **Ogni organizzatore ha un negozio** (dal 25/11/2026). Chi non ne fa parte lo
 apre da qui con nome e città, oppure gli nasce da solo al primo torneo, evento o
 circuito, col nome del suo account (`working_store` in `services/stores.py`): si
-rinomina dal profilo. Prima quei tornei finivano nel negozio interno, e le
+rinomina dal profilo. Per un organizzatore senza negozio e senza tornei il
+back-office si apre qui, sul nome; "Lo scelgo dopo" porta agli Eventi (dal
+14/12/2026). Cambiando nome l'indirizzo della pagina pubblica resta quello di
+prima, così i link già dati funzionano ancora. Prima del 25/11 quei tornei finivano nel negozio interno, e le
 pagine dicevano "Organizzato da Fumetteria X · Mull2Five". Chi li aveva creati
 così riceve il suo negozio all'avvio (`seed_own_stores` in `db.py`), con
 tornei, eventi, circuiti, modelli e tag. Il negozio interno ("Mull2Five", il

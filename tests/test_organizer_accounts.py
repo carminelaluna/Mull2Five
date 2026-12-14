@@ -1,5 +1,5 @@
 """
-test_organizer_accounts.py — Sul sito vero si nasce giocatori; a organizzatore abilita un admin.
+test_organizer_accounts.py — Chi si registra sceglie se gioca o organizza; un admin abilita o toglie dopo.
 """
 from datetime import timedelta
 
@@ -26,20 +26,37 @@ def _admin(client, db_session):
     return headers
 
 
-@pytest.mark.parametrize("env", ["production", "prod", ""])
-def test_the_real_site_only_creates_players(client, monkeypatch, env):
-    monkeypatch.setattr(get_settings(), "app_env", env)
-    assert signup_role("organizer") == UserRole.PLAYER
-    headers = _login(client, "furbo@example.com", role="organizer")
-    assert client.get("/api/auth/me", headers=headers).json()["role"] == "player"
-    assert client.get("/api/organizations/mine", headers=headers).status_code == 403
-
-
-@pytest.mark.parametrize("env", ["staging", "development", "test"])
-def test_copies_can_choose_the_role(monkeypatch, env):
+@pytest.mark.parametrize("env", ["production", "staging", "development"])
+def test_whoever_signs_up_chooses_player_or_organizer(monkeypatch, env):
     monkeypatch.setattr(get_settings(), "app_env", env)
     assert signup_role("organizer") == UserRole.ORGANIZER
+    assert signup_role("player") == UserRole.PLAYER
+    # Admin non si diventa dalla registrazione, qualunque cosa mandi chi la chiama.
     assert signup_role("admin") == UserRole.PLAYER
+    assert signup_role("") == UserRole.PLAYER
+
+
+def test_an_organizer_names_the_store_after_signing_up(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "app_env", "production")
+    headers = _login(client, "nuovo-org@example.com", role="organizer")
+    assert client.get("/api/auth/me", headers=headers).json()["role"] == "organizer"
+    assert client.get("/api/organizations/mine", headers=headers).status_code == 404
+
+    store = client.post("/api/organizations/mine", headers=headers, json={"name": "La Tana", "city": "Roma"})
+    assert store.status_code == 201, store.text
+    assert store.json()["name"] == "La Tana" and store.json()["my_role"] == "owner"
+    assert _tournament(client, headers).json()["organization_name"] == "La Tana"
+
+
+def test_an_organizer_can_skip_the_name_and_change_it_later(client):
+    headers = _login(client, "mario-nome@example.com", role="organizer")
+    assert _tournament(client, headers).json()["organization_name"] == "mario-nome"
+
+    slug = client.get("/api/organizations/mine", headers=headers).json()["slug"]
+    renamed = client.patch(f"/api/organizations/{slug}", headers=headers, json={"name": "La Tana"})
+    assert renamed.status_code == 200 and renamed.json()["name"] == "La Tana"
+    mine = client.get("/api/tournaments/mine?working=true", headers=headers).json()
+    assert [t["organization_name"] for t in mine] == ["La Tana"]
 
 
 def test_an_admin_enables_an_organizer(client, db_session):

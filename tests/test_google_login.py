@@ -144,6 +144,16 @@ def test_nuovo_utente_accetta_i_termini_e_poi_rientra(client, google, db_session
     assert client.get("/api/auth/me", headers=bearer(token["access_token"])).json()["id"] == me["id"]
 
 
+@pytest.mark.parametrize("asked, born", [("organizer", "organizer"), ("player", "player"), ("admin", "player")])
+def test_anche_con_google_si_sceglie_se_si_organizza(client, google, monkeypatch, asked, born):
+    monkeypatch.setattr(get_settings(), "app_env", "production")
+    google_sign_in(client, google, sub=f"google-{asked}", email=f"{asked}@example.com")
+    created = client.post("/api/auth/google/complete", json={
+        "display_name": "Mario Rossi", "role": asked, "age_confirmed": True, "terms_accepted": True})
+    assert created.status_code == 201, created.text
+    assert client.get("/api/auth/me", headers=bearer(created.json()["access_token"])).json()["role"] == born
+
+
 def test_il_token_si_ritira_una_volta_sola(client, google):
     register(client)
     google_sign_in(client, google)
