@@ -196,6 +196,9 @@ def create_round_for_tournament(tournament: Tournament, db: Session) -> RoundOut
 
 
 def save_round(tournament: Tournament, phase: str, seats: list[Seat], db: Session) -> RoundOut:
+    # Il turno nuovo si fa a tavoli finiti: il tempo di quelli prima si ferma.
+    for earlier in tournament.rounds:
+        earlier.ends_at = None
     round_obj = Round(
         tournament_id=tournament.id,
         number=len(tournament.rounds) + 1,

@@ -35,28 +35,64 @@ describe('il tempo del round', () => {
   });
 });
 
-describe('il tempo sui tavoli', () => {
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+const round = (number, ends_at = null) => ({ id: number, number, phase: 'swiss', ends_at, pairings: [{
+  id: number * 10, table_number: 1, player_a: 'Uno', player_b: 'Due',
+  player_a_registration_id: 1, player_b_registration_id: 2, result: '' }] });
 
+/** La Regia con questi turni, vista da un organizzatore. I turni si possono cambiare a partita in corso. */
+async function regia(rounds) {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const answers = { '/rounds': rounds, '/my-role': { role: 'organizer' }, '/deck-checks': [], '/standings': [], '/bracket': [] };
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    const path = Object.keys(answers).find((end) => String(url).endsWith(end));
+    const body = path ? structuredClone(answers[path]) : { id: 24, name: 'Prova', status: 'running' };
+    return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+  }));
+  const host = document.createElement('div');
+  const view = mountConsole(host, '24');
+  await vi.waitFor(() => expect(host.querySelector('.ctl-row .names')).not.toBe(null));
+  return { host, view };
+}
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe('il timer è dell\'ultimo turno', () => {
+  const buttons = (host) => ['restart', 'stop', 'extend5', 'extend10'].map((n) => host.querySelector(`[data-el="${n}"]`).disabled);
+  const open = (host, number) => host.querySelector(`[data-round="${number}"]`).click();
+
+  it('da un turno vecchio i pulsanti sono spenti', async () => {
+    // Agivano sempre sull'ultimo: "Stop" guardando il Round 1 fermava il Round 2.
+    const { host, view } = await regia([round(1), round(2)]);
+    expect(buttons(host)).toEqual([false, false, false, false]);
+    open(host, 1);
+    expect(buttons(host)).toEqual([true, true, true, true]);
+    open(host, 2);
+    expect(buttons(host)).toEqual([false, false, false, false]);
+    view.destroy();
+  });
+
+  it('chi guarda l\'ultimo turno passa a quello nuovo, chi ne rilegge uno vecchio resta lì', async () => {
+    const rounds = [round(1), round(2)];
+    const { host, view } = await regia(rounds);
+    const active = () => host.querySelector('.ctl-tab.active').dataset.round;
+    rounds.push(round(3));   // l'ha generato un altro dispositivo
+    vi.advanceTimersByTime(4000);
+    await vi.waitFor(() => expect(active()).toBe('3'));
+    open(host, 1);
+    rounds.push(round(4));
+    vi.advanceTimersByTime(4000);
+    await vi.waitFor(() => expect(host.querySelector('[data-round="4"]')).not.toBe(null));
+    expect(active()).toBe('1');
+    view.destroy();
+  });
+});
+
+describe('il tempo sui tavoli', () => {
   it('non sparisce quando la Regia si ridisegna', async () => {
     // Ogni 4 secondi la Regia rilegge tutto: i tavoli nascevano senza tempo e
     // restavano vuoti fino al giro del conto alla rovescia. Lampeggiavano.
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const ends = new Date(Date.now() + 42 * 60_000 + 19_500).toISOString();
-    const pairing = { id: 1, table_number: 1, player_a: 'Uno', player_b: 'Due',
-      player_a_registration_id: 1, player_b_registration_id: 2, result: '' };
-    const answers = {
-      '/rounds': [{ id: 5, number: 1, phase: 'swiss', ends_at: ends, pairings: [pairing] }],
-      '/my-role': { role: 'organizer' }, '/deck-checks': [], '/standings': [], '/bracket': [],
-    };
-    vi.stubGlobal('fetch', vi.fn(async (url) => {
-      const path = Object.keys(answers).find((end) => String(url).endsWith(end));
-      const body = path ? answers[path] : { id: 24, name: 'Prova', status: 'running' };
-      return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
-    }));
-    const host = document.createElement('div');
-    const view = mountConsole(host, '24');
-    await vi.waitFor(() => expect(host.querySelector('.tbl-clock')).not.toBe(null));
+    const { host, view } = await regia([round(1, ends)]);
     expect(host.querySelector('.tbl-clock').textContent).toMatch(/^42:1\d$/);
     view.destroy();
   });

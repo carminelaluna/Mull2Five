@@ -5,6 +5,8 @@ del torneo dopo la chiusura.
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import pytest
+
 
 def _register_user(client, email, role="player", name=None):
     client.post(
@@ -83,6 +85,35 @@ def test_timer_returns_utc_aware_instants(client):
     assert display.status_code == 200
     shown = display.json()["round_ends_at"]
     assert shown.endswith("Z") or "+00:00" in shown, f"display senza fuso: {shown}"
+
+
+@pytest.mark.parametrize("by_hand", [False, True])
+def test_a_new_round_stops_the_timer_of_the_one_before(client, by_hand):
+    """Il turno nuovo si fa quando tutti i tavoli hanno finito: il tempo del
+    vecchio non deve continuare a scorrere. Il nuovo parte quando lo si avvia."""
+    tid, org, round1 = _running_tournament(client)
+    assert client.post(f"/api/tournaments/{tid}/timer/restart", json={"minutes": 50}, headers=org).status_code == 200
+    [table] = round1["pairings"]
+    played = client.patch(f"/api/tournaments/{tid}/pairings/{table['id']}/result", headers=org,
+                          json={"match_wins_a": 2, "match_wins_b": 0, "draws": 0})
+    assert played.status_code == 200, played.text
+
+    if by_hand:
+        made = client.post(f"/api/tournaments/{tid}/rounds/by-hand?force=true", headers=org, json={
+            "number": 2, "pairings": [{"table_number": 1,
+                                       "player_a_registration_id": table["player_a_registration_id"],
+                                       "player_b_registration_id": table["player_b_registration_id"]}]})
+    else:
+        made = client.post(f"/api/tournaments/{tid}/rounds?force=true", headers=org)
+    assert made.status_code == 200, made.text
+
+    def ends():
+        rounds = client.get(f"/api/tournaments/{tid}/rounds", headers=org).json()
+        return {r["number"]: r["ends_at"] for r in rounds}
+
+    assert ends() == {1: None, 2: None}
+    assert client.post(f"/api/tournaments/{tid}/timer/restart", json={"minutes": 50}, headers=org).status_code == 200
+    assert ends()[1] is None and ends()[2] is not None
 
 
 def test_created_at_is_utc_aware(client):

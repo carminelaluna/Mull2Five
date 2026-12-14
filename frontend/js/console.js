@@ -121,11 +121,13 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   /* Warning e game loss li dà chi arbitra: a un giocatore la bandierina non compare. */
   const canJudge = () => ['organizer', 'head_judge', 'scorekeeper', 'judge'].includes(myRole);
   const activeRound = () => rounds.find((r) => String(r.id) === String(activeRoundId));
+  const onLastRound = () => String(rounds.at(-1)?.id) === String(activeRoundId);
 
   /* ── Dati ──────────────────────────────────────────────── */
 
   async function refresh() {
     if (!alive) return;
+    const following = onLastRound();   // chi guarda l'ultimo turno passa al nuovo, chiunque l'abbia fatto
     try { rounds = (await apiFetch(`/tournaments/${tid}/rounds`) || []).sort((a, b) => a.number - b.number); }
     catch { rounds = []; }
     try { tournament = await apiFetch(`/tournaments/${tid}`); } catch { tournament = null; }
@@ -136,7 +138,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     try { standings = await apiFetch(`/tournaments/${tid}/standings`) || []; } catch { standings = []; }
     try { bracket = await apiFetch(`/tournaments/${tid}/bracket`) || []; } catch { bracket = []; }
     if (!alive) return;   // il pannello può essere stato smontato durante le fetch
-    if (!rounds.some((r) => String(r.id) === String(activeRoundId))) activeRoundId = rounds.at(-1)?.id ?? null;
+    if (following || !rounds.some((r) => String(r.id) === String(activeRoundId))) activeRoundId = rounds.at(-1)?.id ?? null;
     render();
     renderScreens();
     renderLifecycle();
@@ -153,7 +155,12 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     for (const name of ['genRound', 'handRound']) el(name).disabled = closed;
     // Il cronometro è dei turni: prima dell'inizio il suo "Avvia" sembrava l'avvio del torneo.
     const notStarted = tournament?.status === 'published';
-    for (const name of ['restart', 'stop', 'extend5', 'extend10']) el(name).disabled = closed || notStarted;
+    // E vale per l'ultimo turno: da uno vecchio "Stop" fermerebbe quello in corso.
+    const pastRound = rounds.length > 0 && !onLastRound();
+    for (const name of ['restart', 'stop', 'extend5', 'extend10']) {
+      el(name).disabled = closed || notStarted || pastRound;
+      el(name).title = pastRound && !closed ? tr('Il timer è quello dell\'ultimo turno: apri la sua scheda.') : '';
+    }
     // Chiudere il torneo spetta all'organizzatore, non ai judge.
     el('closeTournament').style.display = (myRole === 'organizer' && !closed) ? '' : 'none';
     // Prima dell'inizio non ci sono turni da generare: al loro posto c'è l'avvio,
@@ -457,7 +464,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     ).join('') + `<button class="ctl-tab judge${judgeView ? ' active' : ''}" data-el="judgeToggle" type="button">⚖ Judge</button>`;
 
     tabs.querySelectorAll('[data-round]').forEach((b) =>
-      b.addEventListener('click', () => { activeRoundId = b.dataset.round; render(); }));
+      b.addEventListener('click', () => { activeRoundId = b.dataset.round; render(); renderLifecycle(); }));
     el('judgeToggle').addEventListener('click', () => { judgeView = !judgeView; render(); });
 
     const box = el('standings');

@@ -10,7 +10,9 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
 ## Cosa c'è
 
 - **Il timer del turno** — avvia, ferma, +5′, +10′. Quello che vedono i
-  giocatori sugli schermi in sala è lo stesso.
+  giocatori sugli schermi in sala è lo stesso. Un turno nuovo nasce col timer
+  fermo, e ferma quello del turno di prima; i pulsanti valgono per l'ultimo
+  turno, e aprendo la scheda di uno vecchio sono spenti (dal 15/12/2026).
 - **Gli schermi** — i link alle pagine da proiettare: abbinamenti e classifica
   (`display.html`) e il solo timer (`timer.html`). Non chiedono accesso.
 - **I tavoli** — una riga per tavolo, ordinati per numero.

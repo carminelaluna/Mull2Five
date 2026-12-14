@@ -1448,5 +1448,6 @@
   "Nessun evento in corso.": "No events in progress.",
   "I tornei del negozio li crea solo il titolare": "Only the owner creates the store's tournaments",
   "Fai parte dello staff di un negozio: per aprirne uno tuo chiedi a chi gestisce il sito": "You're on a store's staff: to open your own, ask whoever runs the site",
-  "Staff": "Staff"
+  "Staff": "Staff",
+  "Il timer è quello dell'ultimo turno: apri la sua scheda.": "The timer belongs to the latest round: open its tab."
 }
