@@ -5,8 +5,8 @@
  * l'ora i minuti da soli diventano illeggibili, ed è quello che si vedeva in
  * Regia su un round lasciato aperto.
  */
-import { describe, expect, it } from 'vitest';
-import { fmt } from '../js/console.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fmt, mountConsole } from '../js/console.js';
 
 describe('il tempo del round', () => {
   it('sono minuti e secondi, con lo zero davanti', () => {
@@ -32,5 +32,32 @@ describe('il tempo del round', () => {
   it('i secondi a metà si troncano, non si arrotondano', () => {
     // Il conto alla rovescia non deve mostrare un secondo che non è passato.
     expect(fmt(61.9)).toBe('01:01');
+  });
+});
+
+describe('il tempo sui tavoli', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it('non sparisce quando la Regia si ridisegna', async () => {
+    // Ogni 4 secondi la Regia rilegge tutto: i tavoli nascevano senza tempo e
+    // restavano vuoti fino al giro del conto alla rovescia. Lampeggiavano.
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const ends = new Date(Date.now() + 42 * 60_000 + 19_500).toISOString();
+    const pairing = { id: 1, table_number: 1, player_a: 'Uno', player_b: 'Due',
+      player_a_registration_id: 1, player_b_registration_id: 2, result: '' };
+    const answers = {
+      '/rounds': [{ id: 5, number: 1, phase: 'swiss', ends_at: ends, pairings: [pairing] }],
+      '/my-role': { role: 'organizer' }, '/deck-checks': [], '/standings': [], '/bracket': [],
+    };
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      const path = Object.keys(answers).find((end) => String(url).endsWith(end));
+      const body = path ? answers[path] : { id: 24, name: 'Prova', status: 'running' };
+      return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+    }));
+    const host = document.createElement('div');
+    const view = mountConsole(host, '24');
+    await vi.waitFor(() => expect(host.querySelector('.tbl-clock')).not.toBe(null));
+    expect(host.querySelector('.tbl-clock').textContent).toMatch(/^42:1\d$/);
+    view.destroy();
   });
 });

@@ -495,6 +495,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     tables.innerHTML = handEdit + (pairings.length
       ? pairings.map((p) => renderRow(round, p)).join('')
       : '<p class="empty" style="margin:0">Tutti i tavoli hanno un risultato. ✓</p>');
+    tick();   // il tempo subito: i tavoli nascono senza, e lampeggiavano a ogni giro
 
     tables.querySelectorAll('[data-action="toggle-penalties"]').forEach((btn) =>
       btn.addEventListener('click', () => {
