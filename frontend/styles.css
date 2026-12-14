@@ -831,9 +831,10 @@ dialog::backdrop {
 
 #toast {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  inset: auto 18px 18px auto;   /* da popover il browser lo metterebbe al centro */
+  margin: 0;
   z-index: 10;
+  pointer-events: none;   /* spento resta lì, trasparente: non deve prendere i clic */
   max-width: min(360px, calc(100vw - 36px));
   padding: 12px 14px;
   border: 1px solid var(--line);

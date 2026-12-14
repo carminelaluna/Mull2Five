@@ -75,10 +75,17 @@ export async function apiGet(path) {
   return r.json();
 }
 
-/* Il messaggio in basso: una riga, e sparisce da solo. */
+/* Il messaggio in basso: una riga, e sparisce da solo. Da popover sta sopra
+   anche alle finestre aperte: prima ci finiva dietro, e un "Nome e data
+   obbligatori" non si leggeva (14/12/2026). Riaprirlo lo riporta davanti. */
 export function toast(message, ms = 3200) {
   const el = document.querySelector('#toast');
   if (!el) return;
+  if (el.showPopover) {
+    el.popover = 'manual';
+    if (el.matches(':popover-open')) el.hidePopover();
+    el.showPopover();
+  }
   el.textContent = message;
   el.classList.add('show');
   clearTimeout(el._t);
