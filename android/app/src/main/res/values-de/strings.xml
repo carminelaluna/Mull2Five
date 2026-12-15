@@ -551,6 +551,10 @@
     <string name="manage_start_text">Die Website paart die erste Runde und benachrichtigt die Spieler. Die Anmeldung schließt.</string>
     <string name="manage_started">Turnier gestartet.</string>
     <string name="manage_next_round">Runde %1$d erstellen</string>
+    <string name="manage_next_final">Finale erstellen</string>
+    <string name="manage_next_semifinals">Halbfinale erstellen</string>
+    <string name="manage_next_quarterfinals">Viertelfinale erstellen</string>
+    <string name="manage_next_round_of_16">Achtelfinale erstellen</string>
     <string name="manage_next_round_yes">Erstellen</string>
     <string name="manage_next_round_text">Die Spieler sehen sofort die neuen Tische und werden benachrichtigt. Die Ergebnisse der vorigen Runde werden gesperrt.</string>
     <string name="manage_next_round_wait">Möglich, sobald jeder Tisch ein Ergebnis hat.</string>

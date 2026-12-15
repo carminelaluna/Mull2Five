@@ -169,6 +169,16 @@ internal fun roundName(round: Round): String = when (val matches = round.bracket
     else -> stringResource(R.string.event_top_cut, matches * 2)
 }
 
+/** "Genera il turno 4", "Genera le semifinali" (console.js, renderLifecycle). */
+@Composable
+private fun nextRoundLabel(data: Managed): String = when (data.nextBracketMatches) {
+    1 -> stringResource(R.string.manage_next_final)
+    2 -> stringResource(R.string.manage_next_semifinals)
+    4 -> stringResource(R.string.manage_next_quarterfinals)
+    8 -> stringResource(R.string.manage_next_round_of_16)
+    else -> stringResource(R.string.manage_next_round, data.rounds.size + 1)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TablesTab(data: Managed, vm: ManageViewModel, onTable: (Int) -> Unit) {
@@ -418,12 +428,8 @@ private fun TournamentActions(data: Managed, vm: ManageViewModel, redo: Round?, 
         if (data.role.isOrganizer && t.status == "published" && t.structure != "registration_only") {
             SubmitButton(stringResource(R.string.manage_start), vm.busy) { asking = "start" }
         }
-        if (data.role.canRunRounds && data.running) {
-            SubmitButton(
-                stringResource(R.string.manage_next_round, data.rounds.size + 1),
-                vm.busy,
-                enabled = data.roundDone,
-            ) { asking = "round" }
+        if (data.canCreateRound) {
+            SubmitButton(nextRoundLabel(data), vm.busy, enabled = data.roundDone) { asking = "round" }
             if (!data.roundDone) {
                 Text(
                     stringResource(R.string.manage_next_round_wait),
@@ -452,7 +458,7 @@ private fun TournamentActions(data: Managed, vm: ManageViewModel, redo: Round?, 
             onConfirm = { dismiss(); vm.start() },
         )
         "round" -> ConfirmDialog(
-            stringResource(R.string.manage_next_round, data.rounds.size + 1),
+            nextRoundLabel(data),
             stringResource(R.string.manage_next_round_text),
             stringResource(R.string.manage_next_round_yes),
             onDismiss = dismiss,

@@ -21,7 +21,8 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
   chiedono al banco.
 - **Genera round successivo**, **Round successivo a mano** e **Chiudi torneo**.
   Quando tocca al tabellone il primo dice cosa genera ("Genera semifinali",
-  "Genera finale"); con la finale in corso resta solo **Chiudi torneo**.
+  "Genera finale"); con la finale in corso resta solo **Chiudi torneo**. L'app
+  fa lo stesso dal 15/12/2026, nelle versioni dopo la 2.0.1.
 
 ## Su ogni tavolo
 

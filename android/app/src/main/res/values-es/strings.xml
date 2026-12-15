@@ -551,6 +551,10 @@
     <string name="manage_start_text">El sitio empareja la primera ronda y avisa a los jugadores. Las inscripciones se cierran.</string>
     <string name="manage_started">Torneo empezado.</string>
     <string name="manage_next_round">Crear la ronda %1$d</string>
+    <string name="manage_next_final">Crear la final</string>
+    <string name="manage_next_semifinals">Crear las semifinales</string>
+    <string name="manage_next_quarterfinals">Crear los cuartos</string>
+    <string name="manage_next_round_of_16">Crear los octavos</string>
     <string name="manage_next_round_yes">Crear</string>
     <string name="manage_next_round_text">Los jugadores ven enseguida las nuevas mesas y reciben el aviso. Los resultados de la ronda anterior se bloquean.</string>
     <string name="manage_next_round_wait">Disponible cuando todas las mesas tengan resultado.</string>
