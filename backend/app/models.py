@@ -874,6 +874,9 @@ class Round(Base):
     is_published: Mapped[bool] = mapped_column(Boolean, default=True)
     starts_at: Mapped[datetime | None] = mapped_column(UtcDateTime(timezone=True), nullable=True)
     ends_at: Mapped[datetime | None] = mapped_column(UtcDateTime(timezone=True), nullable=True)
+    # Un risultato di prima è stato corretto quando questo turno era già
+    # abbinato: in Regia compare l'avviso, finché il turno non si rifà.
+    outdated: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
 
     tournament: Mapped[Tournament] = relationship(back_populates="rounds")

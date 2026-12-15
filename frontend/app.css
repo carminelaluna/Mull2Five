@@ -799,6 +799,13 @@ html[data-online-payments="off"] .pay-online { display: none; }
 .ctl-row .names { flex: 1; min-width: 200px; }
 
 .ctl-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+
+/* Un turno abbinato prima di una correzione: sta sopra i tavoli, e da telefono
+   i pulsanti vanno a capo sotto il testo. */
+.ctl-outdated { flex-wrap: wrap; margin-bottom: 12px; padding: 12px; background: rgba(232, 161, 60, .08); }
+.ctl-outdated .bo-warning-text { flex: 1 1 240px; line-height: 1.45; }
+.ctl-outdated .bo-warning-text strong { display: block; }
+.ctl-outdated-actions { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
 .ctl-tab {
   padding: 6px 12px;
   border: 1px solid var(--line);

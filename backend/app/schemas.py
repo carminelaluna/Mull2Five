@@ -1116,6 +1116,8 @@ class MetaStatRow(BaseModel):
 
 class RegenerateRoundIn(BaseModel):
     drop_registration_ids: list[int] = []
+    # Il turno che si sta guardando: se intanto ne è nato un altro, non si rifà quello.
+    round_id: int | None = None
 
 
 class TournamentReportOut(BaseModel):
@@ -1769,6 +1771,8 @@ class RoundOut(BaseModel):
     is_published: bool
     starts_at: datetime | None
     ends_at: datetime | None
+    # Abbinato prima della correzione di un risultato: gli incontri possono essere sbagliati.
+    outdated: bool = False
     pairings: list[PairingOut]
 
 

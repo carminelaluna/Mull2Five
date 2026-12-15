@@ -1461,5 +1461,22 @@
   "Genera finale": "Générer la finale",
   "Genera semifinali": "Générer les demi-finales",
   "Genera quarti": "Générer les quarts",
-  "Genera ottavi": "Générer les huitièmes"
+  "Genera ottavi": "Générer les huitièmes",
+  "Rifai la finale": "Refaire la finale",
+  "Rifai le semifinali": "Refaire les demi-finales",
+  "Rifai i quarti": "Refaire les quarts",
+  "Rifai gli ottavi": "Refaire les huitièmes",
+  "Rifai il turno {n}": "Refaire la ronde {n}",
+  "Rifà gli abbinamenti di questo turno con i risultati e gli iscritti di adesso": "Refait les appariements de cette ronde avec les résultats et les inscrits actuels",
+  "Gli abbinamenti, anche quelli scritti a mano, si rifanno con i risultati e gli iscritti di adesso. Il timer torna fermo, e chi cambia tavolo o avversario riceve l'avviso.": "Les appariements, même ceux écrits à la main, sont refaits avec les résultats et les inscrits actuels. Le minuteur revient à l'arrêt, et ceux qui changent de table ou d'adversaire sont prévenus.",
+  "Risultati segnati dai giocatori e non ancora confermati: {n}. Si perdono.": "Résultats saisis par les joueurs et pas encore confirmés : {n}. Ils seront perdus.",
+  "Chi esce dal tabellone non riceve nessun avviso: diglielo tu.": "Ceux qui sortent du tableau ne reçoivent aucune notification : prévenez-les vous-même.",
+  "Turno rifatto: gli abbinamenti sono gli stessi di prima.": "Ronde refaite : les appariements sont les mêmes qu'avant.",
+  "Turno rifatto: gli abbinamenti sono cambiati.": "Ronde refaite : les appariements ont changé.",
+  "{turno}: un risultato è stato corretto dopo gli abbinamenti.": "{turno} : un résultat a été corrigé après les appariements.",
+  "Gli incontri possono essere sbagliati: rifai il turno prima che si giochi.": "Les matchs peuvent être faux : refaites la ronde avant qu'elle ne se joue.",
+  "Gli incontri possono essere sbagliati: prima di giocare, l'organizzatore o il capojudge deve rifare il turno.": "Les matchs peuvent être faux : avant de jouer, l'organisateur ou le juge principal doit refaire la ronde.",
+  "Il turno ha già dei risultati e non si può più rifare. Vai avanti così: la classifica è già corretta e il prossimo turno ne tiene conto.": "La ronde a déjà des résultats et ne peut plus être refaite. Continuez : le classement est déjà correct et la prochaine ronde en tient compte.",
+  "Il turno ha già dei risultati e non si può più rifare: nel tabellone va avanti chi è già stato abbinato. Se la correzione era sbagliata, rimetti il risultato di prima con \"Modifica\".": "La ronde a déjà des résultats et ne peut plus être refaite : dans le tableau, les joueurs déjà appariés continuent. Si la correction était fausse, remettez le résultat d'avant avec \"Modifier\".",
+  "Lascia così": "Laisser ainsi"
 }

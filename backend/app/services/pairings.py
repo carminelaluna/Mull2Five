@@ -33,7 +33,7 @@ from backend.app.schemas import (
     RoundOut,
     StandingOut,
 )
-from backend.app.services.bracket import bracket_rounds
+from backend.app.services.bracket import bracket_rounds, players_of
 from backend.app.services.standings import (
     Match as StandingMatch,
 )
@@ -296,10 +296,12 @@ def bracket_seeds(tournament: Tournament, players: list[Registration], phase: st
 
 
 def bracket_round(
-    tournament: Tournament, eligible: list[Registration], phase: str, db: Session
+    tournament: Tournament, eligible: list[Registration], phase: str, db: Session,
+    before: int | None = None,
 ) -> list[list[Registration]]:
-    """Il prossimo turno del tabellone, incontro per incontro (bracket.py)."""
-    played = load_bracket(tournament.id, db, phase)
+    """Il prossimo turno del tabellone, incontro per incontro (bracket.py). Con
+    `before` è il turno con quel numero, come se non ci fosse ancora."""
+    played = [r for r in load_bracket(tournament.id, db, phase) if before is None or r.number < before]
     if not played:
         seeds = bracket_seeds(tournament, eligible, phase, db)
         # Prima si toglie chi si è ritirato, poi si taglia: il posto libero nella
@@ -315,6 +317,16 @@ def bracket_round(
         seeds = bracket_seeds(tournament, list(by_id.values()), phase, db)
         _, matches = bracket_rounds([round_obj.pairings for round_obj in played], seeds)
     return [[by_id[rid] for rid in match] for match in matches]
+
+
+def bracket_matches_results(tournament: Tournament, round_obj: Round, db: Session) -> bool:
+    """Se questo turno del tabellone ha gli incontri che verrebbero dai risultati di adesso."""
+    seated = {r.id: r for p in round_obj.pairings for r in (p.player_a, p.player_b) if r}
+    # Chi è nel turno conta anche se poi si è ritirato: quando si è abbinato c'era.
+    players = {r.id: r for r in eligible_registrations(tournament, db)} | seated
+    expected = bracket_round(tournament, list(players.values()), round_obj.phase, db, before=round_obj.number)
+    return ({frozenset(r.id for r in match) for match in expected}
+            == {frozenset(players_of(p)) for p in round_obj.pairings})
 
 
 def load_bracket(tournament_id: int, db: Session, *phases: str) -> list[Round]:
@@ -613,6 +625,7 @@ def round_out(
         is_published=round_obj.is_published,
         starts_at=round_obj.starts_at,
         ends_at=round_obj.ends_at,
+        outdated=round_obj.outdated,
         pairings=[
             PairingOut(
                 id=pairing.id,
