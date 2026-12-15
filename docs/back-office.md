@@ -94,7 +94,9 @@ staging punta allo staging.
   lascia il pagamento incassato.
   Le liste si chiudono 30 minuti prima dell'inizio, anche se il torneo non è
   ancora partito: per riaprirle si sposta in avanti la scadenza in **Controlli
-  liste**, e un avviso lo ricorda. All'avvio si chiudono comunque.
+  liste**, e un avviso lo ricorda. All'avvio si chiudono comunque. Un torneo
+  inserito dopo la sua data (giocato altrove e riportato qui) non ha questa
+  scadenza: le sue liste restano aperte fino all'avvio.
 - **Annunci** — un messaggio a chi è iscritto, in pagina e via email o push se
   accese. Si può restringere ai portatori di certi tag: vedi sotto.
 - **Staff** — chi ti aiuta su *questo* torneo: capojudge (uno solo) e judge. In
@@ -258,6 +260,8 @@ account" lo dice prima. Test in `tests/test_store_closure.py` e
 "Rimborso richiesto" col motivo "Torneo mai iniziato", e l'avviso a ogni
 iscritto. Prima restava "in calendario" per sempre: la ricerca non lo trovava
 né in programma né fra i conclusi. Le bozze e i tornei avviati non si toccano.
+I tre giorni contano anche dalla creazione: un torneo già giocato si può inserire
+con la sua data vera, e ci sono tre giorni per iscrivere i giocatori e avviarlo.
 Test in `tests/test_stale_tournaments.py`.
 
 Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:

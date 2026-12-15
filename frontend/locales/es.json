@@ -1475,5 +1475,6 @@
   "Gli incontri possono essere sbagliati: prima di giocare, l'organizzatore o il capojudge deve rifare il turno.": "Los enfrentamientos pueden estar mal: antes de jugar, el organizador o el juez principal tiene que rehacer la ronda.",
   "Il turno ha già dei risultati e non si può più rifare. Vai avanti così: la classifica è già corretta e il prossimo turno ne tiene conto.": "La ronda ya tiene resultados y no se puede rehacer. Sigue adelante: la clasificación ya es correcta y la próxima ronda la tiene en cuenta.",
   "Il turno ha già dei risultati e non si può più rifare: nel tabellone va avanti chi è già stato abbinato. Se la correzione era sbagliata, rimetti il risultato di prima con \"Modifica\".": "La ronda ya tiene resultados y no se puede rehacer: en el cuadro siguen los jugadores ya emparejados. Si la corrección era un error, vuelve a poner el resultado anterior con \"Editar\".",
-  "Lascia così": "Dejar así"
+  "Lascia così": "Dejar así",
+  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "Sin plazo: las listas se cierran cuando inicias el torneo."
 }

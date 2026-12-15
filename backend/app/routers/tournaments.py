@@ -1208,21 +1208,23 @@ async def cancel_closed_store_tournaments(db: Session, tournaments: list[Tournam
 
 
 # Un torneo pubblicato che non è partito tanti giorni dopo la sua data non si
-# gioca più.
+# gioca più. Chi ne inserisce uno già giocato ha gli stessi giorni per farlo.
 STALE_AFTER_DAYS = 3
 
 
 def stale_tournaments(db: Session) -> list[Tournament]:
     """I tornei pubblicati e mai avviati, passati STALE_AFTER_DAYS giorni dalla
-    data. Restavano "in calendario" per sempre: la ricerca non li trovava né fra
-    quelli in programma né fra i conclusi, e chi si era iscritto non sapeva che
-    fine avessero fatto. Le bozze no: non sono pubbliche e l'organizzatore può
-    riusarle."""
+    data e da quando sono stati creati: uno inserito con una data vecchia spariva
+    entro dieci minuti, mentre ci si iscrivevano i giocatori. Restavano "in
+    calendario" per sempre: la ricerca non li trovava né fra quelli in programma
+    né fra i conclusi, e chi si era iscritto non sapeva che fine avessero fatto.
+    Le bozze no: non sono pubbliche e l'organizzatore può riusarle."""
     cutoff = local_today() - timedelta(days=STALE_AFTER_DAYS)
     return list(db.scalars(
         select(Tournament)
         .where(Tournament.status == TournamentStatus.PUBLISHED,
-               Tournament.starts_on < cutoff)
+               Tournament.starts_on < cutoff,
+               Tournament.created_at < datetime.now(UTC) - timedelta(days=STALE_AFTER_DAYS))
         .order_by(Tournament.id)
     ).all())
 

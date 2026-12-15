@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from backend.app.core.clock import local_today
+from backend.app.models import Tournament
 
 TODAY = local_today()
 
@@ -190,9 +191,11 @@ def _enroll(client, tid, email, with_list):
         assert sent.status_code == 200, sent.text
 
 
-def test_lists_closed_before_the_start_are_explained(client, org):
+def test_lists_closed_before_the_start_are_explained(client, org, db_session):
     """Passata l'ora d'inizio le liste si chiudono anche se il torneo è fermo."""
     tid = _tournament(client, org, starts_on="2020-01-01", start_time="10:00", decklist_required=True)
+    db_session.get(Tournament, tid).created_at = datetime(2019, 12, 1, tzinfo=UTC)
+    db_session.commit()
     player = _register_user(client, "closed-lists@example.com")
     reg = client.post(f"/api/tournaments/{tid}/registrations", headers=player, json={"wizards_account": ""})
     assert reg.status_code == 201, reg.text

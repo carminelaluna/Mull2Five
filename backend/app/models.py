@@ -683,13 +683,22 @@ class Tournament(Base):
         return datetime.combine(self.starts_on, time(hh, mm), tzinfo=local_zone())
 
     @property
+    def entered_afterwards(self) -> bool:
+        """Creato dopo il giorno in cui si è giocato: un torneo di carta, o di un
+        altro programma, riportato qui."""
+        return bool(self.created_at and self.created_at.astimezone(local_zone()).date() > self.starts_on)
+
+    @property
     def decklist_locks_at(self) -> datetime | None:
         """Istante in cui le liste si chiudono: la deadline esplicita, altrimenti 30
         minuti prima dell'orario di inizio. None se l'organizzatore non ha fissato
-        nulla — in quel caso a chiudere è solo l'avvio del torneo."""
+        nulla, o se il torneo è inserito a cose fatte (le liste nascerebbero
+        chiuse): in quel caso a chiudere è solo l'avvio del torneo."""
         if self.decklist_deadline:
             deadline = self.decklist_deadline
             return deadline if deadline.tzinfo else deadline.replace(tzinfo=UTC)
+        if self.entered_afterwards:
+            return None
         start = self.starts_at
         return start - timedelta(minutes=DECKLIST_LOCK_MINUTES) if start else None
 

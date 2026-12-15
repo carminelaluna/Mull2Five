@@ -8,7 +8,9 @@ test_v2_features.py — Test delle funzionalità/fix introdotti nella V2:
 - profilo pubblico giocatore per email
 - duplica torneo, organizzazioni, classifica visibile a torneo chiuso
 """
-from backend.app.models import Registration
+from datetime import UTC, datetime
+
+from backend.app.models import Registration, Tournament
 
 
 def _register(client, email, role="player", name=None):
@@ -381,10 +383,12 @@ def test_blank_line_before_main_ignored():
 # ── Deadline caricamento lista (solo giocatore) ───────────────
 
 
-def test_decklist_locked_past_deadline(client):
+def test_decklist_locked_past_deadline(client, db_session):
     org = _register(client, "v2-dl-org@example.com", role="organizer")
     # inizio nel passato → oltre la deadline di 30 min
     tid = _make_tournament(client, org, starts_on="2020-01-01", start_time="10:00", decklist_required=True)
+    db_session.get(Tournament, tid).created_at = datetime(2019, 12, 1, tzinfo=UTC)
+    db_session.commit()
     player = _register(client, "v2-dl-player@example.com")
     client.post(f"/api/tournaments/{tid}/registrations", json={"wizards_account": ""}, headers=player)
     r = client.post(f"/api/tournaments/{tid}/decklist", headers=player,
