@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>02 · Atlante — Liste dei tornei | ESEMPI Mull2Five</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/base.css" />
+  <style>
+    /* ── 02 · Atlante ───────────────────────────────────────────
+       La rosa polare mette la quota di liste sull'angolo e la
+       conversione Top 8 sul raggio. Il resto è lettura e filtro. */
+    .atlas-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 28px;
+      padding: 36px 0 20px;
+    }
+    .atlas-head h1 { margin-bottom: 8px; }
+    .atlas-lede { max-width: 620px; margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .atlas-lede b { color: var(--ink); font-weight: 650; }
+    .format-block { display: grid; gap: 7px; justify-items: end; }
+    .format-block .caption {
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .format-block .seg { padding: 4px; }
+    .format-block .seg button { min-width: 94px; min-height: 34px; font-size: 0.82rem; }
+
+    .atlas-context {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      padding: 11px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+    .context-stats { display: flex; align-items: baseline; gap: 20px; flex-wrap: wrap; }
+    .context-stats .cs { display: flex; align-items: baseline; gap: 6px; }
+    .context-stats strong {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .context-stats strong.accent { color: var(--accent); }
+    .context-stats span {
+      color: var(--soft);
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+    .context-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .context-controls .label {
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .context-controls .seg button { min-height: 27px; padding: 3px 10px; font-size: 0.72rem; }
+    .context-controls .reset {
+      border: 0;
+      background: none;
+      color: var(--soft);
+      font-size: 0.7rem;
+      font-weight: 650;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    .context-controls .reset:hover { color: var(--ink); }
+
+    .atlas-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.8fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .rose-panel { display: flex; flex-direction: column; overflow: hidden; }
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 17px;
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-head .kicker {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .panel-head h2 { margin: 0; font-size: 1.05rem; }
+    .panel-head .head-note { max-width: 260px; color: var(--soft); font-size: 0.68rem; line-height: 1.5; text-align: right; }
+    .panel-head .head-note b { color: var(--muted); font-weight: 650; }
+
+    .rose-wrap { position: relative; flex: 1; display: grid; place-items: center; padding: 8px 10px 0; }
+    .rose-wrap svg { width: 100%; height: auto; overflow: visible; }
+    .rose-grid { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
+    .rose-grid.dashed { stroke: rgba(198, 255, 61, 0.24); stroke-dasharray: 4 5; }
+    .rose-axis { fill: var(--soft); font-family: var(--font-mono); font-size: 9px; }
+    .petal {
+      cursor: pointer;
+      stroke: rgba(198, 255, 61, 0.34);
+      stroke-width: 1;
+      transform-origin: 380px 270px;
+      animation: petal-in 0.55s cubic-bezier(.2,.7,.2,1) both;
+      transition: fill 0.18s ease, stroke 0.18s ease, filter 0.18s ease;
+    }
+    .petal:hover, .petal.is-hover { stroke: var(--accent); filter: drop-shadow(0 0 12px rgba(198, 255, 61, 0.18)); }
+    .petal.is-active { stroke: #ffffff; stroke-width: 1.5; }
+    .rose-label {
+      fill: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      transition: fill 0.18s ease;
+    }
+    .rose-label.is-active, .rose-label.is-hover { fill: var(--accent); font-weight: 700; }
+    .rose-center { pointer-events: none; }
+    .rose-center circle { fill: var(--panel); stroke: var(--line); }
+    .rose-center .rc-kicker { fill: var(--soft); font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.12em; text-anchor: middle; }
+    .rose-center .rc-main { fill: var(--accent); font-family: var(--font-display); font-size: 25px; font-weight: 800; text-anchor: middle; font-variant-numeric: tabular-nums; }
+    .rose-center .rc-sub { fill: var(--muted); font-family: var(--font-mono); font-size: 9px; text-anchor: middle; }
+    .rose-center .rc-name { fill: var(--ink); font-family: var(--font-display); font-size: 8px; font-weight: 700; text-anchor: middle; }
+
+    .rose-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 17px 13px;
+      border-top: 1px solid var(--line);
+      color: var(--soft);
+      font-size: 0.66rem;
+      line-height: 1.5;
+    }
+    .rose-foot .legend { display: flex; gap: 14px; flex-wrap: wrap; }
+    .rose-foot .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .rose-foot .legend i { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); opacity: 0.35; }
+    .rose-foot .legend i.line { width: 18px; height: 1px; border-radius: 0; background: rgba(198, 255, 61, 0.5); opacity: 1; }
+    .rose-foot .hint { text-align: right; white-space: nowrap; }
+
+    .rose-tooltip {
+      position: absolute;
+      z-index: 5;
+      min-width: 190px;
+      max-width: 250px;
+      padding: 10px 12px;
+      border: 1px solid rgba(198, 255, 61, 0.3);
+      border-radius: 8px;
+      background: rgba(13, 13, 15, 0.96);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .rose-tooltip.is-on { opacity: 1; transform: none; }
+    .rose-tooltip .tt-name { margin-bottom: 4px; color: var(--ink); font-family: var(--font-display); font-size: 0.86rem; font-weight: 750; }
+    .rose-tooltip .tt-line { color: var(--muted); font-size: 0.7rem; line-height: 1.55; }
+    .rose-tooltip .tt-line b { color: var(--accent); font-family: var(--font-mono); font-weight: 700; }
+
+    .atlas-focus {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 17px;
+      background:
+        radial-gradient(300px 180px at 100% 0%, rgba(198, 255, 61, 0.06), transparent 70%),
+        var(--panel);
+    }
+    .focus-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .focus-top .label {
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .focus-top .rank-pill { font-family: var(--font-mono); font-size: 0.66rem; }
+    .atlas-focus h2 { margin: 0; font-size: clamp(1.35rem, 2vw, 1.75rem); line-height: 1.02; }
+    .focus-share-line { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
+    .focus-share-line strong {
+      color: var(--accent);
+      font-family: var(--font-display);
+      font-size: 2.9rem;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 0.85;
+      font-variant-numeric: tabular-nums;
+    }
+    .focus-share-line span { color: var(--soft); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .focus-meter { display: grid; gap: 5px; }
+    .focus-meter .fm-line { display: flex; justify-content: space-between; gap: 10px; color: var(--soft); font-size: 0.64rem; }
+    .focus-meter .fm-line b { color: var(--muted); font-family: var(--font-mono); font-weight: 650; }
+    .focus-meter .bar { height: 4px; }
+    .focus-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+    .focus-grid div { padding: 8px 9px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .focus-grid span { display: block; margin-bottom: 2px; color: var(--soft); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.07em; }
+    .focus-grid b { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; }
+    .focus-cards { display: grid; gap: 6px; }
+    .focus-cards .fc-label { color: var(--soft); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .focus-card-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .focus-card {
+      padding: 3px 7px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--muted);
+      font-size: 0.65rem;
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+    .focus-card:hover { border-color: var(--accent); color: var(--accent); }
+    .focus-card[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+    .focus-card b { margin-left: 4px; color: var(--soft); font-family: var(--font-mono); font-weight: 600; }
+    .focus-ranking { display: grid; gap: 4px; }
+    .focus-ranking .fc-label { color: var(--soft); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .fr-list { display: grid; gap: 1px; }
+    .fr-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 70px 42px;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .fr-row:hover { background: rgba(255, 255, 255, 0.045); color: var(--ink); }
+    .fr-row[aria-pressed="true"] { background: var(--accent-dim); color: var(--accent); }
+    .fr-row .fr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.68rem; }
+    .fr-row .fr-bar { display: block; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+    .fr-row .fr-bar i { display: block; height: 100%; width: 0; background: var(--soft); transition: width 0.55s ease; }
+    .fr-row:hover .fr-bar i, .fr-row[aria-pressed="true"] .fr-bar i { background: var(--accent); }
+    .fr-row .fr-val { color: var(--muted); font-family: var(--font-mono); font-size: 0.66rem; text-align: right; }
+    .fr-row[aria-pressed="true"] .fr-val { color: var(--accent); }
+    .focus-series { display: grid; gap: 6px; }
+    .focus-series .fc-label { color: var(--soft); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .series-bars { display: flex; align-items: flex-end; gap: 6px; }
+    .series-col { display: grid; gap: 3px; justify-items: center; flex: 1; min-width: 0; }
+    .series-val { color: var(--muted); font-family: var(--font-mono); font-size: 0.6rem; line-height: 1; }
+    .series-track { display: flex; align-items: flex-end; width: 100%; height: 40px; border-radius: 3px; background: rgba(255, 255, 255, 0.045); overflow: hidden; }
+    .series-track i { display: block; width: 100%; background: var(--accent); opacity: 0.55; transform-origin: bottom; animation: series-in 0.55s cubic-bezier(.2,.7,.2,1) both; }
+    .series-date { color: var(--soft); font-family: var(--font-mono); font-size: 0.54rem; white-space: nowrap; }
+    .atlas-focus .btn { margin-top: auto; width: 100%; }
+    .atlas-focus .focus-note {
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--soft);
+      font-size: 0.64rem;
+      line-height: 1.5;
+    }
+
+    .rank-panel { margin-top: 16px; overflow: hidden; }
+    .rank-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      padding: 13px;
+    }
+    .rank-tile {
+      display: grid;
+      gap: 5px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+      animation: tile-in 0.4s both;
+    }
+    .rank-tile:hover { border-color: var(--soft); background: rgba(255, 255, 255, 0.045); transform: translateY(-1px); }
+    .rank-tile.is-hover { border-color: rgba(198, 255, 61, 0.45); }
+    .rank-tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); }
+    .rank-tile .rt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .rank-tile .rt-rank { color: var(--soft); font-family: var(--font-mono); font-size: 0.64rem; }
+    .rank-tile[aria-pressed="true"] .rt-rank { color: var(--accent); }
+    .rank-tile .rt-share { color: var(--ink); font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; }
+    .rank-tile .rt-name {
+      display: -webkit-box;
+      min-height: 2.2em;
+      overflow: hidden;
+      font-size: 0.78rem;
+      font-weight: 650;
+      line-height: 1.15;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .rank-tile .bar { height: 2px; margin-top: 3px; background: rgba(255, 255, 255, 0.06); }
+    .rank-tile .bar > i { background: var(--soft); }
+    .rank-tile:hover .bar > i, .rank-tile[aria-pressed="true"] .bar > i { background: var(--accent); }
+    .rank-tile .rt-foot { color: var(--soft); font-size: 0.6rem; }
+
+    .atlas-results { margin-top: 16px; overflow: hidden; }
+    .results-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 16px 17px 13px;
+    }
+    .results-head .kicker {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .results-head h2 { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 1.05rem; }
+    .results-head h2 span { color: var(--accent); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; }
+    .results-head p { margin: 4px 0 0; color: var(--soft); font-size: 0.7rem; }
+    .results-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .results-tools .field { width: 210px; }
+    .results-tools select { max-width: 160px; }
+
+    .active-filters { padding: 0 17px; }
+    .active-filters:not(:empty) { padding-bottom: 12px; }
+    .active-filters .clear-all {
+      border: 0;
+      background: none;
+      color: var(--soft);
+      font-size: 0.7rem;
+      font-weight: 650;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .active-filters .clear-all:hover { color: var(--ink); }
+
+    .deck-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 13px;
+      border-top: 1px solid var(--line);
+    }
+    .atlas-deck {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr) minmax(150px, 0.8fr) 20px;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+      animation: tile-in 0.35s both;
+    }
+    .atlas-deck:hover { border-color: var(--soft); background: rgba(255, 255, 255, 0.045); transform: translateY(-1px); }
+    .atlas-deck .ad-pos {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      width: 32px;
+      padding: 3px 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+    .atlas-deck .ad-pos.first { background: var(--accent); color: var(--accent-ink); }
+    .atlas-deck .ad-pos small { font-size: 0.55em; opacity: 0.65; }
+    .atlas-deck .ad-body { display: grid; gap: 2px; min-width: 0; }
+    .atlas-deck .ad-body b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; font-weight: 650; }
+    .atlas-deck .ad-body span { color: var(--muted); font-size: 0.66rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .atlas-deck .ad-tour { display: grid; gap: 2px; min-width: 0; text-align: right; }
+    .atlas-deck .ad-tour b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.68rem; font-weight: 600; }
+    .atlas-deck .ad-tour span { color: var(--soft); font-size: 0.62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .atlas-deck .ad-go { color: var(--soft); text-align: right; transition: color 0.16s ease, transform 0.16s ease; }
+    .atlas-deck:hover .ad-go { color: var(--accent); transform: translate(1px, -1px); }
+
+    .pager { padding: 4px 17px 15px; }
+
+    @keyframes petal-in { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: scale(1); } }
+    @keyframes tile-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+    @keyframes series-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+    @media (max-width: 1180px) {
+      .atlas-grid { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.8fr); }
+      .rank-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 980px) {
+      .atlas-grid { grid-template-columns: 1fr; }
+      .atlas-focus { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; align-items: start; }
+      .atlas-focus .focus-top, .atlas-focus h2, .atlas-focus .focus-share-line, .atlas-focus .focus-meter, .atlas-focus .focus-note { grid-column: 1 / -1; }
+      .atlas-focus .focus-grid { grid-column: 1; }
+      .atlas-focus .focus-cards { grid-column: 2; }
+      .atlas-focus .btn { grid-column: 1 / -1; margin-top: 2px; }
+      .rank-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .deck-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .results-head { flex-direction: column; align-items: stretch; }
+      .results-tools { justify-content: stretch; }
+      .results-tools .field { width: 100%; }
+      .results-tools select { flex: 1; max-width: none; }
+    }
+    @media (max-width: 760px) {
+      .atlas-head { grid-template-columns: 1fr; align-items: start; gap: 16px; }
+      .format-block { justify-items: start; }
+      .format-block .seg { width: 100%; }
+      .format-block .seg button { flex: 1; min-width: 0; }
+      .atlas-context { align-items: flex-start; }
+      .context-stats { gap: 12px; }
+      .context-controls { width: 100%; justify-content: space-between; }
+      .context-controls .seg { flex: 1; }
+      .context-controls .seg button { flex: 1; padding-inline: 5px; }
+      .atlas-focus { grid-template-columns: 1fr; }
+      .atlas-focus .focus-grid, .atlas-focus .focus-cards { grid-column: auto; }
+      .rank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rank-tile .rt-name { min-height: 0; }
+      .active-filters { padding-inline: 14px; }
+      .deck-grid { padding: 10px; }
+      .atlas-deck { grid-template-columns: 34px minmax(0, 1fr) 18px; gap: 8px; }
+      .atlas-deck .ad-tour { grid-column: 2 / 4; text-align: left; }
+      .atlas-deck .ad-go { grid-row: 1; grid-column: 3; }
+      .rose-foot { align-items: flex-start; flex-direction: column; }
+      .rose-foot .hint { text-align: left; white-space: normal; }
+    }
+    @media (max-width: 600px) {
+      .rose-wrap { padding: 0; }
+      .rose-wrap svg { width: 142%; max-width: none; }
+      .rose-label { display: none; }
+      .rank-grid { gap: 6px; padding: 10px; }
+      .rank-tile { padding: 8px; }
+    }
+    @media (max-width: 420px) {
+      .rank-grid { grid-template-columns: 1fr 1fr; }
+      .atlas-deck .ad-tour b { font-size: 0.64rem; }
+    }
+  </style>
+</head>
+<body class="v2">
+  <div class="wrap topbar">
+    <a class="brand" href="index.html" aria-label="Mull2Five"><img src="assets/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" /></a>
+    <div class="crumbs"><b>Archivio</b><span class="sep">/</span><span>Liste dei tornei</span></div>
+    <div class="top-actions">
+      <span class="mock-badge">Mockup 02</span>
+      <a class="ghost-link" href="index.html">Galleria ESEMPI ↗</a>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <header class="atlas-head">
+      <div>
+        <p class="eyebrow">Atlante del metagame · <span id="leagueLabel">[META27] Lega Modern</span></p>
+        <h1>Liste dei tornei</h1>
+        <p class="atlas-lede">La forma del meta in un colpo d'occhio: <b>l'angolo</b> dice quanto un archetipo è giocato, <b>il raggio</b> quanto porta risultati. Passa sui petali, poi scendi nelle liste.</p>
+      </div>
+      <div class="format-block">
+        <span class="caption">Formato</span>
+        <div class="seg" id="formatSeg" role="group" aria-label="Formato">
+          <button type="button" data-format="Modern" aria-pressed="true">Modern</button>
+          <button type="button" data-format="Standard" aria-pressed="false">Standard</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="atlas-context">
+      <div class="context-stats" aria-label="Numeri del periodo">
+        <span class="cs"><strong class="accent" id="statLists">160</strong><span>liste</span></span>
+        <span class="cs"><strong id="statArchetypes">10</strong><span>archetipi</span></span>
+        <span class="cs"><strong id="statTournaments">5</strong><span>tornei</span></span>
+        <span class="cs"><strong id="statPlayers">32</strong><span>piloti</span></span>
+      </div>
+      <div class="context-controls">
+        <span class="label">Periodo</span>
+        <div class="seg" id="periodSeg" role="group" aria-label="Periodo"></div>
+        <button class="reset" type="button" id="resetFilters">Azzera</button>
+      </div>
+    </div>
+
+    <div class="atlas-grid">
+      <section class="panel rose-panel" aria-labelledby="roseTitle">
+        <header class="panel-head">
+          <div>
+            <span class="kicker">Mappa</span>
+            <h2 id="roseTitle">Rosa del metagame</h2>
+          </div>
+          <span class="head-note"><b>Angolo</b> = quota di liste<br /><b>Raggio</b> = conversione Top 8</span>
+        </header>
+        <div class="rose-wrap" id="roseWrap">
+          <svg id="rose" viewBox="0 0 760 560" role="img" aria-label="Rosa del metagame: angolo proporzionale alle liste, raggio alla conversione Top 8">
+            <g id="roseRings"></g>
+            <g id="rosePetals"></g>
+            <g id="roseLabels"></g>
+            <g class="rose-center" id="roseCenter"></g>
+          </svg>
+          <div class="rose-tooltip" id="roseTooltip" role="status" aria-live="polite"></div>
+        </div>
+        <footer class="rose-foot">
+          <div class="legend">
+            <span><i></i> quota di liste</span>
+            <span><i class="line"></i> soglia attesa 25%</span>
+          </div>
+          <span class="hint" id="roseHint">10 archetipi · 160 liste · 5 tornei</span>
+        </footer>
+      </section>
+
+      <aside class="panel atlas-focus" id="atlasFocus" aria-live="polite"></aside>
+    </div>
+
+    <section class="panel rank-panel" aria-labelledby="rankTitle">
+      <header class="panel-head">
+        <div>
+          <span class="kicker">Classifica</span>
+          <h2 id="rankTitle">Il meta, in ordine</h2>
+        </div>
+        <span class="head-note">Clicca una tessera per filtrare le liste. I numeri sono quelli esatti, la rosa è la loro forma.</span>
+      </header>
+      <div class="rank-grid" id="rankGrid"></div>
+    </section>
+
+    <section class="panel atlas-results" id="resultsPanel" aria-labelledby="resultsTitle">
+      <header class="results-head">
+        <div>
+          <span class="kicker">Archivio</span>
+          <h2 id="resultsTitle">Liste <span id="resultCount">160</span></h2>
+          <p id="resultSummary">160 liste · 5 tornei · 32 piloti · ultimi 3 mesi</p>
+        </div>
+        <div class="results-tools">
+          <label class="field">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.4" stroke="currentColor" stroke-width="1.4"/><path d="M10.4 10.4L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <input id="searchInput" type="search" placeholder="Cerca giocatore o torneo" aria-label="Cerca giocatore o torneo" />
+          </label>
+          <select id="topSelect" aria-label="Filtra per piazzamento">
+            <option value="0">Tutte le posizioni</option>
+            <option value="8">Solo Top 8</option>
+            <option value="1">Solo i vincitori</option>
+          </select>
+          <select id="sortSelect" aria-label="Ordina le liste">
+            <option value="recent">Più recenti</option>
+            <option value="position">Posizione migliore</option>
+            <option value="player">Giocatore A–Z</option>
+          </select>
+        </div>
+      </header>
+      <div class="active-filters" id="activeFilters"></div>
+      <div class="deck-grid" id="deckGrid"></div>
+      <div class="pager" id="pager"></div>
+    </section>
+  </main>
+
+  <script src="assets/data.js"></script>
+  <script type="module">
+    import {
+      PERIODS, TOPS, animateNumber, averagePosition, conversion, createDeckDialog, debounce,
+      esc, filterDecks, formatDate, getFormat, growBars, num, pct, periodMeta, periodShort,
+      renderChips, signatureCards, statsFor, syncSegmented, topCards,
+    } from './assets/shared.js';
+
+    const PER_PAGE = 12;
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const state = {
+      format: 'Modern', days: 90, archetype: '', card: '', top: 0, q: '', sort: 'recent', page: 1,
+    };
+    let previewArch = '';
+    const dialog = createDeckDialog();
+    const $ = (selector) => document.querySelector(selector);
+
+    function renderFormat() {
+      syncSegmented($('#formatSeg'), state.format);
+      $('#leagueLabel').textContent = getFormat(state.format).league;
+    }
+
+    function renderStats() {
+      const stats = statsFor(state.format, state.days);
+      animateNumber($('#statLists'), stats.lists);
+      animateNumber($('#statArchetypes'), stats.archetypes);
+      animateNumber($('#statTournaments'), stats.tournaments);
+      animateNumber($('#statPlayers'), stats.players);
+      $('#roseHint').textContent = `${stats.archetypes} archetipi · ${stats.lists} liste · ${stats.tournaments} tornei`;
+    }
+
+    function renderPeriods() {
+      $('#periodSeg').innerHTML = PERIODS.map((period) => `
+        <button type="button" data-value="${period.value}" aria-pressed="${period.value === state.days}">${period.short}</button>`).join('');
+      $('#periodSeg').querySelectorAll('[data-value]').forEach((button) => {
+        button.addEventListener('click', () => {
+          state.days = Number(button.dataset.value);
+          state.page = 1;
+          previewArch = '';
+          renderAll();
+        });
+      });
+    }
+
+    function focusData() {
+      const rows = periodMeta(state.format, state.days).archetypes;
+      const name = previewArch || state.archetype || rows[0]?.archetype;
+      return { rows, row: rows.find((item) => item.archetype === name) || rows[0] };
+    }
+
+    function renderRose() {
+      const rows = periodMeta(state.format, state.days).archetypes;
+      const cx = 380;
+      const cy = 270;
+      const maxR = 180;
+      const rings = $('#roseRings');
+      const petals = $('#rosePetals');
+      const labels = $('#roseLabels');
+      rings.innerHTML = '';
+      petals.innerHTML = '';
+      labels.innerHTML = '';
+
+      [0.25, 0.5, 0.75, 1].forEach((fraction, index) => {
+        const circle = document.createElementNS(SVG_NS, 'circle');
+        circle.setAttribute('cx', cx);
+        circle.setAttribute('cy', cy);
+        circle.setAttribute('r', String(maxR * fraction));
+        circle.setAttribute('class', index === 0 ? 'rose-grid dashed' : 'rose-grid');
+        rings.append(circle);
+      });
+      const expected = document.createElementNS(SVG_NS, 'circle');
+      expected.setAttribute('cx', cx);
+      expected.setAttribute('cy', cy);
+      expected.setAttribute('r', String(maxR * 0.625));
+      expected.setAttribute('class', 'rose-grid dashed');
+      rings.append(expected);
+
+      const startBase = -Math.PI / 2;
+      let cursor = startBase;
+      const gap = 0.012;
+      const maxShare = Math.max(...rows.map((row) => row.share), 1);
+      rows.forEach((row, index) => {
+        const sweep = (row.share / 100) * Math.PI * 2;
+        const a1 = cursor + gap / 2;
+        const a2 = cursor + sweep - gap / 2;
+        cursor += sweep;
+        const radius = Math.max(16, (conversion(row) / 40) * maxR);
+        const x1 = cx + Math.cos(a1) * radius;
+        const y1 = cy + Math.sin(a1) * radius;
+        const x2 = cx + Math.cos(a2) * radius;
+        const y2 = cy + Math.sin(a2) * radius;
+        const large = a2 - a1 > Math.PI ? 1 : 0;
+        const d = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius.toFixed(2)} ${radius.toFixed(2)} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+        const petal = document.createElementNS(SVG_NS, 'path');
+        petal.setAttribute('d', d);
+        petal.setAttribute('class', 'petal');
+        petal.setAttribute('tabindex', '0');
+        petal.setAttribute('role', 'button');
+        petal.setAttribute('aria-label', `${row.archetype}: ${pct(row.share)} delle liste, ${pct(conversion(row))} di conversione Top 8`);
+        petal.style.fill = `rgba(198, 255, 61, ${0.08 + (row.share / maxShare) * 0.24})`;
+        petal.style.animationDelay = `${index * 38}ms`;
+        if (row.archetype === state.archetype) petal.classList.add('is-active');
+        petal.dataset.arch = row.archetype;
+        petal.addEventListener('pointerenter', (event) => {
+          previewArch = row.archetype;
+          markPreview();
+          renderCenter(row);
+          showTooltip(row, event);
+        });
+        petal.addEventListener('pointermove', (event) => showTooltip(row, event));
+        petal.addEventListener('pointerleave', () => {
+          previewArch = '';
+          markPreview();
+          renderCenter(focusData().row);
+          hideTooltip();
+        });
+        petal.addEventListener('focus', () => {
+          previewArch = row.archetype;
+          markPreview();
+          renderCenter(row);
+          showTooltip(row, null, petal);
+        });
+        petal.addEventListener('blur', () => {
+          previewArch = '';
+          markPreview();
+          renderCenter(focusData().row);
+          hideTooltip();
+        });
+        petal.addEventListener('click', () => toggleArchetype(row.archetype));
+        petal.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggleArchetype(row.archetype);
+          }
+        });
+        petals.append(petal);
+
+        const mid = (a1 + a2) / 2;
+        const lx = cx + Math.cos(mid) * (maxR + 22);
+        const ly = cy + Math.sin(mid) * (maxR + 22);
+        const label = document.createElementNS(SVG_NS, 'text');
+        label.setAttribute('x', lx.toFixed(1));
+        label.setAttribute('y', ly.toFixed(1));
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('dominant-baseline', 'middle');
+        label.setAttribute('class', 'rose-label');
+        if (row.archetype === state.archetype) label.classList.add('is-active');
+        label.dataset.arch = row.archetype;
+        label.textContent = String(index + 1).padStart(2, '0');
+        labels.append(label);
+      });
+
+      renderCenter(focusData().row);
+      markPreview();
+    }
+
+    function renderCenter(row) {
+      if (!row) return;
+      const rows = periodMeta(state.format, state.days).archetypes;
+      const rank = rows.findIndex((item) => item.archetype === row.archetype) + 1;
+      const cx = 380;
+      const cy = 270;
+      $('#roseCenter').innerHTML = `
+        <circle cx="${cx}" cy="${cy}" r="55"></circle>
+        <text x="${cx}" y="${cy - 20}" class="rc-kicker">IN FOCUS</text>
+        <text x="${cx}" y="${cy + 5}" class="rc-main">${pct(row.share)}</text>
+        <text x="${cx}" y="${cy + 21}" class="rc-sub">${row.lists} liste · #${String(rank).padStart(2, '0')}</text>
+        <text x="${cx}" y="${cy + 36}" class="rc-name">${esc(row.archetype.length > 24 ? `${row.archetype.slice(0, 23)}…` : row.archetype)}</text>`;
+    }
+
+    function markPreview() {
+      const active = previewArch || state.archetype;
+      document.querySelectorAll('.petal').forEach((petal) => {
+        petal.classList.toggle('is-hover', Boolean(previewArch) && petal.dataset.arch === previewArch);
+        petal.classList.toggle('is-active', !previewArch && petal.dataset.arch === state.archetype);
+      });
+      document.querySelectorAll('.rose-label').forEach((label) => {
+        label.classList.toggle('is-hover', Boolean(previewArch) && label.dataset.arch === previewArch);
+        label.classList.toggle('is-active', !previewArch && label.dataset.arch === state.archetype);
+      });
+      document.querySelectorAll('.rank-tile').forEach((tile) => {
+        tile.classList.toggle('is-hover', Boolean(previewArch) && tile.dataset.arch === previewArch);
+      });
+    }
+
+    function showTooltip(row, event, petal) {
+      const tooltip = $('#roseTooltip');
+      const wrap = $('#roseWrap');
+      const wrapRect = wrap.getBoundingClientRect();
+      let x = 0;
+      let y = 0;
+      if (event) {
+        x = event.clientX - wrapRect.left + 14;
+        y = event.clientY - wrapRect.top - 10;
+      } else if (petal) {
+        const rect = petal.getBoundingClientRect();
+        x = rect.left - wrapRect.left + rect.width / 2;
+        y = rect.top - wrapRect.top;
+      }
+      const maxX = wrap.clientWidth - 260;
+      tooltip.style.left = `${Math.max(8, Math.min(x, maxX))}px`;
+      tooltip.style.top = `${Math.max(8, Math.min(y, wrap.clientHeight - 120))}px`;
+      tooltip.innerHTML = `
+        <div class="tt-name">${esc(row.archetype)}</div>
+        <div class="tt-line"><b>${pct(row.share)}</b> del meta · ${row.lists} liste</div>
+        <div class="tt-line"><b>${pct(conversion(row))}</b> conversione Top 8 · ${row.top8} piazzamenti</div>
+        <div class="tt-line">${row.wins} ${row.wins === 1 ? 'vittoria' : 'vittorie'} · ${pct(conversion(row))} vs 25% atteso</div>`;
+      tooltip.classList.add('is-on');
+    }
+
+    function hideTooltip() {
+      $('#roseTooltip').classList.remove('is-on');
+    }
+
+    function toggleArchetype(name) {
+      state.archetype = state.archetype === name ? '' : name;
+      state.page = 1;
+      previewArch = '';
+      renderAll();
+    }
+
+    function renderFocus() {
+      const { row, rows } = focusData();
+      if (!row) return;
+      const rank = rows.findIndex((item) => item.archetype === row.archetype) + 1;
+      const active = state.archetype === row.archetype;
+      const cards = topCards(state.format, state.days, row.archetype, 4);
+      const avg = averagePosition(state.format, state.days, row.archetype);
+      const target = 25;
+      const delta = conversion(row) - target;
+      const conversionRows = rows.slice()
+        .sort((a, b) => conversion(b) - conversion(a) || b.share - a.share)
+        .slice(0, 5);
+      const periodDecks = filterDecks({
+        format: state.format, days: state.days, archetype: '', card: '', top: 0, q: '', sort: 'recent',
+      });
+      const tournamentMap = new Map();
+      for (const deck of periodDecks) {
+        if (!tournamentMap.has(deck.tournament)) {
+          tournamentMap.set(deck.tournament, { name: deck.tournament, date: deck.date, count: 0 });
+        }
+        if (deck.archetype === row.archetype) tournamentMap.get(deck.tournament).count += 1;
+      }
+      const series = [...tournamentMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+      const seriesMax = Math.max(...series.map((item) => item.count), 1);
+      $('#atlasFocus').innerHTML = `
+        <div class="focus-top">
+          <span class="label">In focus</span>
+          <span class="pill ${active ? 'accent' : ''} rank-pill">#${String(rank).padStart(2, '0')}${active ? ' · filtro' : ''}</span>
+        </div>
+        <h2>${esc(row.archetype)}</h2>
+        <div class="focus-share-line"><strong>${pct(conversion(row))}</strong><span>conversione Top 8</span></div>
+        <div class="focus-meter">
+          <div class="fm-line"><span>Quota di liste</span><b>${pct(row.share)} · ${row.lists}</b></div>
+          <div class="bar"><i data-width="${Math.round((row.share / Math.max(...rows.map((item) => item.share), 1)) * 100)}"></i></div>
+          <div class="fm-line"><span>Scarto dalla soglia attesa (25%)</span><b style="color:${delta >= 0 ? 'var(--accent)' : 'var(--danger)'}">${delta >= 0 ? '+' : ''}${pct(delta)}</b></div>
+        </div>
+        <div class="focus-grid">
+          <div><span>Liste</span><b>${row.lists}</b></div>
+          <div><span>Top 8</span><b>${row.top8}</b></div>
+          <div><span>Vittorie</span><b>${row.wins}</b></div>
+          <div><span>Pos. media</span><b>${avg === null ? '—' : avg.toFixed(1)}</b></div>
+        </div>
+        <div class="focus-cards">
+          <span class="fc-label">Carte chiave</span>
+          <div class="focus-card-list">${cards.map((card) => `<button class="focus-card" type="button" data-focus-card="${esc(card.name)}" aria-pressed="${card.name === state.card}">${esc(card.name)}<b>${pct(card.share, 0)}</b></button>`).join('')}</div>
+        </div>
+        <div class="focus-ranking">
+          <span class="fc-label">Conversione Top 8 · prime 5</span>
+          <div class="fr-list">${conversionRows.map((item) => `
+            <button class="fr-row" type="button" data-rank-arch="${esc(item.archetype)}" aria-pressed="${item.archetype === state.archetype}">
+              <span class="fr-name">${esc(item.archetype)}</span>
+              <span class="fr-bar"><i data-width="${Math.round((conversion(item) / 40) * 100)}"></i></span>
+              <span class="fr-val">${pct(conversion(item))}</span>
+            </button>`).join('')}</div>
+        </div>
+        <div class="focus-series">
+          <span class="fc-label">Presenze per tappa</span>
+          <div class="series-bars">${series.map((item) => `
+            <span class="series-col" title="${esc(item.name)}">
+              <span class="series-val">${item.count}</span>
+              <span class="series-track"><i style="height:${Math.max(5, Math.round((item.count / seriesMax) * 100))}%"></i></span>
+              <span class="series-date">${formatDate(item.date, { short: true })}</span>
+            </span>`).join('')}</div>
+        </div>
+        <button class="btn ${active ? '' : 'primary'}" type="button" id="focusAction">${active ? 'Togli il filtro' : `Filtra ${row.lists} liste`}</button>
+        <div class="focus-note">La rosa mostra la forma; la classifica sotto dà i numeri esatti. La soglia del 25% è quella attesa con 8 posti Top 8 su 32 giocatori.</div>`;
+      growBars($('#atlasFocus'));
+      $('#atlasFocus').querySelectorAll('[data-focus-card]').forEach((button) => {
+        button.addEventListener('click', () => {
+          state.card = state.card === button.dataset.focusCard ? '' : button.dataset.focusCard;
+          state.page = 1;
+          renderAll();
+        });
+      });
+      $('#atlasFocus').querySelectorAll('[data-rank-arch]').forEach((button) => {
+        const name = button.dataset.rankArch;
+        button.addEventListener('pointerenter', () => { previewArch = name; markPreview(); renderCenter(periodMeta(state.format, state.days).archetypes.find((item) => item.archetype === name)); });
+        button.addEventListener('pointerleave', () => { previewArch = ''; markPreview(); renderCenter(focusData().row); });
+        button.addEventListener('click', () => toggleArchetype(name));
+      });
+      $('#focusAction').addEventListener('click', () => {
+        if (active) {
+          state.archetype = '';
+          renderAll();
+        } else {
+          state.archetype = row.archetype;
+          state.page = 1;
+          renderAll();
+          $('#resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
+
+    function renderRank() {
+      const rows = periodMeta(state.format, state.days).archetypes;
+      const max = Math.max(...rows.map((row) => row.share), 1);
+      $('#rankGrid').innerHTML = rows.map((row, index) => `
+        <button class="rank-tile" type="button" data-arch="${esc(row.archetype)}" aria-pressed="${row.archetype === state.archetype}" style="animation-delay:${index * 22}ms">
+          <span class="rt-top"><span class="rt-rank">#${String(index + 1).padStart(2, '0')}</span><span class="rt-share">${pct(row.share)}</span></span>
+          <span class="rt-name">${esc(row.archetype)}</span>
+          <span class="bar"><i data-width="${Math.round((row.share / max) * 100)}"></i></span>
+          <span class="rt-foot">${row.lists} liste · ${pct(conversion(row))} conv.</span>
+        </button>`).join('');
+      growBars($('#rankGrid'), '.bar > i');
+      $('#rankGrid').querySelectorAll('[data-arch]').forEach((tile) => {
+        const name = tile.dataset.arch;
+        tile.addEventListener('pointerenter', () => { previewArch = name; markPreview(); renderFocus(); });
+        tile.addEventListener('pointerleave', () => { previewArch = ''; markPreview(); renderFocus(); });
+        tile.addEventListener('focus', () => { previewArch = name; markPreview(); renderFocus(); });
+        tile.addEventListener('blur', () => { previewArch = ''; markPreview(); renderFocus(); });
+        tile.addEventListener('click', () => toggleArchetype(name));
+      });
+    }
+
+    function renderResults() {
+      const decks = filterDecks(state);
+      const total = decks.length;
+      const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+      state.page = Math.min(state.page, pages);
+      const slice = decks.slice((state.page - 1) * PER_PAGE, state.page * PER_PAGE);
+      const stats = statsFor(state.format, state.days);
+      $('#resultCount').textContent = num(total);
+      $('#resultSummary').textContent = `${num(total)} ${total === 1 ? 'lista' : 'liste'} · ${stats.tournaments} tornei · ${stats.players} piloti · ${periodShort(state.days)}`;
+      $('#topSelect').value = String(state.top);
+      $('#sortSelect').value = state.sort;
+
+      if (!slice.length) {
+        $('#deckGrid').innerHTML = `
+          <div class="empty" style="grid-column:1/-1">
+            <span class="ring">⌕</span>
+            <h3>Nessuna lista con questi filtri</h3>
+            <p>Prova un altro archetipo, una carta diversa o allarga il periodo.</p>
+            <button class="btn primary" type="button" id="emptyReset">Azzera i filtri</button>
+          </div>`;
+        $('#emptyReset').addEventListener('click', resetFilters);
+        $('#pager').innerHTML = '';
+        renderChipsBar();
+        return;
+      }
+
+      $('#deckGrid').innerHTML = slice.map((deck, index) => `
+        <button class="atlas-deck" type="button" data-deck="${deck.id}" style="animation-delay:${index * 22}ms" aria-label="Apri la lista di ${esc(deck.player)}, ${esc(deck.archetype)}">
+          <span class="ad-pos${deck.position === 1 ? ' first' : ''}">${deck.position}<small>°</small></span>
+          <span class="ad-body"><b>${esc(deck.player)}</b><span>${esc(deck.archetype)} · ${esc(deck.record)}</span></span>
+          <span class="ad-tour"><b>${esc(deck.tournament)}</b><span>${formatDate(deck.date, { short: true })} · ${num(deck.players)} giocatori</span></span>
+          <span class="ad-go" aria-hidden="true">↗</span>
+        </button>`).join('');
+
+      $('#deckGrid').querySelectorAll('[data-deck]').forEach((card) => {
+        card.addEventListener('click', () => {
+          const deck = getFormat(state.format).decks.find((item) => item.id === Number(card.dataset.deck));
+          if (deck) dialog.open({ ...deck, format: state.format });
+        });
+      });
+
+      $('#pager').innerHTML = pages <= 1 ? '' : `
+        <button class="btn" type="button" id="prevPage" ${state.page <= 1 ? 'disabled' : ''}>← Prec</button>
+        <span class="page-info">${state.page} / ${pages}</span>
+        <button class="btn" type="button" id="nextPage" ${state.page >= pages ? 'disabled' : ''}>Succ →</button>`;
+      $('#prevPage')?.addEventListener('click', () => { state.page -= 1; renderResults(); $('#resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      $('#nextPage')?.addEventListener('click', () => { state.page += 1; renderResults(); $('#resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      renderChipsBar();
+    }
+
+    function renderChipsBar() {
+      const chips = [];
+      if (state.archetype) chips.push({ kind: 'archetype', label: state.archetype });
+      if (state.card) chips.push({ kind: 'card', label: state.card });
+      if (state.top) chips.push({ kind: 'top', label: TOPS.find((top) => top.value === state.top).short });
+      if (state.q) chips.push({ kind: 'q', label: `“${state.q}”` });
+      if (state.days !== 90) chips.push({ kind: 'period', label: periodShort(state.days) });
+      renderChips($('#activeFilters'), chips, (kind) => {
+        if (kind === 'archetype') state.archetype = '';
+        if (kind === 'card') state.card = '';
+        if (kind === 'top') state.top = 0;
+        if (kind === 'q') { state.q = ''; $('#searchInput').value = ''; }
+        if (kind === 'period') state.days = 90;
+        state.page = 1;
+        renderAll();
+      });
+      if (chips.length) {
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'clear-all';
+        clear.textContent = 'Azzera';
+        clear.addEventListener('click', resetFilters);
+        $('#activeFilters').append(clear);
+      }
+    }
+
+    function renderAll() {
+      renderFormat();
+      renderStats();
+      renderPeriods();
+      renderRose();
+      renderFocus();
+      renderRank();
+      renderResults();
+    }
+
+    function resetFilters() {
+      state.days = 90;
+      state.archetype = '';
+      state.card = '';
+      state.top = 0;
+      state.q = '';
+      state.sort = 'recent';
+      state.page = 1;
+      previewArch = '';
+      $('#searchInput').value = '';
+      renderAll();
+    }
+
+    $('#formatSeg').querySelectorAll('[data-format]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.format = button.dataset.format;
+        state.archetype = '';
+        state.card = '';
+        state.top = 0;
+        state.q = '';
+        state.page = 1;
+        previewArch = '';
+        $('#searchInput').value = '';
+        renderAll();
+      });
+    });
+    $('#resetFilters').addEventListener('click', resetFilters);
+    $('#searchInput').addEventListener('input', debounce((event) => {
+      state.q = event.target.value.trim();
+      state.page = 1;
+      renderResults();
+    }, 220));
+    $('#topSelect').addEventListener('change', (event) => {
+      state.top = Number(event.target.value);
+      state.page = 1;
+      renderResults();
+    });
+    $('#sortSelect').addEventListener('change', (event) => {
+      state.sort = event.target.value;
+      state.page = 1;
+      renderResults();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

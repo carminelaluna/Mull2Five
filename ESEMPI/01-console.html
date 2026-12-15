@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>01 · Console — Liste dei tornei | ESEMPI Mull2Five</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/base.css" />
+  <style>
+    /* ── 01 · Console ───────────────────────────────────────────
+       Tre colonne: filtri, metagame operativo, archivio. Il pannello
+       "in focus" cambia con l'hover e comanda il filtro. */
+    .v1-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 28px;
+      padding: 36px 0 22px;
+    }
+    .v1-head h1 { margin-bottom: 8px; }
+    .v1-lede { max-width: 560px; margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .v1-lede b { color: var(--ink); font-weight: 650; }
+    .v1-format { display: grid; gap: 7px; justify-items: end; }
+    .v1-format .caption {
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .v1-format .seg { padding: 4px; }
+    .v1-format .seg button { min-width: 94px; min-height: 34px; font-size: 0.82rem; }
+
+    .statline {
+      display: flex;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 20px;
+    }
+    .statline .stat {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      flex: 1;
+      padding: 12px 18px 12px 0;
+      border-right: 1px solid var(--line);
+      min-width: 0;
+    }
+    .statline .stat + .stat { padding-left: 18px; }
+    .statline .stat:last-child { border-right: 0; }
+    .statline strong {
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .statline span {
+      color: var(--soft);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .statline .stat:first-child strong { color: var(--accent); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 286px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+      padding-bottom: 60px;
+    }
+
+    .rail {
+      position: sticky;
+      top: 14px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      scrollbar-width: thin;
+      scrollbar-color: var(--line) transparent;
+    }
+    .rail-block { padding: 0 0 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+    .rail-block:last-of-type { border-bottom: 0; margin-bottom: 8px; padding-bottom: 0; }
+    .rail-block h2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-family: var(--font-ui);
+      font-size: 0.66rem;
+      font-weight: 750;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .rail-block h2 .count {
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    .rail-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 6px 7px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.79rem;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .rail-option:hover { background: rgba(255, 255, 255, 0.045); color: var(--ink); }
+    .rail-option[aria-pressed="true"] { background: var(--accent-dim); color: var(--accent); }
+    .rail-option .dot {
+      width: 5px;
+      height: 5px;
+      flex: none;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.38;
+    }
+    .rail-option[aria-pressed="true"] .dot { opacity: 1; box-shadow: 0 0 0 3px rgba(198, 255, 61, 0.13); }
+    .rail-option .count {
+      margin-left: auto;
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .rail-option[aria-pressed="true"] .count { color: var(--accent); }
+
+    .rail-arch { display: block; padding: 6px 7px 7px; }
+    .rail-arch .ra-top { display: flex; align-items: center; gap: 7px; }
+    .rail-arch .ra-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rail-arch .bar { height: 2px; margin-top: 5px; background: rgba(255, 255, 255, 0.05); }
+    .rail-arch .bar > i { background: var(--soft); }
+    .rail-arch[aria-pressed="true"] .bar > i { background: var(--accent); }
+
+    .rail-reset { width: 100%; justify-content: center; }
+    .rail-note {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--soft);
+      font-size: 0.66rem;
+      line-height: 1.5;
+    }
+    .rail-note::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      margin-top: 5px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .stage { display: grid; gap: 16px; min-width: 0; }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 17px;
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-head .kicker {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .panel-head h2 { margin: 0; font-size: 1.05rem; }
+    .panel-head .head-note { color: var(--soft); font-size: 0.7rem; text-align: right; line-height: 1.5; }
+    .panel-head .head-note b { color: var(--muted); font-weight: 650; }
+
+    .meta-total { display: flex; align-items: baseline; gap: 6px; }
+    .meta-total strong {
+      color: var(--accent);
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .meta-total span { color: var(--soft); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+    .meta-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 0;
+      min-height: 438px;
+    }
+    .meta-rows { padding: 7px; border-right: 1px solid var(--line); }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: 25px minmax(0, 1fr);
+      gap: 10px;
+      width: 100%;
+      padding: 9px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.16s ease, box-shadow 0.16s ease;
+      animation: v1-row 0.4s both;
+    }
+    .meta-row:hover, .meta-row.is-preview { background: rgba(255, 255, 255, 0.045); }
+    .meta-row[aria-pressed="true"] {
+      background: var(--accent-dim);
+      box-shadow: inset 2px 0 0 var(--accent);
+    }
+    .meta-row .rank {
+      padding-top: 1px;
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .meta-row[aria-pressed="true"] .rank { color: var(--accent); }
+    .meta-row .m-body { display: block; min-width: 0; }
+    .meta-row .m-line { display: flex; align-items: baseline; gap: 10px; }
+    .meta-row .m-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.82rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .meta-row .m-share {
+      margin-left: auto;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .meta-row[aria-pressed="true"] .m-share { color: var(--accent); }
+    .meta-row .bar { height: 3px; margin-top: 6px; background: rgba(255, 255, 255, 0.06); }
+    .meta-row .bar > i { background: var(--muted); }
+    .meta-row:hover .bar > i, .meta-row[aria-pressed="true"] .bar > i { background: var(--accent); }
+    .meta-row .m-sub {
+      display: flex;
+      gap: 9px;
+      margin-top: 5px;
+      color: var(--soft);
+      font-size: 0.64rem;
+    }
+    .meta-row .m-sub b { color: var(--muted); font-weight: 600; }
+
+    .meta-focus {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      padding: 16px;
+      background:
+        radial-gradient(220px 130px at 100% 0%, rgba(198, 255, 61, 0.055), transparent 70%),
+        var(--panel-2);
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    .meta-focus::before, .meta-focus::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: rgba(198, 255, 61, 0.45);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .meta-focus::before { top: 9px; left: 9px; border-width: 1px 0 0 1px; }
+    .meta-focus::after { right: 9px; bottom: 9px; border-width: 0 1px 1px 0; }
+    .focus-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .focus-top .label {
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .focus-top .pill { font-family: var(--font-mono); font-size: 0.64rem; }
+    .meta-focus h3 { margin: 0; font-size: 1.22rem; line-height: 1.1; }
+    .focus-share { display: flex; align-items: baseline; gap: 8px; }
+    .focus-share strong {
+      color: var(--accent);
+      font-family: var(--font-display);
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 0.9;
+      font-variant-numeric: tabular-nums;
+    }
+    .focus-share span { color: var(--soft); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .focus-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      border-left: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .focus-grid div { padding: 8px 9px; border-right: 1px solid rgba(255, 255, 255, 0.07); border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    .focus-grid span { display: block; margin-bottom: 2px; color: var(--soft); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.07em; }
+    .focus-grid b { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; }
+    .focus-cards { display: grid; gap: 6px; }
+    .focus-cards .label { color: var(--soft); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .focus-card-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .focus-card {
+      padding: 3px 7px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--muted);
+      font-size: 0.65rem;
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease;
+    }
+    .focus-card:hover { border-color: var(--accent); color: var(--accent); }
+    .focus-card b { margin-left: 4px; color: var(--soft); font-family: var(--font-mono); font-weight: 600; }
+    .meta-focus .btn { margin-top: auto; width: 100%; }
+    .meta-focus .btn[data-active="true"] { background: transparent; color: var(--accent); border-color: rgba(198, 255, 61, 0.35); }
+
+    .cards-panel .panel-head { align-items: center; }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 13px;
+    }
+    .cards-panel .card-chip { padding: 9px 10px 10px; }
+    .cards-panel .card-chip .cc-name { font-size: 0.75rem; }
+
+    .results-panel { overflow: hidden; }
+    .results-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 16px 17px 13px;
+    }
+    .results-head .kicker {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .results-head h2 { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 1.05rem; }
+    .results-head h2 span {
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .results-head p { margin: 4px 0 0; color: var(--soft); font-size: 0.7rem; }
+    .results-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .results-tools .field { width: 210px; }
+    .results-tools select { max-width: 170px; }
+
+    .results-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-height: 0;
+      padding: 0 17px;
+    }
+    .results-chips:not(:empty) { padding-bottom: 12px; }
+    .results-chips .clear-all {
+      border: 0;
+      background: none;
+      color: var(--soft);
+      font-size: 0.7rem;
+      font-weight: 650;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .results-chips .clear-all:hover { color: var(--ink); }
+
+    .result-list { border-top: 1px solid var(--line); }
+    .result-row {
+      display: grid;
+      grid-template-columns: 44px minmax(135px, 1.1fr) minmax(120px, 0.95fr) minmax(190px, 1.5fr) 62px 24px;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 11px 17px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.16s ease, padding-left 0.16s ease;
+      animation: v1-row 0.35s both;
+    }
+    .result-row:last-child { border-bottom: 0; }
+    .result-row:hover { background: var(--panel-2); padding-left: 20px; }
+    .result-row .pos {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      width: 34px;
+      padding: 3px 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .result-row .pos.first { background: var(--accent); color: var(--accent-ink); }
+    .result-row .pos small { font-size: 0.55em; opacity: 0.65; }
+    .result-row .r-player { display: grid; gap: 2px; min-width: 0; }
+    .result-row .r-player b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; font-weight: 650; }
+    .result-row .r-player small, .result-row .r-tour small {
+      color: var(--soft);
+      font-size: 0.64rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .result-row .r-arch { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 0.76rem; }
+    .result-row .r-arch i { width: 4px; height: 4px; flex: none; border-radius: 50%; background: var(--accent); }
+    .result-row .r-arch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .result-row .r-tour { display: grid; gap: 2px; min-width: 0; }
+    .result-row .r-tour b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.74rem; font-weight: 600; color: var(--muted); }
+    .result-row .r-count { text-align: right; color: var(--muted); font-family: var(--font-mono); font-size: 0.7rem; }
+    .result-row .r-count small { color: var(--soft); font-size: 0.82em; }
+    .result-row .r-go { color: var(--soft); font-size: 0.95rem; text-align: right; transition: color 0.16s ease, transform 0.16s ease; }
+    .result-row:hover .r-go { color: var(--accent); transform: translate(1px, -1px); }
+
+    .pager { padding: 12px 17px 15px; border-top: 1px solid var(--line); }
+
+    @keyframes v1-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes v1-row { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+    @media (max-width: 1180px) {
+      .workspace { grid-template-columns: 252px minmax(0, 1fr); }
+      .meta-layout { grid-template-columns: minmax(0, 1fr); }
+      .meta-rows { border-right: 0; border-bottom: 1px solid var(--line); }
+      .meta-focus { border-radius: 0 0 var(--radius) var(--radius); }
+      .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .rail { position: static; max-height: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; align-items: start; }
+      .rail-block { border-bottom: 0; margin-bottom: 0; }
+      .rail-reset { grid-column: 1 / -1; margin-top: 4px; }
+      .rail-note { grid-column: 1 / -1; }
+      .v1-head { padding-top: 28px; }
+    }
+    @media (max-width: 760px) {
+      .v1-head { grid-template-columns: 1fr; align-items: start; gap: 16px; }
+      .v1-format { justify-items: start; }
+      .v1-format .seg { width: 100%; }
+      .v1-format .seg button { flex: 1; min-width: 0; }
+      .statline { display: grid; grid-template-columns: 1fr 1fr; }
+      .statline .stat { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); }
+      .statline .stat:nth-child(2n) { border-right: 0; padding-left: 12px; }
+      .statline .stat:nth-last-child(-n+2) { border-bottom: 0; }
+      .statline strong { font-size: 1.15rem; }
+      .rail { grid-template-columns: 1fr; }
+      .rail-block { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+      .rail-block:last-of-type { border-bottom: 0; }
+      .rail-reset, .rail-note { grid-column: auto; }
+      .card-grid { grid-template-columns: 1fr 1fr; }
+      .results-head { flex-direction: column; align-items: stretch; }
+      .results-tools { justify-content: stretch; }
+      .results-tools .field { width: 100%; }
+      .results-tools select { flex: 1; max-width: none; }
+      .result-row {
+        grid-template-columns: 40px minmax(0, 1fr) 22px;
+        gap: 8px 10px;
+        padding: 12px 14px;
+      }
+      .result-row:hover { padding-left: 14px; }
+      .result-row .pos { grid-row: 1; }
+      .result-row .r-player { grid-row: 1; grid-column: 2; }
+      .result-row .r-go { grid-row: 1; grid-column: 3; }
+      .result-row .r-arch { grid-row: 2; grid-column: 2 / 4; }
+      .result-row .r-tour { grid-row: 3; grid-column: 2 / 4; }
+      .result-row .r-count { display: none; }
+      .results-chips { padding-inline: 14px; }
+      .pager { padding-inline: 14px; }
+      .meta-layout { min-height: 0; }
+      .meta-row .m-name { font-size: 0.78rem; }
+      .meta-focus h3 { font-size: 1.1rem; }
+      .focus-share strong { font-size: 2.1rem; }
+    }
+    @media (max-width: 480px) {
+      .card-grid { grid-template-columns: 1fr; }
+      .meta-rows { padding: 5px; }
+      .meta-row { padding: 8px 7px; }
+      .meta-row .m-sub { display: none; }
+      .statline span { font-size: 0.6rem; }
+    }
+  </style>
+</head>
+<body class="v1">
+  <div class="wrap topbar">
+    <a class="brand" href="index.html" aria-label="Mull2Five"><img src="assets/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" /></a>
+    <div class="crumbs"><b>Archivio</b><span class="sep">/</span><span>Liste dei tornei</span></div>
+    <div class="top-actions">
+      <span class="mock-badge">Mockup 01</span>
+      <a class="ghost-link" href="index.html">Galleria ESEMPI ↗</a>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <header class="v1-head">
+      <div>
+        <p class="eyebrow">Archivio pubblico · <span id="leagueLabel">[META27] Lega Modern</span></p>
+        <h1>Liste dei tornei</h1>
+        <p class="v1-lede">Il metagame, lista per lista. Scegli un archetipo, guarda le carte che lo tengono in piedi e apri la lista completa. <b id="ledeFormat">Modern</b>, <span id="ledePeriod">ultimi 3 mesi</span>.</p>
+      </div>
+      <div class="v1-format">
+        <span class="caption">Formato</span>
+        <div class="seg" id="formatSeg" role="group" aria-label="Formato">
+          <button type="button" data-format="Modern" aria-pressed="true">Modern</button>
+          <button type="button" data-format="Standard" aria-pressed="false">Standard</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="statline" aria-label="Numeri del periodo">
+      <div class="stat"><strong id="statLists">160</strong><span>liste</span></div>
+      <div class="stat"><strong id="statArchetypes">10</strong><span>archetipi</span></div>
+      <div class="stat"><strong id="statTournaments">5</strong><span>tornei</span></div>
+      <div class="stat"><strong id="statPlayers">32</strong><span>piloti</span></div>
+    </div>
+
+    <div class="workspace">
+      <aside class="rail" aria-label="Filtri">
+        <section class="rail-block">
+          <h2>Periodo <span class="count" id="periodCount">160 liste</span></h2>
+          <div id="periodList"></div>
+        </section>
+
+        <section class="rail-block">
+          <h2>Archetipo <span class="count" id="archCount">10</span></h2>
+          <div id="archList"></div>
+        </section>
+
+        <section class="rail-block">
+          <h2>Piazzamento <span class="count" id="topCount">160</span></h2>
+          <div id="topList"></div>
+        </section>
+
+        <button class="btn rail-reset" type="button" id="resetRail">Azzera i filtri</button>
+        <div class="rail-note">Dati reali META27 da MTGTop8. 320 liste, 10 tornei, due leghe. Lo staging è un ambiente di prova.</div>
+      </aside>
+
+      <div class="stage">
+        <section class="panel meta-panel" aria-labelledby="metaTitle">
+          <header class="panel-head">
+            <div>
+              <span class="kicker">Panoramica</span>
+              <h2 id="metaTitle">Metagame</h2>
+            </div>
+            <div class="meta-total"><strong id="metaTotal">160</strong><span>liste</span></div>
+          </header>
+          <div class="meta-layout">
+            <div class="meta-rows" id="metaRows"></div>
+            <aside class="meta-focus" id="metaFocus" aria-live="polite"></aside>
+          </div>
+        </section>
+
+        <section class="panel cards-panel" aria-labelledby="cardsTitle">
+          <header class="panel-head">
+            <div>
+              <span class="kicker">Mainboard</span>
+              <h2 id="cardsTitle">Carte più giocate</h2>
+            </div>
+            <span class="head-note" id="cardsNote">160 liste · 10 archetipi</span>
+          </header>
+          <div class="card-grid" id="cardGrid"></div>
+        </section>
+
+        <section class="panel results-panel" id="resultsPanel" aria-labelledby="resultsTitle">
+          <header class="results-head">
+            <div>
+              <span class="kicker">Archivio</span>
+              <h2 id="resultsTitle">Liste <span id="resultCount">160</span></h2>
+              <p id="resultSummary">160 liste · 5 tornei · 32 piloti · ultimi 3 mesi</p>
+            </div>
+            <div class="results-tools">
+              <label class="field">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.4" stroke="currentColor" stroke-width="1.4"/><path d="M10.4 10.4L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                <input id="searchInput" type="search" placeholder="Cerca giocatore o torneo" aria-label="Cerca giocatore o torneo" />
+              </label>
+              <select id="sortSelect" aria-label="Ordina le liste">
+                <option value="recent">Più recenti</option>
+                <option value="position">Posizione migliore</option>
+                <option value="player">Giocatore A–Z</option>
+              </select>
+            </div>
+          </header>
+          <div class="results-chips active-filters" id="activeFilters"></div>
+          <div class="result-list" id="resultList"></div>
+          <div class="pager" id="pager"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/data.js"></script>
+  <script type="module">
+    import {
+      PERIODS, TOPS, animateNumber, cardChips, conversion, createDeckDialog, debounce,
+      esc, filterDecks, formatDate, formatName, getFormat, growBars, num, pct,
+      periodMeta, periodShort, renderChips, segmented, signatureCards, stagger, statsFor,
+      syncSegmented, topCards,
+    } from './assets/shared.js';
+
+    const PER_PAGE = 12;
+    const state = {
+      format: 'Modern', days: 90, archetype: '', card: '', top: 0, q: '', sort: 'recent', page: 1,
+    };
+    let previewArch = '';
+    const dialog = createDeckDialog();
+
+    const $ = (selector) => document.querySelector(selector);
+
+    function renderFormat() {
+      syncSegmented($('#formatSeg'), state.format);
+      $('#leagueLabel').textContent = getFormat(state.format).league;
+      $('#ledeFormat').textContent = formatName(state.format);
+      $('#ledePeriod').textContent = periodShort(state.days);
+    }
+
+    function renderStats() {
+      const stats = statsFor(state.format, state.days);
+      animateNumber($('#statLists'), stats.lists);
+      animateNumber($('#statArchetypes'), stats.archetypes);
+      animateNumber($('#statTournaments'), stats.tournaments);
+      animateNumber($('#statPlayers'), stats.players);
+      animateNumber($('#metaTotal'), stats.lists);
+      $('#periodCount').textContent = `${num(periodMeta(state.format, state.days).total)} liste`;
+    }
+
+    function renderPeriods() {
+      $('#periodList').innerHTML = PERIODS.map((period) => {
+        const total = periodMeta(state.format, period.value).total;
+        return `<button class="rail-option" type="button" data-period="${period.value}" aria-pressed="${period.value === state.days}">
+          <span class="dot"></span><span>${period.short}</span><span class="count">${num(total)}</span>
+        </button>`;
+      }).join('');
+      $('#periodList').querySelectorAll('[data-period]').forEach((button) => {
+        button.addEventListener('click', () => {
+          state.days = Number(button.dataset.period);
+          state.page = 1;
+          renderAll();
+        });
+      });
+    }
+
+    function renderArchetypes() {
+      const rows = periodMeta(state.format, state.days).archetypes;
+      const max = Math.max(...rows.map((row) => row.share), 1);
+      $('#archCount').textContent = `${rows.length} archetipi`;
+      $('#archList').innerHTML = `
+        <button class="rail-option" type="button" data-arch="" aria-pressed="${!state.archetype}">
+          <span class="dot"></span><span>Tutti gli archetipi</span><span class="count">${num(periodMeta(state.format, state.days).total)}</span>
+        </button>` + rows.map((row) => `
+          <button class="rail-option rail-arch" type="button" data-arch="${esc(row.archetype)}" aria-pressed="${row.archetype === state.archetype}">
+            <span class="ra-top"><span class="dot"></span><span class="ra-name">${esc(row.archetype)}</span><span class="count">${row.lists}</span></span>
+            <span class="bar"><i data-width="${Math.round((row.share / max) * 100)}"></i></span>
+          </button>`).join('');
+      growBars($('#archList'), '.bar > i');
+      $('#archList').querySelectorAll('[data-arch]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const value = button.dataset.arch;
+          state.archetype = state.archetype === value ? '' : value;
+          state.page = 1;
+          previewArch = '';
+          renderAll();
+        });
+      });
+    }
+
+    function topCounts() {
+      const base = { ...state, top: 0, q: '' };
+      return {
+        0: filterDecks(base).length,
+        8: filterDecks({ ...base, top: 8 }).length,
+        1: filterDecks({ ...base, top: 1 }).length,
+      };
+    }
+
+    function renderTops() {
+      const counts = topCounts();
+      $('#topCount').textContent = `${counts[state.top]} liste`;
+      $('#topList').innerHTML = TOPS.map((top) => `
+        <button class="rail-option" type="button" data-top="${top.value}" aria-pressed="${top.value === state.top}">
+          <span class="dot"></span><span>${top.label}</span><span class="count">${counts[top.value]}</span>
+        </button>`).join('');
+      $('#topList').querySelectorAll('[data-top]').forEach((button) => {
+        button.addEventListener('click', () => {
+          state.top = Number(button.dataset.top);
+          state.page = 1;
+          renderAll();
+        });
+      });
+    }
+
+    function focusData() {
+      const rows = periodMeta(state.format, state.days).archetypes;
+      const name = previewArch || state.archetype || rows[0]?.archetype;
+      return { row: rows.find((item) => item.archetype === name) || rows[0], rows };
+    }
+
+    function renderMeta() {
+      const meta = periodMeta(state.format, state.days);
+      const max = Math.max(...meta.archetypes.map((row) => row.share), 1);
+      $('#metaRows').innerHTML = meta.archetypes.map((row, index) => `
+        <button class="meta-row" type="button" data-arch="${esc(row.archetype)}" aria-pressed="${row.archetype === state.archetype}" style="animation-delay:${index * 24}ms">
+          <span class="rank">${String(index + 1).padStart(2, '0')}</span>
+          <span class="m-body">
+            <span class="m-line"><span class="m-name">${esc(row.archetype)}</span><span class="m-share">${pct(row.share)}</span></span>
+            <span class="bar"><i data-width="${Math.round((row.share / max) * 100)}"></i></span>
+            <span class="m-sub"><span><b>${row.lists}</b> liste</span><span><b>${row.top8}</b> top 8</span><span><b>${row.wins}</b> vittorie</span></span>
+          </span>
+        </button>`).join('');
+      growBars($('#metaRows'), '.bar > i');
+      $('#metaRows').querySelectorAll('[data-arch]').forEach((button) => {
+        const name = button.dataset.arch;
+        button.addEventListener('pointerenter', () => { previewArch = name; renderFocus(); });
+        button.addEventListener('focus', () => { previewArch = name; renderFocus(); });
+        button.addEventListener('pointerleave', () => { previewArch = ''; renderFocus(); });
+        button.addEventListener('blur', () => { previewArch = ''; renderFocus(); });
+        button.addEventListener('click', () => {
+          state.archetype = state.archetype === name ? '' : name;
+          state.page = 1;
+          previewArch = '';
+          renderAll();
+        });
+      });
+      renderFocus();
+    }
+
+    function renderFocus() {
+      const { row } = focusData();
+      if (!row) return;
+      const cards = signatureCards(state.format, row.archetype, 4);
+      const active = state.archetype === row.archetype;
+      const lists = row.lists;
+      const archDecks = filterDecks({
+        format: state.format, days: state.days, archetype: row.archetype,
+        card: '', top: 0, q: '', sort: 'recent',
+      });
+      const avgPosition = archDecks.length
+        ? (archDecks.reduce((sum, deck) => sum + deck.position, 0) / archDecks.length).toFixed(1)
+        : '—';
+      $('#metaFocus').innerHTML = `
+        <div class="focus-top">
+          <span class="label">In focus</span>
+          <span class="pill${active ? ' accent' : ''}">${active ? 'filtro attivo' : `${row.lists} liste`}</span>
+        </div>
+        <h3>${esc(row.archetype)}</h3>
+        <div class="focus-share"><strong>${pct(row.share)}</strong><span>del meta</span></div>
+        <div class="focus-grid">
+          <div><span>Top 8</span><b>${row.top8} / ${row.lists}</b></div>
+          <div><span>Conversione</span><b>${pct(conversion(row))}</b></div>
+          <div><span>Vittorie</span><b>${row.wins}</b></div>
+          <div><span>Pos. media</span><b>${avgPosition}</b></div>
+        </div>
+        <div class="focus-cards">
+          <span class="label">Carte firma</span>
+          <div class="focus-card-list">${cards.map((card) => `<button class="focus-card" type="button" data-focus-card="${esc(card.name)}">${esc(card.name)}<b>${pct(card.share, 0)}</b></button>`).join('')}</div>
+        </div>
+        <button class="btn ${active ? '' : 'primary'}" type="button" id="focusFilter" data-active="${active}">
+          ${active ? 'Togli il filtro' : `Filtra ${lists} liste`}
+        </button>`;
+      $('#metaFocus').querySelectorAll('[data-focus-card]').forEach((button) => {
+        button.addEventListener('click', () => {
+          state.card = state.card === button.dataset.focusCard ? '' : button.dataset.focusCard;
+          state.page = 1;
+          renderAll();
+        });
+      });
+      $('#focusFilter').addEventListener('click', () => {
+        state.archetype = active ? '' : row.archetype;
+        state.page = 1;
+        previewArch = '';
+        renderAll();
+      });
+    }
+
+    function renderCards() {
+      const cards = topCards(state.format, state.days, state.archetype, 8);
+      $('#cardsTitle').textContent = state.archetype ? `Carte firma di ${state.archetype}` : 'Carte più giocate';
+      $('#cardsNote').textContent = `${state.archetype ? periodMeta(state.format, state.days).archetypes.find((row) => row.archetype === state.archetype)?.lists || 0 : periodMeta(state.format, state.days).total} liste · mainboard`;
+      cardChips($('#cardGrid'), cards, {
+        active: state.card,
+        onPick: (name) => {
+          state.card = state.card === name ? '' : name;
+          state.page = 1;
+          renderAll();
+          if (window.innerWidth < 900) $('#resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        },
+      });
+    }
+
+    function renderResults() {
+      const decks = filterDecks(state);
+      const total = decks.length;
+      const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+      state.page = Math.min(state.page, pages);
+      const slice = decks.slice((state.page - 1) * PER_PAGE, state.page * PER_PAGE);
+      const stats = statsFor(state.format, state.days);
+      $('#resultCount').textContent = num(total);
+      $('#resultSummary').textContent = `${num(total)} ${total === 1 ? 'lista' : 'liste'} · ${stats.tournaments} tornei · ${stats.players} piloti · ${periodShort(state.days)}`;
+      $('#sortSelect').value = state.sort;
+
+      if (!slice.length) {
+        $('#resultList').innerHTML = `
+          <div class="empty">
+            <span class="ring">⌕</span>
+            <h3>Nessuna lista con questi filtri</h3>
+            <p>Prova un altro archetipo o allarga il periodo. In archivio finiscono solo le liste dei tornei conclusi.</p>
+            <button class="btn primary" type="button" id="emptyReset">Azzera i filtri</button>
+          </div>`;
+        $('#emptyReset').addEventListener('click', resetFilters);
+        $('#pager').innerHTML = '';
+        renderChipsBar();
+        return;
+      }
+
+      $('#resultList').innerHTML = slice.map((deck, index) => `
+        <button class="result-row" type="button" data-deck="${deck.id}" style="animation-delay:${index * 22}ms" aria-label="Apri la lista di ${esc(deck.player)}, ${esc(deck.archetype)}">
+          <span class="pos${deck.position === 1 ? ' first' : ''}">${deck.position}<small>°</small></span>
+          <span class="r-player"><b>${esc(deck.player)}</b><small>${esc(deck.record)} · ${num(deck.points)} pt</small></span>
+          <span class="r-arch"><i></i><span>${esc(deck.archetype)}</span></span>
+          <span class="r-tour"><b>${esc(deck.tournament)}</b><small>${formatDate(deck.date, { short: true })} · ${esc(deck.store)}</small></span>
+          <span class="r-count">${deck.main_count}<small>+${deck.side_count}</small></span>
+          <span class="r-go" aria-hidden="true">↗</span>
+        </button>`).join('');
+
+      $('#resultList').querySelectorAll('[data-deck]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const deck = getFormat(state.format).decks.find((item) => item.id === Number(row.dataset.deck));
+          if (deck) dialog.open({ ...deck, format: state.format });
+        });
+      });
+
+      $('#pager').innerHTML = pages <= 1 ? '' : `
+        <button class="btn" type="button" id="prevPage" ${state.page <= 1 ? 'disabled' : ''}>← Prec</button>
+        <span class="page-info">${state.page} / ${pages}</span>
+        <button class="btn" type="button" id="nextPage" ${state.page >= pages ? 'disabled' : ''}>Succ →</button>`;
+      $('#prevPage')?.addEventListener('click', () => { state.page -= 1; renderResults(); $('#resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      $('#nextPage')?.addEventListener('click', () => { state.page += 1; renderResults(); $('#resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      renderChipsBar();
+    }
+
+    function renderChipsBar() {
+      const chips = [];
+      if (state.archetype) chips.push({ kind: 'archetype', label: state.archetype });
+      if (state.card) chips.push({ kind: 'card', label: state.card });
+      if (state.top) chips.push({ kind: 'top', label: TOPS.find((top) => top.value === state.top).short });
+      if (state.q) chips.push({ kind: 'q', label: `“${state.q}”` });
+      if (state.days !== 90) chips.push({ kind: 'period', label: periodShort(state.days) });
+      renderChips($('#activeFilters'), chips, (kind) => {
+        if (kind === 'archetype') state.archetype = '';
+        if (kind === 'card') state.card = '';
+        if (kind === 'top') state.top = 0;
+        if (kind === 'q') { state.q = ''; $('#searchInput').value = ''; }
+        if (kind === 'period') state.days = 90;
+        state.page = 1;
+        renderAll();
+      });
+      if (chips.length) {
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'clear-all';
+        clear.textContent = 'Azzera';
+        clear.addEventListener('click', resetFilters);
+        $('#activeFilters').append(clear);
+      }
+    }
+
+    function renderAll() {
+      renderFormat();
+      renderStats();
+      renderPeriods();
+      renderArchetypes();
+      renderTops();
+      renderMeta();
+      renderCards();
+      renderResults();
+    }
+
+    function resetFilters() {
+      state.days = 90;
+      state.archetype = '';
+      state.card = '';
+      state.top = 0;
+      state.q = '';
+      state.sort = 'recent';
+      state.page = 1;
+      previewArch = '';
+      $('#searchInput').value = '';
+      renderAll();
+    }
+
+    $('#formatSeg').querySelectorAll('[data-format]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.format = button.dataset.format;
+        state.archetype = '';
+        state.card = '';
+        state.top = 0;
+        state.q = '';
+        state.page = 1;
+        previewArch = '';
+        $('#searchInput').value = '';
+        renderAll();
+      });
+    });
+    $('#resetRail').addEventListener('click', resetFilters);
+    $('#searchInput').addEventListener('input', debounce((event) => {
+      state.q = event.target.value.trim();
+      state.page = 1;
+      renderResults();
+    }, 220));
+    $('#sortSelect').addEventListener('change', (event) => {
+      state.sort = event.target.value;
+      state.page = 1;
+      renderResults();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

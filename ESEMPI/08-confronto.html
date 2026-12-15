@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>08 · Confronto — Liste dei tornei | ESEMPI Mull2Five</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/base.css" />
+  <style>
+    /* ── 08 · Confronto ────────────────────────────────────────
+       Due archetipi, un tabellone: punteggio per categoria,
+       carte firma in comune e liste di entrambi. */
+    .versus-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 28px;
+      padding: 34px 0 16px;
+    }
+    .versus-head h1 { margin-bottom: 8px; }
+    .versus-lede { max-width: 650px; margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .versus-lede b { color: var(--ink); font-weight: 650; }
+    .versus-controls { display: grid; gap: 8px; justify-items: end; }
+    .versus-controls .caption {
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .versus-controls .seg { padding: 3px; }
+    .versus-controls .seg button { min-height: 30px; padding: 4px 11px; font-size: 0.76rem; }
+    .versus-controls .period-seg button { min-height: 26px; padding: 3px 9px; font-size: 0.69rem; }
+
+    .versus-scope {
+      display: flex;
+      align-items: baseline;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+    .versus-scope .vs-stat { display: inline-flex; align-items: baseline; gap: 6px; }
+    .versus-scope strong {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .versus-scope .vs-stat:first-child strong { color: var(--accent); }
+    .versus-scope .vs-stat span {
+      color: var(--soft);
+      font-size: 0.61rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+    .versus-scope .note { margin-left: auto; color: var(--soft); font-size: 0.64rem; }
+
+    /* ── Tabellone A vs B ───────────────────────────────────── */
+    .versus-board {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .side {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      min-width: 0;
+      padding: 20px 22px 22px;
+      overflow: hidden;
+    }
+    .side::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+    .side-a { background: linear-gradient(135deg, rgba(198, 255, 61, 0.07), transparent 58%); }
+    .side-b { background: linear-gradient(225deg, rgba(53, 199, 191, 0.08), transparent 58%); }
+    .side-a::before {
+      background: repeating-linear-gradient(115deg, transparent 0 15px, rgba(198, 255, 61, 0.055) 15px 16px);
+      mask-image: linear-gradient(90deg, transparent 12%, #000 100%);
+    }
+    .side-b::before {
+      background: repeating-radial-gradient(circle at 100% 50%, transparent 0 22px, rgba(53, 199, 191, 0.06) 22px 23px);
+      mask-image: linear-gradient(270deg, transparent 12%, #000 100%);
+    }
+    .side-letter {
+      position: absolute;
+      right: 6px;
+      bottom: -38px;
+      z-index: 0;
+      font-family: var(--font-display);
+      font-size: 13rem;
+      font-weight: 900;
+      line-height: 0.7;
+      opacity: 0.05;
+      pointer-events: none;
+      user-select: none;
+    }
+    .side-a .side-letter { color: var(--accent); }
+    .side-b .side-letter { color: var(--teal); }
+    .side-top, .side-numbers { position: relative; z-index: 1; min-width: 0; }
+    .side-kicker {
+      display: block;
+      margin-bottom: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .side-a .side-kicker { color: var(--accent); }
+    .side-b .side-kicker { color: var(--teal); }
+    .versus-select {
+      width: 100%;
+      min-height: 46px;
+      padding: 0 36px 0 12px;
+      border: 1px solid rgba(198, 255, 61, 0.3);
+      border-radius: 10px;
+      background-color: rgba(13, 13, 15, 0.5);
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: clamp(0.95rem, 1.4vw, 1.14rem);
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .versus-select:hover { border-color: rgba(198, 255, 61, 0.65); }
+    .side-b .versus-select { border-color: rgba(53, 199, 191, 0.34); }
+    .side-b .versus-select:hover { border-color: rgba(53, 199, 191, 0.7); }
+    .side-numbers { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+    .side-share { display: flex; align-items: baseline; gap: 6px; }
+    .side-share b {
+      font-family: var(--font-display);
+      font-size: clamp(2.2rem, 3.6vw, 3.2rem);
+      font-weight: 850;
+      line-height: 0.9;
+      letter-spacing: -0.05em;
+      font-variant-numeric: tabular-nums;
+    }
+    .side-a .side-share b { color: var(--accent); }
+    .side-b .side-share b { color: var(--teal); }
+    .side-share span { color: var(--soft); font-size: 0.6rem; white-space: nowrap; }
+    .side-line { color: var(--muted); font-size: 0.66rem; line-height: 1.45; }
+    .side-line b { color: var(--ink); font-weight: 650; }
+
+    .vs-core {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-inline: 1px solid var(--line);
+      background:
+        repeating-linear-gradient(180deg, transparent 0 9px, rgba(255, 255, 255, 0.045) 9px 10px),
+        rgba(0, 0, 0, 0.16);
+      padding: 16px 0;
+    }
+    .vs-badge {
+      display: grid;
+      place-items: center;
+      width: 58px;
+      height: 58px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--bg);
+      box-shadow: 0 0 0 7px rgba(13, 13, 15, 0.4);
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+    }
+    .swap-btn {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, transform 0.25s ease;
+    }
+    .swap-btn:hover { color: var(--accent); border-color: var(--accent); transform: rotate(180deg); }
+    .vs-caption {
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    /* ── Pannelli del confronto ─────────────────────────────── */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 10px;
+      align-items: stretch;
+      margin-bottom: 10px;
+    }
+    .compare-grid > .panel:last-child { display: flex; flex-direction: column; }
+    .compare-grid > .panel:last-child .hand-cols { flex: 1; }
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 15px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-head .kicker {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.56rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .panel-head h2 { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 1rem; }
+    .panel-head .head-note { max-width: 300px; margin: 0; color: var(--soft); font-size: 0.6rem; line-height: 1.45; text-align: right; }
+    .panel-head .head-note b { color: var(--muted); font-weight: 650; }
+
+    .cmp-score { display: flex; align-items: baseline; gap: 6px; }
+    .cmp-score b {
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      font-weight: 850;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    #scoreLeft { color: var(--accent); }
+    #scoreRight { color: var(--teal); }
+    .cmp-score > span { color: var(--soft); font-family: var(--font-mono); font-size: 0.9rem; }
+    .cmp-score small {
+      align-self: flex-end;
+      margin-left: 2px;
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+    .cmp-note {
+      margin: 0;
+      padding: 8px 15px;
+      border-bottom: 1px solid var(--line);
+      color: var(--soft);
+      font-size: 0.6rem;
+      line-height: 1.45;
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .cmp-list { display: grid; }
+    .cmp-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 124px minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+      padding: 7px 15px;
+      border-bottom: 1px solid var(--line);
+    }
+    .cmp-row:last-child { border-bottom: 0; }
+    .cmp-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cmp-side.left { justify-content: flex-end; }
+    .cmp-bar {
+      flex: 1;
+      max-width: 168px;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+    .cmp-bar i { display: block; height: 100%; width: 0; border-radius: inherit; transition: width 0.7s cubic-bezier(.2,.7,.2,1); }
+    .cmp-side.left .cmp-bar i { margin-left: auto; background: var(--accent); }
+    .cmp-side.right .cmp-bar i { background: var(--teal); }
+    .cmp-val {
+      flex: none;
+      min-width: 48px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .cmp-side.right .cmp-val { text-align: left; }
+    .cmp-side.left .cmp-val.is-better { color: var(--accent); }
+    .cmp-side.right .cmp-val.is-better { color: var(--teal); }
+    .cmp-val.is-better::after { content: " ✓"; font-size: 0.55rem; }
+    .cmp-label {
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.57rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.3;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .cmp-label small { display: block; margin-top: 1px; color: var(--soft); font-family: var(--font-ui); font-size: 0.5rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+    .cmp-foot {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 8px 15px 10px;
+      border-top: 1px solid var(--line);
+      color: var(--soft);
+      font-size: 0.58rem;
+    }
+    .cmp-foot span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+    .cmp-foot b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 600; }
+    .cmp-foot .note { margin-left: auto; font-family: var(--font-mono); font-size: 0.52rem; white-space: nowrap; }
+    .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; }
+    .dot.a { background: var(--accent); }
+    .dot.b { background: var(--teal); }
+
+    /* ── Carte firma ────────────────────────────────────────── */
+    .hand-cols { display: grid; grid-template-columns: 1fr 1fr; }
+    .hand-side { min-width: 0; padding: 11px 15px 13px; }
+    .hand-side + .hand-side { border-left: 1px solid var(--line); }
+    .hand-side-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .hand-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.5rem;
+      font-weight: 800;
+      flex: none;
+    }
+    .hand-badge.a { background: var(--accent); color: var(--accent-ink); }
+    .hand-badge.b { background: var(--teal); color: var(--accent-ink); }
+    .hand-side-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7rem; font-weight: 650; }
+    .hand-side-head span:last-child { margin-left: auto; color: var(--soft); font-family: var(--font-mono); font-size: 0.5rem; }
+    .hand-list { display: grid; gap: 8px; }
+    .hc-row { display: grid; gap: 4px; min-width: 0; }
+    .hc-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .hc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7rem; font-weight: 600; }
+    .hand-side.a .hc-name::after { color: var(--accent); }
+    .hand-side.b .hc-name::after { color: var(--teal); }
+    .hc-row.is-common .hc-name::after { content: " ∩"; font-family: var(--font-mono); font-size: 0.62rem; }
+    .hc-val { flex: none; color: var(--soft); font-family: var(--font-mono); font-size: 0.54rem; white-space: nowrap; }
+    .hc-bar { height: 3px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+    .hc-bar i { display: block; height: 100%; width: 0; border-radius: inherit; transition: width 0.65s cubic-bezier(.2,.7,.2,1); }
+    .hand-side.a .hc-bar i { background: var(--accent); }
+    .hand-side.b .hc-bar i { background: var(--teal); }
+    .hand-shared {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 9px 15px 10px;
+      border-top: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .shared-label {
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.52rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .shared-chip {
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 0.56rem;
+    }
+    .shared-none { color: var(--soft); font-size: 0.6rem; }
+
+    /* ── Tabellone delle liste ──────────────────────────────── */
+    .board-panel { overflow: clip; margin-bottom: 58px; }
+    .board-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 15px 11px;
+      border-bottom: 1px solid var(--line);
+    }
+    .board-head .kicker {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.56rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .board-head h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 3px; font-size: 1.02rem; }
+    .board-head h2 span { color: var(--accent); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; }
+    .board-summary { margin: 0; color: var(--soft); font-size: 0.61rem; line-height: 1.45; }
+    .board-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .board-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--bg);
+    }
+    .board-seg button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 27px;
+      padding: 3px 10px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.66rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .board-seg button:hover { color: var(--ink); }
+    .board-seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--ink); }
+    #sideSeg button[data-side="left"][aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+    #sideSeg button[data-side="right"][aria-pressed="true"] { background: var(--teal); color: var(--accent-ink); }
+    .board-cols {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) 64px 58px 16px;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 15px;
+      border-bottom: 1px solid var(--line);
+      color: var(--soft);
+      font-family: var(--font-mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .board-cols span:nth-child(3), .board-cols span:nth-child(4) { text-align: right; }
+    .board-rows { display: grid; }
+    .board-rows[hidden] { display: none; }
+    .board-row {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) 64px 58px 16px;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      padding: 7px 15px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    .board-row:last-child { border-bottom: 0; }
+    .board-row:hover { background: rgba(255, 255, 255, 0.035); }
+    .br-pos {
+      display: inline-grid;
+      place-items: center;
+      min-height: 23px;
+      padding: 2px 5px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+    }
+    .br-pos.first { background: var(--row-tone); color: var(--accent-ink); font-weight: 750; }
+    .br-main { display: grid; gap: 1px; min-width: 0; }
+    .br-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72rem; font-weight: 650; }
+    .br-main span {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--soft);
+      font-size: 0.57rem;
+    }
+    .br-main span i { width: 5px; height: 5px; border-radius: 50%; background: var(--row-tone); flex: none; }
+    .br-record { color: var(--muted); font-family: var(--font-mono); font-size: 0.61rem; text-align: right; }
+    .br-size { color: var(--soft); font-family: var(--font-mono); font-size: 0.56rem; text-align: right; }
+    .br-go { color: var(--line); font-size: 0.7rem; text-align: right; transition: color 0.14s ease; }
+    .board-row:hover .br-go { color: var(--row-tone); }
+    .board-empty { padding: 34px 18px; text-align: center; }
+    .board-empty h3 { margin: 0 0 5px; }
+    .board-empty p { margin: 0 auto 12px; max-width: 330px; color: var(--muted); font-size: 0.76rem; }
+    .board-pager { padding: 10px 15px 12px; border-top: 1px solid var(--line); }
+    .board-pager:empty { display: none; }
+
+    @media (max-width: 1180px) {
+      .compare-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .cmp-row { grid-template-columns: minmax(0, 1fr) 108px minmax(0, 1fr); }
+      .board-cols, .board-row { grid-template-columns: 36px minmax(0, 1fr) 56px 50px 14px; }
+    }
+    @media (max-width: 820px) {
+      .versus-head { grid-template-columns: 1fr; align-items: start; gap: 16px; padding-top: 28px; }
+      .versus-controls { justify-items: stretch; }
+      .versus-controls .seg { width: 100%; }
+      .versus-controls .seg button { flex: 1; min-width: 0; }
+      .versus-scope .note { display: none; }
+      .board-head { flex-direction: column; align-items: stretch; }
+      .board-tools { justify-content: flex-start; }
+    }
+    @media (max-width: 760px) {
+      .versus-board { grid-template-columns: 1fr; }
+      .side { padding: 16px; gap: 14px; }
+      .side-letter { font-size: 8.5rem; bottom: -20px; }
+      .side-share b { font-size: 2rem; }
+      .vs-core { flex-direction: row; border-inline: 0; border-block: 1px solid var(--line); padding: 10px 16px; gap: 12px; }
+      .vs-badge { width: 46px; height: 46px; font-size: 1.05rem; box-shadow: 0 0 0 5px rgba(13, 13, 15, 0.4); }
+      .vs-caption { display: none; }
+      .hand-cols { grid-template-columns: 1fr; }
+      .hand-side + .hand-side { border-left: 0; border-top: 1px solid var(--line); }
+    }
+    @media (max-width: 620px) {
+      .board-cols, .board-row { grid-template-columns: 34px minmax(0, 1fr) 52px 16px; gap: 8px; }
+      .board-cols .col-size, .br-size { display: none; }
+      .board-tools { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+      .board-seg { width: 100%; }
+      .board-seg button { flex: 1; }
+      .cmp-row { grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr); gap: 7px; padding-inline: 12px; }
+      .cmp-side { gap: 6px; }
+      .cmp-val { min-width: 42px; font-size: 0.68rem; }
+      .cmp-label { font-size: 0.52rem; }
+      .cmp-label small { font-size: 0.46rem; }
+      .cmp-note, .cmp-foot, .board-head, .board-cols, .board-row, .board-pager { padding-inline: 12px; }
+      .hand-side { padding-inline: 12px; }
+      .hand-shared { padding-inline: 12px; }
+    }
+    @media (max-width: 430px) {
+      .versus-scope { gap: 12px; }
+      .versus-scope strong { font-size: 0.95rem; }
+      .versus-scope .vs-stat span { font-size: 0.55rem; }
+      .side-share b { font-size: 1.85rem; }
+      .versus-select { font-size: 0.92rem; }
+      .cmp-row { grid-template-columns: minmax(0, 1fr) 82px minmax(0, 1fr); gap: 6px; }
+      .cmp-val { min-width: 38px; font-size: 0.63rem; }
+      .cmp-label small { display: none; }
+      .cmp-foot { flex-wrap: wrap; gap: 8px; }
+      .cmp-foot .note { margin-left: 0; }
+      .board-summary { display: none; }
+      .board-head h2 { font-size: 0.95rem; }
+      .hand-side-head span:last-child { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .swap-btn:hover { transform: none; }
+    }
+
+  </style>
+</head>
+<body class="v8">
+  <div class="wrap topbar">
+    <a class="brand" href="index.html" aria-label="Mull2Five"><img src="assets/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" /></a>
+    <div class="crumbs"><b>Archivio</b><span class="sep">/</span><span>Liste dei tornei</span></div>
+    <div class="top-actions">
+      <span class="mock-badge">Mockup 08</span>
+      <a class="ghost-link" href="index.html">Galleria ESEMPI ↗</a>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <header class="versus-head">
+      <div>
+        <p class="eyebrow">Confronto diretto · <span id="leagueLabel">[META27] Lega Modern</span></p>
+        <h1>Liste dei tornei</h1>
+        <p class="versus-lede">Due archetipi, gli stessi numeri. Scegli i contendenti, leggi il <b>punteggio categoria per categoria</b>, scopri le carte firma in comune e sfoglia le liste di entrambi.</p>
+      </div>
+      <div class="versus-controls">
+        <span class="caption">Formato</span>
+        <div class="seg" id="formatSeg" role="group" aria-label="Formato">
+          <button type="button" data-format="Modern" aria-pressed="true">Modern</button>
+          <button type="button" data-format="Standard" aria-pressed="false">Standard</button>
+        </div>
+        <span class="caption" style="margin-top:2px">Periodo</span>
+        <div class="seg period-seg" id="periodSeg" role="group" aria-label="Periodo"></div>
+      </div>
+    </header>
+
+    <div class="versus-scope" aria-label="Ambito del confronto">
+      <span class="vs-stat"><strong>2</strong><span>archetipi</span></span>
+      <span class="vs-stat"><strong id="scopeLists">50</strong><span>liste</span></span>
+      <span class="vs-stat"><strong>5</strong><span>categorie</span></span>
+      <span class="note" id="scopeRange">6 ott → 3 nov · META27</span>
+    </div>
+
+    <section class="versus-board" aria-label="Confronto tra due archetipi">
+      <div class="side side-a">
+        <span class="side-letter" aria-hidden="true">A</span>
+        <div class="side-top">
+          <span class="side-kicker">Sinistra · <span id="leftRank">#1</span></span>
+          <label class="sr-only" for="leftSelect">Archetipo A</label>
+          <select class="versus-select" id="leftSelect"></select>
+        </div>
+        <div class="side-numbers">
+          <span class="side-share"><b id="leftShare">15,6%</b><span>del meta</span></span>
+          <span class="side-line" id="leftLine">25 liste · 8 top 8 · 0 vittorie</span>
+        </div>
+      </div>
+      <div class="vs-core">
+        <span class="vs-badge">VS</span>
+        <button class="swap-btn" type="button" id="swapBtn" aria-label="Scambia gli archetipi" title="Scambia gli archetipi">⇄</button>
+        <span class="vs-caption">scambia</span>
+      </div>
+      <div class="side side-b">
+        <span class="side-letter" aria-hidden="true">B</span>
+        <div class="side-top">
+          <span class="side-kicker">Destra · <span id="rightRank">#2</span></span>
+          <label class="sr-only" for="rightSelect">Archetipo B</label>
+          <select class="versus-select" id="rightSelect"></select>
+        </div>
+        <div class="side-numbers">
+          <span class="side-share"><b id="rightShare">15,6%</b><span>del meta</span></span>
+          <span class="side-line" id="rightLine">25 liste · 7 top 8 · 0 vittorie</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="compare-grid">
+      <section class="panel" aria-labelledby="cmpTitle">
+        <header class="panel-head">
+          <div>
+            <span class="kicker">Testa a testa</span>
+            <h2 id="cmpTitle">Il confronto</h2>
+          </div>
+          <div class="cmp-score" aria-label="Categorie vinte">
+            <b id="scoreLeft">0</b><span>–</span><b id="scoreRight">0</b><small>categorie</small>
+          </div>
+        </header>
+        <p class="cmp-note">5 categorie. Più alto è meglio, tranne la posizione media: vince il valore più basso. <b>✓</b> segna il lato migliore.</p>
+        <div class="cmp-list" id="cmpList"></div>
+        <footer class="cmp-foot">
+          <span><i class="dot a"></i><b id="cmpFootLeft">Sinistra</b></span>
+          <span><i class="dot b"></i><b id="cmpFootRight">Destra</b></span>
+          <span class="note">Dati META27 · staging</span>
+        </footer>
+      </section>
+
+      <section class="panel" aria-labelledby="handTitle">
+        <header class="panel-head">
+          <div>
+            <span class="kicker">Sideboard</span>
+            <h2 id="handTitle">Il piano B</h2>
+          </div>
+          <p class="head-note">Top 4 risposte per lato · <b>∩</b> = in comune · barre = copie medie</p>
+        </header>
+        <div class="hand-cols">
+          <div class="hand-side a" id="handLeft"></div>
+          <div class="hand-side b" id="handRight"></div>
+        </div>
+        <div class="hand-shared" id="handShared"></div>
+      </section>
+    </div>
+
+    <section class="panel board-panel" id="boardPanel" aria-labelledby="boardTitle">
+      <header class="board-head">
+        <div>
+          <span class="kicker">Tabellone</span>
+          <h2 id="boardTitle">Le liste del confronto <span id="boardCount">50</span></h2>
+          <p class="board-summary" id="boardSummary">25 A + 25 B · 3 mesi · ordinate per piazzamento</p>
+        </div>
+        <div class="board-tools">
+          <div class="board-seg" id="sideSeg" role="group" aria-label="Filtra per archetipo">
+            <button type="button" data-side="both" aria-pressed="true">Entrambe</button>
+            <button type="button" data-side="left" aria-pressed="false"><i class="dot a" aria-hidden="true"></i>A</button>
+            <button type="button" data-side="right" aria-pressed="false"><i class="dot b" aria-hidden="true"></i>B</button>
+          </div>
+          <div class="board-seg" id="topSeg" role="group" aria-label="Filtra per piazzamento">
+            <button type="button" data-top="0" aria-pressed="true">Tutte</button>
+            <button type="button" data-top="8" aria-pressed="false">Top 8</button>
+          </div>
+        </div>
+      </header>
+      <div class="board-cols" aria-hidden="true">
+        <span>Pos</span><span>Giocatore / archetipo</span><span>Record</span><span class="col-size">Main</span><span></span>
+      </div>
+      <div class="board-rows" id="boardRows"></div>
+      <div class="board-empty" id="boardEmpty" hidden>
+        <h3>Nessuna lista con questi filtri</h3>
+        <p>Torna a entrambe le posizioni o a tutte le liste per rivedere il confronto.</p>
+        <button class="btn primary" type="button" id="emptyReset">Azzera i filtri</button>
+      </div>
+      <div class="pager board-pager" id="boardPager"></div>
+    </section>
+  </main>
+
+  <script src="assets/data.js"></script>
+  <script type="module">
+    import {
+      PERIODS, averagePosition, conversion, copies, createDeckDialog, cutoffIso,
+      esc, filterDecks, formatDate, getFormat, growBars, num, pct,
+      periodMeta, periodShort, statsFor, syncSegmented,
+    } from './assets/shared.js';
+
+    const PER_PAGE = 8;
+    const TONE_A = '#c6ff3d';
+    const TONE_B = '#35c7bf';
+    const state = { format: 'Modern', days: 90, left: '', right: '', side: 'both', top: 0, page: 1 };
+    const dialog = createDeckDialog();
+    const $ = (selector) => document.querySelector(selector);
+    let rows = [];
+    let events = [];
+
+    function eventsFor() {
+      const decks = statsFor(state.format, state.days).decks;
+      return [...new Set(decks.map((deck) => deck.date))].sort();
+    }
+
+    function archetypeRows() {
+      return periodMeta(state.format, state.days).archetypes
+        .slice()
+        .sort((a, b) => b.lists - a.lists || b.top8 - a.top8 || a.archetype.localeCompare(b.archetype, 'it'));
+    }
+
+    function rowFor(name) {
+      return rows.find((row) => row.archetype === name) || rows[0];
+    }
+
+    function rankFor(name) {
+      return Math.max(1, rows.findIndex((row) => row.archetype === name) + 1);
+    }
+
+    function sideboardCards(name, limit = 4) {
+      const cutoff = cutoffIso(state.days);
+      const decks = getFormat(state.format).decks.filter((deck) => {
+        if (cutoff && deck.date < cutoff) return false;
+        return deck.archetype === name;
+      });
+      const map = new Map();
+      for (const deck of decks) {
+        for (const [qty, cardName] of deck.side) {
+          if (!map.has(cardName)) map.set(cardName, { name: cardName, lists: 0, copies: 0 });
+          const entry = map.get(cardName);
+          entry.lists += 1;
+          entry.copies += qty;
+        }
+      }
+      return [...map.values()]
+        .map((card) => ({
+          ...card,
+          share: decks.length ? (card.lists / decks.length) * 100 : 0,
+          average: decks.length ? card.copies / decks.length : 0,
+        }))
+        .sort((a, b) => b.lists - a.lists || b.copies - a.copies || a.name.localeCompare(b.name, 'it'))
+        .slice(0, limit);
+    }
+
+    function sideboardNames(name) {
+      const cutoff = cutoffIso(state.days);
+      return new Set(getFormat(state.format).decks
+        .filter((deck) => (!cutoff || deck.date >= cutoff) && deck.archetype === name)
+        .flatMap((deck) => deck.side.map(([, cardName]) => cardName)));
+    }
+
+    function buildSelects() {
+      const options = rows
+        .slice()
+        .sort((a, b) => a.archetype.localeCompare(b.archetype, 'it'))
+        .map((row) => `<option value="${esc(row.archetype)}">${esc(row.archetype)} · ${pct(row.share)}</option>`)
+        .join('');
+      $('#leftSelect').innerHTML = options;
+      $('#rightSelect').innerHTML = options;
+      syncSelects();
+    }
+
+    function syncSelects() {
+      $('#leftSelect').value = state.left;
+      $('#rightSelect').value = state.right;
+    }
+
+    function renderScope() {
+      const left = rowFor(state.left);
+      const right = rowFor(state.right);
+      $('#scopeLists').textContent = num(left.lists + right.lists);
+      const first = events[0];
+      const last = events[events.length - 1];
+      const range = first
+        ? `${formatDate(first, { short: true })}${events.length > 1 ? ` → ${formatDate(last, { short: true })}` : ''}`
+        : '—';
+      $('#scopeRange').textContent = `${range} · META27`;
+    }
+
+    function renderHero() {
+      const left = rowFor(state.left);
+      const right = rowFor(state.right);
+      $('#leftRank').textContent = `#${rankFor(left.archetype)}`;
+      $('#rightRank').textContent = `#${rankFor(right.archetype)}`;
+      $('#leftShare').textContent = pct(left.share);
+      $('#rightShare').textContent = pct(right.share);
+      $('#leftLine').textContent = `${num(left.lists)} liste · ${left.top8} top 8 · ${left.wins} ${left.wins === 1 ? 'vittoria' : 'vittorie'}`;
+      $('#rightLine').textContent = `${num(right.lists)} liste · ${right.top8} top 8 · ${right.wins} ${right.wins === 1 ? 'vittoria' : 'vittorie'}`;
+    }
+
+    function renderMetrics() {
+      const left = rowFor(state.left);
+      const right = rowFor(state.right);
+      const avgLeft = averagePosition(state.format, state.days, left.archetype);
+      const avgRight = averagePosition(state.format, state.days, right.archetype);
+      const pctMetric = (value) => pct(Math.round(value * 10) / 10);
+      const items = [
+        { label: 'Quota', note: 'del meta', l: left.share, r: right.share, fmt: (v) => pctMetric(v), high: true },
+        { label: 'Top 8', note: 'piazzamenti', l: left.top8, r: right.top8, fmt: (v) => num(v), high: true },
+        { label: 'Conversione', note: 'top 8 / liste', l: conversion(left), r: conversion(right), fmt: (v) => pctMetric(v), high: true },
+        { label: 'Vittorie', note: 'prime posizioni', l: left.wins, r: right.wins, fmt: (v) => num(v), high: true },
+        { label: 'Pos. media', note: 'più bassa è meglio', l: avgLeft, r: avgRight, fmt: (v) => (v == null ? '—' : copies(v)), high: false },
+      ];
+      let scoreLeft = 0;
+      let scoreRight = 0;
+      const markup = items.map((item) => {
+        const leftValue = item.l == null ? null : Number(item.l);
+        const rightValue = item.r == null ? null : Number(item.r);
+        let better = '';
+        if (leftValue != null && rightValue != null) {
+          if (leftValue !== rightValue) {
+            better = item.high
+              ? (leftValue > rightValue ? 'left' : 'right')
+              : (leftValue < rightValue ? 'left' : 'right');
+            if (better === 'left') scoreLeft += 1;
+            else scoreRight += 1;
+          }
+        }
+        const max = Math.max(leftValue || 0, rightValue || 0, 0.0001);
+        const widthLeft = Math.round(((leftValue || 0) / max) * 100);
+        const widthRight = Math.round(((rightValue || 0) / max) * 100);
+        return `<div class="cmp-row">
+          <div class="cmp-side left">
+            <span class="cmp-bar"><i data-width="${widthLeft}"></i></span>
+            <span class="cmp-val${better === 'left' ? ' is-better' : ''}">${item.fmt(leftValue)}</span>
+          </div>
+          <div class="cmp-label">${item.label}<small>${item.note}</small></div>
+          <div class="cmp-side right">
+            <span class="cmp-val${better === 'right' ? ' is-better' : ''}">${item.fmt(rightValue)}</span>
+            <span class="cmp-bar"><i data-width="${widthRight}"></i></span>
+          </div>
+        </div>`;
+      }).join('');
+      $('#scoreLeft').textContent = scoreLeft;
+      $('#scoreRight').textContent = scoreRight;
+      $('#cmpFootLeft').textContent = state.left;
+      $('#cmpFootRight').textContent = state.right;
+      $('#cmpList').innerHTML = markup;
+      growBars($('#cmpList'), '.cmp-bar i');
+    }
+
+    function renderHand() {
+      const leftCards = sideboardCards(state.left);
+      const rightCards = sideboardCards(state.right);
+      const leftNames = sideboardNames(state.left);
+      const rightNames = sideboardNames(state.right);
+      const shared = [...leftNames].filter((name) => rightNames.has(name)).sort((a, b) => a.localeCompare(b, 'it'));
+      const sharedSet = new Set(shared);
+
+      const sideMarkup = (name, cards, side) => `<header class="hand-side-head">
+            <span class="hand-badge ${side}">${side === 'a' ? 'A' : 'B'}</span>
+            <b>${esc(name)}</b>
+            <span>${cards.length} risposte</span>
+          </header>
+          <div class="hand-list">
+            ${cards.map((card) => `
+              <div class="hc-row${sharedSet.has(card.name) ? ' is-common' : ''}">
+                <div class="hc-line">
+                  <span class="hc-name">${esc(card.name)}</span>
+                  <span class="hc-val">${pct(card.share)} · ${copies(card.average)}×</span>
+                </div>
+                <div class="hc-bar"><i data-width="${Math.round((card.average / 4) * 100)}" title="${num(card.lists)} liste · ${copies(card.average)} copie medie"></i></div>
+              </div>`).join('')}
+          </div>`;
+
+      $('#handLeft').innerHTML = sideMarkup(state.left, leftCards, 'a');
+      $('#handRight').innerHTML = sideMarkup(state.right, rightCards, 'b');
+      $('#handShared').innerHTML = shared.length
+        ? `<span class="shared-label">In comune · ${shared.length}</span>${shared.map((name) => `<span class="shared-chip">${esc(name)}</span>`).join('')}`
+        : '<span class="shared-label">In comune</span><span class="shared-none">Nessuna carta di sideboard in comune in questo periodo.</span>';
+      growBars($('.hand-cols'), '.hc-bar i');
+    }
+
+    function boardDecks() {
+      const pair = new Set([state.left, state.right]);
+      return filterDecks({
+        format: state.format,
+        days: state.days,
+        archetype: '',
+        card: '',
+        top: state.top,
+        q: '',
+        sort: 'position',
+      })
+        .filter((deck) => pair.has(deck.archetype))
+        .filter((deck) => state.side === 'both'
+          || deck.archetype === (state.side === 'left' ? state.left : state.right));
+    }
+
+    function syncBoardFilters() {
+      $('#sideSeg').querySelectorAll('[data-side]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.side === state.side));
+      });
+      $('#topSeg').querySelectorAll('[data-top]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(Number(button.dataset.top) === state.top));
+      });
+    }
+
+    function renderBoard() {
+      const left = rowFor(state.left);
+      const right = rowFor(state.right);
+      const decks = boardDecks();
+      const total = decks.length;
+      const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+      state.page = Math.min(Math.max(1, state.page), pages);
+      const slice = decks.slice((state.page - 1) * PER_PAGE, state.page * PER_PAGE);
+      syncBoardFilters();
+      $('#boardCount').textContent = num(total);
+      $('#boardSummary').textContent = `${num(left.lists)} A + ${num(right.lists)} B · ${periodShort(state.days)} · ordinate per piazzamento`;
+      $('#boardRows').hidden = slice.length === 0;
+      $('#boardEmpty').hidden = slice.length > 0;
+      $('#boardRows').innerHTML = slice.map((deck) => {
+        const tone = deck.archetype === state.left ? TONE_A : TONE_B;
+        return `<button class="board-row" type="button" data-deck="${deck.id}" style="--row-tone:${tone}"
+          aria-label="Apri ${esc(deck.player)}, ${esc(deck.archetype)}, ${esc(deck.tournament)}">
+          <span class="br-pos${deck.position === 1 ? ' first' : ''}">${deck.position}°</span>
+          <span class="br-main">
+            <b>${esc(deck.player)}</b>
+            <span><i aria-hidden="true"></i>${esc(deck.archetype)} · ${esc(deck.tournament.replace('[META27] ', ''))} · ${formatDate(deck.date, { short: true })}</span>
+          </span>
+          <span class="br-record">${esc(deck.record)}</span>
+          <span class="br-size">${deck.main_count}+${deck.side_count}</span>
+          <span class="br-go" aria-hidden="true">↗</span>
+        </button>`;
+      }).join('');
+      $('#boardRows').querySelectorAll('[data-deck]').forEach((button) => {
+        const deck = decks.find((item) => item.id === Number(button.dataset.deck));
+        button.addEventListener('click', () => {
+          if (deck) dialog.open({ ...deck, format: state.format });
+        });
+      });
+      $('#boardPager').innerHTML = pages <= 1 ? '' : `
+        <button class="btn" type="button" id="prevPage" ${state.page <= 1 ? 'disabled' : ''}>← Prec</button>
+        <span class="page-info">${state.page} / ${pages}</span>
+        <button class="btn" type="button" id="nextPage" ${state.page >= pages ? 'disabled' : ''}>Succ →</button>`;
+      $('#prevPage')?.addEventListener('click', () => {
+        state.page -= 1;
+        renderBoard();
+        $('#boardPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      $('#nextPage')?.addEventListener('click', () => {
+        state.page += 1;
+        renderBoard();
+        $('#boardPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    function renderBody() {
+      renderScope();
+      renderHero();
+      renderMetrics();
+      renderHand();
+      renderBoard();
+    }
+
+    function renderAll(rebuildSelects = false) {
+      rows = archetypeRows();
+      if (!rows.length) return;
+      const names = new Set(rows.map((row) => row.archetype));
+      if (!names.has(state.left) || !names.has(state.right) || state.left === state.right) {
+        state.left = rows[0].archetype;
+        state.right = rows[1]?.archetype || rows[0].archetype;
+      }
+      events = eventsFor();
+      syncSegmented($('#formatSeg'), state.format);
+      syncSegmented($('#periodSeg'), state.days);
+      $('#leagueLabel').textContent = getFormat(state.format).league;
+      if (rebuildSelects) buildSelects();
+      else syncSelects();
+      renderBody();
+    }
+
+    function changeSide(side) {
+      const select = $(side === 'left' ? '#leftSelect' : '#rightSelect');
+      const other = side === 'left' ? 'right' : 'left';
+      const previous = state[side];
+      if (!select.value || select.value === state[side]) return;
+      if (select.value === state[other]) state[other] = previous;
+      state[side] = select.value;
+      state.page = 1;
+      syncSelects();
+      renderBody();
+    }
+
+    $('#periodSeg').innerHTML = PERIODS.map((period) => `
+      <button type="button" data-value="${period.value}" aria-pressed="${period.value === state.days}">${period.short}</button>`).join('');
+
+    $('#periodSeg').querySelectorAll('[data-value]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.days = Number(button.dataset.value);
+        state.page = 1;
+        renderAll(true);
+      });
+    });
+
+    $('#formatSeg').querySelectorAll('[data-format]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.format = button.dataset.format;
+        state.left = '';
+        state.right = '';
+        state.side = 'both';
+        state.top = 0;
+        state.page = 1;
+        renderAll(true);
+      });
+    });
+
+    $('#leftSelect').addEventListener('change', () => changeSide('left'));
+    $('#rightSelect').addEventListener('change', () => changeSide('right'));
+
+    $('#swapBtn').addEventListener('click', () => {
+      const previousLeft = state.left;
+      state.left = state.right;
+      state.right = previousLeft;
+      state.page = 1;
+      syncSelects();
+      renderBody();
+    });
+
+    $('#sideSeg').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-side]');
+      if (!button) return;
+      state.side = button.dataset.side;
+      state.page = 1;
+      renderBoard();
+    });
+
+    $('#topSeg').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-top]');
+      if (!button) return;
+      state.top = Number(button.dataset.top);
+      state.page = 1;
+      renderBoard();
+    });
+
+    $('#emptyReset').addEventListener('click', () => {
+      state.side = 'both';
+      state.top = 0;
+      state.page = 1;
+      renderBoard();
+    });
+
+    renderAll(true);
+  </script>
+</body>
+</html>
