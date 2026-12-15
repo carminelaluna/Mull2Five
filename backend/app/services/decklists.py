@@ -4,8 +4,11 @@ Liste dei giocatori: lettura del testo, regole di mazzo e carte da Scryfall.
 Le regole sono per gioco. Per ora c'è solo Magic (ENABLED_GAMES): per gli altri
 giochi la lista si legge e si conta, ma non si controlla. Le loro regole e la loro
 ricerca carte vanno in RULES, LEGALITY e CARD_SOURCES in fondo al file.
+
+I nomi scritti in un'altra lingua o con un errore li sistema services/card_names.py.
 """
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -52,11 +55,30 @@ _MAIN_HEADER = re.compile(
 )
 
 
+def _without_printing(raw: str) -> str:
+    return _SET_SUFFIX.sub("", _FOIL.sub("", raw.strip()))
+
+
 def clean_card_name(raw: str) -> str:
-    name = _SET_SUFFIX.sub("", _FOIL.sub("", raw.strip()))
+    name = _without_printing(raw)
     if "//" in name:
         name = " // ".join(part.strip() for part in name.split("//"))
     return re.sub(r"\s+", " ", name).strip()
+
+
+_LIGATURES = str.maketrans({"æ": "ae", "œ": "oe"})
+
+
+def plain_letters(text: str) -> str:
+    """Minuscolo e senza accenti: "Nazgûl" e "nazgul" diventano lo stesso testo."""
+    decomposed = unicodedata.normalize("NFKD", text.casefold().translate(_LIGATURES))
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
+def card_key(name: str) -> str:
+    """Il nome ridotto a lettere e cifre: "thought knot seer" e "Thought-Knot Seer"
+    sono la stessa carta."""
+    return "".join(char for char in plain_letters(name) if char.isalnum())
 
 
 def parse_decklist(raw_text: str) -> list[DeckEntry]:
@@ -81,6 +103,23 @@ def parse_decklist(raw_text: str) -> list[DeckEntry]:
         elif _MAIN_HEADER.match(line):
             section = "main"
     return entries
+
+
+def rename_cards(raw_text: str, names: dict[str, str]) -> str:
+    """La lista con i nomi cambiati, e nient'altro: quantità, ordine, intestazioni,
+    righe vuote, set e foil restano come sono scritti. Le chiavi di `names` sono i
+    nomi di parse_decklist in minuscolo."""
+    lines = []
+    for raw_line in raw_text.splitlines(keepends=True):
+        line = raw_line.strip()
+        card = _CARD_LINE.match(line)
+        new_name = names.get(clean_card_name(card.group(3)).lower()) if card else None
+        if card and new_name:
+            written = card.group(3)
+            printing = written[len(_without_printing(written)):]
+            raw_line = raw_line.replace(line, line[:card.start(3)] + new_name + printing, 1)
+        lines.append(raw_line)
+    return "".join(lines)
 
 
 def validate_decklist(raw_text: str, tournament_format: str, game: str = "mtg") -> DeckValidation:
@@ -224,12 +263,11 @@ _cards_cache = TtlCache(ttl=12 * 3600, size=20_000)
 _search_cache = TtlCache(ttl=12 * 3600, size=5_000)
 
 
-def _names_of(card: dict) -> set[str]:
+def names_of(card: dict) -> list[str]:
     """Tutti i nomi con cui si può scrivere la carta: intero, facce, metà delle split."""
     full = card.get("name", "")
-    names = {full.lower(), *(part.lower() for part in full.split(" // "))}
-    names.update(face.get("name", "").lower() for face in card.get("card_faces") or [])
-    return names - {""}
+    faces = [face.get("name", "") for face in card.get("card_faces") or []]
+    return [name for name in dict.fromkeys([full, *full.split(" // "), *faces]) if name]
 
 
 def scryfall_cards(names: list[str]) -> dict[str, dict | None]:
@@ -247,16 +285,17 @@ def scryfall_cards(names: list[str]) -> dict[str, dict | None]:
         batch = missing[start:start + SCRYFALL_BATCH]
         response = httpx.post(
             f"{SCRYFALL}/cards/collection",
-            json={"identifiers": [{"name": name} for name in batch]},
+            # Solo la prima metà: "Fire // Ice" intero qui non lo trova, "Fire" sì.
+            json={"identifiers": [{"name": name.split(" // ")[0]} for name in batch]},
             headers=SCRYFALL_HEADERS, timeout=8,
         )
         response.raise_for_status()
         index: dict[str, dict] = {}
         for card in response.json().get("data", []):
-            for alias in _names_of(card):
-                index.setdefault(alias, card)
+            for alias in names_of(card):
+                index.setdefault(card_key(alias), card)
         for name in batch:
-            card = index.get(name.lower())
+            card = index.get(card_key(name))
             _cards_cache.set(name.lower(), card)
             result[name.lower()] = card
     return result

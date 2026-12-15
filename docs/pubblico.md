@@ -303,6 +303,26 @@ senza nomi mostra solo il campo da scrivere. Una lista salvata senza nome del
 mazzo, scelta dalla pagina del torneo, usa il nome della lista. Il server accetta
 ancora una lista senza nome: l'app installata prima non lo chiede.
 
+**I nomi delle carte diventano inglesi** quando la lista si manda o si salva
+(`english_deck` in `services/card_names.py`, dal 15/12/2026): "4 Fulmine" si
+rilegge "4 Lightning Bolt", "lightnig bolt" pure. Vale per ogni strada — il sito,
+l'app, lo staff dal back-office, "Le mie liste" e il pulsante "Controlla
+legalità" — perché lo fa il server prima di salvare. Cambia solo il nome:
+quantità, sideboard, ordine delle righe, set e foil restano com'erano. Il server
+guarda, nell'ordine: il nome inglese; il nome stampato in un'altra lingua,
+qualunque sia; un nome inglese con un errore di battitura; un nome italiano con
+un errore di battitura. Una lettera sbagliata nei nomi fino a 14 lettere, due in
+quelli più lunghi, oppure le stesse parole in un altro ordine. Le carte a due
+facce prendono il nome della faccia davanti, le split quello intero
+("Wear // Tear").
+
+Se le carte possibili sono due, o nessuna, la riga resta com'è scritta: si vede
+dal riquadro senza immagine, e si corregge a mano. Se Scryfall non risponde entro
+dodici secondi la lista si salva lo stesso, con i nomi trovati fin lì; rimandarla
+la completa. La pagina dice quali nomi sono cambiati, tranne quando erano solo
+maiuscole o punteggiatura (`renamed` nella risposta), e nello storico
+(`decklist_revisions`) resta il testo com'era scritto.
+
 **Come si guarda una lista** (`js/deck-view.js`, dal 25/11/2026), uguale
 nell'archivio, nello storico, in Le mie iscrizioni, nel costruttore e nel
 back-office. Tre modi:

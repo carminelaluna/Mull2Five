@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { deckOptions, deckSegments, decksFor } from '../js/saved-decks.js';
+import { deckOptions, deckSegments, decksFor, withRenamed } from '../js/saved-decks.js';
 
 const lista = (id, name, format, extra = {}) => ({
   id, name, format, game: 'mtg', raw_text: '4 Lightning Bolt\n56 Mountain', main_count: 60, side_count: 0, ...extra,
@@ -51,5 +51,26 @@ describe('il menu', () => {
     expect(deckSegments({ decklist_formats: ['', 'Draft'] })).toEqual(['', 'Draft']);
     expect(deckSegments({ decklist_formats: [] })).toEqual(['']);
     expect(deckSegments({})).toEqual(['']);
+  });
+});
+
+describe('il messaggio dopo aver salvato una lista', () => {
+  const card = (typed, name) => ({ typed, name });
+
+  it('resta com\'è se il server non ha cambiato nomi', () => {
+    expect(withRenamed('Lista salvata ✓', [])).toEqual(['Lista salvata ✓', 3200]);
+    expect(withRenamed('Lista salvata ✓', undefined, 7000)).toEqual(['Lista salvata ✓', 7000]);
+  });
+
+  it('dice quali nomi sono cambiati, i primi tre, e dura di più', () => {
+    const [text, ms] = withRenamed('Lista salvata ✓', [
+      card('Fulmine', 'Lightning Bolt'), card('Isola', 'Island'), card('Montagna', 'Mountain'),
+      card('Palude', 'Swamp'), card('Foresta', 'Forest'),
+    ]);
+    expect(text).toBe('Lista salvata ✓ Nomi corretti: Fulmine → Lightning Bolt, Isola → Island, '
+      + 'Montagna → Mountain, altre 2.');
+    expect(ms).toBe(9000);
+    const four = ['a', 'b', 'c', 'd'].map((letter) => card(letter, letter.toUpperCase()));
+    expect(withRenamed('Fatto', four)[0]).toBe('Fatto Nomi corretti: a → A, b → B, c → C, d → D.');
   });
 });

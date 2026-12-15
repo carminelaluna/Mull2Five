@@ -20,6 +20,7 @@ import { $, apiFetch, fmtDate, money, session } from './organizer-common.js';
 import { myLocations, myStore, renderNegozio, setStoreReload } from './organizer-store.js';
 import { leaveCircuits, renderCircuiti, setCircuitSource } from './organizer-circuits.js';
 import { apiDownload, askLogout } from './session.js';
+import { withRenamed } from './saved-decks.js';
 import { isTournament, tournamentRef } from './tournament-link.js';
 
 // Ricaricare i tornei dopo un cambio di negozio lo sa fare solo questo file.
@@ -1582,7 +1583,7 @@ function openDeckDialog(tid, reg) {
     const btn = $('#duSubmit');
     btn.disabled = true;
     try {
-      await apiFetch(`/tournaments/${tid}/registrations/${reg.id}/decklist`, {
+      const sent = await apiFetch(`/tournaments/${tid}/registrations/${reg.id}/decklist`, {
         method: 'POST',
         body: JSON.stringify({
           raw_text: raw,
@@ -1591,7 +1592,7 @@ function openDeckDialog(tid, reg) {
         }),
       });
       dlg.close();
-      toast('Lista salvata.');
+      toast(...withRenamed(tr('Lista salvata.'), sent?.renamed));
       renderGiocatori();
     } catch (err) { toast('Errore: ' + err.message); btn.disabled = false; }
   });

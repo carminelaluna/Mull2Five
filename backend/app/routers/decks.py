@@ -25,6 +25,7 @@ from backend.app.schemas import (
     SavedDeckOut,
 )
 from backend.app.security import account_or_ip, get_current_user
+from backend.app.services.card_names import RenamedCard, english_deck
 from backend.app.services.deck_names import deck_names
 from backend.app.services.decklists import (
     CARD_SOURCES,
@@ -38,12 +39,13 @@ router = APIRouter(tags=["decks"])
 MAX_SAVED_DECKS = 200
 
 
-def saved_deck_out(deck: SavedDeck) -> SavedDeckOut:
+def saved_deck_out(deck: SavedDeck, renamed: list[RenamedCard] | None = None) -> SavedDeckOut:
     validation = validate_decklist(deck.raw_text, deck.format, deck.game)
     return SavedDeckOut(
         id=deck.id, name=deck.name, game=deck.game, format=deck.format, archetype=deck.archetype,
         raw_text=deck.raw_text, main_count=validation.main_count, side_count=validation.side_count,
         errors=validation.errors if deck.raw_text.strip() else [], updated_at=deck.updated_at,
+        renamed=renamed or [],
     )
 
 
@@ -89,10 +91,11 @@ def create_deck(
     if count >= MAX_SAVED_DECKS:
         raise HTTPException(status_code=409, detail=f"Puoi salvare al massimo {MAX_SAVED_DECKS} liste.")
     deck = SavedDeck(owner_id=user.id, **payload.model_dump())
+    deck.raw_text, renamed = english_deck(payload.raw_text, payload.game)
     db.add(deck)
     db.commit()
     db.refresh(deck)
-    return saved_deck_out(deck)
+    return saved_deck_out(deck, renamed)
 
 
 @router.put("/decks/{deck_id}", response_model=SavedDeckOut)
@@ -103,10 +106,11 @@ def update_deck(
     _check_game(payload.game)
     for field, value in payload.model_dump().items():
         setattr(deck, field, value)
+    deck.raw_text, renamed = english_deck(payload.raw_text, payload.game)
     deck.updated_at = now_utc()
     db.commit()
     db.refresh(deck)
-    return saved_deck_out(deck)
+    return saved_deck_out(deck, renamed)
 
 
 @router.delete("/decks/{deck_id}", status_code=204)
@@ -120,10 +124,13 @@ def delete_deck(deck_id: int, user: User = Depends(get_current_user), db: Sessio
 @limiter.limit("60/minute", key_func=account_or_ip)
 def check_deck(request: Request, payload: DeckValidateIn, user: User = Depends(get_current_user)) -> DeckValidateOut:
     """Le regole del formato; con legality=true anche le carte bandite o non legali."""
-    validation = validate_decklist(payload.raw_text, payload.format, payload.game)
+    raw_text = payload.raw_text
+    if payload.legality:      # sui nomi con cui la lista si salverà: "Fulmine" è legale
+        raw_text, _ = english_deck(raw_text, payload.game)
+    validation = validate_decklist(raw_text, payload.format, payload.game)
     errors = validation.errors[:]
     if payload.legality and validation.main_count + validation.side_count:
-        errors.extend(validate_card_legality(payload.raw_text, payload.format, payload.game))
+        errors.extend(validate_card_legality(raw_text, payload.format, payload.game))
     return DeckValidateOut(
         main_count=validation.main_count, side_count=validation.side_count,
         status="invalid" if errors else "valid", errors=errors,
