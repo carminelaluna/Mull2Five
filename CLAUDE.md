@@ -114,7 +114,7 @@ critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
 ESLint sul frontend, Alembic sullo schema. Test: 902 backend (SQLite e
-PostgreSQL), 134 frontend, 26 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+PostgreSQL), 134 frontend, 34 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -338,9 +338,10 @@ restano i percorsi dell'API e gli `url` della campanella: l'app fino alla 2.0.1
 legge solo quello. Test in `tests/test_tournament_links.py`.
 
 Sempre il 15 dicembre, **correggere un risultato non rifà il turno dopo, ma lo
-segna**: `rounds.outdated`, schema `0019`. La Regia mostra l'avviso e "Rifai il
-turno" (`rounds/regenerate`); con dei risultati non si rifà più. Regole in
-`docs/regia.md`, "Rifare un turno"; test in `tests/test_round_redo.py`.
+segna**: `rounds.outdated`, schema `0019`. La Regia, sul sito e nell'app, mostra
+l'avviso e "Rifai il turno" (`rounds/regenerate`); con dei risultati non si rifà
+più. Regole in `docs/regia.md`, "Rifare un turno"; test in
+`tests/test_round_redo.py` e, per l'app, `RedoRoundTest.kt`.
 
 ## Cosa resta — in ordine
 

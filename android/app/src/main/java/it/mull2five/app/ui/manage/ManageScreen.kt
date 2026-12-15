@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -54,6 +55,7 @@ import it.mull2five.app.data.Pairing
 import it.mull2five.app.data.Round
 import it.mull2five.app.data.TableFilter
 import it.mull2five.app.data.TableState
+import it.mull2five.app.data.bracketMatches
 import it.mull2five.app.data.filtered
 import it.mull2five.app.data.isOpen
 import it.mull2five.app.data.state
@@ -158,14 +160,13 @@ internal fun roleLabel(role: String): Int = when (role) {
 
 /** "Turno 4"; nel tabellone conta a che punto si è (console.js, roundName). */
 @Composable
-internal fun roundName(round: Round): String {
-    if (round.phase == "swiss") return stringResource(R.string.round_title, round.number)
-    return when (val matches = round.pairings.count { it.playerBRegistrationId != null }) {
-        1 -> stringResource(R.string.manage_final)
-        2 -> stringResource(R.string.manage_semifinals)
-        4 -> stringResource(R.string.manage_quarterfinals)
-        else -> stringResource(R.string.event_top_cut, matches * 2)
-    }
+internal fun roundName(round: Round): String = when (val matches = round.bracketMatches) {
+    0 -> stringResource(R.string.round_title, round.number)
+    1 -> stringResource(R.string.manage_final)
+    2 -> stringResource(R.string.manage_semifinals)
+    4 -> stringResource(R.string.manage_quarterfinals)
+    8 -> stringResource(R.string.manage_round_of_16)
+    else -> stringResource(R.string.event_top_cut, matches * 2)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -176,14 +177,24 @@ private fun TablesTab(data: Managed, vm: ManageViewModel, onTable: (Int) -> Unit
     // Senza scelta si guarda l'ultimo turno, anche quando ne arriva uno nuovo.
     var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
     val round = data.rounds.firstOrNull { it.id == chosen } ?: data.lastRound
+    val outdated = data.outdatedRound?.takeIf { it.id !in vm.leftAsIs }
+    // Il turno da rifare si ricorda per id: se intanto ne nasce un altro, la conferma non vale per quello.
+    var redoing by remember { mutableStateOf<Int?>(null) }
+    val list = rememberLazyListState()
+    // Chi ha corretto un tavolo in fondo all'elenco non vedrebbe l'avviso, che sta sopra.
+    LaunchedEffect(outdated?.id) { if (outdated != null) list.animateScrollToItem(0) }
     LazyColumn(
+        state = list,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item { StatusPanel(data, vm) }
         if (vm.message != null) item { Notice(vm.message, vm.messageIsError) }
-        item { TournamentActions(data, vm) }
+        if (outdated != null) item { OutdatedRound(data, outdated, vm, onRedo = { redoing = outdated.id }) }
+        item {
+            TournamentActions(data, vm, redo = data.redoable?.takeIf { it != outdated }, onRedo = { redoing = it.id })
+        }
         if (round == null) {
             item { Hint(stringResource(R.string.manage_no_rounds)) }
         } else {
@@ -216,6 +227,13 @@ private fun TablesTab(data: Managed, vm: ManageViewModel, onTable: (Int) -> Unit
                 )
             }
             tables(round.pairings.filtered(filter, query, vm.userId), onTable)
+        }
+    }
+    data.redoable?.takeIf { it.id == redoing }?.let {
+        RedoDialog(it, onDismiss = { redoing = null }) {
+            redoing = null
+            chosen = null   // si guarda il turno rifatto, anche se se ne stava guardando un altro
+            vm.redoRound(it)
         }
     }
 }
@@ -392,7 +410,7 @@ private fun MinutesDialog(initial: Int, onDismiss: () -> Unit, onConfirm: (Int) 
 
 /** Avviare, mandare avanti, chiudere: ognuno vede solo quello che il suo ruolo permette. */
 @Composable
-private fun TournamentActions(data: Managed, vm: ManageViewModel) {
+private fun TournamentActions(data: Managed, vm: ManageViewModel, redo: Round?, onRedo: (Round) -> Unit) {
     var asking by remember { mutableStateOf<String?>(null) }
     val t = data.tournament
     val dismiss = { asking = null }
@@ -412,6 +430,11 @@ private fun TournamentActions(data: Managed, vm: ManageViewModel) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+        if (redo != null) {
+            TextButton(onClick = { onRedo(redo) }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
+                Text(redoLabel(redo))
             }
         }
         if (data.role.isOrganizer && data.running) {
