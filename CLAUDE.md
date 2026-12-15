@@ -338,9 +338,10 @@ restano i percorsi dell'API e gli `url` della campanella: l'app fino alla 2.0.1
 legge solo quello. Test in `tests/test_tournament_links.py`.
 
 Sempre il 15 dicembre, **correggere un risultato non rifà il turno dopo, ma lo
-segna**: `rounds.outdated`, schema `0019`. La Regia mostra l'avviso e "Rifai il
-turno" (`rounds/regenerate`); con dei risultati non si rifà più. Regole in
-`docs/regia.md`, "Rifare un turno"; test in `tests/test_round_redo.py`.
+segna**: `rounds.outdated`, schema `0019`. La Regia, sul sito e nell'app, mostra
+l'avviso e "Rifai il turno" (`rounds/regenerate`); con dei risultati non si rifà
+più. Regole in `docs/regia.md`, "Rifare un turno"; test in
+`tests/test_round_redo.py` e, per l'app, `RedoRoundTest.kt`.
 
 ## Cosa resta — in ordine
 

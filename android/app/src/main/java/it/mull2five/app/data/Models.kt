@@ -172,6 +172,8 @@ data class Round(
     val phase: String = "swiss",
     @SerialName("is_published") val isPublished: Boolean = true,
     @SerialName("ends_at") val endsAt: String? = null,
+    /** Abbinato prima della correzione di un risultato: gli incontri possono essere sbagliati. */
+    val outdated: Boolean = false,
     val pairings: List<Pairing> = emptyList(),
 )
 

@@ -167,6 +167,8 @@ class Api(
     suspend fun createRound(id: Int, force: Boolean) {
         send("POST", "/tournaments/$id/rounds", null, listOf("force" to "$force"))
     }
+    /** Rifà gli abbinamenti dell'ultimo turno, finché nessun tavolo ha un risultato. */
+    suspend fun redoRound(id: Int, roundId: Int): Round = post("/tournaments/$id/rounds/regenerate", RedoRoundIn(roundId))
 
     suspend fun restartTimer(id: Int, minutes: Int) {
         send("POST", "/tournaments/$id/timer/restart", json.encodeToString(MinutesIn(minutes)))

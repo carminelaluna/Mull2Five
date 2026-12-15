@@ -24,7 +24,10 @@ import it.mull2five.app.data.TableDeckCheck
 import it.mull2five.app.data.TableDeckCheckIn
 import it.mull2five.app.data.Tournament
 import it.mull2five.app.data.TournamentRole
+import it.mull2five.app.data.hasResults
 import it.mull2five.app.data.isOpen
+import it.mull2five.app.data.seats
+import it.mull2five.app.data.toWarnAbout
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.UiText
 import kotlinx.coroutines.launch
@@ -43,6 +46,15 @@ data class Managed(
 
     /** Il turno dopo si può generare: tutti i tavoli dell'ultimo hanno un risultato. */
     val roundDone: Boolean get() = lastRound?.pairings.orEmpty().none { it.isOpen }
+
+    /**
+     * Il turno che chi guarda può rifare: l'ultimo, prima che un tavolo abbia un
+     * risultato. Quelli solo segnati dai giocatori non fermano: la conferma dice che si perdono.
+     */
+    val redoable: Round? get() = lastRound?.takeIf { running && role.canRunRounds && !it.hasResults }
+
+    /** Il turno abbinato prima di una correzione. A torneo chiuso non c'è più niente da rifare. */
+    val outdatedRound: Round? get() = if (running) rounds.toWarnAbout() else null
 
     /** Con uno scorekeeper, il risultato di un judge aspetta la sua conferma. */
     val judgeProposes: Boolean get() = role.role == "judge" && staff.any { it.role == "scorekeeper" }
@@ -71,6 +83,10 @@ class ManageViewModel(private val c: AppContainer, private val id: Int) : ViewMo
     var askExtraRound by mutableStateOf(false)
         private set
     var tab by mutableStateOf(ManageTab.TABLES)
+        private set
+
+    /** I turni da rifare di cui si è scelto di non vedere più l'avviso. */
+    var leftAsIs by mutableStateOf(emptySet<Int>())
         private set
 
     val userId: Int? get() = c.session.user.value?.id
@@ -160,6 +176,16 @@ class ManageViewModel(private val c: AppContainer, private val id: Int) : ViewMo
         askExtraRound = false
     }
 
+    fun redoRound(round: Round) = act {
+        val redone = api.redoRound(id, round.id)
+        message = UiText.Res(if (redone.seats == round.seats) R.string.manage_redo_same else R.string.manage_redo_changed)
+        messageIsError = false
+    }
+
+    fun leaveAsIs(round: Round) {
+        leftAsIs += round.id
+    }
+
     fun restartTimer(minutes: Int) = act { api.restartTimer(id, minutes) }
     fun extendTimer(minutes: Int) = act { api.extendTimer(id, minutes) }
     fun stopTimer() = act { api.stopTimer(id) }
@@ -170,7 +196,12 @@ class ManageViewModel(private val c: AppContainer, private val id: Int) : ViewMo
     fun saveResult(p: Pairing, score: Pair<Int, Int>, correction: Boolean, proposed: Boolean) =
         act(if (proposed) R.string.manage_result_proposed else R.string.manage_result_saved) {
             val body = ResultIn(score.first, score.second)
-            if (correction) api.correctResult(id, p.id, body) else api.setResult(id, p.id, body)
+            if (correction) {
+                api.correctResult(id, p.id, body)
+                leftAsIs = emptySet()   // una correzione nuova merita un avviso nuovo
+            } else {
+                api.setResult(id, p.id, body)
+            }
         }
 
     fun confirmReport(p: Pairing) = act(R.string.result_confirmed_now) { api.confirmReport(id, p.id) }

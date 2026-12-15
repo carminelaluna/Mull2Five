@@ -5,8 +5,7 @@ La schermata che si tiene aperta in sala mentre si gioca. Sta dentro l'evento
 monitor o per i judge, che nel back-office non entrano: il link sta nella scheda
 **Staff** (il pulsante "Regia a parte" è stato tolto il 14/12/2026). Dal 03/12/2026 sta anche
 **nell'app Android**: scheda Iscrizioni, "Tornei da gestire" (`docs/android.md`).
-Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano e rifare
-un turno.
+Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
 
 ## Cosa c'è
 
@@ -54,6 +53,10 @@ Se non è cambiato niente gli abbinamenti restano gli stessi (il sorteggio è
 riproducibile), e il messaggio lo dice. Se non ci sono più due giocatori da
 abbinare, il turno di prima resta.
 
+**Dall'app** è lo stesso, con gli stessi permessi e la stessa conferma (dal
+15/12/2026, nelle versioni dopo la 2.0.1): il pulsante sta sotto "Genera il
+turno", e dopo una correzione dentro l'avviso.
+
 **Dopo una correzione** (dal 15/12/2026): correggere un risultato non cambia il
 turno già abbinato. Sopra i tavoli compare un avviso, su tutti i dispositivi e
 anche se la correzione arriva dall'app:
@@ -63,7 +66,10 @@ anche se la correzione arriva dall'app:
 - se **ha già dei risultati** non si rifà più. In svizzera si va avanti: la
   classifica è già corretta e il turno dopo ne tiene conto. Nel tabellone
   continua chi è già stato abbinato; se a essere sbagliata era la correzione, si
-  rimette il risultato di prima.
+  rimette il risultato di prima. "Ho capito" nasconde l'avviso.
+
+A torneo chiuso l'avviso non c'è più. Chi non può rifare il turno lo vede lo
+stesso, senza il pulsante: gli dice che tocca all'organizzatore o al capojudge.
 
 In svizzera l'avviso compare se la correzione cambia chi ha vinto. Nel tabellone
 il sito ricalcola il turno subito dopo, e avvisa solo se gli incontri verrebbero

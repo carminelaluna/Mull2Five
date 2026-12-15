@@ -88,6 +88,23 @@ val Pairing.state: TableState
 /** Il tavolo aspetta ancora un risultato. */
 val Pairing.isOpen: Boolean get() = state != TableState.BYE && state != TableState.DONE
 
+/** Con un risultato scritto il turno non si rifà più. Un bye non conta. */
+val Round.hasResults: Boolean get() = pairings.any { it.state == TableState.DONE }
+
+/** Gli incontri di un turno del tabellone, bye compresi: con 5 giocatori se ne gioca uno, ma sono i quarti. */
+val Round.bracketMatches: Int get() = if (phase == "swiss") 0 else pairings.size
+
+/** Chi è a che tavolo: se un turno rifatto è uguale, gli abbinamenti non sono cambiati. */
+val Round.seats: Set<Pair<Int, Set<Int?>>>
+    get() = pairings.map { it.tableNumber to setOf(it.playerARegistrationId, it.playerBRegistrationId) }.toSet()
+
+/**
+ * Il turno abbinato prima di una correzione di cui avvisare, se c'è (console.js,
+ * roundToWarnAbout). In svizzera solo l'ultimo: quello generato dopo tiene già
+ * conto di tutto. Nel tabellone anche uno passato: chi doveva uscire sta ancora giocando.
+ */
+fun List<Round>.toWarnAbout(): Round? = lastOrNull { it.outdated && (it.id == last().id || it.phase != "swiss") }
+
 /** I tavoli da mostrare: uno dei filtri, e il numero del tavolo o un pezzo di nome. */
 enum class TableFilter { ALL, OPEN, TO_CONFIRM, MINE }
 
@@ -108,6 +125,10 @@ fun List<Pairing>.filtered(filter: TableFilter, query: String, userId: Int?): Li
 }
 
 // ── Quello che l'app manda ────────────────────────────────────────────────
+
+/** RegenerateRoundIn: il turno che si sta guardando. Se intanto ne è nato un altro, il server rifiuta. */
+@Serializable
+data class RedoRoundIn(@SerialName("round_id") val roundId: Int)
 
 /** TimerRestartIn, TimerExtendIn, TableExtendIn. */
 @Serializable
