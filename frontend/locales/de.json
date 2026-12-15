@@ -1482,5 +1482,7 @@
   "Il turno ha già dei risultati e non si può più rifare. Vai avanti così: la classifica è già corretta e il prossimo turno ne tiene conto.": "Die Runde hat schon Ergebnisse und kann nicht mehr neu ausgelost werden. Mach weiter: Die Rangliste stimmt bereits, und die nächste Runde berücksichtigt sie.",
   "Il turno ha già dei risultati e non si può più rifare: nel tabellone va avanti chi è già stato abbinato. Se la correzione era sbagliata, rimetti il risultato di prima con \"Modifica\".": "Die Runde hat schon Ergebnisse und kann nicht mehr neu ausgelost werden: Im Turnierbaum geht es mit den bereits gepaarten Spielern weiter. War die Korrektur falsch, trage das vorherige Ergebnis mit \"Bearbeiten\" wieder ein.",
   "Lascia così": "So lassen",
-  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "Keine Frist: Die Listen schließen, wenn du das Turnier startest."
+  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "Keine Frist: Die Listen schließen, wenn du das Turnier startest.",
+  "Annullati ({n})": "Abgesagt ({n})",
+  "Non si giocano e sono fuori dal calendario. Iscrizioni e pagamenti si conservano per le ricevute.": "Sie werden nicht gespielt und stehen nicht im Kalender. Anmeldungen und Zahlungen werden für die Belege aufbewahrt."
 }

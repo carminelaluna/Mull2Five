@@ -35,6 +35,7 @@ let _tab = 'giocatori';      // sezione attiva DENTRO un evento
 let _tagEventId = null;      // da quale evento pescare i giocatori in Community
 let _tournaments = [];
 let _activeId = null;        // evento aperto; null = lista eventi
+let _showCancelled = false;  // gli annullati, in fondo alla lista, partono chiusi
 
 /* Le sezioni dentro un evento. Meno di prima: classifica e report erano due
    letture degli stessi dati e stanno insieme sotto "Risultati". */
@@ -379,7 +380,8 @@ function eventCard(t) {
 
 function renderEventList() {
   const active = _tournaments.filter(t => !isClosed(t));
-  const finished = _tournaments.filter(isClosed);
+  const finished = _tournaments.filter(t => t.status === 'completed');
+  const cancelled = _tournaments.filter(t => t.status === 'cancelled');
 
   $('#panel').innerHTML = `
     <div class="bo-head">
@@ -398,8 +400,17 @@ function renderEventList() {
       <h2 class="rail-sub">${esc(tr('Conclusi'))}</h2>
       <p class="muted" style="margin:-6px 0 12px;font-size:.85rem">
         Restano consultabili e non si possono eliminare: sono lo storico del negozio.</p>
-      <div class="bo-event-list">${finished.map(eventCard).join('')}</div>` : ''}`;
+      <div class="bo-event-list">${finished.map(eventCard).join('')}</div>` : ''}
 
+    ${cancelled.length ? `
+      <details class="bo-more bo-cancelled" id="boCancelled"${_showCancelled ? ' open' : ''}>
+        <summary>${esc(tr('Annullati ({n})', { n: cancelled.length }))}</summary>
+        <p class="muted">${esc(tr('Non si giocano e sono fuori dal calendario. Iscrizioni e pagamenti si conservano per le ricevute.'))}</p>
+        <div class="bo-event-list">${cancelled.map(eventCard).join('')}</div>
+      </details>` : ''}`;
+
+  // Chi torna da un annullato ritrova l'elenco come l'aveva lasciato.
+  $('#boCancelled')?.addEventListener('toggle', (e) => { _showCancelled = e.target.open; });
   $('#boNew')?.addEventListener('click', openNewEventDialog);
   $('#boImport')?.addEventListener('click', openScheduleImportDialog);
   $('#panel').querySelectorAll('[data-open]').forEach(card =>

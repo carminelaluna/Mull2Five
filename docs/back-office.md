@@ -9,8 +9,11 @@ al posto della barra c'è il menu a tendina **Sezione**.
 
 ## Eventi
 
-L'elenco dei tuoi tornei, i prossimi sopra e i conclusi in fondo. I conclusi
-restano consultabili e non si eliminano: sono lo storico del negozio.
+L'elenco dei tuoi tornei, i prossimi sopra e i conclusi sotto. I conclusi
+restano consultabili e non si eliminano: sono lo storico del negozio. Gli
+**annullati** stanno in fondo, sotto **"Annullati (N)"**, che parte chiuso (dal
+15/12/2026; prima erano in mezzo ai conclusi): si aprono da lì, per esempio per
+decidere un rimborso.
 
 **Elimina** cancella un torneo con tutti i suoi dati, tranne quando ci sono
 passati dei soldi: con un pagamento incassato, rimborsato o da rimborsare il

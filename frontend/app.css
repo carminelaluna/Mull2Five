@@ -681,6 +681,8 @@ html[data-online-payments="off"] .pay-online { display: none; }
   accent-color: var(--accent);
 }
 .bo-more summary { cursor: pointer; color: var(--muted); font-size: 0.88rem; padding: 6px 0; }
+.bo-cancelled { margin-top: 24px; }
+.bo-cancelled > .muted { margin: 4px 0 12px; font-size: 0.85rem; }
 
 /* Scelta dei destinatari di un annuncio: i tag restano visibili ma spenti finche
    non si toglie "tutti gli iscritti", cosi si vede subito cosa si puo scegliere. */

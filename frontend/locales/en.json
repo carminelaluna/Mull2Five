@@ -1473,5 +1473,7 @@
   "Il turno ha già dei risultati e non si può più rifare. Vai avanti così: la classifica è già corretta e il prossimo turno ne tiene conto.": "The round already has results and can no longer be redone. Carry on: the standings are already correct and the next round takes them into account.",
   "Il turno ha già dei risultati e non si può più rifare: nel tabellone va avanti chi è già stato abbinato. Se la correzione era sbagliata, rimetti il risultato di prima con \"Modifica\".": "The round already has results and can no longer be redone: in the bracket, the players already paired go on. If the correction was wrong, put the previous result back with \"Edit\".",
   "Lascia così": "Leave as is",
-  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "No deadline: lists close when you start the tournament."
+  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "No deadline: lists close when you start the tournament.",
+  "Annullati ({n})": "Cancelled ({n})",
+  "Non si giocano e sono fuori dal calendario. Iscrizioni e pagamenti si conservano per le ricevute.": "They won't be played and are off the calendar. Registrations and payments are kept for the receipts."
 }
