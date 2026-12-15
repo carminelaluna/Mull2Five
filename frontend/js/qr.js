@@ -9,12 +9,13 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, esc, fmtDate, placeLabel, toast, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
+import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
 const $ = (s) => document.querySelector(s);
 
 /** L'indirizzo che il QR contiene: la pagina del torneo con l'iscrizione aperta. */
-function registrationLink(origin, id) {
-  return `${origin.replace(/\/$/, '')}/event.html?id=${encodeURIComponent(id)}&iscriviti=1`;
+function registrationLink(origin, t) {
+  return `${origin.replace(/\/$/, '')}/event.html?id=${tournamentRef(t)}&iscriviti=1`;
 }
 
 async function copyLink(link) {
@@ -29,15 +30,15 @@ async function copyLink(link) {
 }
 
 async function load() {
-  const id = new URLSearchParams(location.search).get('t');
   const page = $('#qrPage');
-  if (!id) { page.innerHTML = `<p class="empty">${esc(tr('Torneo non indicato.'))}</p>`; return; }
-
   let t;
-  try { t = await apiGet(`/tournaments/${encodeURIComponent(id)}`); }
-  catch (err) { page.innerHTML = `<p class="empty">${esc(err.message)}</p>`; return; }
+  try {
+    const id = await tournamentFromUrl('t');
+    if (!id) { page.innerHTML = `<p class="empty">${esc(tr('Torneo non indicato.'))}</p>`; return; }
+    t = await apiGet(`/tournaments/${id}`);
+  } catch (err) { page.innerHTML = `<p class="empty">${esc(err.message)}</p>`; return; }
 
-  const link = registrationLink(location.origin, t.id);
+  const link = registrationLink(location.origin, t);
   const qr = `/api/tournaments/${t.id}/registration-qr`;
   document.title = `${t.name} — ${tr('QR iscrizione')}`;
   $('#qrName').textContent = t.name;

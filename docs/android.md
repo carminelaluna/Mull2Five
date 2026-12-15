@@ -143,7 +143,9 @@ in tutte e cinque le lingue, e si legge con `pluralStringResource`: con una
 
 **Il QR dell'iscrizione e i link al torneo** (`/event.html?id=…`) aprono l'app,
 se è installata, sulla pagina del torneo (con `&iscriviti=1` apre anche
-l'iscrizione). Android lo fa solo se il sito la riconosce: vedi "Il legame col
+l'iscrizione). Dal 15/12/2026 nel link c'è un codice al posto del numero
+(`docs/pubblico.md`, "Il torneo nei link"): l'app fino alla 2.0.1 non lo
+conosce, e con un link nuovo si apre sulla schermata iniziale. Android lo fa solo se il sito la riconosce: vedi "Il legame col
 sito".
 
 ## Come funziona

@@ -8,13 +8,17 @@ import { busy } from './form-state.js';
 import { decksFor, deckOptions, deckSegments } from './saved-decks.js';
 import { apiRequest, getSession } from './session.js';
 import { stickyCta } from './site.js';
+import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
 const params = new URLSearchParams(location.search);
-const TOURNAMENT_ID = params.get('id');
 // Di ritorno da Stripe o PayPal senza aver pagato: non è iscritto.
 const PAYMENT_CANCELLED = params.get('pagamento') === 'annullato';
 /* Dal QR dell'organizzatore (qr.html): si arriva con la finestra d'iscrizione aperta. */
 const OPEN_REGISTRATION = params.get('iscriviti') === '1';
+
+/* Via dall'indirizzo quello che è già servito: resta il solo torneo. */
+const cleanAddress = () => history.replaceState(null, '',
+  `event.html?id=${encodeURIComponent(new URLSearchParams(location.search).get('id'))}`);
 
 /* Chi gestisce il profilo di un figlio lo iscrive per lui (X-Act-As). */
 const apiFetch = (path, opts = {}) => apiRequest(path, { acting: true, ...opts });
@@ -52,10 +56,10 @@ function syncPaymentChoice() {
 /* Il QR dell'iscrizione (lo disegna il server, come quello del foglio qr.html):
    si fa inquadrare a chi è accanto, o si apre il foglio da stampare. */
 function openQr(t) {
-  const link = `${location.origin}/event.html?id=${t.id}&iscriviti=1`;
+  const link = `${location.origin}/event.html?id=${tournamentRef(t)}&iscriviti=1`;
   document.querySelector('#qrDialogTitle').textContent = t.name;
   document.querySelector('#qrDialogImage').src = `/api/tournaments/${t.id}/registration-qr.svg`;
-  document.querySelector('#qrDialogSheet').href = `qr.html?t=${t.id}`;
+  document.querySelector('#qrDialogSheet').href = `qr.html?t=${tournamentRef(t)}`;
   document.querySelector('#qrDialogCopy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(link);
@@ -69,20 +73,21 @@ function openQr(t) {
 
 
 async function loadEvent() {
-  if (!TOURNAMENT_ID) { document.querySelector('#eventDetail').innerHTML = '<p class="empty">ID torneo mancante.</p>'; return; }
+  if (!params.get('id')) { document.querySelector('#eventDetail').innerHTML = '<p class="empty">ID torneo mancante.</p>'; return; }
   try {
+    const tid = await tournamentFromUrl('id');
     const session = getSession();
     if (PAYMENT_CANCELLED && session) {
       // Prima di leggere l'iscrizione: il posto tenuto per lui si libera subito.
-      await apiFetch(`/tournaments/${TOURNAMENT_ID}/my-registration/abandon-payment`, { method: 'POST' }).catch(() => null);
-      history.replaceState(null, '', `event.html?id=${TOURNAMENT_ID}`);
+      await apiFetch(`/tournaments/${tid}/my-registration/abandon-payment`, { method: 'POST' }).catch(() => null);
+      cleanAddress();
       toast(tr('Pagamento annullato: non sei iscritto. Puoi riprovare quando vuoi.'), 6000);
     }
-    const t = await apiFetch(`/tournaments/${TOURNAMENT_ID}`);
+    const t = await apiFetch(`/tournaments/${tid}`);
     // La lista completa iscritti è riservata all'organizzatore: per il giocatore
     // usiamo il conteggio pubblico (registered_players) e la sua iscrizione.
     const myReg = session
-      ? await apiFetch(`/tournaments/${TOURNAMENT_ID}/my-registration`).catch(() => null)
+      ? await apiFetch(`/tournaments/${tid}/my-registration`).catch(() => null)
       : null;
     const spots  = Math.max(t.capacity - (t.registered_players || 0), 0);
     // Chi ha annullato prima dell'inizio può iscriversi di nuovo.
@@ -239,7 +244,7 @@ async function loadEvent() {
 
     // Senza accesso il parametro resta: torna qui dal login, e la finestra si apre allora.
     if (OPEN_REGISTRATION && session) {
-      history.replaceState(null, '', `event.html?id=${TOURNAMENT_ID}`);
+      cleanAddress();
       document.querySelector('#registerBtn')?.click();
     }
 
@@ -299,7 +304,7 @@ async function doRegister(t) {
     document.querySelector('#registerDialog').close();
     // La pagina di ringraziamento dice cosa resta da fare: pagare al banco,
     // caricare la lista.
-    location.href = `grazie.html?t=${t.id}`;
+    location.href = `grazie.html?t=${tournamentRef(t)}`;
   } catch (err) {
     document.querySelector('#regError').textContent = err.message;
     busy(btn, false);

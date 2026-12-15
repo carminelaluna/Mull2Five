@@ -216,7 +216,7 @@ test('un torneo si avvia da dentro, dalla scheda Giocatori, e si apre la Regia',
     },
   });
   expect(created.status()).toBe(201);
-  const { id, name } = await created.json();
+  const { id, name, public_id: code } = await created.json();
   for (const player of ['Uno', 'Due']) {
     const added = await page.request.post(`/api/tournaments/${id}/walk-in`, {
       headers, data: { display_name: `E2E ${player}`, email: uniqueEmail() },
@@ -237,5 +237,14 @@ test('un torneo si avvia da dentro, dalla scheda Giocatori, e si apre la Regia',
   // La Regia è la scheda: nessun pulsante la apre a parte. Il link per i judge sta in Staff.
   await expect(page.locator('#boCrumb a[href^="control.html"]')).toHaveCount(0);
   await page.click('#boEventTabs [data-tab="staff"]');
-  await expect(page.locator('#panel a[href^="control.html"]')).toHaveAttribute('href', `control.html?t=${id}`);
+  await expect(page.locator('#panel a[href^="control.html"]')).toHaveAttribute('href', `control.html?t=${code}`);
+
+  // I link col numero, quelli di prima del codice, aprono lo stesso torneo.
+  expect(code).toMatch(/^[a-z][a-z2-9]{9}$/);
+  await page.goto(`/event.html?id=${id}`);
+  await expect(page.locator('#eventDetail')).toContainText(name);
+  await expect(page).toHaveURL(new RegExp(`/event\\.html\\?id=${code}$`));
+  await page.goto(`/display.html?t=${code}`);
+  await expect(page.locator('#tournamentName')).toContainText(name);
+  await expect(page.locator('body')).toContainText('E2E Uno');
 });

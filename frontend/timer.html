@@ -41,13 +41,16 @@
     <div id="hint"></div>
 
     <script type="module">
-      /* Schermo timer condivisibile (online). Uso: timer.html?t=ID_TORNEO
+      import { tournamentFromUrl } from './js/tournament-link.js';
+
+      /* Schermo timer condivisibile (online). Uso: timer.html?t=TORNEO
          Legge round_ends_at da /public-display: cross-device, nessuno stato locale. */
-      const tid    = new URLSearchParams(location.search).get('t');
+      const linked = new URLSearchParams(location.search).get('t');
       const clock  = document.getElementById('clock');
       const label  = document.getElementById('label');
       const hint   = document.getElementById('hint');
 
+      let tid    = null;   // dall'indirizzo, alla prima lettura
       let endsAt = null;   // Date | null
       let name   = '';
 
@@ -65,8 +68,9 @@
       }
 
       async function refresh() {
-        if (!tid) { hint.textContent = 'Manca ?t=ID_TORNEO'; return; }
+        if (!linked) { hint.textContent = 'Apri questa pagina dal link nella Regia del torneo.'; return; }
         try {
+          tid ??= await tournamentFromUrl('t');
           const r = await fetch(`/api/tournaments/${tid}/public-display`);
           if (!r.ok) return;
           const d = await r.json();

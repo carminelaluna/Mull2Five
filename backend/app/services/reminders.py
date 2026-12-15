@@ -33,7 +33,7 @@ from backend.app.services.inbox import event_url, notify
 def reminder_body(player_name: str, tournament: Tournament, to_pay: bool) -> str:
     """Il testo del promemoria. Fuori dalla funzione che manda, così un test può
     leggerlo senza un server SMTP."""
-    pagina = f"{str(get_settings().frontend_url).rstrip('/')}/event.html?id={tournament.id}"
+    pagina = f"{str(get_settings().frontend_url).rstrip('/')}/event.html?id={tournament.ref}"
     ora = f" alle {tournament.start_time}" if tournament.start_time else ""
     righe = [
         f"Ciao {player_name},",

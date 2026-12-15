@@ -65,12 +65,20 @@ class AppContainer(context: Context) {
 data class LinkOutcome(val text: UiText, val isError: Boolean)
 
 sealed interface Incoming {
-    /** Un link alla pagina di un torneo (event.html?id=…), anche dal QR dell'iscrizione. */
-    data class OpenTournament(val id: Int, val register: Boolean) : Incoming
+    /**
+     * Un link alla pagina di un torneo (event.html?id=…), anche dal QR dell'iscrizione.
+     * `ref` è il codice casuale del torneo, o il numero nei link di prima del 15/12/2026.
+     */
+    data class OpenTournament(val ref: String, val register: Boolean) : Incoming
 
     /** Il ritorno dalla scheda di Google: il `code` da ritirare, o il motivo del rifiuto. */
     data class GoogleReturn(val code: String?, val error: String?) : Incoming
 
     /** Il tocco su una notifica del telefono: la pagina a cui porta e quale era. */
     data class FromBell(val url: String, val id: Int) : Incoming
+
+    companion object {
+        /** L'indirizzo arriva da fuori: nel percorso dell'API entra solo se ha la forma di un codice. */
+        fun isTournamentRef(text: String) = text.matches(Regex("[a-z0-9]{1,16}"))
+    }
 }

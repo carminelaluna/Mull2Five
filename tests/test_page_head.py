@@ -74,13 +74,16 @@ def test_a_tournament_page_carries_its_name_and_event_data(client, dist):
     owner, slug, location_id = _store(client)
     tid = _tournament(client, owner, location_id)
 
-    page = client.get(f"/event.html?id={tid}")
+    code = client.get(f"/api/tournaments/{tid}").json()["public_id"]
+    page = client.get(f"/event.html?id={code}")
+    # Il link di prima, col numero, è la stessa pagina e dichiara l'indirizzo nuovo.
+    assert client.get(f"/event.html?id={tid}").text == page.text
     assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
     html = page.text
     assert "<title>Modern del venerdì — Mull2Five</title>" in html
     assert html.count("<title>") == 1
     assert '<meta property="og:title" content="Modern del venerdì — Mull2Five" />' in html
-    assert f'<link rel="canonical" href="http://testserver/event.html?id={tid}" />' in html
+    assert f'<link rel="canonical" href="http://testserver/event.html?id={code}" />' in html
     description = _description(html)
     assert "15 gennaio 2027 alle 20:30" in description and "6,50 €" in description
     assert "Carte e Draghi" in description and len(description) <= 160
@@ -99,7 +102,7 @@ def test_a_tournament_page_carries_its_name_and_event_data(client, dist):
 def test_drafts_unknown_ids_and_garbage_get_the_plain_page(client, dist):
     owner, _, location_id = _store(client)
     draft = _tournament(client, owner, location_id, name="Bozza segreta", status="draft")
-    for query in (f"id={draft}", "id=999999", "id=abc", ""):
+    for query in (f"id={draft}", "id=999999", "id=abc", "id=" + "9" * 30, "id=%C2%B2", "id=%00", ""):
         page = client.get(f"/event.html?{query}")
         assert page.status_code == 200
         assert "<title>Torneo — Mull2Five</title>" in page.text

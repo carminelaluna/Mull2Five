@@ -858,7 +858,8 @@ def public_results(tournament_id: int, db: Session = Depends(get_db)) -> PublicR
                 decklist=(reg.decklist.raw_text if reg and reg.decklist else None),
             ))
     return PublicResultsOut(
-        tournament_id=tournament.id, name=tournament.name, format=tournament.format,
+        tournament_id=tournament.id, public_id=tournament.public_id,
+        name=tournament.name, format=tournament.format,
         starts_on=tournament.starts_on, start_time=tournament.start_time, status=tournament.status,
         standings_public=tournament.standings_public, decklists_public=tournament.decklists_public,
         standings=rows,

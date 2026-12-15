@@ -11,6 +11,7 @@
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, esc, fmtDate, updateAuthNav } from './catalog.js';
+import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -251,13 +252,13 @@ function download() {
 }
 
 async function load() {
-  const tid = new URLSearchParams(location.search).get('t');
   const host = $('#coverPage');
-  if (!tid) { host.innerHTML = '<p class="empty">Torneo non indicato.</p>'; return; }
-
-  let results;
-  try { results = await apiGet(`/tournaments/${tid}/public-results`); }
-  catch (err) { host.innerHTML = `<p class="empty">${esc(err.message)}</p>`; return; }
+  let tid, results;
+  try {
+    tid = await tournamentFromUrl('t');
+    if (!tid) { host.innerHTML = '<p class="empty">Torneo non indicato.</p>'; return; }
+    results = await apiGet(`/tournaments/${tid}/public-results`);
+  } catch (err) { host.innerHTML = `<p class="empty">${esc(err.message)}</p>`; return; }
   if (!results.standings_public) {
     host.innerHTML = '<p class="empty">La classifica di questo torneo non è pubblica: non c\'è nulla da pubblicare.</p>';
     return;
@@ -286,7 +287,7 @@ async function load() {
       redraw();
     }));
   $('#coverDownload').addEventListener('click', download);
-  $('#coverLink').href = `history.html?t=${tid}`;
+  $('#coverLink').href = `history.html?t=${tournamentRef(results)}`;
   $('#coverTools').style.display = '';
   redraw();
 }

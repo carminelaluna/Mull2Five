@@ -64,8 +64,9 @@ def test_the_sitemap_lists_public_pages_tournaments_and_stores(client):
     assert "http://testserver/events.html" in urls and "http://testserver/privacy.html" in urls
     # Il link che Google Play mostra per eliminare l'account: va trovato anche dai motori.
     assert "http://testserver/elimina-account.html" in urls
-    assert f"http://testserver/event.html?id={ids['published']}" in urls
-    assert f"http://testserver/event.html?id={ids['draft']}" not in urls
+    codes = {name: client.get(f"/api/tournaments/{ids[name]}").json()["public_id"] for name in ("published", "draft")}
+    assert f"http://testserver/event.html?id={codes['published']}" in urls
+    assert f"http://testserver/event.html?id={codes['draft']}" not in urls
     assert f"http://testserver/store.html?s={slug}" in urls
     assert not any("organizer.html" in url or "player.html" in url for url in urls)
 
@@ -168,9 +169,10 @@ def test_paying_online_comes_back_to_the_thank_you_page(client, db_session):
     client.post(f"/api/tournaments/{ids['published']}/registrations", headers=player, json={})
     registration = db_session.query(Registration).filter_by(tournament_id=ids["published"]).one()
     context = paypal_order_body(registration, None)["application_context"]
-    assert context["return_url"].endswith(f"/grazie.html?t={ids['published']}&pagamento=ok")
+    code = registration.tournament.public_id
+    assert context["return_url"].endswith(f"/grazie.html?t={code}&pagamento=ok")
     # Chi annulla torna al torneo, che gli libera il posto e gli dice che non è iscritto.
-    assert context["cancel_url"].endswith(f"/event.html?id={ids['published']}&pagamento=annullato")
+    assert context["cancel_url"].endswith(f"/event.html?id={code}&pagamento=annullato")
 
 
 def test_internal_navigation_behind_a_proxy_is_not_a_new_visit(client, db_session):

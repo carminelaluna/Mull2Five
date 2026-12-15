@@ -9,6 +9,7 @@ import { esc } from './escape.js';
 import { gameLabel } from './games.js';
 import { t as tr } from './i18n.js';
 import { TOKEN_KEY, askLogout, errorText, getSession, getToken } from './session.js';
+import { tournamentRef } from './tournament-link.js';
 
 export const API = '/api';
 // La sessione la tiene session.js: qui si riespongono perché le pagine
@@ -149,7 +150,7 @@ export function placeLabel(t) {
 
 export function eventTile(t) {
   const seats = Math.max((t.capacity || 0) - (t.registered_players || 0), 0);
-  return `<a class="tile" href="event.html?id=${t.id}">
+  return `<a class="tile" href="event.html?id=${tournamentRef(t)}">
     <div class="tile-meta">
       <span class="type-badge type-${esc(t.event_type || 'other')}">${esc(typeLabel(t.event_type))}</span>
       <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span>

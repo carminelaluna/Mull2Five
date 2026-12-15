@@ -16,6 +16,7 @@ import { scoreLabel, scoresFor } from './games.js';
 import { t as tr } from './i18n.js';
 import { openPairingBoard, playedPairs } from './pairing-board.js';
 import { apiRequest, decodeToken, getToken } from './session.js';
+import { tournamentRef } from './tournament-link.js';
 
 
 /* `draws` sono le partite finite pari dentro il match, e non ne tracciamo:
@@ -197,10 +198,11 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
 
   function renderScreens() {
     if (!screenLinks) { el('screens').innerHTML = ''; return; }
+    const ref = tournament ? tournamentRef(tournament) : tid;
     el('screens').innerHTML = `
-      <a class="secondary-link" href="timer.html?t=${tid}" target="_blank" rel="noopener">🖥 Timer schermo</a> ·
-      <a class="secondary-link" href="display.html?t=${tid}" target="_blank" rel="noopener">📺 Display abbinamenti</a>
-      <small style="color:var(--muted);margin-left:8px">${location.origin}/display.html?t=${tid}</small>`;
+      <a class="secondary-link" href="timer.html?t=${ref}" target="_blank" rel="noopener">🖥 Timer schermo</a> ·
+      <a class="secondary-link" href="display.html?t=${ref}" target="_blank" rel="noopener">📺 Display abbinamenti</a>
+      <small style="color:var(--muted);margin-left:8px">${location.origin}/display.html?t=${ref}</small>`;
   }
 
   /* ── Round ─────────────────────────────────────────────── */

@@ -97,7 +97,7 @@ def test_the_promotion_email_says_where_to_pay_and_by_when(client, promotion_ema
     client.post(f"/api/tournaments/{tid}/drop-unpaid?dry_run=false", headers=org)
 
     _, _, corpo, mittente = _promotion_of(promotion_emails, "promo-wait@example.com")
-    assert f"event.html?id={tid}" in corpo
+    assert f"event.html?id={client.get(f'/api/tournaments/{tid}').json()['public_id']}" in corpo
     assert f"{WAITLIST_PAY_HOURS} ore" in corpo
     # Chiede di pagare: parte dalla casella dei pagamenti, e lì arriva chi risponde.
     assert mittente == "payments"
@@ -115,7 +115,7 @@ def test_at_the_desk_the_promotion_email_asks_for_nothing_by_a_deadline(client, 
     client.post(f"/api/tournaments/{tid}/drop-unpaid?dry_run=false", headers=org)
 
     _, _, corpo, mittente = _promotion_of(promotion_emails, "promo-desk-wait@example.com")
-    assert f"event.html?id={tid}" in corpo
+    assert f"event.html?id={client.get(f'/api/tournaments/{tid}').json()['public_id']}" in corpo
     assert "al banco" in corpo and f"{WAITLIST_PAY_HOURS} ore" not in corpo
     assert mittente == "general"
 

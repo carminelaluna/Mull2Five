@@ -33,8 +33,9 @@ def test_il_qr_porta_alla_pagina_del_torneo_con_l_iscrizione_aperta(client, monk
 
     monkeypatch.setattr(get_settings(), "site_url", "https://mull2five.it/")
     tid = _tournament(client, _organizer(client))
-    url = f"https://mull2five.it/event.html?id={tid}&iscriviti=1"
-    assert registration_url("https://mull2five.it/", tid) == url
+    code = client.get(f"/api/tournaments/{tid}").json()["public_id"]
+    url = f"https://mull2five.it/event.html?id={code}&iscriviti=1"
+    assert registration_url("https://mull2five.it/", code) == url
 
     svg = client.get(f"/api/tournaments/{tid}/registration-qr.svg")
     assert svg.status_code == 200

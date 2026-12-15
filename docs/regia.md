@@ -14,7 +14,8 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
   fermo, e ferma quello del turno di prima; i pulsanti valgono per l'ultimo
   turno, e aprendo la scheda di uno vecchio sono spenti (dal 15/12/2026).
 - **Gli schermi** — i link alle pagine da proiettare: abbinamenti e classifica
-  (`display.html`) e il solo timer (`timer.html`). Non chiedono accesso.
+  (`display.html`) e il solo timer (`timer.html`). Non chiedono accesso. Nel
+  link c'è il codice del torneo (`display.html?t=k7m2qx9dfa`), non il numero.
 - **I tavoli** — una riga per tavolo, ordinati per numero.
 - **La classifica** — sotto i tavoli, richiudibile. È la prima cosa che
   chiedono al banco.

@@ -2,6 +2,7 @@ package it.mull2five.app.ui
 
 import android.Manifest
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -24,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -137,12 +139,16 @@ fun AppRoot(container: AppContainer) {
             if (tabs.any { it.route == route }) nav.switchTab(route) else nav.navigate(route)
         }
 
+        val context = LocalContext.current
         val incoming by container.incoming.collectAsStateWithLifecycle()
         LaunchedEffect(incoming) {
             // Il NavHost sta dentro lo Scaffold e prende il grafo poco dopo: lo si aspetta.
             nav.currentBackStackEntryFlow.first()
             when (val link = incoming) {
-                is Incoming.OpenTournament -> nav.navigate(Routes.event(link.id, link.register))
+                is Incoming.OpenTournament ->
+                    container.attempt { link.ref.toIntOrNull() ?: container.api.tournamentByRef(link.ref).id }
+                        .onSuccess { nav.navigate(Routes.event(it, link.register)) }
+                        .onFailure { Toast.makeText(context, container.messageOf(it), Toast.LENGTH_LONG).show() }
                 is Incoming.GoogleReturn -> auth.finishGoogle(link)
                 is Incoming.FromBell -> {
                     openRoute(routeOf(link.url) ?: Routes.INBOX)

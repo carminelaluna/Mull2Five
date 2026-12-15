@@ -264,7 +264,9 @@ def test_the_stripe_page_expires_with_the_seat(client, stripe_vero):
     assert iscritto.json()["checkout_url"] == "https://checkout.stripe.test/cs_test_1"
     scade_fra = stripe_vero["sessione"]["expires_at"] - datetime.now(UTC).timestamp()
     assert 30 * 60 <= scade_fra <= 32 * 60, "Stripe vuole almeno 30 minuti, e non deve durare più del posto"
-    assert stripe_vero["sessione"]["cancel_url"].endswith(f"/event.html?id={tid}&pagamento=annullato")
+    code = client.get(f"/api/tournaments/{tid}").json()["public_id"]
+    assert stripe_vero["sessione"]["success_url"].endswith(f"/grazie.html?t={code}&pagamento=ok")
+    assert stripe_vero["sessione"]["cancel_url"].endswith(f"/event.html?id={code}&pagamento=annullato")
 
     # Annullato: la pagina Stripe si chiude prima di togliere l'iscrizione.
     client.post(f"/api/tournaments/{tid}/my-registration/abandon-payment", headers=player)

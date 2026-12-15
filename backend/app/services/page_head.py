@@ -62,7 +62,7 @@ def _start(t: TournamentOut) -> str:
 
 
 def tournament_head(t: TournamentOut, location: Location | None, base: str) -> Head:
-    url = f"{base}/event.html?id={t.id}"
+    url = f"{base}/event.html?id={t.public_id or t.id}"
     store = t.organization_name or t.organizer_name or "Mull2Five"
     place = t.location_name or (location.name if location else "") or t.venue
     where = "online" if t.is_online else ", ".join(p for p in (place, t.city) if p)

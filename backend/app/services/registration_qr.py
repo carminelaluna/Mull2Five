@@ -13,8 +13,9 @@ import segno
 KINDS = {"svg": "image/svg+xml", "png": "image/png"}
 
 
-def registration_url(base_url: str, tournament_id: int) -> str:
-    return f"{base_url.rstrip('/')}/event.html?id={tournament_id}&iscriviti=1"
+def registration_url(base_url: str, ref: str) -> str:
+    """`ref` è il torneo nei link: `Tournament.ref`."""
+    return f"{base_url.rstrip('/')}/event.html?id={ref}&iscriviti=1"
 
 
 def qr_image(url: str, kind: str) -> bytes:

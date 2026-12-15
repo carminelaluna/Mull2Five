@@ -3,6 +3,7 @@ import { apiGet, fmtDate, getSession, toast, updateAuthNav } from './catalog.js'
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { renderProfileTabs } from './profile-tabs.js';
+import { tournamentRef } from './tournament-link.js';
 
 const params    = new URLSearchParams(location.search);
 const PUBLIC_ID = params.get('p');   // URL: /player.html?p=abc123 (mai l'email)
@@ -68,7 +69,7 @@ async function loadProfile() {
 
     const statusLabel = { published: 'Aperto', running: 'In corso', completed: 'Concluso' };
     const orgRows = organized.map(o => {
-      const href = o.status === 'completed' ? `history.html` : `event.html?id=${o.tournament_id}`;
+      const href = o.status === 'completed' ? `history.html` : `event.html?id=${tournamentRef(o)}`;
       return `<tr>
         <td><a href="${href}"><strong>${esc(o.name)}</strong></a></td>
         <td>${esc(o.format)}</td>

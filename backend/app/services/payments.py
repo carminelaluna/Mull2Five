@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
-from backend.app.models import Organization, Payment, PaymentStatus, Registration
+from backend.app.models import Organization, Payment, PaymentStatus, Registration, Tournament
 
 logger = logging.getLogger(__name__)
 
@@ -110,11 +110,11 @@ def store_stripe_account(store: Organization | None) -> str:
     return store.stripe_account_id if store and store.stripe_account_id and store.stripe_charges_enabled else ""
 
 
-def cancel_url(tournament_id: int) -> str:
+def cancel_url(tournament: Tournament) -> str:
     """Dove torna chi annulla il pagamento: la pagina del torneo, che toglie
     l'iscrizione tenuta per lui e gli dice che non è iscritto."""
     frontend_url = str(get_settings().frontend_url).rstrip("/")
-    return f"{frontend_url}/event.html?id={tournament_id}&pagamento=annullato"
+    return f"{frontend_url}/event.html?id={tournament.ref}&pagamento=annullato"
 
 
 async def start_checkout(registration: Registration, provider: str, db: Session) -> Payment:
@@ -191,8 +191,8 @@ async def create_stripe_checkout(registration: Registration, store: Organization
         payee = f"stripe:{account}"
     session = stripe.checkout.Session.create(
         mode="payment",
-        success_url=f"{frontend_url}/grazie.html?t={tournament.id}&pagamento=ok",
-        cancel_url=cancel_url(tournament.id),
+        success_url=f"{frontend_url}/grazie.html?t={tournament.ref}&pagamento=ok",
+        cancel_url=cancel_url(tournament),
         # Scade poco dopo il posto tenuto: dopo, questa pagina non incassa più.
         expires_at=int(time.time()) + STRIPE_SESSION_MINUTES * 60,
         line_items=[
@@ -230,8 +230,8 @@ def paypal_order_body(registration: Registration, store: Organization | None) ->
             # Si paga su PayPal ("Paga ora"), non "Continua" verso un riepilogo nostro:
             # al ritorno l'ordine si incassa e basta.
             "user_action": "PAY_NOW",
-            "return_url": f"{frontend_url}/grazie.html?t={tournament.id}&pagamento=ok",
-            "cancel_url": cancel_url(tournament.id),
+            "return_url": f"{frontend_url}/grazie.html?t={tournament.ref}&pagamento=ok",
+            "cancel_url": cancel_url(tournament),
         },
     }
 

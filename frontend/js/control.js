@@ -11,6 +11,7 @@ import { mountConsole } from './console.js';
 import { esc } from './escape.js';
 import { apiRequest, askLogout, requireSession } from './session.js';
 import { t as tr } from './i18n.js';
+import { isTournament, tournamentRef } from './tournament-link.js';
 
 const session = requireSession();
 
@@ -57,11 +58,12 @@ async function init() {
   const select = $('#tournamentSelect');
   select.innerHTML = list.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
   const wanted = new URLSearchParams(location.search).get('t');
-  const tid = wanted && list.some((t) => String(t.id) === wanted) ? wanted : String(list[0].id);
-  select.value = tid;
+  const first = list.find((t) => isTournament(t, wanted)) || list[0];
+  if (wanted) history.replaceState(null, '', `control.html?t=${tournamentRef(first)}`);
+  select.value = String(first.id);
   select.addEventListener('change', (e) => open(e.target.value));
 
-  open(tid);
+  open(first.id);
 }
 
 onReady(init);

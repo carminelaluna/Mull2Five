@@ -60,6 +60,7 @@ from backend.app.services.page_head import (
     store_head,
     tournament_head,
 )
+from backend.app.services.tournament_access import tournament_by_ref
 from backend.app.services.tournament_views import tournament_out
 
 router = APIRouter(tags=["site"])
@@ -125,8 +126,9 @@ def _sitemap(base: str, db: Session) -> str:
     since = local_today() - timedelta(days=365)
     visible = (TournamentStatus.PUBLISHED, TournamentStatus.RUNNING, TournamentStatus.COMPLETED)
     urls = [f"{base}/{page}" for page in PUBLIC_PAGES]
-    urls += [f"{base}/event.html?id={tid}" for tid in db.scalars(
-        select(Tournament.id).where(Tournament.status.in_(visible), Tournament.starts_on >= since)
+    urls += [f"{base}/event.html?id={code or tid}" for code, tid in db.execute(
+        select(Tournament.public_id, Tournament.id)
+        .where(Tournament.status.in_(visible), Tournament.starts_on >= since)
         .order_by(Tournament.starts_on.desc()).limit(40_000)
     )]
     urls += [f"{base}/store.html?s={slug}" for slug in db.scalars(
@@ -167,8 +169,7 @@ def _page(request: Request, name: str, head_for: Callable[[str], Head | None]) -
 @router.api_route("/event.html", methods=["GET", "HEAD"], include_in_schema=False)
 def event_page(request: Request, db: Session = Depends(get_db)) -> Response:
     def head(base: str) -> Head | None:
-        raw = request.query_params.get("id", "")
-        tournament = db.get(Tournament, int(raw)) if raw.isdigit() else None
+        tournament = tournament_by_ref(request.query_params.get("id", ""), db)
         if not tournament or tournament.status not in SHOWN:
             return None
         # Come GET /api/tournaments/{id}: la pagina e la sua anteprima dicono gli stessi numeri.

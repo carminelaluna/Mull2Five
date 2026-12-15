@@ -221,6 +221,7 @@ data class PublicStanding(
 @Serializable
 data class PublicResults(
     val name: String,
+    @SerialName("public_id") val publicId: String? = null,
     val format: String = "",
     @SerialName("starts_on") val startsOn: String,
     val status: String = "",

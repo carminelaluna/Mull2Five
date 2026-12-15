@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 870 backend (SQLite e
-PostgreSQL), 115 frontend, 24 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 883 backend (SQLite e
+PostgreSQL), 122 frontend, 26 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -151,7 +151,7 @@ su Render; senza, il bottone non compare. Dettagli in `docs/hosting.md` e
 `docs/pubblico.md`.
 
 Sempre dal 24 novembre c'è il **QR dell'iscrizione**. Porta a
-`event.html?id=<id>&iscriviti=1`, dove la finestra d'iscrizione si apre da sola
+`event.html?id=<codice>&iscriviti=1`, dove la finestra d'iscrizione si apre da sola
 (dopo il login, se serve). Lo disegna il server con `segno`
 (`services/registration_qr.py`, `GET /api/tournaments/{id}/registration-qr.svg|png`,
 pubblico come la pagina) sull'indirizzo di `SITE_URL`: un QR preso dallo staging
@@ -328,6 +328,14 @@ Il 3 dicembre, privacy e classifiche:
 - **Liste pubbliche solo a torneo concluso**; tag e sospensioni per id solo per chi
   si è iscritto a un torneo del negozio (`known_players`). Test in
   `test_privacy.py`, `test_top_cut.py`, `test_swiss.py`, `test_bracket.py`.
+
+Il 15 dicembre **nei link del torneo c'è un codice casuale**, non il numero:
+`tournaments.public_id`, schema `0018`. Un link nuovo si scrive con
+`Tournament.ref` (server), `tournamentRef` (`js/tournament-link.js`) o `publicId`
+(app), mai con l'`id`; chi lo legge passa da `tournament_by_ref` e
+`tournamentFromUrl`, che accettano anche il numero dei link vecchi. Col numero
+restano i percorsi dell'API e gli `url` della campanella: l'app fino alla 2.0.1
+legge solo quello. Test in `tests/test_tournament_links.py`.
 
 ## Cosa resta — in ordine
 

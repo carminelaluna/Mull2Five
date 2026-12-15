@@ -4,6 +4,7 @@ tournament_access.py — Chi può fare cosa su un torneo.
 Il ruolo di una persona in un torneo (organizzatore, capojudge, judge) e i
 controlli che i router fanno prima di lasciar toccare qualcosa.
 """
+import re
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -27,6 +28,20 @@ from backend.app.services.stores import can_create_tournaments, can_organize, st
 # Dal piu forte al piu debole: serve a scegliere quando un utente ha due
 # incarichi, uno sul torneo e uno sull'evento che lo contiene.
 _STAFF_RANK = {StaffRole.HEAD_JUDGE: 3, StaffRole.SCOREKEEPER: 2, StaffRole.JUDGE: 1}
+
+# Un numero più lungo di nove cifre non sta nella colonna, e PostgreSQL darebbe errore.
+_NUMBER = re.compile(r"[0-9]{1,9}")
+_CODE = re.compile(r"[a-z0-9]{1,16}")
+
+
+def tournament_by_ref(ref: str, db: Session) -> Tournament | None:
+    """Il torneo scritto in un link: con il codice, o con il numero dei link di
+    prima del 15/12/2026 (QR già stampati, email già partite, motori di ricerca)."""
+    if _NUMBER.fullmatch(ref):
+        return db.get(Tournament, int(ref))
+    if _CODE.fullmatch(ref):
+        return db.scalar(select(Tournament).where(Tournament.public_id == ref))
+    return None
 
 
 def staff_role(tournament_id: int, user_id: int, db: Session) -> str | None:

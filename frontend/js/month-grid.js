@@ -13,6 +13,7 @@
  */
 import { esc, placeLabel } from './catalog.js';
 import { getLang, t as tr } from './i18n.js';
+import { tournamentRef } from './tournament-link.js';
 
 /** 'YYYY-MM' di una data (quella di oggi, se non si passa niente). */
 export function monthKey(when = new Date()) {
@@ -59,7 +60,7 @@ function dayCell(key, day, events, today) {
     const dove = e.is_online ? tr('Online') : (placeLabel(e) || e.organization_name || '');
     const titolo = [e.format, dove].filter(Boolean).join(' · ');
     return `<a class="cal-event${done ? ' done' : ''}"
-               href="${done ? 'history.html?t=' : 'event.html?id='}${e.id}"
+               href="${done ? 'history.html?t=' : 'event.html?id='}${tournamentRef(e)}"
                title="${esc(titolo)}">
               ${e.start_time ? `<b>${esc(e.start_time)}</b> ` : ''}${esc(e.name)}
             </a>`;

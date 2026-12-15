@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
         uri.scheme == BuildConfig.APPLICATION_ID && uri.host == "google" ->
             Incoming.GoogleReturn(uri.getQueryParameter("code"), uri.getQueryParameter("error"))
         uri.scheme == "https" && uri.path == "/event.html" ->
-            uri.getQueryParameter("id")?.toIntOrNull()?.let {
+            uri.getQueryParameter("id")?.takeIf(Incoming::isTournamentRef)?.let {
                 Incoming.OpenTournament(it, register = uri.getQueryParameter("iscriviti") == "1")
             }
         else -> null

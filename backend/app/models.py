@@ -423,6 +423,17 @@ def new_public_id() -> str:
     return secrets.token_urlsafe(9)[:12]
 
 
+# Senza i caratteri che si scambiano a leggerli o a dettarli: 0 e o, 1, i e l.
+_CODE_LETTERS = "abcdefghjkmnpqrstuvwxyz"
+
+
+def new_tournament_code() -> str:
+    """Il codice di un torneo nei link: dieci caratteri casuali. Comincia con una
+    lettera, così non si confonde mai con il numero dei link più vecchi."""
+    rest = (secrets.choice(_CODE_LETTERS + "23456789") for _ in range(9))
+    return secrets.choice(_CODE_LETTERS) + "".join(rest)
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -548,6 +559,11 @@ class Tournament(Base):
     __table_args__ = (Index("idx_tournaments_event_type", "event_type"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # Il torneo nei link (`ref`). Può mancare: durante un deploy la versione
+    # vecchia del sito crea ancora tornei, e non sa di doverlo scrivere.
+    public_id: Mapped[str | None] = mapped_column(
+        String(16), unique=True, index=True, nullable=True, default=new_tournament_code
+    )
     organizer_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     organization_id: Mapped[int | None] = mapped_column(
         ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
@@ -638,6 +654,11 @@ class Tournament(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
 
     location: Mapped["Location | None"] = relationship()
+
+    @property
+    def ref(self) -> str:
+        """Cosa scrivere in un link: il codice, o il numero se il torneo non ce l'ha."""
+        return self.public_id or str(self.id)
 
     @property
     def place(self) -> str:

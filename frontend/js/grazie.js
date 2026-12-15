@@ -1,17 +1,17 @@
 /**
  * grazie.js — La pagina dopo l'iscrizione e dopo il pagamento online: cosa è
  * successo, cosa resta da fare (pagare, caricare la lista) e il torneo da
- * mettere in calendario. ?t=ID del torneo; ?pagamento=ok al ritorno da
+ * mettere in calendario. ?t= il torneo; ?pagamento=ok al ritorno da
  * Stripe o PayPal, quando la conferma del pagamento può essere ancora in viaggio.
  */
 import { onReady } from './lang.js';
 import { esc, feeNow, fmtDate, fmtMoney, getSession, updateAuthNav } from './catalog.js';
 import { apiRequest } from './session.js';
 import { t as tr } from './i18n.js';
+import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
-const TOURNAMENT_ID = Number(params.get('t')) || 0;
 const PAID_ONLINE = params.get('pagamento') === 'ok';
 // PayPal torna con l'ordine in `token`: è approvato, ma i soldi si muovono
 // solo quando lo incassiamo. Stripe non lo mette, e lì non c'è niente da fare.
@@ -35,7 +35,7 @@ function icsFile(t) {
     t.start_time ? 'DURATION:PT4H' : '',
     `SUMMARY:${text(t.name)}`,
     t.venue ? `LOCATION:${text(t.venue)}` : '',
-    `URL:${location.origin}/event.html?id=${t.id}`,
+    `URL:${location.origin}/event.html?id=${tournamentRef(t)}`,
     'END:VEVENT', 'END:VCALENDAR',
   ].filter(Boolean).join('\r\n');
 }
@@ -88,7 +88,7 @@ function render(t, reg) {
     <div class="hero-cta">
       <a class="primary" href="my-registrations.html">${esc(tr('Le mie iscrizioni'))}</a>
       <a class="secondary" id="icsLink" href="#" download="torneo-${t.id}.ics">${esc(tr('Aggiungi al calendario'))}</a>
-      <a class="secondary" href="event.html?id=${t.id}">${esc(tr('Torna al torneo'))}</a>
+      <a class="secondary" href="event.html?id=${tournamentRef(t)}">${esc(tr('Torna al torneo'))}</a>
     </div>`;
   $('#icsLink').href = URL.createObjectURL(new Blob([icsFile(t)], { type: 'text/calendar;charset=utf-8' }));
   document.title = `${heading} — Mull2Five`;
@@ -103,7 +103,7 @@ function renderMessage(title, text, href, label) {
 }
 
 async function load() {
-  if (!TOURNAMENT_ID) {
+  if (!params.get('t')) {
     renderMessage(tr('Grazie!'), tr('Trovi tutte le tue iscrizioni nella tua pagina.'), 'my-registrations.html', tr('Le mie iscrizioni'));
     return;
   }
@@ -121,7 +121,8 @@ async function load() {
     }
   }
   try {
-    const [t, reg] = await Promise.all([api(`/tournaments/${TOURNAMENT_ID}`), api(`/tournaments/${TOURNAMENT_ID}/my-registration`)]);
+    const tid = await tournamentFromUrl('t');
+    const [t, reg] = await Promise.all([api(`/tournaments/${tid}`), api(`/tournaments/${tid}/my-registration`)]);
     render(t, reg);
   } catch {
     renderMessage(tr('Grazie!'), tr('Trovi tutte le tue iscrizioni nella tua pagina.'), 'my-registrations.html', tr('Le mie iscrizioni'));

@@ -142,7 +142,7 @@ def _promotion_text(registration: Registration, tournament: Tournament) -> str:
     scoprirlo: senza il link e l'ora tornerebbe in coda senza aver mai saputo di
     avere un orologio addosso. Se non scade, non gli si chiede di pagare.
     """
-    pagina = f"{str(get_settings().frontend_url).rstrip('/')}/event.html?id={tournament.id}"
+    pagina = f"{str(get_settings().frontend_url).rstrip('/')}/event.html?id={tournament.ref}"
     testo = (
         f"Ciao {registration.player.display_name},\n\n"
         f"si è liberato un posto per \"{tournament.name}\" e sei stato promosso "

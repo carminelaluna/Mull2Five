@@ -13,6 +13,7 @@ import {
   apiGet, askPosition, earlyBirdOn, esc, feeNow, fmtDate, fmtMoney, savedPosition, typeLabel,
   updateAuthNav, placeLabel } from './catalog.js';
 import { monthKey, monthRange, renderMonth } from './month-grid.js';
+import { tournamentRef } from './tournament-link.js';
 
 const $ = (s) => document.querySelector(s);
 const SAVED_KEY = 'mull2five-saved-searches-v1';
@@ -242,7 +243,7 @@ function renderRows(events) {
   const start = (_page - 1) * PER_PAGE;
   const page = events.slice(start, start + PER_PAGE);
   body.innerHTML = page.map((t) => `
-    <tr data-id="${t.id}" data-done="${t.status === 'completed' ? '1' : ''}">
+    <tr data-ref="${tournamentRef(t)}" data-done="${t.status === 'completed' ? '1' : ''}">
       <td class="col-name">
         ${esc(t.name)}
         <span class="col-sub">
@@ -259,11 +260,11 @@ function renderRows(events) {
         <span class="col-sub">${t.source === 'wizards' ? esc(tr('Iscrizione in negozio'))
           : esc(seatsLeft(t))}</span></td>
     </tr>`).join('');
-  body.querySelectorAll('[data-id]').forEach((tr) =>
+  body.querySelectorAll('[data-ref]').forEach((tr) =>
     tr.addEventListener('click', () => {
       location.href = tr.dataset.done === '1'
-        ? `history.html?t=${tr.dataset.id}`
-        : `event.html?id=${tr.dataset.id}`;
+        ? `history.html?t=${tr.dataset.ref}`
+        : `event.html?id=${tr.dataset.ref}`;
     }));
 
   const pages = Math.ceil(events.length / PER_PAGE);

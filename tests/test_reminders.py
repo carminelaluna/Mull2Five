@@ -8,6 +8,7 @@ dove si paga a chi non ha ancora pagato.
 from datetime import timedelta
 
 from backend.app.core.clock import local_today
+from backend.app.models import Tournament
 from backend.app.services import reminders
 from backend.app.services.reminders import send_event_reminders
 
@@ -67,7 +68,7 @@ def test_the_reminder_goes_out_once_and_only_to_the_players_who_are_in(client, d
     assert "Domani" in oggetto
     assert "domani si gioca" in corpo
     assert "Il Covo del Drago" in corpo
-    assert f"event.html?id={tid}" in corpo
+    assert f"event.html?id={db_session.get(Tournament, tid).public_id}" in corpo
     # Non ha pagato: deve saperlo prima di trovarsi al banco con la fila dietro.
     assert "ancora da pagare" in corpo
 

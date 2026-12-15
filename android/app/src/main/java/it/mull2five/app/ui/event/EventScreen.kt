@@ -248,7 +248,8 @@ fun EventScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
-                    IconButton(onClick = { context.share("${container.siteUrl}/event.html?id=$id") }) {
+                    val ref = (vm.state as? Load.Ready)?.value?.tournament?.publicId ?: "$id"
+                    IconButton(onClick = { context.share("${container.siteUrl}/event.html?id=$ref") }) {
                         Icon(Icons.Filled.Share, stringResource(R.string.event_share))
                     }
                 },

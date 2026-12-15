@@ -19,10 +19,16 @@ fun cityBeyond(venue: String, city: String): String? {
     return c
 }
 
+/** TournamentRefOut. */
+@Serializable
+data class TournamentRef(val id: Int)
+
 /** TournamentOut. */
 @Serializable
 data class Tournament(
     val id: Int,
+    /** Il torneo nei link: se manca, ci va il numero. */
+    @SerialName("public_id") val publicId: String? = null,
     val name: String,
     val format: String = "",
     val game: String = "mtg",

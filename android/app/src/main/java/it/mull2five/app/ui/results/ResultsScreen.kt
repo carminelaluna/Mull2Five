@@ -39,6 +39,7 @@ import it.mull2five.app.data.Formats
 import it.mull2five.app.data.MetaRow
 import it.mull2five.app.data.PublicResults
 import it.mull2five.app.ui.DeckText
+import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.Loaded
 import it.mull2five.app.ui.LocalContainer
 import it.mull2five.app.ui.MessageBox
@@ -69,7 +70,8 @@ fun ResultsScreen(id: Int, onBack: () -> Unit, onEvent: () -> Unit) {
     }
     val c = LocalContainer.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    SubScreen(stringResource(R.string.results_title), onBack, actions = { ShareButton("${c.siteUrl}/coverage.html?t=$id") }) { padding ->
+    val ref = (vm.state as? Load.Ready)?.value?.results?.publicId ?: "$id"
+    SubScreen(stringResource(R.string.results_title), onBack, actions = { ShareButton("${c.siteUrl}/coverage.html?t=$ref") }) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { data ->
             val r = data.results
             val tabs = buildList {

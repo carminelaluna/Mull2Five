@@ -8,6 +8,7 @@ import { apiGet, fmtDate, updateAuthNav } from './catalog.js';
 import { renderDeck } from './deck-view.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
 let _all = [];
 
@@ -76,7 +77,7 @@ async function showResults(tid) {
       <tbody>${rows}</tbody>
     </table>
     ${r.decklists_public ? '' : '<p class="muted" style="margin-top:8px;font-size:.85rem">Le decklist di questo torneo non sono pubbliche.</p>'}
-    <p style="margin:12px 0 0"><a class="secondary-link" href="coverage.html?t=${tid}">🖼 Scheda da pubblicare ↗</a></p>
+    <p style="margin:12px 0 0"><a class="secondary-link" href="coverage.html?t=${tournamentRef(r)}">🖼 Scheda da pubblicare ↗</a></p>
   </div>`;
   box.querySelectorAll('[data-deck]').forEach(b => b.addEventListener('click', () => {
     const s = r.standings.find(x => String(x.registration_id) === b.dataset.deck);
@@ -158,7 +159,13 @@ onReady(async () => {
   updateAuthNav();
   await loadHistory();
   document.querySelector('#histSearch').addEventListener('input', draw);
-  // history.html?t=ID apre subito quel torneo: ci si arriva da "Le mie iscrizioni".
-  const wanted = new URLSearchParams(location.search).get('t');
-  if (wanted) showResults(wanted);
+  // history.html?t=… apre subito quel torneo: ci si arriva da "Le mie iscrizioni".
+  try {
+    const wanted = await tournamentFromUrl('t');
+    if (wanted) showResults(wanted);
+  } catch (err) {
+    const box = document.querySelector('#histResults');
+    box.style.display = 'block';
+    box.innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+  }
 });

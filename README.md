@@ -100,7 +100,7 @@ da più PC contemporaneamente, pensata anche per tornei grandi.
 ### Organizzatori
 - Back-office (`organizer.html`): tornei, iscritti, liste, annunci, penalità, classifica, report
 - Console Regia (`control.html`): timer round (restart/extend), +min per tavolo, risultati, genera round, vista judge
-- Schermi condivisibili full-screen: `timer.html?t=ID`, `display.html?t=ID` (TV negozio)
+- Schermi condivisibili full-screen: `timer.html?t=CODICE`, `display.html?t=CODICE` (TV negozio)
 - Pairing svizzero, Top 8 bracket, multi-tenant (più negozi)
 
 ### Infrastruttura

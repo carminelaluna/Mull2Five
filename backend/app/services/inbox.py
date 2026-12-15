@@ -42,6 +42,8 @@ KINDS = (
     "ticket_reply",   # una risposta a una segnalazione
 )
 # Le pagine a cui porta una notifica, relative: il sito e l'app le aprono a modo loro.
+# Col numero del torneo, non col codice degli altri link: l'app già installata
+# capisce solo quello, e il sito nella barra lo cambia da sé nel codice.
 TICKETS_URL = "/tickets.html"
 # Più vecchie di così le toglie prune(): la campanella è un avviso, non un archivio.
 KEEP_DAYS = 90

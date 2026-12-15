@@ -284,8 +284,17 @@ class TournamentUpdate(BaseModel):
     online_link: str | None = Field(default=None, max_length=300, pattern=r"^(https://\S+)?$")
 
 
+class TournamentRefOut(BaseModel):
+    """Il torneo di un link: il numero serve all'API, il codice all'indirizzo."""
+    id: int
+    public_id: str | None = None
+
+    model_config = {"from_attributes": True}
+
+
 class TournamentOut(BaseModel):
     id: int
+    public_id: str | None = None
     organizer_id: int
     name: str
     format: str
@@ -758,6 +767,7 @@ class TournamentRoleOut(BaseModel):
 
 class PlayerHistoryRowOut(BaseModel):
     tournament_id: int
+    public_id: str | None = None      # del torneo, per il link
     tournament_name: str
     starts_on: date
     format: str
@@ -1021,6 +1031,7 @@ class PublicStandingRow(BaseModel):
 
 class PublicResultsOut(BaseModel):
     tournament_id: int
+    public_id: str | None = None
     name: str
     format: str
     starts_on: date
@@ -1033,6 +1044,7 @@ class PublicResultsOut(BaseModel):
 
 class OrganizedTournamentRow(BaseModel):
     tournament_id: int
+    public_id: str | None = None
     name: str
     format: str
     starts_on: date

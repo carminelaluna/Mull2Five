@@ -110,7 +110,7 @@ aperto (non quelli importati dal Locator), c'è **▦ QR iscrizione**: apre una
 finestra col QR, da far inquadrare a chi è accanto, con "Copia link" e il
 "Foglio da stampare" (`qr.html`, lo stesso del back-office). Lo vede chiunque:
 il QR contiene solo l'indirizzo della pagina. Chi lo inquadra arriva su
-`event.html?id=<id>&iscriviti=1`, e la finestra d'iscrizione si apre da sola;
+`event.html?id=<codice>&iscriviti=1`, e la finestra d'iscrizione si apre da sola;
 senza accesso passa dal login e torna lì.
 
 ## Il profilo e le sue schede
@@ -351,6 +351,20 @@ tiene l'evento che lo contiene e lo staff del negozio (`recipients` in
 `routers/tickets.py`). Dentro ci sono il primo messaggio e il link a
 `tickets.html`, dove si risponde dalla scheda **Ricevute** (compare solo a chi ne
 ha). Le risposte successive non mandano email.
+
+## Il torneo nei link
+
+Dal 15/12/2026 nei link c'è un **codice casuale** (`event.html?id=k7m2qx9dfa`,
+`display.html?t=k7m2qx9dfa`) al posto del numero progressivo: dieci caratteri,
+senza quelli che si confondono (0 e o, 1, i e l). Sta in `tournaments.public_id`
+(schema `0018`); `Tournament.ref` sul server e `tournamentRef` in
+`js/tournament-link.js` sono quello che si scrive in un link nuovo.
+
+**I link col numero restano validi**, perché stanno nei QR già stampati e nelle
+email già partite: la pagina chiede a `GET /api/tournaments/by-ref/{ref}` quale
+torneo è, e nella barra mette il codice. Il resto dell'API usa il numero. Anche
+la campanella lo tiene (`services/inbox.py`): l'app installata capisce solo
+quello. Il codice non è un segreto, e una bozza non è più nascosta di prima.
 
 ## Google e le anteprime dei link
 

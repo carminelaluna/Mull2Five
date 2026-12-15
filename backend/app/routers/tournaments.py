@@ -82,6 +82,7 @@ from backend.app.schemas import (
     TournamentControlsIn,
     TournamentCreate,
     TournamentOut,
+    TournamentRefOut,
     TournamentReportOut,
     TournamentRoleOut,
     TournamentTemplateIn,
@@ -134,6 +135,7 @@ from backend.app.services.tournament_access import (
     load_tournament_for_staff,
     owns_tournament,
     staff_out,
+    tournament_by_ref,
     tournament_role,
 )
 from backend.app.services.tournament_views import (
@@ -367,7 +369,7 @@ def my_history(
                 record = mine.record
                 points = mine.points
         rows.append(PlayerHistoryRowOut(
-            tournament_id=t.id, tournament_name=t.name, starts_on=t.starts_on,
+            tournament_id=t.id, public_id=t.public_id, tournament_name=t.name, starts_on=t.starts_on,
             format=t.format, status=t.status, placement=placement, record=record, points=points,
         ))
     rows.sort(key=lambda r: str(r.starts_on), reverse=True)
@@ -451,7 +453,7 @@ def player_public_history(
             select(func.count(Registration.id)).where(Registration.tournament_id == t.id)
         )
         organized.append(OrganizedTournamentRow(
-            tournament_id=t.id, name=t.name, format=t.format, starts_on=t.starts_on,
+            tournament_id=t.id, public_id=t.public_id, name=t.name, format=t.format, starts_on=t.starts_on,
             status=t.status, registered_players=count or 0,
         ))
 
@@ -822,6 +824,15 @@ def create_tournament(
     db.refresh(tournament)
     cache_invalidate("tournaments:")
     return tournament_out(tournament, 0, db)
+
+
+@router.get("/by-ref/{ref}", response_model=TournamentRefOut)
+def tournament_of_link(ref: str, db: Session = Depends(get_db)) -> Tournament:
+    """Dal codice di un link al numero con cui l'API chiama il torneo — pubblico."""
+    tournament = tournament_by_ref(ref, db)
+    if not tournament:
+        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    return tournament
 
 
 @router.get("/{tournament_id}", response_model=TournamentOut)
@@ -1628,7 +1639,7 @@ def registration_qr(
     if download:
         headers["Content-Disposition"] = f'attachment; filename="iscrizione-torneo-{tournament_id}.{kind}"'
     return Response(
-        content=qr_image(registration_url(site_url(request), tournament_id), kind),
+        content=qr_image(registration_url(site_url(request), tournament.ref), kind),
         media_type=KINDS[kind], headers=headers,
     )
 
