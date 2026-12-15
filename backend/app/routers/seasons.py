@@ -34,7 +34,7 @@ from backend.app.schemas import (
     SeasonUpdate,
     SeriesPublicOut,
 )
-from backend.app.security import require_organizer
+from backend.app.security import get_optional_user, require_organizer
 from backend.app.services.standings import Match as StandingMatch
 from backend.app.services.standings import Player as StandingPlayer
 from backend.app.services.standings import compute_standings
@@ -91,13 +91,15 @@ def _season_out(season: Season, db: Session) -> SeasonOut:
     return _seasons_out([season], db)[0]
 
 
+def _manages(season: Season, user: User, db: Session) -> bool:
+    return season.organizer_id == user.id or bool(
+        season.organization_id and can_manage_store(user, season.organization_id, db))
+
+
 def _load_owned_season(season_id: int, organizer: User, db: Session) -> Season:
     """Il circuito lo gestisce chi l'ha creato e chi fa parte del suo negozio."""
     season = db.get(Season, season_id)
-    if not season or not (
-        season.organizer_id == organizer.id
-        or (season.organization_id and can_manage_store(organizer, season.organization_id, db))
-    ):
+    if not season or not _manages(season, organizer, db):
         raise HTTPException(status_code=404, detail="Circuito non trovato")
     return season
 
@@ -269,7 +271,11 @@ def _champion(
 
 
 @router.get("/{season_id}/leaderboard", response_model=list[LeaderboardRowOut])
-def season_leaderboard(season_id: int, db: Session = Depends(get_db)) -> list[LeaderboardRowOut]:
+def season_leaderboard(
+    season_id: int,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> list[LeaderboardRowOut]:
     """Classifica cumulativa del circuito — pubblica, cache 30s.
 
     Il punteggio di una tappa: vittorie e pareggi, i punti presenza, il bonus
@@ -277,15 +283,15 @@ def season_leaderboard(season_id: int, db: Session = Depends(get_db)) -> list[Le
     Contano i tornei in cui si è giocato almeno un turno: chi è solo iscritto a
     una tappa futura non compare, e non prende i punti di partecipazione.
     Query costanti, quanti che siano i tornei: tutto si carica in blocco.
+    Quella di un circuito privato la legge solo chi lo gestisce.
     """
+    season = db.get(Season, season_id)
+    if not season or not (season.is_public or (user and _manages(season, user, db))):
+        raise HTTPException(status_code=404, detail="Circuito non trovato")
     cache_key = f"leaderboard:{season_id}"
     cached = cache_get(cache_key)
     if cached is not None:
         return cached
-
-    season = db.get(Season, season_id)
-    if not season:
-        raise HTTPException(status_code=404, detail="Circuito non trovato")
 
     tournaments = db.scalars(select(Tournament).where(Tournament.season_id == season_id)).all()
     if not tournaments:
@@ -452,5 +458,5 @@ def public_series(slug: str, db: Session = Depends(get_db)) -> SeriesPublicOut:
     return SeriesPublicOut(
         season=_season_out(season, db),
         tournaments=tournaments,
-        leaderboard=season_leaderboard(season.id, db),
+        leaderboard=season_leaderboard(season.id, user=None, db=db),
     )

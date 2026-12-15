@@ -176,6 +176,18 @@ def get_current_user(
     return user
 
 
+def get_optional_user(request: Request, db: Session = Depends(get_db)) -> User | None:
+    """Chi chiama, se è collegato: per le pagine pubbliche che allo staff mostrano
+    di più. Un token scaduto vale come non averlo: la pagina si apre lo stesso."""
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        return None
+    try:
+        return get_current_user(request, token, db)
+    except HTTPException:
+        return None
+
+
 def signup_role(requested: str) -> str:
     """Il ruolo con cui nasce un account: chi si registra sceglie se gioca o se
     organizza. Admin non si diventa mai da qui."""

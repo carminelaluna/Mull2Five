@@ -521,6 +521,8 @@
     <string name="inbox_cancelled">Torneo annullato</string>
     <string name="inbox_cancelled_refunded">Torneo annullato: il rimborso è partito</string>
     <string name="inbox_cancelled_requested">Torneo annullato: il rimborso lo fa il negozio</string>
+    <string name="inbox_changed">Sono cambiati data, ora o luogo</string>
+    <string name="inbox_removed">Non sei più iscritto: ti ha tolto chi organizza</string>
     <string name="inbox_ticket_new">Nuova segnalazione</string>
     <string name="inbox_ticket_reply">Nuova risposta a una segnalazione</string>
     <string name="inbox_channel">Tornei</string>

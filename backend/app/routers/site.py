@@ -22,7 +22,7 @@ from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -37,7 +37,6 @@ from backend.app.models import (
     Event,
     Organization,
     PageView,
-    Registration,
     Season,
     Tournament,
     TournamentStatus,
@@ -60,6 +59,7 @@ from backend.app.services.page_head import (
     store_head,
     tournament_head,
 )
+from backend.app.services.registrations import registered_count
 from backend.app.services.tournament_access import tournament_by_ref
 from backend.app.services.tournament_views import tournament_out
 
@@ -173,8 +173,8 @@ def event_page(request: Request, db: Session = Depends(get_db)) -> Response:
         if not tournament or tournament.status not in SHOWN:
             return None
         # Come GET /api/tournaments/{id}: la pagina e la sua anteprima dicono gli stessi numeri.
-        count = db.scalar(select(func.count(Registration.id)).where(Registration.tournament_id == tournament.id))
-        return tournament_head(tournament_out(tournament, count or 0, db), tournament.location, base)
+        return tournament_head(
+            tournament_out(tournament, registered_count(tournament.id, db), db), tournament.location, base)
     return _page(request, "event.html", head)
 
 

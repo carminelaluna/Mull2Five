@@ -68,6 +68,19 @@ def complete_sandbox_payment(payment_id: int, db: Session = Depends(get_db)) -> 
     return SandboxPaymentOut(id=payment.id, status=payment.status)
 
 
+def _field(obj, key: str):
+    """Un campo di un oggetto di Stripe, o None. Le parentesi vanno sempre: dalla
+    versione 13 della libreria gli oggetti non sono più dizionari, e `.get` dava
+    errore su ogni notifica vera (i test mandano dizionari, e passavano)."""
+    try:
+        return obj[key]
+    except KeyError:
+        return None
+
+
+STRIPE_PAID_EVENTS = ("checkout.session.completed", "checkout.session.async_payment_succeeded")
+
+
 @router.post("/stripe/webhook")
 async def stripe_webhook(
     request: Request,
@@ -88,17 +101,23 @@ async def stripe_webhook(
         account = event["data"]["object"]
         store = db.scalar(select(Organization).where(Organization.stripe_account_id == account["id"]))
         if store:
-            store.stripe_charges_enabled = bool(account.get("charges_enabled"))
+            store.stripe_charges_enabled = bool(_field(account, "charges_enabled"))
             db.commit()
 
-    if event["type"] == "checkout.session.completed":
+    if event["type"] in STRIPE_PAID_EVENTS:
         session = event["data"]["object"]
+        # Con un metodo lento la sessione si chiude prima dei soldi: arrivano dopo,
+        # con l'altro evento.
+        if _field(session, "payment_status") == "unpaid":
+            return {"status": "ok"}
         payment = db.scalar(
             select(Payment).where(Payment.provider_checkout_id == session["id"], Payment.provider == "stripe")
         )
-        if payment:
+        # Stripe rimanda la stessa notifica: la seconda non rimanda la ricevuta, e non
+        # fa tornare pagato quello che intanto è stato rimborsato.
+        if payment and payment.status in (PaymentStatus.PENDING, PaymentStatus.FAILED):
             payment.status = PaymentStatus.PAID
-            payment.provider_payment_id = session.get("payment_intent") or ""
+            payment.provider_payment_id = _field(session, "payment_intent") or ""
             payment.paid_at = datetime.now(UTC)
             db.commit()
             _on_payment_paid(db, payment)

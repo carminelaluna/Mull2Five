@@ -138,7 +138,7 @@ def test_a_desk_signup_with_an_email_can_then_log_in(client, monkeypatch):
         def __exit__(self, *e):
             return False
 
-        def starttls(self):
+        def starttls(self, context=None):
             pass
 
         def login(self, *a):

@@ -31,7 +31,7 @@ def smtp(monkeypatch):
         def __exit__(self, *exc):
             return False
 
-        def starttls(self):
+        def starttls(self, context=None):
             pass
 
         def login(self, username, password):

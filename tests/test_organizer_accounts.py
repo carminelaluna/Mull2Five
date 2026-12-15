@@ -123,6 +123,12 @@ def test_back_to_player_stops_everything(client, db_session):
     _login(client, "socio@example.com", role="organizer")
     assert client.post(f"/api/organizations/{slug}/members", headers=organizer,
                        json={"email": "socio@example.com", "role": "organizer"}).status_code == 201
+    # Nemmeno l'unico titolare: chi resta nello staff non potrebbe creare tornei.
+    alone = client.delete(f"/api/admin/organizers/{uid}", headers=admin)
+    assert alone.status_code == 409 and "unico titolare" in alone.json()["detail"]
+    partner_id = _user_id(db_session, "socio@example.com")
+    assert client.patch(f"/api/organizations/{slug}/members/{partner_id}", headers=admin,
+                        json={"role": "owner"}).status_code == 200
     removed = client.delete(f"/api/admin/organizers/{uid}", headers=admin)
     assert removed.status_code == 200 and removed.json()["role"] == "player"
 

@@ -12,7 +12,7 @@ suo nome (`working_store`). Prima quei tornei uscivano a nome di "Mull2Five".
 import re
 
 from sqlalchemy import ColumnElement, and_, delete, false, func, or_, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from backend.app.core.clock import local_today
 from backend.app.models import (
@@ -145,6 +145,19 @@ def only_organizer_of_open_tournaments(user: User, db: Session) -> bool:
     ))
 
 
+def only_owner_of_staffed_store(user: User, db: Session) -> bool:
+    """Vero se è l'unico titolare di un negozio con altro staff: senza di lui
+    nessuno potrebbe più creare i tornei (`can_create_tournaments`)."""
+    mate = aliased(StoreMember)
+    other = select(mate.id).join(User, User.id == mate.user_id).where(
+        mate.organization_id == StoreMember.organization_id, mate.user_id != user.id,
+        User.is_active.is_(True)).correlate(StoreMember)
+    return bool(db.scalar(select(StoreMember.id).where(
+        StoreMember.user_id == user.id, StoreMember.role == StoreRole.OWNER,
+        other.exists(), ~other.where(mate.role == StoreRole.OWNER).exists(),
+    ).limit(1)))
+
+
 def active_suspension(user_id: int, organization_id: int | None, db: Session) -> Suspension | None:
     """La sospensione che oggi tiene il giocatore fuori dagli eventi del negozio."""
     if organization_id is None:
@@ -240,7 +253,8 @@ def leave_stores(user: User, db: Session) -> None:
             select(StoreMember).join(User, User.id == StoreMember.user_id)
             .where(StoreMember.organization_id == org_id, StoreMember.user_id != user.id,
                    User.is_active.is_(True))
-            .order_by(StoreMember.created_at, StoreMember.id)
+            # L'id, non la data: cresce sempre, mentre un orologio si corregge indietro.
+            .order_by(StoreMember.id)
         ).all()
         org = db.get(Organization, org_id)
         if not others and not org.is_default:

@@ -109,7 +109,7 @@ def test_an_admin_without_a_store_is_offered_to_open_one(client, db_session):
 def test_who_organized_before_gets_a_store_at_startup(client, db_session):
     """I tornei nati nel negozio di default prima del 25/11/2026 passano al
     negozio nuovo del loro organizzatore. Una volta sola: dopo non trova nessuno."""
-    _user(client, "os-old@example.com", "Fumetteria X")
+    organized = _user(client, "os-old@example.com", "Fumetteria X")
     _user(client, "os-idle@example.com", "Senza tornei")
     _user(client, "os-player@example.com", "Giocatore", role="player")
     default = db_session.scalar(select(Organization).where(Organization.is_default.is_(True)))
@@ -122,7 +122,7 @@ def test_who_organized_before_gets_a_store_at_startup(client, db_session):
 
     # Solo chi ha creato qualcosa: chi non ha tornei e i giocatori restano come sono.
     assert give_stores_to_organizers(db_session) == 1
-    body = client.get(f"/api/tournaments/{old.id}").json()
+    body = client.get(f"/api/tournaments/{old.id}", headers=organized).json()
     assert (body["organization_slug"], body["organization_name"]) == ("fumetteria-x", "Fumetteria X")
     assert give_stores_to_organizers(db_session) == 0
     assert _stores(client) == ["fumetteria-x"]

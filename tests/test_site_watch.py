@@ -160,7 +160,7 @@ def test_a_mailbox_that_cannot_send_is_told_without_the_recipient(monkeypatch, t
         def __exit__(self, *exc):
             return False
 
-        def starttls(self):
+        def starttls(self, context=None):
             pass
 
         def login(self, username, password):

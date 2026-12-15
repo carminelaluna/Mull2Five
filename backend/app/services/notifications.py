@@ -17,11 +17,14 @@ le email, non la campanella.
 """
 import logging
 from collections import defaultdict
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import object_session
 
 if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
+
     from backend.app.models import Registration, Ticket, Tournament, User
 
 from backend.app.services.email import Sender, event_announcement_html, send_email
@@ -227,6 +230,61 @@ def notify_tournament_cancelled(
             continue
         subject, body, html = _tournament_cancelled(reg.player.display_name, tournament, refund, amount)
         send_email(reg.player.email, subject, body, html, sender=Sender.PAYMENTS)
+
+
+def deletion_notice(tournament: "Tournament", registrations: list["Registration"]) -> Callable[["Session"], None]:
+    """L'avviso per un torneo che si cancella del tutto, da mandare a cancellazione
+    fatta. La campanella non porta da nessuna parte: la pagina non c'è più."""
+    name, players = tournament.name, [reg.player_id for reg in registrations]
+    emails = [(reg.player.email, *_tournament_cancelled(reg.player.display_name, tournament, None, 0.0))
+              for reg in registrations if reg.player and reg.player.email]
+
+    def send(db: "Session") -> None:
+        notify(db, players, "cancelled", context=name)
+        for address, subject, body, html in emails:
+            send_email(address, subject, body, html)
+    return send
+
+
+def _when_and_where(tournament: "Tournament") -> str:
+    """"20/12/2026 · 20:30 · Negozio": senza parole, così si legge in ogni lingua
+    anche da un'app vecchia, che il tipo "changed" non lo conosce."""
+    place = tournament.online_platform if tournament.is_online else tournament.place
+    return " · ".join(part for part in (
+        tournament.starts_on.strftime("%d/%m/%Y"), tournament.start_time or "", place or "") if part)
+
+
+def notify_tournament_changed(tournament: "Tournament", registrations: list["Registration"]) -> None:
+    """Sono cambiati data, ora o luogo: lo si dice a chi è iscritto o aspetta un
+    posto. L'email parte anche con quelle del torneo spente, come per l'annullamento:
+    chi non la vede si presenta il giorno sbagliato."""
+    where = _when_and_where(tournament)
+    notify(object_session(tournament), [reg.player_id for reg in registrations], "changed",
+           context=tournament.name, body=where, url=event_url(tournament.id))
+    for reg in registrations:
+        if not reg.player or not reg.player.email:
+            continue
+        body = (f"Ciao {reg.player.display_name},\n\n"
+                f"chi organizza ha cambiato data, ora o luogo di {tournament.name}. Adesso è:\n\n"
+                f"{where}\n\n"
+                "Se non puoi più venire, annulla l'iscrizione dalla pagina del torneo.\n\nMull2Five")
+        html = event_announcement_html(tournament.name, "Data, ora o luogo cambiati", body)
+        send_email(reg.player.email, f"Cambiamento — {tournament.name}", body, html)
+
+
+def notify_removed(tournament: "Tournament", registrations: list["Registration"]) -> None:
+    """Chi organizza li ha tolti dal torneo: prima lo scoprivano sul posto."""
+    notify(object_session(tournament), [reg.player_id for reg in registrations], "removed",
+           context=tournament.name, url=event_url(tournament.id))
+    if not getattr(tournament, "email_notifications_enabled", False):
+        return
+    for reg in registrations:
+        if reg.player and reg.player.email:
+            body = (f"Ciao {reg.player.display_name},\n\n"
+                    f"chi organizza {tournament.name} ti ha tolto dal torneo: non risulti più iscritto.\n"
+                    "Se pensi che sia un errore, scrivi a chi organizza.\n\nMull2Five")
+            html = event_announcement_html(tournament.name, "Non sei più iscritto", body)
+            send_email(reg.player.email, f"Non sei più iscritto — {tournament.name}", body, html)
 
 
 def _ticket_opened(recipient_name: str, ticket: "Ticket", page: str) -> tuple[str, str, str]:

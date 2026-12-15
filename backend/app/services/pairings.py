@@ -18,7 +18,6 @@ from backend.app.games import ALLOWED_SCORES, get_game
 from backend.app.models import (
     DecklistStatus,
     Pairing,
-    PaymentStatus,
     Registration,
     Round,
     Team,
@@ -34,6 +33,7 @@ from backend.app.schemas import (
     StandingOut,
 )
 from backend.app.services.bracket import bracket_rounds, players_of
+from backend.app.services.payments import is_settled
 from backend.app.services.standings import (
     Match as StandingMatch,
 )
@@ -69,39 +69,25 @@ def draw(*parts: int) -> random.Random:
     return random.Random(seme)
 
 
-def eligible_registrations(tournament: Tournament, db: Session) -> list[Registration]:
-    registrations = db.scalars(
-        select(Registration)
-        .where(Registration.tournament_id == tournament.id)
-        .options(
-            selectinload(Registration.player),
-            selectinload(Registration.decklists),
-            selectinload(Registration.payment),
-        )
-        # Sempre nello stesso ordine: i sorteggi partono da qui, e l'anteprima di
-        # un turno deve essere il turno che poi si crea.
-        .order_by(Registration.id)
+def _has_valid_deck(registration: Registration) -> bool:
+    return bool(registration.decklist and registration.decklist.status == DecklistStatus.VALID)
+
+
+def _already_seated(tournament: Tournament, db: Session) -> set[int]:
+    """Le iscrizioni che hanno già avuto un tavolo in questo torneo."""
+    rows = db.execute(
+        select(Pairing.player_a_registration_id, Pairing.player_b_registration_id)
+        .join(Round).where(Round.tournament_id == tournament.id)
     ).all()
-    return [
-        registration
-        for registration in registrations
-        if registration.payment
-        and registration.payment.status == PaymentStatus.PAID
-        and not registration.dropped
-        and not registration.waitlisted
-        and (not tournament.check_in_required or registration.checked_in)
-        and (
-            not tournament.decklist_required
-            or (registration.decklist and registration.decklist.status == DecklistStatus.VALID)
-        )
-    ]
+    return {rid for row in rows for rid in row if rid}
 
 
-def why_not_eligible(tournament: Tournament, db: Session) -> str:
-    """Perché non si parte, nome per nome.
+def eligible_registrations(tournament: Tournament, db: Session) -> list[Registration]:
+    """Chi gioca il prossimo turno.
 
-    "Servono almeno due giocatori idonei" non diceva né cosa manca né a chi, e
-    chi sta al banco con la fila davanti deve saperlo subito.
+    Check-in e lista si guardano per entrare in torneo, non a ogni turno: una
+    lista ricaricata con un errore a torneo iniziato faceva sparire il giocatore
+    dai turni dopo, senza che nessuno lo sapesse.
     """
     registrations = db.scalars(
         select(Registration)
@@ -110,6 +96,37 @@ def why_not_eligible(tournament: Tournament, db: Session) -> str:
             selectinload(Registration.player),
             selectinload(Registration.decklists),
             selectinload(Registration.payment),
+            selectinload(Registration.discount_code),
+        )
+        # Sempre nello stesso ordine: i sorteggi partono da qui, e l'anteprima di
+        # un turno deve essere il turno che poi si crea.
+        .order_by(Registration.id)
+    ).all()
+    seated = _already_seated(tournament, db)
+    return [
+        registration
+        for registration in registrations
+        if not registration.dropped
+        and not registration.waitlisted
+        and is_settled(registration, tournament)
+        and (
+            registration.id in seated
+            or ((not tournament.check_in_required or registration.checked_in)
+                and (not tournament.decklist_required or _has_valid_deck(registration)))
+        )
+    ]
+
+
+def missing_to_play(tournament: Tournament, db: Session) -> dict[str, list[str]]:
+    """Chi resterebbe fuori avviando adesso: il motivo, e i nomi."""
+    registrations = db.scalars(
+        select(Registration)
+        .where(Registration.tournament_id == tournament.id)
+        .options(
+            selectinload(Registration.player),
+            selectinload(Registration.decklists),
+            selectinload(Registration.payment),
+            selectinload(Registration.discount_code),
         )
     ).all()
     mancanze: dict[str, list[str]] = {}
@@ -123,18 +140,25 @@ def why_not_eligible(tournament: Tournament, db: Session) -> str:
             continue                      # si è ritirato: non è una cosa da sistemare
         if registration.waitlisted:
             segna("in lista d'attesa", registration)
-        elif not registration.payment or registration.payment.status != PaymentStatus.PAID:
+        elif not is_settled(registration, tournament):
             segna("non ha pagato", registration)
         elif tournament.check_in_required and not registration.checked_in:
             segna("non ha fatto il check-in", registration)
-        elif tournament.decklist_required and not (
-            registration.decklist and registration.decklist.status == DecklistStatus.VALID
-        ):
+        elif tournament.decklist_required and not _has_valid_deck(registration):
             segna("senza lista valida", registration)
+    return {motivo: sorted(nomi) for motivo, nomi in sorted(mancanze.items())}
 
+
+def why_not_eligible(tournament: Tournament, db: Session) -> str:
+    """Perché non si parte, nome per nome.
+
+    "Servono almeno due giocatori idonei" non diceva né cosa manca né a chi, e
+    chi sta al banco con la fila davanti deve saperlo subito.
+    """
+    mancanze = missing_to_play(tournament, db)
     if not mancanze:
         return "Servono almeno due giocatori idonei: iscrivine altri."
-    pezzi = [f"{motivo}: {', '.join(sorted(nomi))}" for motivo, nomi in sorted(mancanze.items())]
+    pezzi = [f"{motivo}: {', '.join(nomi)}" for motivo, nomi in mancanze.items()]
     return "Servono almeno due giocatori idonei — " + "; ".join(pezzi) + "."
 
 
@@ -582,7 +606,14 @@ def calculate_standings(tournament_id: int, db: Session, final: bool = True) -> 
         if phase in BRACKET_PHASES:
             bracket.setdefault(number, []).append((p.player_a_registration_id, p.player_b_registration_id, p.result))
     system = get_game(tournament.game if tournament else None).tiebreakers
-    players = [StandingPlayer(r.id, r.player.display_name, dropped=r.dropped) for r in registrations]
+    # In classifica sta chi ha giocato, e a torneo aperto chi può ancora giocare: chi
+    # aspetta in lista o ha annullato no. Finiva in fondo anche al report ufficiale.
+    seated = {rid for p, _, _ in pairings for rid in (p.player_a_registration_id, p.player_b_registration_id)}
+    finished = tournament is not None and tournament.status == TournamentStatus.COMPLETED and bool(pairings)
+    players = [
+        StandingPlayer(r.id, r.player.display_name, dropped=r.dropped) for r in registrations
+        if r.id in seated or not (finished or r.waitlisted or r.dropped)
+    ]
     total_rounds = len({number for _, phase, number in pairings if phase == "swiss"})
 
     def table(counted: list[Pairing]) -> list[dict]:

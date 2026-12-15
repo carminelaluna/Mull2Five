@@ -38,6 +38,8 @@ KINDS = (
     "result_to_confirm",  # l'avversario ha segnato il risultato; detail = il turno
     "announcement",   # un annuncio dell'organizzatore: title e body sono suoi
     "cancelled",      # torneo annullato; detail = "refunded", "requested" o niente
+    "changed",        # cambiati data, ora o luogo; body = quelli nuovi
+    "removed",        # tolto dall'iscrizione da chi organizza
     "ticket_new",     # una segnalazione da leggere: title è l'oggetto
     "ticket_reply",   # una risposta a una segnalazione
 )

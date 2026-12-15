@@ -101,6 +101,21 @@ def amount_due(registration, tournament=None) -> int:
     return max(0, base - sconto)
 
 
+def is_settled(registration, tournament=None) -> bool:
+    """Con i soldi è a posto: ha pagato, o non ha niente da pagare.
+
+    Un torneo gratuito non partiva: ogni iscritto risultava "non ha pagato", e
+    andava segnato come pagante uno per uno. Vale anche per chi ha un codice che
+    copre tutta la quota. Un rimborso, chiesto o fatto, non è a posto.
+    """
+    payment = registration.payment
+    if payment and payment.status == PaymentStatus.PAID:
+        return True
+    if payment and payment.status in (PaymentStatus.REFUND_REQUESTED, PaymentStatus.REFUNDED):
+        return False
+    return amount_due(registration, tournament) <= 0
+
+
 def platform_fee(amount_cents: int) -> int:
     return round(amount_cents * get_settings().platform_fee_percent / 100)
 

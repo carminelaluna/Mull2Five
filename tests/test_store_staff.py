@@ -71,7 +71,7 @@ def test_opening_a_store_brings_along_the_tournaments_so_far(client, db_session)
 
     mine = client.get("/api/organizations/mine", headers=owner).json()
     assert (mine["slug"], mine["my_role"]) == (slug, "owner")
-    assert client.get(f"/api/tournaments/{tid}").json()["organization_slug"] == slug
+    assert client.get(f"/api/tournaments/{tid}", headers=owner).json()["organization_slug"] == slug
     # Un altro negozio con lo stesso nome prende uno slug suo.
     other = _register_user(client, "staff-owner2@example.com", role="organizer")
     assert _store(client, other) == "carte-e-draghi-2"
@@ -248,7 +248,7 @@ def test_a_tournament_leaving_for_the_new_store_keeps_its_place(client, db_sessi
     owner = _register_user(client, "staff-o9@example.com", role="organizer")
     tid = _legacy_tournament(db_session, "staff-o9@example.com", location_id=hall.id).id
     _store(client, owner)
-    body = client.get(f"/api/tournaments/{tid}").json()
+    body = client.get(f"/api/tournaments/{tid}", headers=owner).json()
     assert (body["location_id"], body["venue"], body["latitude"]) == (None, "Sala comune, Milano", 45.46)
 
 

@@ -505,6 +505,8 @@
     <string name="inbox_cancelled">Torneo cancelado</string>
     <string name="inbox_cancelled_refunded">Torneo cancelado: el reembolso está en camino</string>
     <string name="inbox_cancelled_requested">Torneo cancelado: la tienda te hará el reembolso</string>
+    <string name="inbox_changed">Han cambiado la fecha, la hora o el lugar</string>
+    <string name="inbox_removed">Ya no estás inscrito: te ha quitado quien organiza</string>
     <string name="inbox_ticket_new">Nuevo aviso</string>
     <string name="inbox_ticket_reply">Nueva respuesta a un aviso</string>
     <string name="inbox_channel">Torneos</string>

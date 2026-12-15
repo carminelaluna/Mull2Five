@@ -13,7 +13,7 @@ sotto backend/app/services/.
 import csv
 import io
 import json
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -22,7 +22,7 @@ from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_invalidate
-from backend.app.core.clock import local_today
+from backend.app.core.clock import local_today, local_zone
 from backend.app.core.config import get_settings
 from backend.app.core.tenant import requested_org
 from backend.app.db import get_db
@@ -53,6 +53,7 @@ from backend.app.models import (
     TournamentStructure,
     TournamentTemplate,
     User,
+    UserRole,
 )
 from backend.app.routers.site import site_url
 from backend.app.schemas import (
@@ -60,6 +61,7 @@ from backend.app.schemas import (
     AnnouncementCreate,
     AnnouncementOut,
     CheckoutCreate,
+    LeftOutOut,
     MyRegistrationOut,
     OfficialReportOut,
     OfficialReportRowOut,
@@ -79,6 +81,7 @@ from backend.app.schemas import (
     StaffIn,
     StaffOut,
     StaffRoleIn,
+    StartCheckOut,
     TournamentControlsIn,
     TournamentCreate,
     TournamentOut,
@@ -90,11 +93,13 @@ from backend.app.schemas import (
     TournamentUpdate,
     WarningOut,
 )
-from backend.app.security import get_current_user, require_organizer
+from backend.app.security import get_current_user, get_optional_user, require_organizer
 from backend.app.services.audit import write_audit
 from backend.app.services.email import event_announcement_html, send_email
 from backend.app.services.notifications import (
+    deletion_notice,
     notify_tournament_cancelled,
+    notify_tournament_changed,
     notify_tournament_started,
 )
 from backend.app.services.pairings import (
@@ -102,6 +107,7 @@ from backend.app.services.pairings import (
     calculate_standings,
     create_round_for_tournament,
     eligible_registrations,
+    missing_to_play,
     why_not_eligible,
 )
 from backend.app.services.payments import (
@@ -115,8 +121,11 @@ from backend.app.services.payments import (
 from backend.app.services.registration_qr import KINDS, qr_image, registration_url
 from backend.app.services.registrations import (
     WAITLIST_PAY_HOURS,
+    counts_as_registered,
     must_pay_online,
     promote_from_waitlist,
+    registered_count,
+    taken_seats,
 )
 from backend.app.services.schedule_import import parse_schedule_csv
 from backend.app.services.stores import (
@@ -193,7 +202,8 @@ def list_tournaments(
     temporale a partire da oggi; `near_lat`/`near_lng`/`radius_km` filtrano per
     distanza usando le coordinate del torneo o, se assenti, quelle del negozio.
     """
-    stmt = select(Tournament).where(Tournament.status != TournamentStatus.CANCELLED)
+    stmt = select(Tournament).where(
+        Tournament.status.not_in([TournamentStatus.CANCELLED, TournamentStatus.DRAFT]))
     if org:
         stmt = stmt.where(
             (Tournament.organization_id == org.id) | (Tournament.organization_id.is_(None))
@@ -449,16 +459,16 @@ def player_public_history(
         .order_by(Tournament.starts_on.desc())
     ).all()
     for t in org_tournaments:
-        count = db.scalar(
-            select(func.count(Registration.id)).where(Registration.tournament_id == t.id)
-        )
+        count = registered_count(t.id, db)
         organized.append(OrganizedTournamentRow(
             tournament_id=t.id, public_id=t.public_id, name=t.name, format=t.format, starts_on=t.starts_on,
-            status=t.status, registered_players=count or 0,
+            status=t.status, registered_players=count,
         ))
 
     return PlayerPublicProfileOut(
-        display_name=player.display_name, public_id=player.public_id, role=player.role,
+        display_name=player.display_name, public_id=player.public_id,
+        # Chi tiene il sito non si indica a tutti: per la pagina è un organizzatore.
+        role=UserRole.ORGANIZER if player.role == UserRole.ADMIN else player.role,
         tournaments_played=len(rows), total_points=tot_pts,
         wins=wins, draws=draws, losses=losses, rows=rows, organized=organized,
         by_format=_breakdown(per_format), by_archetype=_breakdown(per_archetype),
@@ -488,6 +498,9 @@ def _copy_tournament(src: Tournament, organizer: User, starts_on: date, series_i
         organization_id=src.organization_id,
         event_type=src.event_type,
         team_size=src.team_size,
+        pod_size=src.pod_size,
+        latitude=src.latitude,
+        longitude=src.longitude,
         series_id=series_id,
         starts_on=starts_on,
         name=src.name,
@@ -835,13 +848,41 @@ def tournament_of_link(ref: str, db: Session = Depends(get_db)) -> Tournament:
     return tournament
 
 
-@router.get("/{tournament_id}", response_model=TournamentOut)
-def get_tournament(tournament_id: int, db: Session = Depends(get_db)) -> TournamentOut:
+def visible_tournament(tournament_id: int, user: User | None, db: Session) -> Tournament:
+    """Il torneo per una pagina pubblica. Una bozza la vede solo chi ci lavora."""
     tournament = db.get(Tournament, tournament_id)
-    if not tournament:
+    if not tournament or (tournament.status == TournamentStatus.DRAFT and not (
+        user and (owns_tournament(tournament, user, db) or is_tournament_staff(tournament.id, user.id, db))
+    )):
         raise HTTPException(status_code=404, detail="Torneo non trovato")
-    count = db.scalar(select(func.count(Registration.id)).where(Registration.tournament_id == tournament.id))
-    return tournament_out(tournament, count or 0, db)
+    return tournament
+
+
+@router.get("/{tournament_id}", response_model=TournamentOut)
+def get_tournament(
+    tournament_id: int,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> TournamentOut:
+    tournament = visible_tournament(tournament_id, user, db)
+    return tournament_out(tournament, registered_count(tournament.id, db), db)
+
+
+@router.get("/{tournament_id}/start-check", response_model=StartCheckOut)
+def start_check(
+    tournament_id: int,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> StartCheckOut:
+    """Chi giocherebbe avviando adesso, e chi resterebbe fuori e perché. "Avvia"
+    lasciava a casa chi non era a posto senza dirlo: la pagina lo chiede prima."""
+    tournament = load_owned_tournament(tournament_id, organizer, db)
+    missing = missing_to_play(tournament, db)
+    missing.pop("in lista d'attesa", None)   # chi aspetta un posto sa già di non averlo
+    return StartCheckOut(
+        playing=len(eligible_registrations(tournament, db)),
+        left_out=[LeftOutOut(reason=reason, names=names) for reason, names in missing.items()],
+    )
 
 
 @router.post("/{tournament_id}/start", response_model=RoundOut | None)
@@ -888,11 +929,38 @@ def close_tournament(
     for rnd in db.scalars(select(Round).where(Round.tournament_id == tournament_id)).all():
         rnd.ends_at = None
         db.add(rnd)
+    write_audit(db, tournament.id, organizer.id, "tournament_closed", "Torneo chiuso")
     db.commit()
     db.refresh(tournament)
+    cache_invalidate("tournaments:")
+    cache_invalidate(f"standings:{tournament_id}")
     cache_invalidate(f"public-display:{tournament_id}")
-    count = db.scalar(select(func.count(Registration.id)).where(Registration.tournament_id == tournament.id))
-    return tournament_out(tournament, count or 0, db)
+    return tournament_out(tournament, registered_count(tournament.id, db), db)
+
+
+@router.post("/{tournament_id}/reopen", response_model=TournamentOut)
+def reopen_tournament(
+    tournament_id: int,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> TournamentOut:
+    """Riapre un torneo chiuso per sbaglio: torna in corso, con turni e risultati
+    com'erano, e le liste tornano private finché non si richiude. Se non si è
+    giocato nemmeno un turno torna in programma, ma solo prima della sua data: dopo,
+    il giro dei tornei mai avviati lo annullerebbe, rimborsando tutti."""
+    tournament = load_owned_tournament(tournament_id, organizer, db)
+    if tournament.status != TournamentStatus.COMPLETED:
+        raise HTTPException(status_code=409, detail="Si riapre solo un torneo chiuso")
+    if not tournament.rounds and tournament.starts_on < local_today():
+        raise HTTPException(status_code=409, detail="La data è passata e non si è giocato nessun turno: non c'è niente da riaprire")
+    tournament.status = TournamentStatus.RUNNING if tournament.rounds else TournamentStatus.PUBLISHED
+    write_audit(db, tournament.id, organizer.id, "tournament_reopened", "Torneo riaperto")
+    db.commit()
+    db.refresh(tournament)
+    cache_invalidate("tournaments:")
+    cache_invalidate(f"standings:{tournament_id}")
+    cache_invalidate(f"public-display:{tournament_id}")
+    return tournament_out(tournament, registered_count(tournament.id, db), db)
 
 
 # Una volta avviato il torneo questi non cambiano più: rifarebbero abbinamenti,
@@ -958,17 +1026,16 @@ def _apply_settings(tournament: Tournament, requested: dict, organizer: User, db
         raise HTTPException(status_code=422, detail="Serve almeno un metodo di pagamento (al banco, Stripe o PayPal)")
 
     if "capacity" in changes:
-        active = db.scalar(
-            select(func.count(Registration.id)).where(
-                Registration.tournament_id == tournament.id,
-                Registration.waitlisted.is_(False),
-                Registration.dropped.is_(False),
-            )
-        ) or 0
+        active = taken_seats(tournament.id, db)
         if changes["capacity"] < active:
             raise HTTPException(status_code=409, detail=f"Ci sono già {active} iscritti: la capienza non può scendere sotto")
 
-    if {"early_bird_cents", "early_bird_until"} & set(changes):
+    # Anche quota e data: abbassando la quota sotto quella ridotta, chi si iscriveva
+    # presto pagava di più.
+    early_bird = changes.get("early_bird_cents", tournament.early_bird_cents) is not None
+    if {"early_bird_cents", "early_bird_until"} & set(changes) or (
+        early_bird and {"entry_fee_cents", "starts_on"} & set(changes)
+    ):
         # Zero vuol dire "togli lo sconto", come lo zero della sede: vanno via
         # tutt'e due insieme, o entry_fee_now resterebbe senza una delle due.
         if changes.get("early_bird_cents") == 0:
@@ -1002,6 +1069,20 @@ def _apply_settings(tournament: Tournament, requested: dict, organizer: User, db
         setattr(tournament, key, value)
     write_audit(db, tournament.id, organizer.id, "tournament_updated", detail[:1000])
     return changes
+
+
+# Chi è iscritto si è organizzato su questi: se cambiano, glielo si dice.
+WHEN_AND_WHERE = frozenset({"starts_on", "start_time", "venue", "city", "location_id", "is_online",
+                            "online_platform"})
+
+
+def _expecting_players(tournament: Tournament, db: Session) -> list[Registration]:
+    """Iscritti e in lista d'attesa: chi conta di esserci."""
+    return list(db.scalars(
+        select(Registration)
+        .where(Registration.tournament_id == tournament.id, Registration.dropped.is_(False))
+        .options(joinedload(Registration.player))
+    ).all())
 
 
 def _following_in_series(tournament: Tournament, db: Session) -> list[Tournament]:
@@ -1061,17 +1142,16 @@ def update_tournament(
         for changed in touched:
             if "capacity" in changes:
                 promote_from_waitlist(changed, db)   # più posti: chi aspettava entra
+            moved = WHEN_AND_WHERE & set(changes) - (SERIES_OWN_FIELDS if changed is not tournament else set())
+            if moved and changed.status in {TournamentStatus.PUBLISHED, TournamentStatus.RUNNING}:
+                notify_tournament_changed(changed, _expecting_players(changed, db))
             cache_invalidate(f"public-display:{changed.id}")
             cache_invalidate(f"registrations:{changed.id}")
         cache_invalidate("tournaments")
         db.refresh(tournament)
-    return tournament_out(tournament, _registered_count(tournament.id, db), db).model_copy(
+    return tournament_out(tournament, registered_count(tournament.id, db), db).model_copy(
         update={"series_updated": updated, "series_skipped": skipped}
     )
-
-
-def _registered_count(tournament_id: int, db: Session) -> int:
-    return db.scalar(select(func.count(Registration.id)).where(Registration.tournament_id == tournament_id)) or 0
 
 
 MONEY_MOVED = (PaymentStatus.PAID, PaymentStatus.REFUND_REQUESTED, PaymentStatus.REFUNDED)
@@ -1098,6 +1178,7 @@ async def delete_tournament(
     torneo iniziato resta da decidere all'organizzatore (Rimborsa / Rifiuta).
     Vale anche per chi si era ritirato tenendo la quota: il torneo non si gioca.
     Poi un'email a ognuno, iscritto, in lista d'attesa o con una quota di mezzo.
+    L'avviso parte anche quando il torneo sparisce perché soldi non ne sono passati.
     La risposta conta i rimborsi partiti (`refunded`) e quelli da decidere
     (`refund_requested`). Un torneo già annullato non rimanda niente.
     """
@@ -1113,6 +1194,10 @@ async def delete_tournament(
     )
     if money_moved:
         return JSONResponse(await _cancel_with_refunds(tournament, db))
+    # Sparisce, ma chi ci contava deve saperlo: i testi si preparano adesso, perché
+    # dopo il torneo non c'è più, e partono solo a cancellazione riuscita.
+    awaited = tournament.status in {TournamentStatus.PUBLISHED, TournamentStatus.RUNNING}
+    tell_players = deletion_notice(tournament, _expecting_players(tournament, db) if awaited else [])
     round_ids = db.scalars(select(Round.id).where(Round.tournament_id == tournament.id)).all()
     if round_ids:
         db.execute(delete(PairingResultReport).where(PairingResultReport.pairing_id.in_(select(Pairing.id).where(Pairing.round_id.in_(round_ids)))))
@@ -1131,6 +1216,8 @@ async def delete_tournament(
     db.execute(delete(Round).where(Round.tournament_id == tournament.id))
     db.delete(tournament)
     db.commit()
+    cache_invalidate("tournaments:")
+    tell_players(db)
     return Response(status_code=204)
 
 
@@ -1233,10 +1320,17 @@ async def cancel_stale_tournaments(db: Session, tournaments: list[Tournament] | 
     """Annulla i tornei mai avviati (`stale_tournaments`) come "Elimina" del
     back-office: quote restituite, o "Rimborso richiesto" se il fornitore non
     risponde, e l'avviso a ogni iscritto. Gira ogni dieci minuti (main.py).
-    Ritorna quanti ne ha annullati."""
+    Un evento "solo iscrizioni" invece si chiude: turni non ne ha, quindi non si
+    "avvia" mai, e annullarlo chiedeva i rimborsi di una serata che c'era stata.
+    Ritorna quanti ne ha sistemati."""
     found = stale_tournaments(db) if tournaments is None else tournaments
     for tournament in found:
-        await _cancel_with_refunds(tournament, db, reason="Torneo mai iniziato")
+        if tournament.structure == TournamentStructure.REGISTRATION_ONLY:
+            tournament.status = TournamentStatus.COMPLETED
+            db.commit()
+            cache_invalidate("tournaments:")
+        else:
+            await _cancel_with_refunds(tournament, db, reason="Torneo mai iniziato")
     return len(found)
 
 
@@ -1443,8 +1537,7 @@ def update_tournament_controls(
     db.add(tournament)
     db.commit()
     db.refresh(tournament)
-    count = db.scalar(select(func.count(Registration.id)).where(Registration.tournament_id == tournament.id))
-    return tournament_out(tournament, count or 0, db)
+    return tournament_out(tournament, registered_count(tournament.id, db), db)
 
 
 @router.post("/{tournament_id}/checkout", response_model=PaymentOut)
@@ -1542,20 +1635,49 @@ async def decide_refund(
 
 
 def _ical_escape(value: str) -> str:
-    return value.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;")
+    """RFC 5545, 3.3.11. L'a capo va scritto: una descrizione su due righe
+    rompeva il file, e il calendario lo rifiutava."""
+    escaped = value.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;")
+    return "\\n".join(escaped.splitlines())
+
+
+def _ical_fold(line: str) -> str:
+    """Le righe oltre i 75 byte vanno spezzate, mai a metà di un carattere."""
+    out, size = [], 0
+    for char in line:
+        width = len(char.encode())
+        if size + width > 74:
+            out.append("\r\n ")
+            size = 1
+        out.append(char)
+        size += width
+    return "".join(out)
+
+
+# Quanto dura un evento sul calendario: la fine vera non la sa nessuno.
+ICAL_HOURS = 4
+
+
+def _ical_when(tournament: Tournament) -> list[str]:
+    """Con l'ora, se c'è, nel fuso del negozio; senza, il giorno intero."""
+    if not tournament.start_time:
+        return [f"DTSTART;VALUE=DATE:{tournament.starts_on:%Y%m%d}"]
+    begins = datetime.combine(tournament.starts_on, time.fromisoformat(tournament.start_time), tzinfo=local_zone())
+    return [f"DT{name}:{moment.astimezone(UTC):%Y%m%dT%H%M%SZ}"
+            for name, moment in (("START", begins), ("END", begins + timedelta(hours=ICAL_HOURS)))]
 
 
 def _tournament_to_vevent(tournament: Tournament) -> str:
-    start = tournament.starts_on.strftime("%Y%m%d")
-    return (
-        "BEGIN:VEVENT\r\n"
-        f"UID:mull2five-tournament-{tournament.id}@mull2five\r\n"
-        f"DTSTART;VALUE=DATE:{start}\r\n"
-        f"SUMMARY:{_ical_escape(tournament.name)} ({_ical_escape(tournament.format)})\r\n"
-        f"LOCATION:{_ical_escape(tournament.place)}\r\n"
-        f"DESCRIPTION:{_ical_escape(tournament.description or tournament.format)}\r\n"
-        "END:VEVENT\r\n"
-    )
+    return "".join(f"{_ical_fold(line)}\r\n" for line in (
+        "BEGIN:VEVENT",
+        f"UID:mull2five-tournament-{tournament.id}@mull2five",
+        f"DTSTAMP:{datetime.now(UTC):%Y%m%dT%H%M%SZ}",
+        *_ical_when(tournament),
+        f"SUMMARY:{_ical_escape(tournament.name)} ({_ical_escape(tournament.format)})",
+        f"LOCATION:{_ical_escape(tournament.place)}",
+        f"DESCRIPTION:{_ical_escape(tournament.description or tournament.format)}",
+        "END:VEVENT",
+    ))
 
 
 def official_report(tournament: Tournament, db: Session) -> OfficialReportOut:
@@ -1609,7 +1731,7 @@ def official_report_csv(
 def tournament_ical(tournament_id: int, db: Session = Depends(get_db)) -> Response:
     """File .ics per 'Aggiungi al calendario' — pubblico."""
     tournament = db.get(Tournament, tournament_id)
-    if not tournament or tournament.status == TournamentStatus.CANCELLED:
+    if not tournament or tournament.status in {TournamentStatus.CANCELLED, TournamentStatus.DRAFT}:
         raise HTTPException(status_code=404, detail="Torneo non trovato")
     body = (
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Mull2Five//IT\r\n"
@@ -1750,34 +1872,36 @@ def my_reports(
     organizer: User = Depends(require_organizer),
     db: Session = Depends(get_db),
 ) -> list[TournamentReportOut]:
-    """Report incassi/presenze per tutti i tornei dell'organizzatore."""
+    """Report incassi/presenze per tutti i tornei dell'organizzatore.
+
+    L'incasso è la somma dei pagamenti, non i paganti per la quota piena: con
+    early bird e codici sconto quel conto dava più di quanto si era preso."""
     tournaments = db.scalars(
         select(Tournament).where(managed_tournaments(organizer, db))
     ).all()
+    ids = [t.id for t in tournaments]
+    registered = dict(db.execute(
+        select(Registration.tournament_id, func.count(Registration.id))
+        .where(Registration.tournament_id.in_(ids), counts_as_registered())
+        .group_by(Registration.tournament_id)
+    ).all()) if ids else {}
+    income = {tid: (count, cents or 0) for tid, count, cents in db.execute(
+        select(Registration.tournament_id, func.count(Payment.id), func.sum(Payment.amount_cents))
+        .join(Payment, Payment.registration_id == Registration.id)
+        .where(Registration.tournament_id.in_(ids), Payment.status == PaymentStatus.PAID)
+        .group_by(Registration.tournament_id)
+    ).all()} if ids else {}
     reports = []
     for tournament in tournaments:
-        regs = db.scalar(
-            select(func.count(Registration.id)).where(
-                Registration.tournament_id == tournament.id,
-                Registration.waitlisted == False,  # noqa: E712
-            )
-        ) or 0
-        paid = db.scalar(
-            select(func.count(Payment.id))
-            .join(Registration, Payment.registration_id == Registration.id)
-            .where(
-                Registration.tournament_id == tournament.id,
-                Payment.status == PaymentStatus.PAID,
-            )
-        ) or 0
+        paid, cents = income.get(tournament.id, (0, 0))
         reports.append(TournamentReportOut(
             tournament_id=tournament.id,
             tournament_name=tournament.name,
             starts_on=tournament.starts_on,
             format=tournament.format,
-            registrations=regs,
+            registrations=registered.get(tournament.id, 0),
             paid_count=paid,
-            revenue_cents=paid * tournament.entry_fee_cents,
+            revenue_cents=cents,
             currency=tournament.currency,
         ))
     reports.sort(key=lambda r: r.starts_on, reverse=True)

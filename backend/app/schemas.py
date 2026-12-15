@@ -1,9 +1,35 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
+
+
+def _one_line(value: str) -> str:
+    """Un nome sta su una riga e non è fatto di spazi: con l'a capo rompeva
+    l'oggetto delle email, e "   " passava per un nome di tre lettere."""
+    return " ".join(value.split()) if isinstance(value, str) else value
+
+
+OneLine = Annotated[str, BeforeValidator(_one_line)]
+
+
+def _real_password(value: str) -> str:
+    if len(set(value)) < 3:
+        raise ValueError("la password è troppo semplice: usa almeno tre caratteri diversi")
+    return value
+
+
+NewPassword = Annotated[str, Field(min_length=8), AfterValidator(_real_password)]
 
 
 class TokenOut(BaseModel):
@@ -13,8 +39,8 @@ class TokenOut(BaseModel):
 
 class UserCreate(BaseModel):
     email: EmailStr
-    display_name: str = Field(min_length=2, max_length=160)
-    password: str = Field(min_length=8)
+    display_name: OneLine = Field(min_length=2, max_length=160)
+    password: NewPassword
     role: str = "player"
     # Il modulo chiede di confermare l'età minima: False blocca la registrazione.
     age_confirmed: bool | None = None
@@ -23,7 +49,7 @@ class UserCreate(BaseModel):
 
 
 class ProfileIn(BaseModel):
-    display_name: str = Field(min_length=2, max_length=160)
+    display_name: OneLine = Field(min_length=2, max_length=160)
 
 
 class AdminOrganizerIn(BaseModel):
@@ -43,7 +69,7 @@ class AdminOrganizerOut(BaseModel):
 class AdminProfileIn(BaseModel):
     """Un profilo gestito creato da un admin, su richiesta di chi lo gestirà."""
     guardian_email: EmailStr
-    display_name: str = Field(min_length=2, max_length=160)
+    display_name: OneLine = Field(min_length=2, max_length=160)
 
 
 class ProfileOut(BaseModel):
@@ -65,7 +91,7 @@ class GoogleStartIn(BaseModel):
 
 class GoogleSignupIn(BaseModel):
     """Chi entra con Google per la prima volta: i dati che Google non dà."""
-    display_name: str = Field(min_length=2, max_length=160)
+    display_name: OneLine = Field(min_length=2, max_length=160)
     role: str = "player"
     age_confirmed: bool | None = None
     terms_accepted: bool | None = None
@@ -116,7 +142,7 @@ class UserOut(BaseModel):
 
 
 class TournamentCreate(BaseModel):
-    name: str = Field(min_length=3, max_length=180)
+    name: OneLine = Field(min_length=3, max_length=180)
     format: str
     game: str = "mtg"
     # 1: individuale; 2 o 3: a squadre.
@@ -142,7 +168,7 @@ class TournamentCreate(BaseModel):
     early_bird_cents: int | None = Field(default=None, ge=0)
     early_bird_until: date | None = None
     currency: str = "EUR"
-    status: str = "published"
+    status: Literal["draft", "published"] = "published"
     structure: str = Field(default="swiss", pattern="^(swiss|single_elimination|swiss_topcut|registration_only)$")
     swiss_rounds: int = Field(default=0, ge=0)
     top_cut_size: int = Field(default=8, ge=2)
@@ -246,7 +272,7 @@ class RepeatPreviewOut(BaseModel):
 
 class TournamentUpdate(BaseModel):
     """Modifiche dalla scheda Impostazioni. I campi non inviati restano com'erano."""
-    name: str | None = Field(default=None, min_length=3, max_length=180)
+    name: OneLine | None = Field(default=None, min_length=3, max_length=180)
     # 0 toglie la sede; null la lascia com'è.
     location_id: int | None = Field(default=None, ge=0)
     team_size: int | None = Field(default=None, ge=1, le=3)
@@ -282,6 +308,17 @@ class TournamentUpdate(BaseModel):
     is_online: bool | None = None
     online_platform: str | None = Field(default=None, max_length=30)
     online_link: str | None = Field(default=None, max_length=300, pattern=r"^(https://\S+)?$")
+
+
+class LeftOutOut(BaseModel):
+    """Chi resterebbe fuori avviando adesso, per un motivo."""
+    reason: str
+    names: list[str]
+
+
+class StartCheckOut(BaseModel):
+    playing: int
+    left_out: list[LeftOutOut] = []
 
 
 class TournamentRefOut(BaseModel):
@@ -587,7 +624,7 @@ class WalkInIn(BaseModel):
     """Iscrizione 'al banco' creata dall'organizzatore per un giocatore presente.
     Senza email il giocatore è un ospite: gioca, ma non ha un account."""
     email: EmailStr | None = None
-    display_name: str = Field(min_length=2, max_length=160)
+    display_name: OneLine = Field(min_length=2, max_length=160)
     wizards_account: str = ""
     mark_paid: bool = True
     answers: dict[int, str | bool] = {}
@@ -611,12 +648,12 @@ class ForgotPasswordIn(BaseModel):
 
 class ResetPasswordIn(BaseModel):
     token: str
-    new_password: str = Field(min_length=8)
+    new_password: NewPassword
 
 
 class ChangePasswordIn(BaseModel):
     current_password: str
-    new_password: str = Field(min_length=8)
+    new_password: NewPassword
 
 
 class ChangeEmailIn(BaseModel):

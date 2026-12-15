@@ -23,7 +23,12 @@ from backend.app.schemas import (
 )
 from backend.app.security import require_admin
 from backend.app.services import wizards_locator
-from backend.app.services.stores import only_organizer_of_open_tournaments, open_tournaments
+from backend.app.services.registrations import counts_as_registered
+from backend.app.services.stores import (
+    only_organizer_of_open_tournaments,
+    only_owner_of_staffed_store,
+    open_tournaments,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -77,7 +82,7 @@ def list_all_tournaments(
     ).all()
     counts = dict(db.execute(
         select(Registration.tournament_id, func.count(Registration.id))
-        .where(Registration.tournament_id.in_([t.id for t in tournaments]))
+        .where(Registration.tournament_id.in_([t.id for t in tournaments]), counts_as_registered())
         .group_by(Registration.tournament_id)
     ).all()) if tournaments else {}
     return [
@@ -200,6 +205,11 @@ def disable_organizer(
         raise HTTPException(
             status_code=409,
             detail="Ha tornei aperti che nessun altro gestisce: prima vanno conclusi, annullati o affidati a un altro organizzatore",
+        )
+    if only_owner_of_staffed_store(user, db):
+        raise HTTPException(
+            status_code=409,
+            detail="È l'unico titolare di un negozio con altro staff: prima nominane un altro",
         )
     user.role = UserRole.PLAYER
     user.token_version = (user.token_version or 0) + 1

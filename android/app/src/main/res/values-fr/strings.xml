@@ -505,6 +505,8 @@
     <string name="inbox_cancelled">Tournoi annulé</string>
     <string name="inbox_cancelled_refunded">Tournoi annulé : le remboursement est en cours</string>
     <string name="inbox_cancelled_requested">Tournoi annulé : le magasin vous remboursera</string>
+    <string name="inbox_changed">La date, l\'heure ou le lieu ont changé</string>
+    <string name="inbox_removed">Tu n\'es plus inscrit : l\'organisateur t\'a retiré</string>
     <string name="inbox_ticket_new">Nouveau signalement</string>
     <string name="inbox_ticket_reply">Nouvelle réponse à un signalement</string>
     <string name="inbox_channel">Tournois</string>

@@ -48,6 +48,8 @@ export function phrase(n) {
       if (d === 'refunded') return tr('Torneo annullato: il rimborso è partito');
       if (d === 'requested') return tr('Torneo annullato: il rimborso lo fa il negozio');
       return tr('Torneo annullato');
+    case 'changed': return tr('Sono cambiati data, ora o luogo');
+    case 'removed': return tr('Non sei più iscritto: ti ha tolto chi organizza');
     case 'ticket_new': return tr('Nuova segnalazione');
     case 'ticket_reply': return tr('Nuova risposta a una segnalazione');
     default: return tr('Notifica');

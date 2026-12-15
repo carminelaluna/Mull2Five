@@ -6,6 +6,7 @@ timer, tabellone, classifica, schermi in sala, controlli delle liste e day 2.
 Le rotte stanno sotto /tournaments come le altre: qui cambia solo il file,
 perché tournaments.py era diventato illeggibile.
 """
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -478,6 +479,12 @@ def _load_pairing_of_round(tournament_id: int, pairing_id: int, db: Session) -> 
     return pairing
 
 
+def _ensure_open_or_owned(tournament: Tournament, user: User, db: Session) -> None:
+    """A torneo chiuso i risultati sono il verbale: li tocca solo chi lo gestisce."""
+    if tournament.status != TournamentStatus.RUNNING and not owns_tournament(tournament, user, db):
+        raise HTTPException(status_code=409, detail="Il torneo è chiuso: il risultato lo corregge chi organizza")
+
+
 def _invalidate_round_caches(tournament_id: int) -> None:
     cache_invalidate(f"standings:{tournament_id}")       # standings cambiano dopo ogni risultato
     cache_invalidate(f"result-reports:{tournament_id}")  # report map obsoleta
@@ -500,6 +507,7 @@ def report_result(
     non si aggiunge un passaggio a chi non l'ha chiesto.
     """
     tournament = load_tournament_for_staff(tournament_id, user, db)
+    _ensure_open_or_owned(tournament, user, db)
     pairing = _load_pairing_of_round(tournament_id, pairing_id, db)
 
     if staff_role(tournament_id, user.id, db) == StaffRole.JUDGE             and not owns_tournament(tournament, user, db)             and tournament_has_scorekeeper(tournament_id, db):
@@ -518,7 +526,13 @@ def report_result(
         _invalidate_round_caches(tournament_id)
         return round_out(pairing.round, latest_result_reports(tournament_id, db))
 
+    before = f"{pairing.match_wins_a}-{pairing.match_wins_b}" if pairing.result else "nessuno"
     apply_pairing_result(tournament_id, pairing, payload, db)
+    if tournament.status != TournamentStatus.RUNNING:
+        write_audit(db, tournament_id, user.id, "correct_result",
+                    f"Tavolo {pairing.table_number} round {pairing.round.number}, a torneo chiuso: "
+                    f"{before} → {payload.match_wins_a}-{payload.match_wins_b}")
+        db.commit()
     db.refresh(pairing.round)
     _invalidate_round_caches(tournament_id)
     return round_out(pairing.round)
@@ -537,6 +551,7 @@ def confirm_staff_report(
     l'ha proposto: due paia di occhi, che è tutto il senso del ruolo.
     """
     tournament = load_tournament_for_staff(tournament_id, user, db)
+    _ensure_open_or_owned(tournament, user, db)
     ruolo = staff_role(tournament_id, user.id, db)
     if not owns_tournament(tournament, user, db)             and ruolo not in {StaffRole.SCOREKEEPER, StaffRole.HEAD_JUDGE}:
         raise HTTPException(status_code=403, detail="Conferma chi tiene il tabellone")
@@ -710,8 +725,14 @@ def regenerate_round(
 
 # ── #41 Statistiche meta (archetipi + win rate) ───────────────
 def compute_meta_stats(tournament_id: int, db: Session) -> list[MetaStatRow]:
-    """Ripartizione per archetipo: quanti l'hanno giocato e come è andata."""
+    """Ripartizione per archetipo: quanti l'hanno giocato e come è andata.
+
+    I bye non contano: sono punti in classifica, ma nessun mazzo li ha vinti."""
     standings = calculate_standings(tournament_id, db)
+    byes = Counter(db.scalars(
+        select(Pairing.player_a_registration_id).join(Round)
+        .where(Round.tournament_id == tournament_id, Pairing.player_b_registration_id.is_(None))
+    ).all())
     regs = db.scalars(select(Registration).where(Registration.tournament_id == tournament_id)).all()
     arch_by_reg = {r.id: (r.archetype.strip() or "Sconosciuto") for r in regs}
     agg: dict[str, dict] = {}
@@ -726,7 +747,7 @@ def compute_meta_stats(tournament_id: int, db: Session) -> list[MetaStatRow]:
             w = d = ls = 0
         a = agg.setdefault(arch, {"players": 0, "wins": 0, "draws": 0, "losses": 0})
         a["players"] += 1
-        a["wins"] += w
+        a["wins"] += max(0, w - byes[s.registration_id])
         a["draws"] += d
         a["losses"] += ls
     rows = []

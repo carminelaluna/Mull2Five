@@ -505,6 +505,8 @@
     <string name="inbox_cancelled">Tournament cancelled</string>
     <string name="inbox_cancelled_refunded">Tournament cancelled: your refund is on its way</string>
     <string name="inbox_cancelled_requested">Tournament cancelled: the store will refund you</string>
+    <string name="inbox_changed">Date, time or venue changed</string>
+    <string name="inbox_removed">You\'re no longer registered: the organizer removed you</string>
     <string name="inbox_ticket_new">New report</string>
     <string name="inbox_ticket_reply">New reply to a report</string>
     <string name="inbox_channel">Tournaments</string>

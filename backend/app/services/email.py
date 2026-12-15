@@ -7,6 +7,7 @@ subito, così quello che si verifica è successo davvero.
 """
 import logging
 import smtplib
+import ssl
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from email.message import EmailMessage
@@ -59,10 +60,16 @@ def _deliver(message: EmailMessage, mailbox: _Mailbox) -> None:
     try:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
             if settings.smtp_use_tls:
-                smtp.starttls()
+                # Con il contesto di default il certificato si controlla: senza, la
+                # password della casella andava a chiunque rispondesse al suo posto.
+                smtp.starttls(context=ssl.create_default_context())
             if mailbox.username and mailbox.password:
                 smtp.login(mailbox.username, mailbox.password)
             smtp.send_message(message)
+    except smtplib.SMTPRecipientsRefused:
+        # L'indirizzo è sbagliato, la casella funziona: nessun avviso. L'errore
+        # contiene l'indirizzo, che è di una persona: qui non si scrive.
+        logger.warning("Destinatario rifiutato dal server di %s", mailbox.from_email)
     except OSError as exc:      # server giù, timeout, credenziali rifiutate
         logger.warning("Email non inviata a %s: %s", message["To"], exc)
         # Una casella che non manda è un reset password che non arriva, e

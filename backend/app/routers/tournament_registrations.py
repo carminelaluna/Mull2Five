@@ -87,7 +87,7 @@ from backend.app.services.audit import write_audit
 from backend.app.services.card_names import english_deck
 from backend.app.services.decklists import validate_card_legality, validate_decklist
 from backend.app.services.email import Sender, send_email
-from backend.app.services.notifications import notify_registration_confirmed
+from backend.app.services.notifications import notify_registration_confirmed, notify_removed
 from backend.app.services.pairings import (
     decklists_locked,
     draw,
@@ -97,6 +97,7 @@ from backend.app.services.pairings import (
 from backend.app.services.payments import (
     PAYMENT_HOLD_MINUTES,
     amount_due,
+    is_settled,
     payment_methods,
     start_checkout,
 )
@@ -110,6 +111,7 @@ from backend.app.services.registrations import (
     promote_from_waitlist,
     release_hold,
     release_unpaid_holds,
+    taken_seats,
 )
 from backend.app.services.standings import compute_team_standings
 from backend.app.services.stores import active_suspension
@@ -381,10 +383,10 @@ def list_discount_codes(
 def create_discount_code(
     tournament_id: int,
     payload: DiscountCodeIn,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_organizer),
     db: Session = Depends(get_db),
 ) -> DiscountCode:
-    tournament = load_tournament_for_staff(tournament_id, user, db)
+    tournament = load_owned_tournament(tournament_id, user, db)
     gia = db.scalar(
         select(DiscountCode).where(
             DiscountCode.tournament_id == tournament.id, DiscountCode.code == payload.code
@@ -408,7 +410,7 @@ def create_discount_code(
 def delete_discount_code(
     tournament_id: int,
     code_id: int,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_organizer),
     db: Session = Depends(get_db),
 ) -> Response:
     """Toglie un codice dalla circolazione.
@@ -417,7 +419,7 @@ def delete_discount_code(
     cancellarlo cambierebbe il conto di chi si è già iscritto con quello sconto,
     e quel conto è stato promesso. Chiuso vuol dire che non ne entrano altri.
     """
-    tournament = load_tournament_for_staff(tournament_id, user, db)
+    tournament = load_owned_tournament(tournament_id, user, db)
     code = db.scalar(
         select(DiscountCode).where(
             DiscountCode.id == code_id, DiscountCode.tournament_id == tournament.id
@@ -470,16 +472,7 @@ def register_for_tournament(
     release_unpaid_holds(db, tournament_id)
     # Dopo, perché quella fa commit e scioglierebbe il lock.
     lock_seats(tournament_id, db)
-    # Chi ha annullato o si è ritirato non occupa un posto: è lo stesso conto
-    # che fa la promozione dalla lista d'attesa.
-    registered = db.scalar(
-        select(func.count(Registration.id)).where(
-            Registration.tournament_id == tournament_id,
-            Registration.waitlisted == False,  # noqa: E712
-            Registration.dropped == False,     # noqa: E712
-        )
-    )
-    is_full = bool(registered and registered >= tournament.capacity)
+    is_full = taken_seats(tournament_id, db) >= tournament.capacity
     existing = db.scalar(
         select(Registration).where(
             Registration.tournament_id == tournament_id,
@@ -1001,11 +994,17 @@ def set_drop(
 ) -> OrganizerRegistrationOut:
     tournament = load_owned_tournament(tournament_id, organizer, db)
     registration = load_registration_for_tournament(tournament_id, registration_id, db)
+    changed = registration.dropped != dropped
     registration.dropped = dropped
     db.commit()
     db.refresh(registration)
-    if dropped and not registration.waitlisted:
-        promote_from_waitlist(tournament, db)
+    cache_invalidate("tournaments:")
+    cache_invalidate(f"registrations:{tournament_id}")
+    cache_invalidate(f"my-reg:{tournament_id}:{registration.player_id}")
+    if dropped and changed:
+        notify_removed(tournament, [registration])
+        if not registration.waitlisted:
+            promote_from_waitlist(tournament, db)
     return organizer_registration_out(registration)
 
 
@@ -1060,7 +1059,7 @@ def bulk_drop(
     come ritirata, come fa già l'annullamento del giocatore.
     """
     tournament = load_owned_tournament(tournament_id, organizer, db)
-    fatti, saltati = 0, []
+    removed, saltati = [], []
     for registration in _selected(tournament.id, payload.registration_ids, db):
         if registration.payment and registration.payment.status == PaymentStatus.PAID:
             saltati.append(f"{_nome(registration)} (ha pagato)")
@@ -1068,13 +1067,15 @@ def bulk_drop(
         if not registration.dropped:
             registration.dropped = True
             db.add(registration)
-            fatti += 1
+            removed.append(registration)
     db.commit()
     cache_invalidate(f"registrations:{tournament_id}")
+    cache_invalidate(f"my-reg:{tournament_id}:")
     cache_invalidate("tournaments:")
-    if fatti:
+    if removed:
+        notify_removed(tournament, removed)
         promote_from_waitlist(tournament, db)   # i posti liberati vanno a chi aspetta
-    return BulkResultOut(done=fatti, skipped=saltati)
+    return BulkResultOut(done=len(removed), skipped=saltati)
 
 
 @router.post("/{tournament_id}/drop-unpaid", response_model=DropUnpaidOut)
@@ -1100,7 +1101,7 @@ def drop_unpaid(
                 Registration.dropped.is_(False),
             ).options(joinedload(Registration.player), joinedload(Registration.payment))
         ).unique().all()
-        if not registration.payment or registration.payment.status != PaymentStatus.PAID
+        if not is_settled(registration, tournament)
     ]
     names = sorted(r.player.display_name for r in unpaid)
     if dry_run or not unpaid:
@@ -1110,17 +1111,11 @@ def drop_unpaid(
     write_audit(db, tournament.id, organizer.id, "unpaid_dropped", ", ".join(names)[:1000])
     db.commit()
 
-    def waiting() -> int:
-        return db.scalar(select(func.count(Registration.id)).where(
-            Registration.tournament_id == tournament.id, Registration.waitlisted.is_(True),
-        )) or 0
-
-    before = waiting()
-    for _ in range(min(len(unpaid), before)):
-        promote_from_waitlist(tournament, db)   # uno per posto liberato
+    notify_removed(tournament, unpaid)
+    promoted = promote_from_waitlist(tournament, db)
     cache_invalidate(f"registrations:{tournament.id}")
     cache_invalidate("tournaments:")
-    return DropUnpaidOut(dropped=names, promoted=before - waiting())
+    return DropUnpaidOut(dropped=names, promoted=promoted)
 
 
 @router.put("/{tournament_id}/registrations/{registration_id}/fixed-table", response_model=OrganizerRegistrationOut)
@@ -1421,13 +1416,7 @@ def add_walk_in(
     check_not_suspended(player, tournament, db, at_desk=True)
     answers = validate_answers(tournament.id, payload.answers, db, enforce_required=False)
     lock_seats(tournament_id, db)
-    active = db.scalar(
-        select(func.count(Registration.id)).where(
-            Registration.tournament_id == tournament_id,
-            Registration.waitlisted == False,  # noqa: E712
-        )
-    ) or 0
-    is_full = active >= tournament.capacity
+    is_full = taken_seats(tournament_id, db) >= tournament.capacity
     registration = Registration(
         tournament_id=tournament_id,
         player_id=player.id,
@@ -1449,6 +1438,8 @@ def add_walk_in(
     db.commit()
     cache_invalidate(f"registrations:{tournament_id}")
     cache_invalidate("tournaments:")
+    if not player.is_guest:
+        notify_registration_confirmed(registration)   # iscritto da altri: deve saperlo
     return organizer_registration_out(
         load_registration_for_tournament(tournament_id, registration.id, db)
     )
@@ -1479,9 +1470,7 @@ def import_registrations(
         raise HTTPException(status_code=422, detail=f"Al massimo {IMPORT_LIMIT} righe per volta")
 
     lock_seats(tournament.id, db)
-    active = db.scalar(select(func.count(Registration.id)).where(
-        Registration.tournament_id == tournament.id, Registration.waitlisted.is_(False),
-    )) or 0
+    active = taken_seats(tournament.id, db)
     already = set(db.scalars(
         select(User.email).join(Registration, Registration.player_id == User.id)
         .where(Registration.tournament_id == tournament.id)

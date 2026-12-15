@@ -228,6 +228,8 @@ fun phrase(context: Context, n: AppNotification): String {
                 else -> R.string.inbox_cancelled
             },
         )
+        "changed" -> context.getString(R.string.inbox_changed)
+        "removed" -> context.getString(R.string.inbox_removed)
         "ticket_new" -> context.getString(R.string.inbox_ticket_new)
         "ticket_reply" -> context.getString(R.string.inbox_ticket_reply)
         else -> context.getString(R.string.inbox_other)

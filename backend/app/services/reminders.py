@@ -21,18 +21,19 @@ from sqlalchemy.orm import Session, joinedload
 from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
 from backend.app.models import (
-    PaymentStatus,
     Registration,
     Tournament,
     TournamentStatus,
 )
 from backend.app.services.email import event_announcement_html, send_email
 from backend.app.services.inbox import event_url, notify
+from backend.app.services.payments import amount_due, is_settled, payment_methods
 
 
-def reminder_body(player_name: str, tournament: Tournament, to_pay: bool) -> str:
+def reminder_body(player_name: str, tournament: Tournament, due_cents: int) -> str:
     """Il testo del promemoria. Fuori dalla funzione che manda, così un test può
-    leggerlo senza un server SMTP."""
+    leggerlo senza un server SMTP. `due_cents` è quanto resta da pagare a lui,
+    sconti compresi: zero se è a posto."""
     pagina = f"{str(get_settings().frontend_url).rstrip('/')}/event.html?id={tournament.ref}"
     ora = f" alle {tournament.start_time}" if tournament.start_time else ""
     righe = [
@@ -49,11 +50,17 @@ def reminder_body(player_name: str, tournament: Tournament, to_pay: bool) -> str
             righe.append(f"Stanza: {tournament.online_link}")
     elif tournament.place:
         righe.append(f"Dove: {tournament.place}")
-    if to_pay:
+    if due_cents:
         # Chi deve ancora pagare lo scopre adesso, non al banco con la fila dietro.
-        quota = f"{tournament.entry_fee_cents / 100:.2f} {tournament.currency}"
-        righe += ["", f"L'iscrizione risulta ancora da pagare ({quota}): "
-                      "puoi farlo dalla pagina del torneo."]
+        quota = f"{due_cents / 100:.2f} {tournament.currency}"
+        methods = payment_methods(tournament)
+        if methods == ["at_event"]:
+            come = "si paga al banco, il giorno del torneo."
+        elif "at_event" in methods:
+            come = "puoi farlo dalla pagina del torneo, o al banco."
+        else:
+            come = "puoi farlo dalla pagina del torneo."
+        righe += ["", f"L'iscrizione risulta ancora da pagare ({quota}): {come}"]
     if tournament.decklist_required:
         righe += ["", "Ricordati la lista del mazzo."]
     righe += ["", f"Tutti i dettagli: {pagina}", "", "Mull2Five"]
@@ -85,7 +92,8 @@ def send_event_reminders(db: Session) -> int:
                 Registration.waitlisted == False,   # noqa: E712
                 Registration.dropped == False,      # noqa: E712
             )
-            .options(joinedload(Registration.player), joinedload(Registration.payment))
+            .options(joinedload(Registration.player), joinedload(Registration.payment),
+                     joinedload(Registration.discount_code))
         ).all()
         bells.append(([reg.player_id for reg in registrations], tournament.name,
                       tournament.start_time or "", tournament.id))
@@ -94,10 +102,8 @@ def send_event_reminders(db: Session) -> int:
                 break
             if not reg.player or not reg.player.email:
                 continue
-            to_pay = bool(tournament.entry_fee_cents) and not (
-                reg.payment and reg.payment.status == PaymentStatus.PAID
-            )
-            body = reminder_body(reg.player.display_name, tournament, to_pay)
+            due = 0 if is_settled(reg, tournament) else amount_due(reg, tournament)
+            body = reminder_body(reg.player.display_name, tournament, due)
             html = event_announcement_html(tournament.name, "Si gioca domani", body)
             if send_email(reg.player.email, f"Domani: {tournament.name}", body, html):
                 sent += 1

@@ -56,7 +56,7 @@ def test_robots_hides_private_pages_and_points_to_the_sitemap(client):
 
 
 def test_the_sitemap_lists_public_pages_tournaments_and_stores(client):
-    _, slug, ids = _store_with_tournaments(client)
+    org, slug, ids = _store_with_tournaments(client)
     sitemap = client.get("/sitemap.xml")
     assert sitemap.status_code == 200 and "xml" in sitemap.headers["content-type"]
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
@@ -64,7 +64,7 @@ def test_the_sitemap_lists_public_pages_tournaments_and_stores(client):
     assert "http://testserver/events.html" in urls and "http://testserver/privacy.html" in urls
     # Il link che Google Play mostra per eliminare l'account: va trovato anche dai motori.
     assert "http://testserver/elimina-account.html" in urls
-    codes = {name: client.get(f"/api/tournaments/{ids[name]}").json()["public_id"] for name in ("published", "draft")}
+    codes = {name: client.get(f"/api/tournaments/{ids[name]}", headers=org).json()["public_id"] for name in ("published", "draft")}
     assert f"http://testserver/event.html?id={codes['published']}" in urls
     assert f"http://testserver/event.html?id={codes['draft']}" not in urls
     assert f"http://testserver/store.html?s={slug}" in urls

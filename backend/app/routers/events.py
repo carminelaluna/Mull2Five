@@ -7,6 +7,7 @@ pagina pubblica e calendario. Chi è nominato capojudge sull'evento lo è su
 tutte le tappe: vedi `staff_role` in routers/tournaments.py.
 """
 import re
+from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_, select
@@ -53,28 +54,49 @@ def _unique_slug(name: str, db: Session) -> str:
     return slug
 
 
+# Le tappe che il pubblico vede: una bozza la conosce solo chi la sta preparando.
+HIDDEN_STAGES = (TournamentStatus.CANCELLED, TournamentStatus.DRAFT)
+
+
+def _events_out(events: list[Event], db: Session) -> list[EventOut]:
+    """Le manifestazioni con il numero di tappe e il negozio, in due query quante
+    che siano: erano due a testa, e l'elenco pubblico rallentava crescendo."""
+    if not events:
+        return []
+    counts = dict(db.execute(
+        select(Tournament.event_id, func.count(Tournament.id))
+        .where(Tournament.event_id.in_([e.id for e in events]), Tournament.status.not_in(HIDDEN_STAGES))
+        .group_by(Tournament.event_id)
+    ).all())
+    slugs = dict(db.execute(
+        select(Organization.id, Organization.slug)
+        .where(Organization.id.in_({e.organization_id for e in events if e.organization_id}))
+    ).all())
+    return [EventOut.model_validate(e).model_copy(update={
+        "tournament_count": counts.get(e.id, 0), "organization_slug": slugs.get(e.organization_id),
+    }) for e in events]
+
+
 def _event_out(event: Event, db: Session) -> EventOut:
-    count = db.scalar(
-        select(func.count(Tournament.id)).where(Tournament.event_id == event.id)
-    ) or 0
-    org_slug = db.scalar(
-        select(Organization.slug).where(Organization.id == event.organization_id)
-    ) if event.organization_id else None
-    return EventOut.model_validate(event).model_copy(
-        update={"tournament_count": count, "organization_slug": org_slug}
-    )
+    return _events_out([event], db)[0]
+
+
+def _events_owner_out(events: list[Event], db: Session) -> list[EventOwnerOut]:
+    """Le manifestazioni per chi le organizza: i dati pubblici piu gli avvisi."""
+    stages: dict[int, list[Tournament]] = defaultdict(list)
+    for stage in db.scalars(select(Tournament).where(
+        Tournament.event_id.in_([e.id for e in events]), Tournament.status != TournamentStatus.CANCELLED,
+    ).order_by(Tournament.id)):
+        stages[stage.event_id].append(stage)
+    return [
+        EventOwnerOut(**{**out.model_dump(), "tournament_count": len(stages[event.id])},
+                      warnings=event_warnings(event, stages[event.id]))
+        for event, out in zip(events, _events_out(events, db), strict=True)
+    ]
 
 
 def _event_owner_out(event: Event, db: Session) -> EventOwnerOut:
-    """La manifestazione per chi la organizza: i dati pubblici piu gli avvisi."""
-    stages = db.scalars(
-        select(Tournament).where(
-            Tournament.event_id == event.id, Tournament.status != TournamentStatus.CANCELLED
-        )
-    ).all()
-    return EventOwnerOut(
-        **_event_out(event, db).model_dump(), warnings=event_warnings(event, list(stages))
-    )
+    return _events_owner_out([event], db)[0]
 
 
 def _check_period(starts_on, ends_on) -> None:
@@ -130,7 +152,7 @@ def my_events(
         select(Event).where(or_(mine, Event.organization_id.in_(stores)) if stores else mine)
         .order_by(Event.starts_on.desc())
     ).all()
-    return [_event_owner_out(e, db) for e in events]
+    return _events_owner_out(list(events), db)
 
 
 @router.get("/public", response_model=list[EventOut])
@@ -143,7 +165,7 @@ def list_public_events(
         select(Event).where(Event.is_public.is_(True)).order_by(Event.starts_on.desc())
         .limit(limit).offset(offset)
     ).all()
-    return [_event_out(e, db) for e in events]
+    return _events_out(list(events), db)
 
 
 @router.get("/by-slug/{slug}", response_model=EventPublicOut)
@@ -154,7 +176,7 @@ def public_event(slug: str, db: Session = Depends(get_db)) -> EventPublicOut:
         raise HTTPException(status_code=404, detail="Evento non trovato")
     tournaments = tournament_with_counts(
         select(Tournament)
-        .where(Tournament.event_id == event.id, Tournament.status != TournamentStatus.CANCELLED)
+        .where(Tournament.event_id == event.id, Tournament.status.not_in(HIDDEN_STAGES))
         .order_by(Tournament.starts_on.asc()),
         db,
     )

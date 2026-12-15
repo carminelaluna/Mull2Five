@@ -15,10 +15,11 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from starlette.middleware.gzip import GZipMiddleware
 
 from backend.app.core.alerting import alerting_enabled, send_alert
+from backend.app.core.body_limit import BodyLimitMiddleware
 from backend.app.core.config import LOCAL_ENVS, get_settings
 from backend.app.core.limiter import limiter
 from backend.app.core.monitoring import metrics_middleware, metrics_response
@@ -230,6 +231,7 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
+app.add_middleware(BodyLimitMiddleware)
 
 
 @app.exception_handler(Exception)
@@ -279,6 +281,18 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
         "detail": "Già fatto: la richiesta è arrivata due volte, o qualcun altro l'ha "
                   "appena fatta. Ricarica la pagina per vedere com'è adesso.",
     })
+
+
+@app.exception_handler(DataError)
+@app.exception_handler(OverflowError)
+async def data_error_handler(request: Request, exc: Exception):
+    """Un valore che il database non può tenere: un numero di trenta cifre in un
+    indirizzo, un carattere nullo, un testo oltre la colonna. È sbagliata la
+    richiesta, non il sito: 422, e nessun avviso su Telegram."""
+    route = request.scope.get("route")
+    logger.warning("Valore impossibile su %s %s: %s", request.method,
+                   getattr(route, "path", request.url.path), type(exc).__name__)
+    return JSONResponse(status_code=422, content={"detail": "Dati non validi: un valore è troppo grande o troppo lungo"})
 
 
 @app.exception_handler(RequestValidationError)

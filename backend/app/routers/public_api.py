@@ -28,6 +28,7 @@ from backend.app.models import (
 from backend.app.schemas import ApiPairingsOut, ApiPlayerOut, ApiTournamentOut, StandingOut
 from backend.app.services.api_keys import hash_key
 from backend.app.services.pairings import calculate_standings
+from backend.app.services.registrations import counts_as_registered
 
 router = APIRouter(prefix="/v1", tags=["public-api"])
 
@@ -70,7 +71,7 @@ def _counts(ids: list[int], db: Session) -> tuple[dict[int, int], dict[int, int]
         return {}, {}
     registered = dict(db.execute(
         select(Registration.tournament_id, func.count(Registration.id))
-        .where(Registration.tournament_id.in_(ids), Registration.waitlisted.is_(False))
+        .where(Registration.tournament_id.in_(ids), counts_as_registered())
         .group_by(Registration.tournament_id)
     ).all())
     rounds = dict(db.execute(

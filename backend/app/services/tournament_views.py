@@ -33,6 +33,7 @@ from backend.app.services.payments import (
     entry_fee_now,
     online_payments_enabled,
 )
+from backend.app.services.registrations import counts_as_registered
 
 
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -175,6 +176,7 @@ def tournament_with_counts(stmt: Select[tuple[Tournament]], db: Session) -> list
             Registration.tournament_id,
             func.count(Registration.id).label("cnt"),
         )
+        .where(counts_as_registered())
         .group_by(Registration.tournament_id)
         .subquery("reg_counts")
     )

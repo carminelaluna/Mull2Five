@@ -10,7 +10,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 from anyio import from_thread
-from sqlalchemy import and_, delete, func, or_, select, update
+from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.core.cache import cache_invalidate
@@ -87,52 +87,89 @@ def lock_seats(tournament_id: int, db: Session) -> None:
     db.execute(select(Tournament.id).where(Tournament.id == tournament_id).with_for_update())
 
 
-def promote_from_waitlist(tournament: Tournament, db: Session) -> None:
-    """Promuove il primo in lista d'attesa se si è liberato un posto.
+def taken_seats(tournament_id: int, db: Session) -> int:
+    """I posti occupati: chi aspetta in lista o si è ritirato non ne occupa.
+    Per decidere se c'è posto va chiamata dopo `lock_seats`."""
+    return db.scalar(
+        select(func.count(Registration.id)).where(
+            Registration.tournament_id == tournament_id,
+            Registration.waitlisted.is_(False),
+            Registration.dropped.is_(False),
+        )
+    ) or 0
+
+
+def counts_as_registered():
+    """La condizione SQL di «iscritti» in ogni pagina: chi ha un posto, più chi si è
+    ritirato dopo aver giocato. Chi aspetta in lista o ha annullato no: contandoli,
+    un torneo con un posto libero risultava pieno e la pagina non faceva iscrivere."""
+    played = exists().where(or_(
+        Pairing.player_a_registration_id == Registration.id,
+        Pairing.player_b_registration_id == Registration.id,
+    ))
+    return and_(Registration.waitlisted.is_(False), or_(Registration.dropped.is_(False), played))
+
+
+def registered_count(tournament_id: int, db: Session) -> int:
+    return db.scalar(
+        select(func.count(Registration.id))
+        .where(Registration.tournament_id == tournament_id, counts_as_registered())
+    ) or 0
+
+
+def promote_from_waitlist(tournament: Tournament, db: Session) -> int:
+    """Fa entrare chi aspetta, uno per ogni posto libero. Ritorna quanti.
+
+    Solo prima dell'inizio: un ritiro a torneo in corso mandava "Sei dentro!" a
+    chi era a casa. Ne entrava anche uno solo per volta, pure con la capienza
+    alzata di quattro posti, e fra loro chi era già stato tolto.
 
     Chi aveva già avuto il posto e non l'ha pagato in tempo aspetta dietro agli
     altri: ha ancora `promoted_at` (sweep_waitlist_deadlines), e la coda lo
     mette in fondo. Prima tornava primo e veniva ripromosso subito.
     """
+    if tournament.status not in (TournamentStatus.DRAFT, TournamentStatus.PUBLISHED):
+        return 0
     lock_seats(tournament.id, db)
-    active = db.scalar(
-        select(func.count(Registration.id)).where(
-            Registration.tournament_id == tournament.id,
-            Registration.waitlisted == False,  # noqa: E712
-            Registration.dropped == False,     # noqa: E712
-        )
-    )
-    if active and active >= tournament.capacity:
-        return
-    next_in_line = db.scalar(
+    free = tournament.capacity - taken_seats(tournament.id, db)
+    promoted = list(db.scalars(
         select(Registration)
         .where(
             Registration.tournament_id == tournament.id,
-            Registration.waitlisted == True,  # noqa: E712
+            Registration.waitlisted.is_(True),
+            Registration.dropped.is_(False),
         )
         .order_by(Registration.promoted_at.is_not(None), Registration.created_at, Registration.id)
+        .limit(free)
         .options(joinedload(Registration.player))
-    )
-    if not next_in_line:
-        return
-    next_in_line.waitlisted = False
-    # L'orologio parte solo per chi deve pagare online, e solo prima dell'inizio (#32).
-    on_clock = tournament.status == TournamentStatus.PUBLISHED and must_pay_online(next_in_line, tournament)
-    next_in_line.promoted_at = datetime.now(UTC) if on_clock else None
+    ).all()) if free > 0 else []
+    if not promoted:
+        return 0
+    on_clock: dict[int, bool] = {}
+    for registration in promoted:
+        registration.waitlisted = False
+        # L'orologio parte solo per chi deve pagare online, e solo prima dell'inizio (#32).
+        on_clock[registration.id] = (
+            tournament.status == TournamentStatus.PUBLISHED and must_pay_online(registration, tournament))
+        registration.promoted_at = datetime.now(UTC) if on_clock[registration.id] else None
     db.commit()
+    cache_invalidate("tournaments:")
     cache_invalidate(f"registrations:{tournament.id}")
-    cache_invalidate(f"my-reg:{tournament.id}:{next_in_line.player_id}")
-    notify(db, [next_in_line.player_id], "waitlist_in", context=tournament.name,
-           detail=str(WAITLIST_PAY_HOURS) if on_clock else "", url=event_url(tournament.id))
-    try:
-        send_email(
-            next_in_line.player.email,
-            f"{tournament.name} — Sei dentro!",
-            _promotion_text(next_in_line, tournament),
-            sender=Sender.PAYMENTS if on_clock else Sender.GENERAL,
-        )
-    except Exception:
-        pass
+    for registration in promoted:
+        must_pay = on_clock[registration.id]
+        cache_invalidate(f"my-reg:{tournament.id}:{registration.player_id}")
+        notify(db, [registration.player_id], "waitlist_in", context=tournament.name,
+               detail=str(WAITLIST_PAY_HOURS) if must_pay else "", url=event_url(tournament.id))
+        try:
+            send_email(
+                registration.player.email,
+                f"{tournament.name} — Sei dentro!",
+                _promotion_text(registration, tournament),
+                sender=Sender.PAYMENTS if must_pay else Sender.GENERAL,
+            )
+        except Exception:  # noqa: BLE001 — il posto è già suo, e la campanella gliel'ha detto
+            logger.exception("Email di promozione non mandata (iscrizione %s)", registration.id)
+    return len(promoted)
 
 
 def _promotion_text(registration: Registration, tournament: Tournament) -> str:
