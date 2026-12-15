@@ -26,8 +26,10 @@ import it.mull2five.app.data.Tournament
 import it.mull2five.app.data.TournamentRole
 import it.mull2five.app.data.hasResults
 import it.mull2five.app.data.isOpen
+import it.mull2five.app.data.nextBracketMatches
 import it.mull2five.app.data.seats
 import it.mull2five.app.data.toWarnAbout
+import it.mull2five.app.data.topCutIsNext
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.UiText
 import kotlinx.coroutines.launch
@@ -40,12 +42,20 @@ data class Managed(
     val penalties: List<Penalty>,
     val deckChecks: List<TableDeckCheck>,
     val staff: List<StaffMember>,
+    /** Chi si è ritirato. Si sa solo a svizzera finita, quando decide quanti entrano nella Top cut. */
+    val dropped: Set<Int> = emptySet(),
 ) {
     val running: Boolean get() = tournament.status == "running"
     val lastRound: Round? get() = rounds.lastOrNull()
 
     /** Il turno dopo si può generare: tutti i tavoli dell'ultimo hanno un risultato. */
     val roundDone: Boolean get() = lastRound?.pairings.orEmpty().none { it.isOpen }
+
+    /** 2 sono le semifinali; `null` se si gioca ancora la svizzera. */
+    val nextBracketMatches: Int? get() = tournament.nextBracketMatches(rounds, dropped)
+
+    /** Dopo la finale non c'è altro da generare: chiederlo al server chiude il torneo. */
+    val canCreateRound: Boolean get() = running && role.canRunRounds && nextBracketMatches != 0
 
     /**
      * Il turno che chi guarda può rifare: l'ultimo, prima che un tavolo abbia un
@@ -107,7 +117,12 @@ class ManageViewModel(private val c: AppContainer, private val id: Int) : ViewMo
                 val role = api.myRole(id)
                 // Non più nello staff: la schermata non ha niente da mostrare.
                 if (!role.isStaff) throw ApiException(403, c.texts.translate("Torneo non trovato"))
-                Managed(api.tournament(id), role, rounds(), api.penalties(id), api.tableDeckChecks(id), api.staff(id))
+                val tournament = api.tournament(id)
+                val rounds = rounds()
+                Managed(
+                    tournament, role, rounds, api.penalties(id), api.tableDeckChecks(id), api.staff(id),
+                    dropped(tournament, rounds),
+                )
             }.onSuccess { if (started == version) state = Load.Ready(it) }
                 .onFailure { if (state !is Load.Ready) state = Load.Failed(c.messageOf(it)) }
             loadTab()
@@ -120,16 +135,23 @@ class ManageViewModel(private val c: AppContainer, private val id: Int) : ViewMo
         if (busy || !current.running) return
         val started = version
         c.attempt {
+            val tournament = api.tournament(id)
+            val rounds = rounds()
             current.copy(
-                tournament = api.tournament(id),
-                rounds = rounds(),
+                tournament = tournament,
+                rounds = rounds,
                 penalties = api.penalties(id),
                 deckChecks = api.tableDeckChecks(id),
+                dropped = dropped(tournament, rounds),
             )
         }.onSuccess { if (started == version) state = Load.Ready(it) }
     }
 
     private suspend fun rounds(): List<Round> = api.rounds(id).sortedBy { it.number }
+
+    private suspend fun dropped(t: Tournament, rounds: List<Round>): Set<Int> =
+        if (!t.topCutIsNext(rounds)) emptySet()
+        else api.standings(id).filter { it.dropped }.map { it.registrationId }.toSet()
 
     private suspend fun loadTab() {
         when (tab) {

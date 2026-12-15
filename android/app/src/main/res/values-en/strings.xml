@@ -551,6 +551,10 @@
     <string name="manage_start_text">The site pairs the first round and notifies the players. Registration closes.</string>
     <string name="manage_started">Tournament started.</string>
     <string name="manage_next_round">Create round %1$d</string>
+    <string name="manage_next_final">Create the final</string>
+    <string name="manage_next_semifinals">Create the semifinals</string>
+    <string name="manage_next_quarterfinals">Create the quarterfinals</string>
+    <string name="manage_next_round_of_16">Create the round of 16</string>
     <string name="manage_next_round_yes">Create</string>
     <string name="manage_next_round_text">Players see the new tables right away and get a notification. Results of the previous round are locked.</string>
     <string name="manage_next_round_wait">Available once every table has a result.</string>

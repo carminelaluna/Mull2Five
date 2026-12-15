@@ -105,6 +105,36 @@ val Round.seats: Set<Pair<Int, Set<Int?>>>
  */
 fun List<Round>.toWarnAbout(): Round? = lastOrNull { it.outdated && (it.id == last().id || it.phase != "swiss") }
 
+/** I posti di un tabellone: la potenza di due che contiene questi giocatori. */
+private fun bracketSize(players: Int): Int {
+    var size = 2
+    while (size < players) size *= 2
+    return size
+}
+
+private val List<Round>.seated: Set<Int>
+    get() = flatMap { it.pairings }.flatMap { listOfNotNull(it.playerARegistrationId, it.playerBRegistrationId) }.toSet()
+
+/** La svizzera è finita: il prossimo turno è il primo della Top cut. */
+fun Tournament.topCutIsNext(rounds: List<Round>): Boolean {
+    if (structure != "swiss_topcut" || rounds.lastOrNull()?.phase != "swiss") return false
+    // Senza un numero scelto i turni svizzeri sono quelli che bastano per i giocatori.
+    val planned = if (swissRounds > 0) swissRounds else bracketSize(rounds.seated.size).countTrailingZeroBits()
+    return rounds.size >= planned
+}
+
+/**
+ * Gli incontri del prossimo turno di tabellone, bye compresi: 2 sono le semifinali
+ * (console.js, nextBracketMatches). `null` se si gioca ancora la svizzera, 0 se la
+ * finale c'è già.
+ */
+fun Tournament.nextBracketMatches(rounds: List<Round>, dropped: Set<Int>): Int? {
+    val last = rounds.lastOrNull() ?: return null
+    if (last.phase != "swiss") return last.pairings.size / 2
+    if (!topCutIsNext(rounds)) return null
+    return bracketSize(minOf(topCutSize, (rounds.seated - dropped).size)) / 2
+}
+
 /** I tavoli da mostrare: uno dei filtri, e il numero del tavolo o un pezzo di nome. */
 enum class TableFilter { ALL, OPEN, TO_CONFIRM, MINE }
 

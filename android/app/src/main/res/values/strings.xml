@@ -568,6 +568,10 @@
     <string name="manage_start_text">Il sito abbina il primo turno e avvisa i giocatori. Le iscrizioni si chiudono.</string>
     <string name="manage_started">Torneo avviato.</string>
     <string name="manage_next_round">Genera il turno %1$d</string>
+    <string name="manage_next_final">Genera la finale</string>
+    <string name="manage_next_semifinals">Genera le semifinali</string>
+    <string name="manage_next_quarterfinals">Genera i quarti</string>
+    <string name="manage_next_round_of_16">Genera gli ottavi</string>
     <string name="manage_next_round_yes">Genera</string>
     <string name="manage_next_round_text">I giocatori vedono subito i nuovi tavoli e ricevono l\'avviso. I risultati del turno di prima si bloccano.</string>
     <string name="manage_next_round_wait">Si può quando tutti i tavoli hanno un risultato.</string>

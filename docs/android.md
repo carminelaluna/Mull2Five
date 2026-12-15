@@ -121,6 +121,10 @@ controlla il server a ogni chiamata, l'app nasconde solo i pulsanti):
   "Chiudi il torneo". Toccando un tavolo: risultato (o conferma di quello
   proposto), chi lo segue, tempo in più, stato del tavolo, e per ogni giocatore
   penalità, deck check e "Assente". Si aggiorna ogni dieci secondi.
+  "Genera il turno" nel tabellone dice cosa genera ("Genera le semifinali", "Genera
+  la finale") e con la finale già abbinata sparisce: la regola è quella del sito,
+  `nextBracketMatches` in `ManageModels.kt` come in `console.js`. Chi cambia una
+  cambia anche l'altra.
   **"Rifai il turno"** (dal 15/12/2026, dopo la 2.0.1) e l'avviso che compare
   quando un risultato è stato corretto a turno già abbinato sono quelli del sito:
   regole in `docs/regia.md`, "Rifare un turno". Quando l'avviso compare l'elenco
