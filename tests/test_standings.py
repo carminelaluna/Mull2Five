@@ -30,19 +30,38 @@ def _mtr_tournament():
 
 def test_mtr_game_win_breaks_a_tie_on_omw():
     rows = compute_standings(*_mtr_tournament(), system="mtr")
-    # B e C: 3 punti e OMW 66,7% entrambi; C ha vinto più giochi (60% contro 50%).
+    # B e C: 3 punti e OMW 66,5% entrambi; C ha vinto più giochi (60% contro 50%).
     assert _order(rows) == ["A", "C", "B", "D"]
     r = _by_name(rows)
-    assert (r["C"]["opponent_match_win_percentage"], r["C"]["game_win_percentage"]) == (66.7, 60.0)
-    assert (r["B"]["opponent_match_win_percentage"], r["B"]["game_win_percentage"]) == (66.7, 50.0)
+    assert (r["C"]["opponent_match_win_percentage"], r["C"]["game_win_percentage"]) == (66.5, 60.0)
+    assert (r["B"]["opponent_match_win_percentage"], r["B"]["game_win_percentage"]) == (66.5, 50.0)
     assert r["A"]["opponent_game_win_percentage"] == 55.0   # B 50% e C 60%
 
 
-def test_mtr_percentages_never_go_below_a_third():
+def test_mtr_percentages_never_go_below_33():
     r = _by_name(compute_standings(*_mtr_tournament(), system="mtr"))
-    # D non ha vinto né un match né un gioco: per gli spareggi vale 33,3%, non 0.
-    assert r["D"]["match_win_percentage"] == 33.3
-    assert r["D"]["game_win_percentage"] == 33.3
+    # D non ha vinto né un match né un gioco: per gli spareggi vale 33%, non 0.
+    assert r["D"]["match_win_percentage"] == 33.0
+    assert r["D"]["game_win_percentage"] == 33.0
+
+
+def test_mtr_standings_match_eventlink():
+    """Un torneo vero di dieci giocatori: posizioni e percentuali sono quelle di
+    EventLink. Col minimo a un terzo C era quinto, alla pari di OMW con D ed E."""
+    players = [Player(i, n) for i, n in enumerate("ABCDEFGHIJ", start=1)]
+    ids = {p.name: p.id for p in players}
+    games = [
+        "CF 2-1", "IE 0-2", "HG 1-2", "BD 2-1", "JA 0-2",   # turno 1
+        "GE 0-2", "CD 0-2", "BA 0-2", "IF 0-2", "JH 1-2",   # turno 2
+        "AE 2-0", "FG 2-1", "CH 2-1", "BJ 2-1", "DI 2-0",   # turno 3
+    ]
+    matches = [Match(ids[g[0]], ids[g[1]], "A" if g[3] > g[5] else "B", int(g[3]), int(g[5])) for g in games]
+    rows = compute_standings(players, matches, system="mtr")
+    assert _order(rows)[:5] == ["A", "B", "C", "D", "E"]
+    shown = [(r["points"], r["opponent_match_win_percentage"], r["game_win_percentage"],
+              r["opponent_game_win_percentage"]) for r in rows[:5]]
+    assert shown == [(9, 55.4, 100.0, 49.9), (6, 66.6, 50.0, 68.1), (6, 55.6, 50.0, 59.5),
+                     (6, 55.4, 71.4, 44.3), (6, 55.4, 66.7, 56.8)]
 
 
 def test_mtr_a_bye_is_a_win_but_not_an_opponent():
@@ -52,7 +71,7 @@ def test_mtr_a_bye_is_a_win_but_not_an_opponent():
     assert (r["A"]["points"], r["A"]["record"]) == (3, "1/0/0")
     # Senza avversari veri l'OMW di A è 0, e il bye non entra nell'OMW di nessuno.
     assert r["A"]["opponent_match_win_percentage"] == 0.0
-    assert r["B"]["opponent_match_win_percentage"] == 33.3
+    assert r["B"]["opponent_match_win_percentage"] == 33.0
 
 
 # ── One Piece ──

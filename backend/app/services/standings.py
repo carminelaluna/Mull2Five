@@ -6,7 +6,9 @@ verifica con pochi numeri scritti a mano (tests/test_standings.py).
 
 Sistemi (fonti in TODO.md, "Parità con Melee"):
 - "mtr": Magic Tournament Rules, usato anche da Lorcana e Star Wars Unlimited.
-  Punti, poi OMW%, GW%, OGW%; nessuna percentuale sotto un terzo.
+  Punti, poi OMW%, GW%, OGW%; nessuna percentuale sotto 0,33. È 0,33 e non un
+  terzo: con un terzo chi ha affrontato un avversario senza vittorie finiva alla
+  pari con chi ne ha affrontato uno da 1-2, e l'ordine non era quello di EventLink.
 - "onepiece": Tournament Rules Manual 5.4. Punti, poi win rate proprio, poi win
   rate medio degli avversari; bye esclusi dal calcolo, minimo 0,33.
 - "pokemon": Play! Pokémon Tournament Rules Handbook 5.3. Punti, poi Op Win %,
@@ -15,7 +17,7 @@ Sistemi (fonti in TODO.md, "Parità con Melee"):
 """
 from dataclasses import dataclass, field
 
-MTR_FLOOR = 1 / 3
+MTR_FLOOR = 0.33
 ONE_PIECE_FLOOR = 0.33
 POKEMON_FLOOR = 0.25
 POKEMON_DROP_CAP = 0.75
@@ -56,7 +58,9 @@ class _Record:
 
 
 def _average(values: list[float]) -> float:
-    return sum(values) / len(values) if values else 0.0
+    # Arrotondata: la stessa media sommata in un altro ordine cambia all'ultima
+    # cifra, e due giocatori pari risultavano diversi.
+    return round(sum(values) / len(values), 10) if values else 0.0
 
 
 def _records(players: list[Player], matches: list[Match]) -> dict[int, _Record]:
@@ -245,7 +249,7 @@ class TeamMatch:
 def compute_team_standings(teams: dict[int, str], matches: list[TeamMatch]) -> list[dict]:
     """Classifica a squadre. L'incontro lo vince chi vince più posti: 3 punti,
     1 il pareggio, e il bye vale una vittoria. Spareggi: la percentuale di
-    vittorie delle squadre incontrate (mai sotto un terzo, come in MTR), poi i
+    vittorie delle squadre incontrate (mai sotto 0,33, come in MTR), poi i
     match individuali vinti."""
     rec = {tid: {"points": 0, "w": 0, "l": 0, "d": 0, "opps": [], "seats": 0} for tid in teams}
     for m in matches:
