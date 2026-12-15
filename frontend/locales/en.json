@@ -1456,5 +1456,22 @@
   "Genera semifinali": "Generate semifinals",
   "Genera quarti": "Generate quarterfinals",
   "Genera ottavi": "Generate round of 16",
-  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "No deadline: lists close when you start the tournament."
+  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "No deadline: lists close when you start the tournament.",
+  "Rifai la finale": "Redo the final",
+  "Rifai le semifinali": "Redo the semifinals",
+  "Rifai i quarti": "Redo the quarterfinals",
+  "Rifai gli ottavi": "Redo the round of 16",
+  "Rifai il turno {n}": "Redo round {n}",
+  "Rifà gli abbinamenti di questo turno con i risultati e gli iscritti di adesso": "Redoes this round's pairings with the current results and players",
+  "Gli abbinamenti, anche quelli scritti a mano, si rifanno con i risultati e gli iscritti di adesso. Il timer torna fermo, e chi cambia tavolo o avversario riceve l'avviso.": "The pairings, including any written by hand, are redone with the current results and players. The timer goes back to stopped, and anyone whose table or opponent changes is notified.",
+  "Risultati segnati dai giocatori e non ancora confermati: {n}. Si perdono.": "Results reported by players and not yet confirmed: {n}. They will be lost.",
+  "Chi esce dal tabellone non riceve nessun avviso: diglielo tu.": "Anyone no longer in the bracket gets no notification: tell them yourself.",
+  "Turno rifatto: gli abbinamenti sono gli stessi di prima.": "Round redone: the pairings are the same as before.",
+  "Turno rifatto: gli abbinamenti sono cambiati.": "Round redone: the pairings have changed.",
+  "{turno}: un risultato è stato corretto dopo gli abbinamenti.": "{turno}: a result was corrected after the pairings were made.",
+  "Gli incontri possono essere sbagliati: rifai il turno prima che si giochi.": "The matches may be wrong: redo the round before it is played.",
+  "Gli incontri possono essere sbagliati: prima di giocare, l'organizzatore o il capojudge deve rifare il turno.": "The matches may be wrong: before play starts, the organizer or the head judge must redo the round.",
+  "Il turno ha già dei risultati e non si può più rifare. Vai avanti così: la classifica è già corretta e il prossimo turno ne tiene conto.": "The round already has results and can no longer be redone. Carry on: the standings are already correct and the next round takes them into account.",
+  "Il turno ha già dei risultati e non si può più rifare: nel tabellone va avanti chi è già stato abbinato. Se la correzione era sbagliata, rimetti il risultato di prima con \"Modifica\".": "The round already has results and can no longer be redone: in the bracket, the players already paired go on. If the correction was wrong, put the previous result back with \"Edit\".",
+  "Lascia così": "Leave as is"
 }

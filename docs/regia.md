@@ -5,7 +5,8 @@ La schermata che si tiene aperta in sala mentre si gioca. Sta dentro l'evento
 monitor o per i judge, che nel back-office non entrano: il link sta nella scheda
 **Staff** (il pulsante "Regia a parte" è stato tolto il 14/12/2026). Dal 03/12/2026 sta anche
 **nell'app Android**: scheda Iscrizioni, "Tornei da gestire" (`docs/android.md`).
-Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
+Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano e rifare
+un turno.
 
 ## Cosa c'è
 
@@ -28,13 +29,49 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
 - Il **punteggio**, da una tendina con i soli risultati possibili per quel
   formato (al meglio di 1, 3, playoff). Un risultato già inserito si blocca e
   si cambia con "Modifica": la correzione finisce nel registro, con chi l'ha
-  fatta.
+  fatta. Se il turno dopo è già abbinato, vedi "Rifare un turno".
 - Il **cronometro del tavolo** e i pulsanti +2′ / +5′ per il tempo supplementare.
 - **Prendo io** — un judge si assegna il tavolo, così due judge non ci vanno
   insieme.
 - **⚑** — apre gli strumenti del judge per quel tavolo: warning, game loss,
   deck check, non presentato e lo stato del tavolo. La vede solo chi arbitra;
   a un giocatore non compare.
+
+## Rifare un turno
+
+**↻ Rifai il turno N** (nel tabellone "Rifai le semifinali", "Rifai la finale")
+sta sopra i tavoli dell'ultimo turno, finché nessuno ha un risultato. Lo vedono
+l'organizzatore e il capojudge. Rifà gli abbinamenti con i risultati e gli
+iscritti di adesso: serve dopo una correzione, dopo un ritiro, o per buttare un
+turno scritto a mano. Chiede conferma, perché:
+
+- il turno vecchio si cancella, con i judge assegnati, il tempo extra e i
+  risultati solo segnati dai giocatori; il timer torna fermo;
+- l'avviso arriva solo a chi cambia tavolo o avversario. Chi **esce dal
+  tabellone** non riceve niente: va avvisato a voce.
+
+Se non è cambiato niente gli abbinamenti restano gli stessi (il sorteggio è
+riproducibile), e il messaggio lo dice. Se non ci sono più due giocatori da
+abbinare, il turno di prima resta.
+
+**Dopo una correzione** (dal 15/12/2026): correggere un risultato non cambia il
+turno già abbinato. Sopra i tavoli compare un avviso, su tutti i dispositivi e
+anche se la correzione arriva dall'app:
+
+- se il turno **non ha risultati**, l'avviso ha il pulsante per rifarlo. "Lascia
+  così" lo nasconde su quel dispositivo;
+- se **ha già dei risultati** non si rifà più. In svizzera si va avanti: la
+  classifica è già corretta e il turno dopo ne tiene conto. Nel tabellone
+  continua chi è già stato abbinato; se a essere sbagliata era la correzione, si
+  rimette il risultato di prima.
+
+In svizzera l'avviso compare se la correzione cambia chi ha vinto. Nel tabellone
+il sito ricalcola il turno subito dopo, e avvisa solo se gli incontri verrebbero
+diversi: per la Top cut può bastare un 2-0 che diventa 2-1, perché si entra per
+spareggi. Rimettendo il risultato di prima, lì l'avviso va via da solo.
+Nel database è `rounds.outdated` (schema `0019`); si spegne anche rifacendo il
+turno o salvando gli abbinamenti a mano. Nasce dal torneo del 14/12/2026: le semifinali
+sono rimaste col giocatore sbagliato, e si sono dovute rifare via API.
 
 ## Abbinamenti a mano
 
@@ -142,6 +179,6 @@ scrivono direttamente.
 
 ## Chi può fare cosa
 
-Far scorrere i turni e chiudere il torneo sono cose da **organizzatore o
+Far scorrere i turni, rifarli e chiudere il torneo sono cose da **organizzatore o
 capojudge**. Un judge semplice arbitra i tavoli: inserisce risultati, dà
 penalità, registra deck check, allunga il tempo di un tavolo.

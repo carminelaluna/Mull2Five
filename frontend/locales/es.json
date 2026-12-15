@@ -1459,5 +1459,22 @@
   "Genera semifinali": "Generar las semifinales",
   "Genera quarti": "Generar los cuartos",
   "Genera ottavi": "Generar los octavos",
-  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "Sin plazo: las listas se cierran cuando inicias el torneo."
+  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "Sin plazo: las listas se cierran cuando inicias el torneo.",
+  "Rifai la finale": "Rehacer la final",
+  "Rifai le semifinali": "Rehacer las semifinales",
+  "Rifai i quarti": "Rehacer los cuartos",
+  "Rifai gli ottavi": "Rehacer los octavos",
+  "Rifai il turno {n}": "Rehacer la ronda {n}",
+  "Rifà gli abbinamenti di questo turno con i risultati e gli iscritti di adesso": "Rehace los emparejamientos de esta ronda con los resultados y los inscritos actuales",
+  "Gli abbinamenti, anche quelli scritti a mano, si rifanno con i risultati e gli iscritti di adesso. Il timer torna fermo, e chi cambia tavolo o avversario riceve l'avviso.": "Los emparejamientos, también los escritos a mano, se rehacen con los resultados y los inscritos actuales. El temporizador vuelve a quedar parado y se avisa a quien cambia de mesa o de rival.",
+  "Risultati segnati dai giocatori e non ancora confermati: {n}. Si perdono.": "Resultados anotados por los jugadores y aún sin confirmar: {n}. Se pierden.",
+  "Chi esce dal tabellone non riceve nessun avviso: diglielo tu.": "Quien sale del cuadro no recibe ningún aviso: díselo tú.",
+  "Turno rifatto: gli abbinamenti sono gli stessi di prima.": "Ronda rehecha: los emparejamientos son los mismos que antes.",
+  "Turno rifatto: gli abbinamenti sono cambiati.": "Ronda rehecha: los emparejamientos han cambiado.",
+  "{turno}: un risultato è stato corretto dopo gli abbinamenti.": "{turno}: se ha corregido un resultado después de los emparejamientos.",
+  "Gli incontri possono essere sbagliati: rifai il turno prima che si giochi.": "Los enfrentamientos pueden estar mal: rehaz la ronda antes de que se juegue.",
+  "Gli incontri possono essere sbagliati: prima di giocare, l'organizzatore o il capojudge deve rifare il turno.": "Los enfrentamientos pueden estar mal: antes de jugar, el organizador o el juez principal tiene que rehacer la ronda.",
+  "Il turno ha già dei risultati e non si può più rifare. Vai avanti così: la classifica è già corretta e il prossimo turno ne tiene conto.": "La ronda ya tiene resultados y no se puede rehacer. Sigue adelante: la clasificación ya es correcta y la próxima ronda la tiene en cuenta.",
+  "Il turno ha già dei risultati e non si può più rifare: nel tabellone va avanti chi è già stato abbinato. Se la correzione era sbagliata, rimetti il risultato di prima con \"Modifica\".": "La ronda ya tiene resultados y no se puede rehacer: en el cuadro siguen los jugadores ya emparejados. Si la corrección era un error, vuelve a poner el resultado anterior con \"Editar\".",
+  "Lascia così": "Dejar así"
 }

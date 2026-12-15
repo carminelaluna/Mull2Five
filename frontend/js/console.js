@@ -60,6 +60,15 @@ export function nextBracketMatches(tournament, rounds, standings) {
   return bracketSize(Math.min(tournament.top_cut_size, playing)) / 2;
 }
 
+/** Il turno abbinato prima di una correzione di cui avvisare, se c'è.
+
+    In svizzera solo l'ultimo: quello generato dopo tiene già conto di tutto.
+    Nel tabellone anche uno passato: chi doveva uscire sta ancora giocando. */
+export function roundToWarnAbout(rounds) {
+  const last = rounds.at(-1);
+  return rounds.findLast((r) => r.outdated && (r === last || (r.phase || 'swiss') !== 'swiss')) || null;
+}
+
 const SHELL = `
   <div class="ctl-screens" data-el="screens"></div>
 
@@ -78,6 +87,7 @@ const SHELL = `
   </div>
 
   <div class="ctl-tabs" data-el="tabs"></div>
+  <div data-el="outdated" role="status"></div>
   <div class="panel" data-el="tables"><p class="empty">Caricamento…</p></div>
 
   <details class="panel" data-el="standingsBox" style="margin-top:12px">
@@ -118,6 +128,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   // Dal token: serve per sapere quale tavolo e il mio.
   const myUserId = +(decodeToken(getToken())?.sub) || null;
   const editing = new Set();   // pairing in correzione
+  const leftAsIs = new Set();  // turni da rifare di cui si è scelto di non vedere più l'avviso
 
   host.innerHTML = `<div class="ctl-console">${SHELL}</div>`;
   const el = (name) => host.querySelector(`[data-el="${name}"]`);
@@ -266,6 +277,84 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     return canRunRounds() && canPairByHand()
       && String(round.id) === String(rounds.at(-1)?.id)
       && !round.pairings.some((p) => p.player_b && (p.result || p.report_status === 'pending'));
+  }
+
+  /* Si rifà solo l'ultimo turno, e prima che un tavolo abbia un risultato.
+     Quelli solo segnati dai giocatori non fermano: la conferma dice che si perdono. */
+  function canRedo(round) {
+    return canRunRounds() && !isClosed()
+      && String(round.id) === String(rounds.at(-1)?.id)
+      && !round.pairings.some((p) => p.player_b && p.result);
+  }
+
+  function redoLabel(round) {
+    const matches = (round.phase || 'swiss') === 'swiss' ? 0 : round.pairings.length;
+    return {
+      1: tr('Rifai la finale'), 2: tr('Rifai le semifinali'), 4: tr('Rifai i quarti'), 8: tr('Rifai gli ottavi'),
+    }[matches] || tr('Rifai il turno {n}', { n: round.number });
+  }
+
+  async function redoRound(round) {
+    const reported = round.pairings.filter((p) => p.report_status === 'pending').length;
+    const lines = [`${redoLabel(round)}?`,
+      tr('Gli abbinamenti, anche quelli scritti a mano, si rifanno con i risultati e gli iscritti di adesso. Il timer torna fermo, e chi cambia tavolo o avversario riceve l\'avviso.')];
+    if (reported) lines.push(tr('Risultati segnati dai giocatori e non ancora confermati: {n}. Si perdono.', { n: reported }));
+    if ((round.phase || 'swiss') !== 'swiss') lines.push(tr('Chi esce dal tabellone non riceve nessun avviso: diglielo tu.'));
+    if (!window.confirm(lines.join('\n\n'))) return;
+    const seats = (r) => r.pairings
+      .map((p) => `${p.table_number}:${[p.player_a_registration_id, p.player_b_registration_id].sort()}`).sort().join();
+    try {
+      const redone = await apiFetch(`/tournaments/${tid}/rounds/regenerate`,
+        { method: 'POST', body: JSON.stringify({ round_id: round.id }) });
+      activeRoundId = redone.id;
+      toast(seats(redone) === seats(round)
+        ? tr('Turno rifatto: gli abbinamenti sono gli stessi di prima.')
+        : tr('Turno rifatto: gli abbinamenti sono cambiati.'));
+    } catch (e) { toast('Errore: ' + e.message); }
+    await refresh();
+  }
+
+  /* Un risultato corretto non tocca il turno già abbinato, e nessuno se ne
+     accorgeva: il 14/12/2026 le semifinali sono rimaste col giocatore sbagliato. */
+  function warnedRound() {
+    const round = isClosed() ? null : roundToWarnAbout(rounds);
+    return round && !leftAsIs.has(round.id) ? round : null;
+  }
+
+  let outdatedShown = '';
+  function renderOutdated() {
+    const box = el('outdated');
+    const round = warnedRound();
+    let html = '';
+    if (round) {
+      const open = round === rounds.at(-1) && !round.pairings.some((p) => p.player_b && p.result);
+      let advice;
+      if (!open && (round.phase || 'swiss') === 'swiss') {
+        advice = tr('Il turno ha già dei risultati e non si può più rifare. Vai avanti così: la classifica è già corretta e il prossimo turno ne tiene conto.');
+      } else if (!open) {
+        advice = tr('Il turno ha già dei risultati e non si può più rifare: nel tabellone va avanti chi è già stato abbinato. Se la correzione era sbagliata, rimetti il risultato di prima con "Modifica".');
+      } else if (canRedo(round)) {
+        advice = tr('Gli incontri possono essere sbagliati: rifai il turno prima che si giochi.');
+      } else {
+        advice = tr('Gli incontri possono essere sbagliati: prima di giocare, l\'organizzatore o il capojudge deve rifare il turno.');
+      }
+      html = `<div class="bo-warning ctl-outdated">
+        <span class="bo-warning-icon" aria-hidden="true">⚠</span>
+        <span class="bo-warning-text"><strong>${esc(tr('{turno}: un risultato è stato corretto dopo gli abbinamenti.', { turno: roundName(round) }))}</strong>
+          ${esc(advice)}</span>
+        <span class="ctl-outdated-actions">
+          ${canRedo(round) ? `<button class="primary" data-action="redo" type="button">${esc(redoLabel(round))}</button>` : ''}
+          <button class="mini-button" data-action="leave" type="button">${esc(open ? tr('Lascia così') : tr('Ho capito'))}</button>
+        </span>
+      </div>`;
+    }
+    // Solo quando cambia: il giro dei 4 secondi farebbe rileggere l'avviso ai lettori di schermo.
+    const key = `${round?.id}|${html}`;
+    if (key === outdatedShown) return;
+    outdatedShown = key;
+    box.innerHTML = html;
+    box.querySelector('[data-action="redo"]')?.addEventListener('click', () => redoRound(round));
+    box.querySelector('[data-action="leave"]')?.addEventListener('click', () => { leftAsIs.add(round.id); render(); });
   }
 
   /* Il turno si scrive a mano per copiarlo da EventLink: quello in corso, se
@@ -458,7 +547,9 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       if (i >= 0) rounds[i] = aggiornato;
       render();
       toast(isCorrection ? tr('Risultato corretto.') : tr('Risultato registrato.'));
-      refreshDerived();
+      if (!isCorrection) { refreshDerived(); return; }
+      leftAsIs.clear();   // una correzione nuova merita un avviso nuovo
+      await refresh();    // può aver toccato il turno dopo: lo dice il server
     } catch (e) {
       toast('Errore: ' + e.message);
       await refresh();   // non si sa più com'è messo il tavolo: si rilegge
@@ -505,6 +596,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     }
 
     renderBracket();
+    renderOutdated();
 
     const tables = el('tables');
     if (!round) {
@@ -521,10 +613,11 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       .sort((a, b) => a.table_number - b.table_number);
 
 
-    const handEdit = !judgeView && canEditPairings(round)
-      ? `<div class="ctl-row"><button class="mini-button" data-action="hand-edit" type="button">${esc(tr('✎ Cambia gli abbinamenti'))}</button></div>`
-      : '';
-    tables.innerHTML = handEdit + (pairings.length
+    const pairingTools = judgeView ? '' : [
+      canEditPairings(round) && `<button class="mini-button" data-action="hand-edit" type="button">${esc(tr('✎ Cambia gli abbinamenti'))}</button>`,
+      canRedo(round) && round !== warnedRound() && `<button class="mini-button" data-action="redo" type="button" title="${esc(tr('Rifà gli abbinamenti di questo turno con i risultati e gli iscritti di adesso'))}">↻ ${esc(redoLabel(round))}</button>`,
+    ].filter(Boolean).join('');
+    tables.innerHTML = (pairingTools && `<div class="ctl-row">${pairingTools}</div>`) + (pairings.length
       ? pairings.map((p) => renderRow(round, p)).join('')
       : '<p class="empty" style="margin:0">Tutti i tavoli hanno un risultato. ✓</p>');
     tick();   // il tempo subito: i tavoli nascono senza, e lampeggiavano a ogni giro
@@ -539,6 +632,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
         () => apiFetch(`/tournaments/${tid}/pairings/${btn.dataset.pid}/confirm-report`, { method: 'POST' }),
         tr('Referto confermato.'))));
     tables.querySelector('[data-action="hand-edit"]')?.addEventListener('click', () => openHandPairings(round));
+    tables.querySelector('[data-action="redo"]')?.addEventListener('click', () => redoRound(round));
 
     tables.querySelectorAll('[data-action="result"]').forEach((sel) =>
       sel.addEventListener('change', () => submitResult(sel.dataset.pid, sel.value, sel.dataset.correct === '1')));

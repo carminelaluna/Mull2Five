@@ -1465,5 +1465,22 @@
   "Genera semifinali": "Halbfinale erstellen",
   "Genera quarti": "Viertelfinale erstellen",
   "Genera ottavi": "Achtelfinale erstellen",
-  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "Keine Frist: Die Listen schließen, wenn du das Turnier startest."
+  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "Keine Frist: Die Listen schließen, wenn du das Turnier startest.",
+  "Rifai la finale": "Finale neu auslosen",
+  "Rifai le semifinali": "Halbfinale neu auslosen",
+  "Rifai i quarti": "Viertelfinale neu auslosen",
+  "Rifai gli ottavi": "Achtelfinale neu auslosen",
+  "Rifai il turno {n}": "Runde {n} neu auslosen",
+  "Rifà gli abbinamenti di questo turno con i risultati e gli iscritti di adesso": "Lost diese Runde mit den aktuellen Ergebnissen und Teilnehmern neu aus",
+  "Gli abbinamenti, anche quelli scritti a mano, si rifanno con i risultati e gli iscritti di adesso. Il timer torna fermo, e chi cambia tavolo o avversario riceve l'avviso.": "Die Paarungen, auch von Hand geschriebene, werden mit den aktuellen Ergebnissen und Teilnehmern neu ausgelost. Der Timer steht wieder still, und wer Tisch oder Gegner wechselt, wird benachrichtigt.",
+  "Risultati segnati dai giocatori e non ancora confermati: {n}. Si perdono.": "Von Spielern gemeldete, noch nicht bestätigte Ergebnisse: {n}. Sie gehen verloren.",
+  "Chi esce dal tabellone non riceve nessun avviso: diglielo tu.": "Wer aus dem Turnierbaum fällt, wird nicht benachrichtigt: Sag der Person selbst Bescheid.",
+  "Turno rifatto: gli abbinamenti sono gli stessi di prima.": "Runde neu ausgelost: Die Paarungen sind dieselben wie vorher.",
+  "Turno rifatto: gli abbinamenti sono cambiati.": "Runde neu ausgelost: Die Paarungen haben sich geändert.",
+  "{turno}: un risultato è stato corretto dopo gli abbinamenti.": "{turno}: Ein Ergebnis wurde nach der Auslosung korrigiert.",
+  "Gli incontri possono essere sbagliati: rifai il turno prima che si giochi.": "Die Paarungen könnten falsch sein: Lose die Runde neu aus, bevor gespielt wird.",
+  "Gli incontri possono essere sbagliati: prima di giocare, l'organizzatore o il capojudge deve rifare il turno.": "Die Paarungen könnten falsch sein: Bevor gespielt wird, muss der Veranstalter oder der Head Judge die Runde neu auslosen.",
+  "Il turno ha già dei risultati e non si può più rifare. Vai avanti così: la classifica è già corretta e il prossimo turno ne tiene conto.": "Die Runde hat schon Ergebnisse und kann nicht mehr neu ausgelost werden. Mach weiter: Die Rangliste stimmt bereits, und die nächste Runde berücksichtigt sie.",
+  "Il turno ha già dei risultati e non si può più rifare: nel tabellone va avanti chi è già stato abbinato. Se la correzione era sbagliata, rimetti il risultato di prima con \"Modifica\".": "Die Runde hat schon Ergebnisse und kann nicht mehr neu ausgelost werden: Im Turnierbaum geht es mit den bereits gepaarten Spielern weiter. War die Korrektur falsch, trage das vorherige Ergebnis mit \"Bearbeiten\" wieder ein.",
+  "Lascia così": "So lassen"
 }

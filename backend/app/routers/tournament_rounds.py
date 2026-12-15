@@ -63,9 +63,11 @@ from backend.app.security import get_current_user, require_organizer
 from backend.app.services.audit import write_audit
 from backend.app.services.notifications import notify_pairings_ready, notify_result_to_confirm
 from backend.app.services.pairings import (
+    BRACKET_PHASES,
     apply_pairing_result,
     bracket_in_order,
     bracket_is_over,
+    bracket_matches_results,
     calculate_standings,
     create_round_for_tournament,
     eligible_registrations,
@@ -393,6 +395,7 @@ def replace_round_pairings(
         PairingResultReport.pairing_id.in_([p.id for p in kept.values()])))
     for pairing in kept.values():
         db.delete(pairing)
+    round_obj.outdated = False   # gli incontri li ha appena decisi chi sta in Regia
     write_audit(db, tournament_id, user.id, "manual_pairings",
                 f"Turno {round_obj.number}: abbinamenti cambiati a mano")
     db.commit()
@@ -561,6 +564,33 @@ def confirm_staff_report(
     return round_out(pairing.round, latest_result_reports(tournament_id, db))
 
 
+def _mark_outdated_round(corrected: Pairing, old_result: str, old_score: str, db: Session) -> None:
+    """Segna il turno che era già abbinato coi risultati di prima della correzione.
+
+    In svizzera contano i punti di tutti i turni: è l'ultimo, se cambia chi ha
+    vinto. Nel tabellone è il turno subito dopo (dalla svizzera, il primo della
+    Top cut), e solo se gli incontri verrebbero diversi: rimettendo il risultato
+    di prima il segno va via.
+    """
+    played = corrected.round
+    later = db.scalars(
+        select(Round)
+        .where(Round.tournament_id == played.tournament_id, Round.number > played.number)
+        .order_by(Round.number)
+    ).all()
+    if not later:
+        return
+    new_winner = corrected.result != old_result
+    paired = next((r for r in later if r.phase in BRACKET_PHASES), None)
+    if not paired:
+        later[-1].outdated = later[-1].outdated or new_winner
+    # Nella Top cut si entra per spareggi: dalla svizzera basta un punteggio diverso.
+    elif new_winner or (played.phase not in BRACKET_PHASES
+                        and f"{corrected.match_wins_a}-{corrected.match_wins_b}" != old_score):
+        db.flush()   # gli incontri si ricalcolano col risultato nuovo
+        paired.outdated = not bracket_matches_results(played.tournament, paired, db)
+
+
 # ── #39 Correzione risultato post-torneo + audit log ──────────
 @router.patch("/{tournament_id}/pairings/{pairing_id}/correct", response_model=RoundOut)
 def correct_pairing_result(
@@ -571,7 +601,9 @@ def correct_pairing_result(
     db: Session = Depends(get_db),
 ) -> RoundOut:
     """Corregge il risultato di un tavolo anche a torneo concluso e ricalcola la
-    classifica. L'azione viene tracciata nell'audit log (chi/quando/cosa)."""
+    classifica. L'azione viene tracciata nell'audit log (chi/quando/cosa). Un
+    turno già abbinato col risultato di prima resta com'è, ma segnato `outdated`:
+    rifarlo (`rounds/regenerate`) lo decide chi sta in Regia."""
     load_owned_tournament(tournament_id, organizer, db)
     pairing = db.scalar(
         select(Pairing).join(Round)
@@ -586,12 +618,13 @@ def correct_pairing_result(
     if not pairing.player_b_registration_id:
         raise HTTPException(status_code=409, detail="I BYE non si correggono")
     ensure_allowed_score(payload, pairing, db)
-    old = f"{pairing.match_wins_a}-{pairing.match_wins_b}"
+    old_result, old = pairing.result, f"{pairing.match_wins_a}-{pairing.match_wins_b}"
     pairing.match_wins_a = payload.match_wins_a
     pairing.match_wins_b = payload.match_wins_b
     pairing.draws = payload.draws
     pairing.result = "A" if payload.match_wins_a > payload.match_wins_b else ("B" if payload.match_wins_b > payload.match_wins_a else "D")
     new = f"{payload.match_wins_a}-{payload.match_wins_b}"
+    _mark_outdated_round(pairing, old_result, old, db)
     write_audit(db, tournament_id, organizer.id, "correct_result",
                  f"Tavolo {pairing.table_number} round {pairing.round.number}: {old} → {new}")
     db.commit()
@@ -617,7 +650,7 @@ def list_audit(
                         created_at=lg.created_at) for lg in logs]
 
 
-# ── #37 Gestione no-show: marca assenti e rigenera l'ultimo round ──
+# ── #37 Rifare l'ultimo turno: dopo una correzione, o con degli assenti ──
 @router.post("/{tournament_id}/rounds/regenerate", response_model=RoundOut)
 def regenerate_round(
     tournament_id: int,
@@ -625,9 +658,11 @@ def regenerate_round(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> RoundOut:
-    """Segna come ritirati i giocatori assenti (no-show) ed elimina+rigenera
-    l'ultimo round (consentito solo se quel round non ha ancora risultati).
-    Organizzatore o capojudge, come la generazione."""
+    """Rifà da capo gli abbinamenti dell'ultimo turno, coi risultati e gli
+    iscritti di adesso. Solo finché nessun tavolo ha un risultato: quelli solo
+    segnati da un giocatore si perdono. Chi è in `drop_registration_ids` viene
+    prima ritirato (no-show). L'avviso arriva solo a chi cambia tavolo o
+    avversario. Organizzatore o capojudge, come la generazione."""
     tournament, _ = load_tournament_for_head_judge(tournament_id, user, db)
     if tournament.status != TournamentStatus.RUNNING:
         raise HTTPException(status_code=409, detail="Il torneo non è in corso")
@@ -637,6 +672,8 @@ def regenerate_round(
     )
     if not latest:
         raise HTTPException(status_code=409, detail="Nessun round da rigenerare")
+    if payload.round_id is not None and payload.round_id != latest.id:
+        raise HTTPException(status_code=409, detail="Turno bloccato: c'è già un turno successivo")
     if any(p.result and p.player_b_registration_id for p in latest.pairings):
         raise HTTPException(status_code=409, detail="Il round ha già dei risultati: non rigenerabile")
     # Marca assenti come ritirati
@@ -648,14 +685,27 @@ def regenerate_round(
     if payload.drop_registration_ids:
         write_audit(db, tournament_id, user.id, "no_show",
                      f"Segnati assenti: {len(set(payload.drop_registration_ids))} giocatori, round {latest.number} rigenerato")
-    # Elimina il round e i suoi pairing, poi rigenera
+    else:
+        write_audit(db, tournament_id, user.id, "regenerate_round", f"Round {latest.number} rigenerato")
+    before, round_format = _seats_of(latest.pairings), latest.format
+    # Il turno vecchio e quello nuovo in una transazione sola: se non si riesce a
+    # riabbinare (giocatori rimasti in meno di due) resta quello di prima.
     for p in list(latest.pairings):
         db.delete(p)
     db.delete(latest)
-    db.commit()
-    cache_invalidate(f"standings:{tournament_id}")
-    cache_invalidate(f"my-pairings:{tournament_id}")
-    return create_round_for_tournament(tournament, db)
+    db.flush()
+    db.expire(tournament, ["rounds"])
+    result = create_round_for_tournament(tournament, db)
+    if round_format:
+        db.get(Round, result.id).format = result.format = round_format
+        db.commit()
+    _invalidate_round_caches(tournament_id)
+    cache_invalidate(f"public-display:{tournament_id}")
+    after = _seats_of(result.pairings)
+    notify_pairings_ready(tournament, result.number,
+                          [r for r in eligible_registrations(tournament, db)
+                           if r.id in after and before.get(r.id) != after[r.id]])
+    return result
 
 
 # ── #41 Statistiche meta (archetipi + win rate) ───────────────
