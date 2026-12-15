@@ -45,6 +45,7 @@
       <div class="round-info">
         <div class="round-label" id="roundLabel"></div>
         <div id="timer"></div>
+        <div class="round-label" id="tablesLeft"></div>
       </div>
     </header>
     <main id="content"><div id="message">Collegamento…</div></main>
@@ -55,6 +56,7 @@
 
     <script type="module">
       import { esc } from './js/escape.js';
+      import { matchesLeftText } from './js/tables-left.js';
       import { tournamentFromUrl } from './js/tournament-link.js';
 
       /* Uso: display.html?t=TORNEO  (+ opzionale &view=pairings|standings per bloccare la rotazione) */
@@ -90,6 +92,7 @@
       function render() {
         if (!data) return;
         $('#roundLabel').textContent = data.round_number ? `Round ${data.round_number}` : '';
+        $('#tablesLeft').textContent = matchesLeftText(data.matches_left, data.matches_total);
         if (view === 'pairings' && data.pairings.length) renderPairings();
         else if (data.standings.length) renderStandings();
         else $('#content').innerHTML = '<div id="message">In attesa dei pairing…</div>';

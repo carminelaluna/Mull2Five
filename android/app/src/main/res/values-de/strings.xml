@@ -144,6 +144,8 @@
     <string name="mine_cancel_text">Du stornierst deine Anmeldung für „%1$s“. Für Erstattungen gelten die Regeln des Turniers.</string>
 
     <string name="round_title">Runde %1$d</string>
+    <string name="round_tables_left">Noch laufende Partien: %1$d von %2$d</string>
+    <string name="round_all_done">Alle Partien sind beendet</string>
     <string name="round_table">Tisch %1$d</string>
     <string name="round_vs">gegen %1$s</string>
     <string name="round_bye">BYE</string>
@@ -526,7 +528,6 @@
     <string name="manage_semifinals">Halbfinale</string>
     <string name="manage_quarterfinals">Viertelfinale</string>
     <string name="manage_round_of_16">Achtelfinale</string>
-    <string name="manage_tables_done">Fertige Tische: %1$d von %2$d</string>
     <string name="manage_no_rounds">Noch keine Runde: Die Tische erscheinen hier, sobald das Turnier beginnt.</string>
     <string name="manage_no_tables">Kein Tisch gefunden.</string>
     <string name="manage_search_table">Tisch oder Spieler suchen</string>
@@ -551,6 +552,10 @@
     <string name="manage_timer_minutes">Minuten</string>
     <string name="manage_start">Turnier starten</string>
     <string name="manage_start_text">Die Website paart die erste Runde und benachrichtigt die Spieler. Die Anmeldung schließt.</string>
+    <string name="manage_left_out">Das Turnier startet mit %1$d Spielern. Diese Angemeldeten bleiben draußen:</string>
+    <string name="manage_left_out_unpaid">Nicht bezahlt: %1$s</string>
+    <string name="manage_left_out_check_in">Ohne Check-in: %1$s</string>
+    <string name="manage_left_out_deck">Ohne gültige Deckliste: %1$s</string>
     <string name="manage_started">Turnier gestartet.</string>
     <string name="manage_next_round">Runde %1$d erstellen</string>
     <string name="manage_next_final">Finale erstellen</string>
@@ -584,6 +589,9 @@
     <string name="manage_close">Turnier beenden</string>
     <string name="manage_close_text">Das Turnier ist beendet und die Rangliste endgültig. Danach lassen sich nur noch Ergebnisse korrigieren.</string>
     <string name="manage_closed">Turnier beendet.</string>
+    <string name="manage_reopen">Turnier wieder öffnen</string>
+    <string name="manage_reopen_text">Es läuft mit den jetzigen Runden und Ergebnissen weiter, und die Decklisten sind wieder privat, bis du es schließt.</string>
+    <string name="manage_reopened">Turnier wieder geöffnet.</string>
     <string name="manage_result">Ergebnis</string>
     <string name="manage_save_result">Ergebnis speichern</string>
     <string name="manage_propose">Ergebnis vorschlagen</string>

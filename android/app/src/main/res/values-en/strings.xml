@@ -144,6 +144,8 @@
     <string name="mine_cancel_text">You are cancelling your registration for “%1$s”. Refunds follow the tournament\'s rules.</string>
 
     <string name="round_title">Round %1$d</string>
+    <string name="round_tables_left">Matches still playing: %1$d of %2$d</string>
+    <string name="round_all_done">All matches are finished</string>
     <string name="round_table">Table %1$d</string>
     <string name="round_vs">against %1$s</string>
     <string name="round_bye">BYE</string>
@@ -526,7 +528,6 @@
     <string name="manage_semifinals">Semifinals</string>
     <string name="manage_quarterfinals">Quarterfinals</string>
     <string name="manage_round_of_16">Round of 16</string>
-    <string name="manage_tables_done">Tables done: %1$d of %2$d</string>
     <string name="manage_no_rounds">No rounds yet: tables appear here once the tournament starts.</string>
     <string name="manage_no_tables">No tables match.</string>
     <string name="manage_search_table">Search a table or player</string>
@@ -551,6 +552,10 @@
     <string name="manage_timer_minutes">Minutes</string>
     <string name="manage_start">Start the tournament</string>
     <string name="manage_start_text">The site pairs the first round and notifies the players. Registration closes.</string>
+    <string name="manage_left_out">The tournament starts with %1$d players. These are left out:</string>
+    <string name="manage_left_out_unpaid">Not paid: %1$s</string>
+    <string name="manage_left_out_check_in">Not checked in: %1$s</string>
+    <string name="manage_left_out_deck">No valid decklist: %1$s</string>
     <string name="manage_started">Tournament started.</string>
     <string name="manage_next_round">Create round %1$d</string>
     <string name="manage_next_final">Create the final</string>
@@ -584,6 +589,9 @@
     <string name="manage_close">Close the tournament</string>
     <string name="manage_close_text">The tournament becomes finished and the standings are final. After that only results can be corrected.</string>
     <string name="manage_closed">Tournament closed.</string>
+    <string name="manage_reopen">Reopen the tournament</string>
+    <string name="manage_reopen_text">It goes back to running with the current rounds and results, and decklists become private again until you close it.</string>
+    <string name="manage_reopened">Tournament reopened.</string>
     <string name="manage_result">Result</string>
     <string name="manage_save_result">Save result</string>
     <string name="manage_propose">Propose result</string>

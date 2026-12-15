@@ -9,6 +9,7 @@ import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js
 import { feeNow, fmtDate, fmtMoney, toast, updateAuthNav } from './catalog.js';
 import { renderProfileTabs } from './profile-tabs.js';
 import { apiRequest, requireSession } from './session.js';
+import { tablesLeftText } from './tables-left.js';
 import { tournamentRef } from './tournament-link.js';
 
 
@@ -235,7 +236,10 @@ async function buildCard(t, reg) {
     try {
       const rounds = await apiFetch(`/tournaments/${t.id}/rounds`);
       const last = Array.isArray(rounds) ? rounds.at(-1) : null;
-      if (last?.pairings?.length) allPairingsHtml = allPairings(last, reg.id);
+      if (last?.pairings?.length) {
+        const left = t.status === 'running' ? tablesLeftText(last.pairings) : '';
+        allPairingsHtml = `${left ? `<div class="my-standing">${esc(left)}</div>` : ''}${allPairings(last, reg.id)}`;
+      }
     } catch { /* gli abbinamenti possono essere nascosti */ }
   }
 

@@ -144,6 +144,8 @@
     <string name="mine_cancel_text">Vous annulez votre inscription à « %1$s ». Les remboursements suivent les règles du tournoi.</string>
 
     <string name="round_title">Ronde %1$d</string>
+    <string name="round_tables_left">Matchs encore en cours : %1$d sur %2$d</string>
+    <string name="round_all_done">Tous les matchs sont terminés</string>
     <string name="round_table">Table %1$d</string>
     <string name="round_vs">contre %1$s</string>
     <string name="round_bye">BYE</string>
@@ -526,7 +528,6 @@
     <string name="manage_semifinals">Demi-finales</string>
     <string name="manage_quarterfinals">Quarts de finale</string>
     <string name="manage_round_of_16">Huitièmes de finale</string>
-    <string name="manage_tables_done">Tables terminées : %1$d sur %2$d</string>
     <string name="manage_no_rounds">Aucune ronde pour l\'instant : les tables apparaîtront ici au début du tournoi.</string>
     <string name="manage_no_tables">Aucune table ne correspond.</string>
     <string name="manage_search_table">Chercher une table ou un joueur</string>
@@ -551,6 +552,10 @@
     <string name="manage_timer_minutes">Minutes</string>
     <string name="manage_start">Lancer le tournoi</string>
     <string name="manage_start_text">Le site apparie la première ronde et prévient les joueurs. Les inscriptions se ferment.</string>
+    <string name="manage_left_out">Le tournoi commence à %1$d. Ces inscrits restent dehors :</string>
+    <string name="manage_left_out_unpaid">N\'ont pas payé : %1$s</string>
+    <string name="manage_left_out_check_in">Sans check-in : %1$s</string>
+    <string name="manage_left_out_deck">Sans liste valide : %1$s</string>
     <string name="manage_started">Tournoi lancé.</string>
     <string name="manage_next_round">Créer la ronde %1$d</string>
     <string name="manage_next_final">Créer la finale</string>
@@ -584,6 +589,9 @@
     <string name="manage_close">Clore le tournoi</string>
     <string name="manage_close_text">Le tournoi est terminé et le classement est définitif. Ensuite, on ne peut que corriger les résultats.</string>
     <string name="manage_closed">Tournoi clos.</string>
+    <string name="manage_reopen">Rouvrir le tournoi</string>
+    <string name="manage_reopen_text">Il redevient en cours avec les rondes et les résultats actuels, et les listes redeviennent privées jusqu\'à ce que tu le refermes.</string>
+    <string name="manage_reopened">Tournoi rouvert.</string>
     <string name="manage_result">Résultat</string>
     <string name="manage_save_result">Enregistrer le résultat</string>
     <string name="manage_propose">Proposer le résultat</string>

@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 959 backend (SQLite e
-PostgreSQL), 147 frontend, 39 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 963 backend (SQLite e
+PostgreSQL), 150 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -369,6 +369,14 @@ Sempre il 15 dicembre, una passata sul giorno del torneo:
 - **Gli oggetti di Stripe non sono dizionari**: niente `.get`, si legge con `_field`
   (`routers/payments.py`). I test con un dizionario al loro posto non lo vedono.
 Test in `tests/test_tournament_day.py`.
+
+Sempre il 15 dicembre, **le partite che mancano alla fine del turno** ("Partite ancora in
+gioco: 3 su 8") in Regia, sugli schermi in sala, nelle Iscrizioni e nell'app: il conto è
+`js/tables-left.js`, `Round.tablesLeft` nell'app, `matches_left` in `public-display`. Un bye
+non conta, un risultato solo proposto sì. `public-display` dà turno, timer e conto anche con
+gli abbinamenti privati, mai i nomi. L'app è alla **2.1.0** (`versionCode` 4; note di
+rilascio in `android/play/scheda.md`): chi resta fuori all'avvio e "Riapri il torneo".
+**EventLink non si automatizza** senza il permesso di Wizards: il perché è in `TODO.md`.
 
 ## Cosa resta — in ordine
 

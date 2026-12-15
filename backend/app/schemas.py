@@ -1181,6 +1181,8 @@ class PublicDisplayOut(BaseModel):
     tournament_name: str
     round_number: int | None
     round_ends_at: datetime | None
+    matches_left: int = 0    # quelle senza un risultato: un bye non è una partita
+    matches_total: int = 0
     pairings: list[PublicPairingOut] = []
     standings: list[StandingOut] = []
 

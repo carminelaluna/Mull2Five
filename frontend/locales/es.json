@@ -1507,5 +1507,7 @@
   "Si riapre solo un torneo chiuso": "Solo se puede reabrir un torneo cerrado",
   "È l'unico titolare di un negozio con altro staff: prima nominane un altro": "Es el único titular de una tienda con más personal: nombra antes a otro",
   "Eliminare il torneo e tutti i dati? Gli iscritti ricevono un avviso. Se qualcuno ha già pagato, il torneo viene annullato: le quote pagate online tornano indietro da sole, le altre restano da rimborsare.": "¿Eliminar el torneo y todos sus datos? Los inscritos reciben un aviso. Si alguien ya ha pagado, el torneo se cancela: las cuotas pagadas en línea se devuelven solas y las demás quedan por reembolsar.",
-  "La data è passata e non si è giocato nessun turno: non c'è niente da riaprire": "La fecha ya ha pasado y no se jugó ninguna ronda: no hay nada que reabrir"
+  "La data è passata e non si è giocato nessun turno: non c'è niente da riaprire": "La fecha ya ha pasado y no se jugó ninguna ronda: no hay nada que reabrir",
+  "Partite ancora in gioco: {n} su {tot}": "Partidas aún en juego: {n} de {tot}",
+  "Tutte le partite sono finite": "Todas las partidas han terminado"
 }

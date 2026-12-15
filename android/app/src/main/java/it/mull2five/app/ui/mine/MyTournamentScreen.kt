@@ -85,6 +85,7 @@ import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.asString
 import it.mull2five.app.ui.event.Choice
 import it.mull2five.app.ui.login.SubmitButton
+import it.mull2five.app.ui.manage.tablesLeftText
 import it.mull2five.app.ui.openExternal
 import it.mull2five.app.ui.openInTab
 import it.mull2five.app.ui.rememberTextFilePicker
@@ -358,7 +359,14 @@ private fun Body(data: MyTournament, vm: MyTournamentViewModel, modifier: Modifi
             SectionTitle(stringResource(R.string.round_title, round.number))
             PairingPanel(t, round, pairing, r, vm)
         }
-        data.allRound?.takeIf { it.pairings.size > 1 }?.let { AllPairings(it, r.id) }
+        data.allRound?.takeIf { it.pairings.size > 1 }?.let { all ->
+            if (t.status == "running") {
+                tablesLeftText(all)?.let {
+                    Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+                }
+            }
+            AllPairings(all, r.id)
+        }
 
         SectionTitle(stringResource(R.string.mine_registration))
         Panel {

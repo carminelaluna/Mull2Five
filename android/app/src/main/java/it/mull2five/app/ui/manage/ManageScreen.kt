@@ -53,12 +53,14 @@ import it.mull2five.app.R
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.Pairing
 import it.mull2five.app.data.Round
+import it.mull2five.app.data.StartCheck
 import it.mull2five.app.data.TableFilter
 import it.mull2five.app.data.TableState
 import it.mull2five.app.data.bracketMatches
 import it.mull2five.app.data.filtered
 import it.mull2five.app.data.isOpen
 import it.mull2five.app.data.state
+import it.mull2five.app.data.tablesLeft
 import it.mull2five.app.ui.Badge
 import it.mull2five.app.ui.ChoiceChip
 import it.mull2five.app.ui.ErrorBox
@@ -115,6 +117,15 @@ fun ManageScreen(id: Int, onBack: () -> Unit) {
     val pairing = round?.pairings?.firstOrNull { it.id == openTable }
     if (ready != null && round != null && pairing != null) {
         TableSheet(ready, round, pairing, vm, onDismiss = { openTable = null; vm.clearMessage() })
+    }
+    vm.askStart?.let { check ->
+        ConfirmDialog(
+            stringResource(R.string.manage_start),
+            startText(check),
+            stringResource(R.string.manage_start),
+            onDismiss = vm::dismissStart,
+            onConfirm = vm::start,
+        )
     }
     if (vm.askExtraRound) {
         ConfirmDialog(
@@ -177,6 +188,34 @@ private fun nextRoundLabel(data: Managed): String = when (data.nextBracketMatche
     4 -> stringResource(R.string.manage_next_quarterfinals)
     8 -> stringResource(R.string.manage_next_round_of_16)
     else -> stringResource(R.string.manage_next_round, data.rounds.size + 1)
+}
+
+/** Chi resterebbe fuori e perché (start-check.js). In meno di due non si parte, e lo dice il server. */
+@Composable
+private fun startText(check: StartCheck): String {
+    val text = stringResource(R.string.manage_start_text)
+    if (check.leftOut.isEmpty() || check.playing < 2) return text
+    val who = check.leftOut.map { (reason, names) ->
+        val list = names.joinToString(", ")
+        when (reason) {
+            "non ha pagato" -> stringResource(R.string.manage_left_out_unpaid, list)
+            "non ha fatto il check-in" -> stringResource(R.string.manage_left_out_check_in, list)
+            "senza lista valida" -> stringResource(R.string.manage_left_out_deck, list)
+            else -> "$reason: $list"
+        }
+    }
+    return listOf(stringResource(R.string.manage_left_out, check.playing), who.joinToString("\n"), text).joinToString("\n\n")
+}
+
+/** "Partite ancora in gioco: 3 su 8"; `null` se nel turno non si gioca. */
+@Composable
+internal fun tablesLeftText(round: Round): String? {
+    val (left, total) = round.tablesLeft
+    return when {
+        total == 0 -> null
+        left == 0 -> stringResource(R.string.round_all_done)
+        else -> stringResource(R.string.round_tables_left, left, total)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -332,15 +371,12 @@ private fun StatusPanel(data: Managed, vm: ManageViewModel) {
                 Badge(stringResource(roleLabel(data.role.role)))
             }
             if (round != null) {
-                // Un bye non si gioca: non è un tavolo finito.
-                val tables = round.pairings.filter { it.state != TableState.BYE }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(roundName(round), style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            stringResource(R.string.manage_tables_done, tables.count { !it.isOpen }, tables.size),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (data.running) {
+                            tablesLeftText(round)?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
                     }
                     if (data.running) Countdown(round.endsAt)
                 }
@@ -426,7 +462,7 @@ private fun TournamentActions(data: Managed, vm: ManageViewModel, redo: Round?, 
     val dismiss = { asking = null }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (data.role.isOrganizer && t.status == "published" && t.structure != "registration_only") {
-            SubmitButton(stringResource(R.string.manage_start), vm.busy) { asking = "start" }
+            SubmitButton(stringResource(R.string.manage_start), vm.busy, onClick = vm::checkStart)
         }
         if (data.canCreateRound) {
             SubmitButton(nextRoundLabel(data), vm.busy, enabled = data.roundDone) { asking = "round" }
@@ -443,6 +479,11 @@ private fun TournamentActions(data: Managed, vm: ManageViewModel, redo: Round?, 
                 Text(redoLabel(redo))
             }
         }
+        if (data.role.isOrganizer && t.status == "completed") {
+            TextButton(onClick = { asking = "reopen" }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.manage_reopen))
+            }
+        }
         if (data.role.isOrganizer && data.running) {
             TextButton(onClick = { asking = "close" }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.manage_close), color = MaterialTheme.colorScheme.error)
@@ -450,12 +491,12 @@ private fun TournamentActions(data: Managed, vm: ManageViewModel, redo: Round?, 
         }
     }
     when (asking) {
-        "start" -> ConfirmDialog(
-            stringResource(R.string.manage_start),
-            stringResource(R.string.manage_start_text),
-            stringResource(R.string.manage_start),
+        "reopen" -> ConfirmDialog(
+            stringResource(R.string.manage_reopen),
+            stringResource(R.string.manage_reopen_text),
+            stringResource(R.string.manage_reopen),
             onDismiss = dismiss,
-            onConfirm = { dismiss(); vm.start() },
+            onConfirm = { dismiss(); vm.reopen() },
         )
         "round" -> ConfirmDialog(
             nextRoundLabel(data),

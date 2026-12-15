@@ -941,8 +941,10 @@ def public_results(tournament_id: int, db: Session = Depends(get_db)) -> PublicR
 def public_display(tournament_id: int, db: Session = Depends(get_db)) -> PublicDisplayOut:
     """Dati per lo schermo pubblico in negozio (TV/proiettore) — nessuna autenticazione.
 
-    Restituisce pairing del round corrente (se pairings_public), scadenza timer
-    e standings (se standings_public). Cache 10s: regge il polling di più schermi.
+    Turno, timer e partite che mancano si vedono sempre: con gli abbinamenti
+    privati lo schermo del timer restava vuoto. I nomi ai tavoli solo con
+    pairings_public, la classifica solo con standings_public. Cache 10s: regge il
+    polling di più schermi.
     """
     cache_key = f"public-display:{tournament_id}"
     cached = cache_get(cache_key)
@@ -953,33 +955,31 @@ def public_display(tournament_id: int, db: Session = Depends(get_db)) -> PublicD
     if not tournament:
         raise HTTPException(status_code=404, detail="Torneo non trovato")
 
-    latest_round = None
-    pairings_out: list[PublicPairingOut] = []
-    if tournament.pairings_public:
-        latest_round = db.scalar(
-            select(Round)
-            .where(Round.tournament_id == tournament_id, Round.is_published == True)  # noqa: E712
-            .options(
-                selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
-                selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
-            selectinload(Round.pairings).selectinload(Pairing.assigned_judge),
-            )
-            .order_by(Round.number.desc())
+    latest_round = db.scalar(
+        select(Round)
+        .where(Round.tournament_id == tournament_id, Round.is_published == True)  # noqa: E712
+        .options(
+            selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
+            selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
         )
-        if latest_round:
-            base_end = latest_round.ends_at
-            pairings_out = [
-                PublicPairingOut(
-                    table_number=p.table_number,
-                    player_a=p.player_a.player.display_name,
-                    player_b=p.player_b.player.display_name if p.player_b else None,
-                    result=p.result,
-                    extra_seconds=p.extra_seconds,
-                    # Fine effettiva del tavolo = fine round + minuti extra concessi
-                    ends_at=(base_end + timedelta(seconds=p.extra_seconds)) if base_end else None,
-                )
-                for p in sorted(latest_round.pairings, key=lambda x: x.table_number)
-            ]
+        .order_by(Round.number.desc())
+    )
+    matches = [p for p in latest_round.pairings if p.player_b_registration_id] if latest_round else []
+    pairings_out: list[PublicPairingOut] = []
+    if latest_round and tournament.pairings_public:
+        base_end = latest_round.ends_at
+        pairings_out = [
+            PublicPairingOut(
+                table_number=p.table_number,
+                player_a=p.player_a.player.display_name,
+                player_b=p.player_b.player.display_name if p.player_b else None,
+                result=p.result,
+                extra_seconds=p.extra_seconds,
+                # Fine effettiva del tavolo = fine round + minuti extra concessi
+                ends_at=(base_end + timedelta(seconds=p.extra_seconds)) if base_end else None,
+            )
+            for p in sorted(latest_round.pairings, key=lambda x: x.table_number)
+        ]
 
     standings = calculate_standings(tournament_id, db) if tournament.standings_public else []
 
@@ -987,6 +987,8 @@ def public_display(tournament_id: int, db: Session = Depends(get_db)) -> PublicD
         tournament_name=tournament.name,
         round_number=latest_round.number if latest_round else None,
         round_ends_at=latest_round.ends_at if latest_round else None,
+        matches_left=sum(1 for p in matches if not p.result),
+        matches_total=len(matches),
         pairings=pairings_out,
         standings=standings[:16],   # top 16 bastano per lo schermo
     )

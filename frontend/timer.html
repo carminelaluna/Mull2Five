@@ -31,6 +31,7 @@
       #clock.warning { color:var(--warn); }
       #clock.over    { color:var(--over); animation:pulse 1s steps(2,end) infinite; }
       @keyframes pulse { 50% { opacity:.35; } }
+      #tablesLeft { font-size:clamp(18px,4vw,40px); margin-top:3vh; text-align:center; min-height:1.2em; }
       #hint { position:fixed; bottom:12px; font-size:12px; color:#6b6456; }
     </style>
     <script type="module" src="js/lang.js"></script>
@@ -38,9 +39,11 @@
   <body>
     <div id="label">Timer round</div>
     <div id="clock">--:--</div>
+    <div id="tablesLeft"></div>
     <div id="hint"></div>
 
     <script type="module">
+      import { matchesLeftText } from './js/tables-left.js';
       import { tournamentFromUrl } from './js/tournament-link.js';
 
       /* Schermo timer condivisibile (online). Uso: timer.html?t=TORNEO
@@ -78,6 +81,7 @@
           endsAt = d.round_ends_at ? new Date(d.round_ends_at) : null;
           label.textContent = d.round_number
             ? `${name} — Round ${d.round_number}` : (name || 'Timer round');
+          document.getElementById('tablesLeft').textContent = matchesLeftText(d.matches_left, d.matches_total);
         } catch {}
       }
       function tick() {

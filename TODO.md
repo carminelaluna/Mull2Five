@@ -223,6 +223,15 @@ decisioni tue.
   vietano la raccolta automatica: la strada pulita è chiedere il permesso al
   WPN. File: `backend/app/services/wizards_locator.py`.
 
+- [ ] **Collegamento con EventLink: serve il permesso di Wizards** (15/12/2026).
+  Chiesto con Playwright, cioè un browser guidato da uno script con l'account del
+  negozio. Non è stato fatto: le condizioni d'uso di Wizards (§2.2, versione del
+  10/12/2025) vietano script e robot che leggono i loro servizi e i programmi di
+  terzi non autorizzati, e il §16.2 lascia a loro la chiusura dell'account: lo
+  rischierebbe il negozio, insieme ai suoi eventi ufficiali. La strada è chiedere
+  al WPN il permesso o un modo ufficiale. Intanto si copia a mano: abbinamenti a
+  mano in Regia, report ufficiale e CSV dal back-office.
+
 ## Infrastruttura (dal guasto in produzione del 23 settembre 2026)
 
 - [x] **Il deploy aspetta la CI** (24/11/2026). Render pubblicava al push comunque: il 23/09 la CI era rossa e il deploy è uscito. Ora *Auto-Deploy → After CI Checks Pass* (`autoDeployTrigger: checksPass` in `render.yaml`); lo staging resta a ogni push.

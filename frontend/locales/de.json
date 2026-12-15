@@ -1513,5 +1513,7 @@
   "Si riapre solo un torneo chiuso": "Nur ein geschlossenes Turnier kann wieder geöffnet werden",
   "È l'unico titolare di un negozio con altro staff: prima nominane un altro": "Einziger Inhaber eines Ladens mit weiterem Personal: Ernenne zuerst einen anderen",
   "Eliminare il torneo e tutti i dati? Gli iscritti ricevono un avviso. Se qualcuno ha già pagato, il torneo viene annullato: le quote pagate online tornano indietro da sole, le altre restano da rimborsare.": "Turnier und alle Daten löschen? Die Angemeldeten werden benachrichtigt. Hat schon jemand bezahlt, wird das Turnier abgesagt: Online bezahlte Gebühren werden automatisch erstattet, die übrigen musst du erstatten.",
-  "La data è passata e non si è giocato nessun turno: non c'è niente da riaprire": "Das Datum ist vorbei und es wurde keine Runde gespielt: Es gibt nichts wieder zu öffnen"
+  "La data è passata e non si è giocato nessun turno: non c'è niente da riaprire": "Das Datum ist vorbei und es wurde keine Runde gespielt: Es gibt nichts wieder zu öffnen",
+  "Partite ancora in gioco: {n} su {tot}": "Noch laufende Partien: {n} von {tot}",
+  "Tutte le partite sono finite": "Alle Partien sind beendet"
 }

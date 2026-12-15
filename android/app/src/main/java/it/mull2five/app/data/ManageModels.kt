@@ -71,6 +71,17 @@ data class DeskRegistration(
     val owes: Boolean get() = !isPaid && amountDueCents > 0
 }
 
+/** LeftOutOut: chi resterebbe fuori avviando adesso, per un motivo. */
+@Serializable
+data class LeftOut(val reason: String, val names: List<String> = emptyList())
+
+/** StartCheckOut: in quanti si giocherebbe avviando adesso. */
+@Serializable
+data class StartCheck(
+    val playing: Int,
+    @SerialName("left_out") val leftOut: List<LeftOut> = emptyList(),
+)
+
 /** In che stato è un tavolo: il risultato e il referto contano più dello stato messo a mano. */
 enum class TableState { BYE, DONE, CONFLICT, PROPOSED, ATTENTION, CALLED, PLAYING }
 
@@ -87,6 +98,10 @@ val Pairing.state: TableState
 
 /** Il tavolo aspetta ancora un risultato. */
 val Pairing.isOpen: Boolean get() = state != TableState.BYE && state != TableState.DONE
+
+/** Quante partite del turno mancano, e quante sono in tutto: un bye non si gioca (tables-left.js, tablesLeft). */
+val Round.tablesLeft: Pair<Int, Int>
+    get() = pairings.count { it.isOpen } to pairings.count { it.state != TableState.BYE }
 
 /** Con un risultato scritto il turno non si rifà più. Un bye non conta. */
 val Round.hasResults: Boolean get() = pairings.any { it.state == TableState.DONE }

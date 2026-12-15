@@ -145,7 +145,8 @@ per "Esci da tutti i dispositivi".
 - i tornei a cui sei iscritto, con la quota che devi davvero — early bird e
   codice sconto già contati, col codice accanto — lo stato del pagamento e il
   check-in;
-- il **tuo abbinamento** del turno in corso e, richiudibili, **tutti gli
+- il **tuo abbinamento** del turno in corso, quante **partite mancano** alla fine
+  del turno e, richiudibili, **tutti gli
   abbinamenti** e la **classifica completa**, con la tua riga evidenziata
   (se il torneo non li nasconde);
 - il **check-in** da solo, quando l'organizzatore lo permette;

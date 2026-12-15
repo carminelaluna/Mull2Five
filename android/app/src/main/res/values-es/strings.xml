@@ -144,6 +144,8 @@
     <string name="mine_cancel_text">Cancelas la inscripción en «%1$s». Los reembolsos siguen las reglas del torneo.</string>
 
     <string name="round_title">Ronda %1$d</string>
+    <string name="round_tables_left">Partidas aún en juego: %1$d de %2$d</string>
+    <string name="round_all_done">Todas las partidas han terminado</string>
     <string name="round_table">Mesa %1$d</string>
     <string name="round_vs">contra %1$s</string>
     <string name="round_bye">BYE</string>
@@ -526,7 +528,6 @@
     <string name="manage_semifinals">Semifinales</string>
     <string name="manage_quarterfinals">Cuartos</string>
     <string name="manage_round_of_16">Octavos</string>
-    <string name="manage_tables_done">Mesas terminadas: %1$d de %2$d</string>
     <string name="manage_no_rounds">Aún no hay rondas: las mesas aparecen aquí cuando empieza el torneo.</string>
     <string name="manage_no_tables">Ninguna mesa coincide.</string>
     <string name="manage_search_table">Busca una mesa o un jugador</string>
@@ -551,6 +552,10 @@
     <string name="manage_timer_minutes">Minutos</string>
     <string name="manage_start">Empezar el torneo</string>
     <string name="manage_start_text">El sitio empareja la primera ronda y avisa a los jugadores. Las inscripciones se cierran.</string>
+    <string name="manage_left_out">Se empieza con %1$d jugadores. Estos inscritos se quedan fuera:</string>
+    <string name="manage_left_out_unpaid">No han pagado: %1$s</string>
+    <string name="manage_left_out_check_in">Sin check-in: %1$s</string>
+    <string name="manage_left_out_deck">Sin una lista válida: %1$s</string>
     <string name="manage_started">Torneo empezado.</string>
     <string name="manage_next_round">Crear la ronda %1$d</string>
     <string name="manage_next_final">Crear la final</string>
@@ -584,6 +589,9 @@
     <string name="manage_close">Cerrar el torneo</string>
     <string name="manage_close_text">El torneo queda terminado y la clasificación es la final. Después solo se pueden corregir resultados.</string>
     <string name="manage_closed">Torneo cerrado.</string>
+    <string name="manage_reopen">Reabrir el torneo</string>
+    <string name="manage_reopen_text">Vuelve a estar en curso con las rondas y los resultados actuales, y las listas vuelven a ser privadas hasta que lo cierres.</string>
+    <string name="manage_reopened">Torneo reabierto.</string>
     <string name="manage_result">Resultado</string>
     <string name="manage_save_result">Guardar resultado</string>
     <string name="manage_propose">Proponer resultado</string>

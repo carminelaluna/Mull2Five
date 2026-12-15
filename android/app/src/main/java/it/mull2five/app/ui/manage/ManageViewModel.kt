@@ -20,6 +20,7 @@ import it.mull2five.app.data.Round
 import it.mull2five.app.data.StaffIn
 import it.mull2five.app.data.StaffMember
 import it.mull2five.app.data.Standing
+import it.mull2five.app.data.StartCheck
 import it.mull2five.app.data.TableDeckCheck
 import it.mull2five.app.data.TableDeckCheckIn
 import it.mull2five.app.data.Tournament
@@ -91,6 +92,10 @@ class ManageViewModel(private val c: AppContainer, private val id: Int) : ViewMo
 
     /** Un turno oltre quelli previsti: il server chiede conferma. */
     var askExtraRound by mutableStateOf(false)
+        private set
+
+    /** "Avvia il torneo" è stato toccato: chi resterebbe fuori, da confermare prima di partire. */
+    var askStart by mutableStateOf<StartCheck?>(null)
         private set
     var tab by mutableStateOf(ManageTab.TABLES)
         private set
@@ -176,7 +181,18 @@ class ManageViewModel(private val c: AppContainer, private val id: Int) : ViewMo
 
     // ── Il torneo e il turno ──────────────────────────────────────────────
 
-    fun start() = act(R.string.manage_started) { api.startTournament(id) }
+    fun checkStart() = act { askStart = api.startCheck(id) }
+
+    fun dismissStart() {
+        askStart = null
+    }
+
+    fun start() {
+        askStart = null
+        act(R.string.manage_started) { api.startTournament(id) }
+    }
+
+    fun reopen() = act(R.string.manage_reopened) { api.reopenTournament(id) }
 
     fun close() = act(R.string.manage_closed) { api.closeTournament(id) }
 

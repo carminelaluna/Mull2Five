@@ -161,8 +161,11 @@ class Api(
     suspend fun workingTournaments(): List<Tournament> = get("/tournaments/mine", listOf("working" to "true"))
     suspend fun myRole(id: Int): TournamentRole = get("/tournaments/$id/my-role")
 
+    /** Chi resterebbe fuori avviando adesso: solo per l'organizzatore. */
+    suspend fun startCheck(id: Int): StartCheck = get("/tournaments/$id/start-check")
     suspend fun startTournament(id: Int) { send("POST", "/tournaments/$id/start", null) }
     suspend fun closeTournament(id: Int) { send("POST", "/tournaments/$id/close", null) }
+    suspend fun reopenTournament(id: Int) { send("POST", "/tournaments/$id/reopen", null) }
     /** `force` per un turno oltre quelli previsti: senza, il server risponde 409. */
     suspend fun createRound(id: Int, force: Boolean) {
         send("POST", "/tournaments/$id/rounds", null, listOf("force" to "$force"))

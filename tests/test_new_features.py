@@ -313,6 +313,30 @@ def test_round_timer_restart_and_extend(client):
     assert ends2 > ends1
 
 
+def test_display_counts_the_matches_left_even_with_private_pairings(client):
+    """Con gli abbinamenti privati lo schermo del timer restava vuoto: turno, timer
+    e conto delle partite si vedono, i nomi ai tavoli no. Un bye non è una partita."""
+    org = _register_user(client, "left-org@example.com", role="organizer")
+    tid = _make_tournament(client, org, capacity=8, entry_fee_cents=0, pairings_public=False)
+    for i in range(5):
+        h = _register_user(client, f"left-p{i}@example.com")
+        assert client.post(f"/api/tournaments/{tid}/registrations", json={}, headers=h).status_code == 201
+    started = client.post(f"/api/tournaments/{tid}/start", headers=org)
+    assert started.status_code == 200, started.text
+    client.post(f"/api/tournaments/{tid}/timer/restart", json={"minutes": 50}, headers=org)
+
+    display = client.get(f"/api/tournaments/{tid}/public-display").json()
+    assert (display["round_number"], display["matches_left"], display["matches_total"]) == (1, 2, 2)
+    assert display["round_ends_at"] and display["pairings"] == []
+
+    table = next(p for p in started.json()["pairings"] if p["player_b"])
+    r = client.patch(f"/api/tournaments/{tid}/pairings/{table['id']}/result", headers=org,
+                     json={"match_wins_a": 2, "match_wins_b": 0, "draws": 0})
+    assert r.status_code == 200, r.text
+    display = client.get(f"/api/tournaments/{tid}/public-display").json()
+    assert (display["matches_left"], display["matches_total"]) == (1, 2)
+
+
 def test_table_timer_extension(client):
     org = _register_user(client, "table-org@example.com", role="organizer")
     tid, round1 = _start_tournament_with_round(client, org)

@@ -17,6 +17,7 @@ import { t as tr } from './i18n.js';
 import { openPairingBoard, playedPairs } from './pairing-board.js';
 import { apiRequest, decodeToken, getToken } from './session.js';
 import { confirmStart } from './start-check.js';
+import { tablesLeftText } from './tables-left.js';
 import { tournamentRef } from './tournament-link.js';
 
 
@@ -656,7 +657,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       el('roundLabel').textContent = '';
       return;
     }
-    el('roundLabel').textContent = roundName(round);
+    // Di un torneo chiuso il conto non serve: non si gioca più niente.
+    el('roundLabel').textContent = [roundName(round), !isClosed() && tablesLeftText(round.pairings)].filter(Boolean).join(' · ');
 
     const pairings = round.pairings
       .filter((p) => !judgeView || (p.player_b && !p.result))

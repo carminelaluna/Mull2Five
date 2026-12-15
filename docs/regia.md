@@ -16,19 +16,26 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
 - **Gli schermi** — i link alle pagine da proiettare: abbinamenti e classifica
   (`display.html`) e il solo timer (`timer.html`). Non chiedono accesso. Nel
   link c'è il codice del torneo (`display.html?t=k7m2qx9dfa`), non il numero.
+  Turno, timer e partite che mancano si vedono sempre; i nomi ai tavoli solo con
+  "Abbinamenti pubblici" (fino al 15/12/2026 senza quella spunta spariva anche il
+  timer).
+- **Le partite che mancano** (dal 15/12/2026) — accanto al nome del turno, "Partite
+  ancora in gioco: 3 su 8", e alla fine "Tutte le partite sono finite". Un bye non
+  conta, e un risultato proposto ma non confermato è ancora una partita aperta. Lo
+  stesso conto sta sugli schermi in sala, nelle Iscrizioni di chi gioca e nell'app.
 - **I tavoli** — una riga per tavolo, ordinati per numero.
 - **La classifica** — sotto i tavoli, richiudibile. È la prima cosa che
   chiedono al banco.
 - **Genera round successivo**, **Round successivo a mano** e **Chiudi torneo**.
   Quando tocca al tabellone il primo dice cosa genera ("Genera semifinali",
   "Genera finale"); con la finale in corso resta solo **Chiudi torneo**. L'app
-  fa lo stesso dal 15/12/2026, nelle versioni dopo la 2.0.1.
+  fa lo stesso dalla 2.1.0.
 - **Avvia torneo** dice chi resterebbe fuori e perché, e chiede conferma. Pagamento,
   check-in e lista contano per entrare: chi ha già avuto un tavolo resta negli
   abbinamenti anche se poi la sua lista non è più valida.
 - **↩ Riapri torneo** — solo per l'organizzatore, su un torneo chiuso: torna in corso
   con i turni e i risultati di prima, e le liste dei mazzi tornano private finché
-  non lo si richiude (dal 15/12/2026, solo sul sito). A torneo chiuso un risultato
+  non lo si richiude (dal 15/12/2026; nell'app dalla 2.1.0). A torneo chiuso un risultato
   lo corregge solo l'organizzatore, e la correzione finisce nel registro.
 - **Se la rete cade** la Regia tiene gli ultimi dati, dice di che ora sono e riprova
   da sola ogni quattro secondi.
@@ -63,8 +70,8 @@ Se non è cambiato niente gli abbinamenti restano gli stessi (il sorteggio è
 riproducibile), e il messaggio lo dice. Se non ci sono più due giocatori da
 abbinare, il turno di prima resta.
 
-**Dall'app** è lo stesso, con gli stessi permessi e la stessa conferma (dal
-15/12/2026, nelle versioni dopo la 2.0.1): il pulsante sta sotto "Genera il
+**Dall'app** è lo stesso, con gli stessi permessi e la stessa conferma (dalla
+2.1.0): il pulsante sta sotto "Genera il
 turno", e dopo una correzione dentro l'avviso.
 
 **Dopo una correzione** (dal 15/12/2026): correggere un risultato non cambia il

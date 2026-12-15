@@ -31,8 +31,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Si alza a ogni versione caricata su Google Play (docs/android.md).
-        versionCode = 3
-        versionName = "2.0.1"
+        versionCode = 4
+        versionName = "2.1.0"
         buildConfigField("String", "API_OVERRIDE", "\"${apiOverride.orEmpty()}\"")
         manifestPlaceholders["cleartext"] = (apiOverride?.startsWith("http://") == true).toString()
     }

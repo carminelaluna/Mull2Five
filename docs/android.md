@@ -48,7 +48,7 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   per chi aveva scelto di pagare online), check-in, lista (fra quelle salvate,
   incollata o da file; quella consegnata si rilegge per ogni segmento),
   Wizards Account negli eventi ufficiali e nome in gioco online, il turno con
-  tavolo e avversario e tutti gli abbinamenti del turno, il risultato da
+  tavolo e avversario, quante partite mancano e tutti gli abbinamenti del turno, il risultato da
   mandare, confermare o contestare, la classifica, i risultati pubblici, e
   "Ritirati" o "Annulla l'iscrizione". Mentre il torneo è in corso la
   schermata si aggiorna ogni 30 secondi. Chi è nello staff di un torneo trova in
@@ -117,15 +117,17 @@ telefono. È la Regia del sito, con le stesse chiamate e gli stessi permessi (li
 controlla il server a ogni chiamata, l'app nasconde solo i pulsanti):
 
 - **Tavoli** — il turno col conto alla rovescia (avvia, riavvia, +5 minuti,
-  ferma), i tavoli con filtri e ricerca, "Genera il turno", "Avvia il torneo" e
-  "Chiudi il torneo". Toccando un tavolo: risultato (o conferma di quello
+  ferma) e le partite ancora in gioco, i tavoli con filtri e ricerca, "Genera il
+  turno", "Avvia il torneo" — che dalla 2.1.0 dice prima chi resterebbe fuori e
+  perché (`GET /{id}/start-check`) — "Chiudi il torneo" e, a torneo chiuso,
+  "Riapri il torneo" (solo l'organizzatore). Toccando un tavolo: risultato (o conferma di quello
   proposto), chi lo segue, tempo in più, stato del tavolo, e per ogni giocatore
   penalità, deck check e "Assente". Si aggiorna ogni dieci secondi.
   "Genera il turno" nel tabellone dice cosa genera ("Genera le semifinali", "Genera
   la finale") e con la finale già abbinata sparisce: la regola è quella del sito,
   `nextBracketMatches` in `ManageModels.kt` come in `console.js`. Chi cambia una
   cambia anche l'altra.
-  **"Rifai il turno"** (dal 15/12/2026, dopo la 2.0.1) e l'avviso che compare
+  **"Rifai il turno"** (dalla 2.1.0) e l'avviso che compare
   quando un risultato è stato corretto a turno già abbinato sono quelli del sito:
   regole in `docs/regia.md`, "Rifare un turno". Quando l'avviso compare l'elenco
   torna su da solo, perché chi ha corretto un tavolo in fondo non lo vedrebbe.
@@ -419,6 +421,7 @@ compilazione. Escono, in `android\`:
 **Ogni caricamento vuole una versione più alta.** Prima di compilare un
 aggiornamento si alzano `versionCode` (2, 3, 4…: l'1 era la prima versione) e
 `versionName` ("2.0.1"…) in `android/app/build.gradle.kts`, e si fa il commit.
+Le note di rilascio, nelle cinque lingue, stanno in `android/play/scheda.md`.
 
 ### Il primo caricamento
 

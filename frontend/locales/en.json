@@ -1504,5 +1504,7 @@
   "Si riapre solo un torneo chiuso": "Only a closed tournament can be reopened",
   "È l'unico titolare di un negozio con altro staff: prima nominane un altro": "They are the only owner of a store with other staff: appoint another one first",
   "Eliminare il torneo e tutti i dati? Gli iscritti ricevono un avviso. Se qualcuno ha già pagato, il torneo viene annullato: le quote pagate online tornano indietro da sole, le altre restano da rimborsare.": "Delete the tournament and all its data? Registered players are notified. If someone has already paid, the tournament is cancelled instead: fees paid online are refunded automatically, the others are left for you to refund.",
-  "La data è passata e non si è giocato nessun turno: non c'è niente da riaprire": "The date has passed and no round was played: there is nothing to reopen"
+  "La data è passata e non si è giocato nessun turno: non c'è niente da riaprire": "The date has passed and no round was played: there is nothing to reopen",
+  "Partite ancora in gioco: {n} su {tot}": "Matches still playing: {n} of {tot}",
+  "Tutte le partite sono finite": "All matches are finished"
 }

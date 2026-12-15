@@ -172,3 +172,53 @@ Note per chi compila:
 ## App per notizie, salute, finanza, governo
 
 Tutte **no**.
+
+## Note di rilascio
+
+Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
+massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
+
+### 2.1.0 (versionCode 4)
+
+```
+<it-IT>
+• Per negozi e judge: i tornei si mandano avanti dal telefono, con turni, timer, risultati, penalità, iscritti e staff.
+• Le partite ancora in gioco nel turno.
+• Prima di avviare un torneo si vede chi resterebbe fuori e perché.
+• Un turno sbagliato si rifà, e un torneo chiuso per errore si riapre.
+• Avvisi se un torneo cambia data, ora o luogo.
+• I nuovi link dei tornei si aprono nell'app.
+</it-IT>
+<en-US>
+• For stores and judges: run tournaments from your phone, with rounds, timer, results, penalties, players and staff.
+• Matches still playing in the round.
+• Before starting a tournament, see who would be left out and why.
+• Redo a wrong round, and reopen a tournament closed by mistake.
+• Alerts when a tournament changes date, time or place.
+• New tournament links open in the app.
+</en-US>
+<es-ES>
+• Para tiendas y jueces: gestiona los torneos desde el móvil, con rondas, reloj, resultados, sanciones, inscritos y staff.
+• Las partidas aún en juego en la ronda.
+• Antes de empezar un torneo se ve quién se quedaría fuera y por qué.
+• Una ronda equivocada se rehace y un torneo cerrado por error se reabre.
+• Avisos si un torneo cambia de fecha, hora o lugar.
+• Los nuevos enlaces de los torneos se abren en la app.
+</es-ES>
+<fr-FR>
+• Pour les boutiques et les arbitres : gérez les tournois depuis le téléphone, avec rondes, chrono, résultats, pénalités, inscrits et staff.
+• Les matchs encore en cours dans la ronde.
+• Avant de lancer un tournoi, on voit qui resterait dehors et pourquoi.
+• Une ronde erronée se refait, un tournoi clos par erreur se rouvre.
+• Alertes si un tournoi change de date, d'heure ou de lieu.
+• Les nouveaux liens des tournois s'ouvrent dans l'app.
+</fr-FR>
+<de-DE>
+• Für Läden und Judges: Turniere vom Handy aus leiten, mit Runden, Timer, Ergebnissen, Strafen, Spielern und Team.
+• Noch laufende Partien der Runde.
+• Vor dem Start siehst du, wer draußen bleiben würde und warum.
+• Eine falsche Runde neu paaren, ein versehentlich beendetes Turnier wieder öffnen.
+• Hinweise, wenn sich Datum, Uhrzeit oder Ort ändern.
+• Neue Turnierlinks öffnen sich in der App.
+</de-DE>
+```
