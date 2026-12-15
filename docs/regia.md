@@ -23,6 +23,15 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
   Quando tocca al tabellone il primo dice cosa genera ("Genera semifinali",
   "Genera finale"); con la finale in corso resta solo **Chiudi torneo**. L'app
   fa lo stesso dal 15/12/2026, nelle versioni dopo la 2.0.1.
+- **Avvia torneo** dice chi resterebbe fuori e perché, e chiede conferma. Pagamento,
+  check-in e lista contano per entrare: chi ha già avuto un tavolo resta negli
+  abbinamenti anche se poi la sua lista non è più valida.
+- **↩ Riapri torneo** — solo per l'organizzatore, su un torneo chiuso: torna in corso
+  con i turni e i risultati di prima, e le liste dei mazzi tornano private finché
+  non lo si richiude (dal 15/12/2026, solo sul sito). A torneo chiuso un risultato
+  lo corregge solo l'organizzatore, e la correzione finisce nel registro.
+- **Se la rete cade** la Regia tiene gli ultimi dati, dice di che ora sono e riprova
+  da sola ogni quattro secondi.
 
 ## Su ogni tavolo
 

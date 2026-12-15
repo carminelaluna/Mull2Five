@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 934 backend (SQLite e
-PostgreSQL), 136 frontend, 34 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 959 backend (SQLite e
+PostgreSQL), 147 frontend, 39 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -352,6 +352,23 @@ oltre i mille caratteri, e `/cards/collection` non trova "Fire // Ice" intero: s
 chiede la prima metà. Nei test Scryfall è spento (`scryfall_spento` in
 `conftest.py`). Regole in `docs/pubblico.md`, "Le mie liste"; test in
 `tests/test_card_names.py`.
+
+Sempre il 15 dicembre, una passata sul giorno del torneo:
+- **Chi gioca lo decide `eligible_registrations`** (`services/pairings.py`): pagamento
+  (`is_settled`: pagato, o niente da pagare), check-in e lista contano per entrare; chi
+  ha già avuto un tavolo resta. `missing_to_play` dice chi resta fuori e perché, e
+  l'avvio lo mostra prima (`GET /{id}/start-check`, `js/start-check.js`).
+- **"Iscritti" si conta in un modo solo**: `counts_as_registered` / `registered_count`;
+  i posti occupati sono `taken_seats` (`services/registrations.py`). Niente `count`
+  nuovi sulle iscrizioni.
+- **Una bozza è un 404** per chi non ci lavora (`visible_tournament`). Un torneo chiuso
+  si riapre (`POST /{id}/reopen`), e lì i risultati li corregge solo l'organizzatore.
+- Avvisi nuovi nella campanella: `changed` (data, ora o luogo) e `removed`.
+- Una richiesta sopra i 2 MB è un 413 (`core/body_limit.py`); un errore senza testo lo
+  scrive `statusMessage` in `session.js`, perché su HTTP/2 `statusText` è vuoto.
+- **Gli oggetti di Stripe non sono dizionari**: niente `.get`, si legge con `_field`
+  (`routers/payments.py`). I test con un dizionario al loro posto non lo vedono.
+Test in `tests/test_tournament_day.py`.
 
 ## Cosa resta — in ordine
 

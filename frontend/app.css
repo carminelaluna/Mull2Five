@@ -17,6 +17,13 @@
   text-align: center;
 }
 
+/* Il posto della striscia finché site.js non la mette: arrivava a pagina già
+   disegnata, e spingeva giù tutto. */
+body:not(.banner-ready):has(> .public-header, > * > .public-header)::before { content: ""; display: block; height: 36px; }
+
+.table-scroll { overflow-x: auto; }
+.data-table { min-width: 0; }
+
 .public-header {
   display: flex;
   align-items: center;
@@ -171,7 +178,10 @@ a.inbox-item:hover { background: var(--panel-2); }
 
 @media (max-width: 760px) {
   .public-header { flex-wrap: wrap; padding: 12px 16px; }
-  .public-nav { display: none; }
+  /* Il menu resta, su una riga sua: in inglese o tedesco può non starci, e scorre. */
+  .public-nav { order: 3; flex-basis: 100%; min-width: 0; margin: 0; gap: 4px 18px;
+    overflow-x: auto; scrollbar-width: none; }
+  .public-nav a { padding: 6px 0; }
   .search-form-public { grid-template-columns: 1fr; }
   .event-detail-header { flex-direction: column; }
 }

@@ -72,10 +72,10 @@ async function showResults(tid) {
     <h2 style="margin-top:0">${esc(r.name)} — ${esc(r.format)}</h2>
     <p class="muted">${fmtDate(String(r.starts_on))}${r.start_time ? ' · ' + esc(r.start_time) : ''}</p>
     ${winner ? `<div class="my-standing" style="margin-bottom:12px">🏆 Vincitore: <strong>${esc(winner.name)}</strong>${winner.archetype ? ` — ${esc(winner.archetype)}` : ''}</div>` : ''}
-    <table class="data-table" style="width:100%">
+    <div class="table-scroll"><table class="data-table" style="width:100%">
       <thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('Record'))}</th><th>${esc(tr('Lista'))}</th></tr></thead>
       <tbody>${rows}</tbody>
-    </table>
+    </table></div>
     ${r.decklists_public ? '' : '<p class="muted" style="margin-top:8px;font-size:.85rem">Le decklist di questo torneo non sono pubbliche.</p>'}
     <p style="margin:12px 0 0"><a class="secondary-link" href="coverage.html?t=${tournamentRef(r)}">🖼 Scheda da pubblicare ↗</a></p>
   </div>`;
@@ -109,10 +109,10 @@ async function loadMeta(tid, box) {
   panel.className = 'panel';
   panel.style.marginTop = '12px';
   panel.innerHTML = `<h3 style="margin-top:0">${esc(tr('Metagame'))}</h3>
-    <table class="data-table" style="width:100%">
+    <div class="table-scroll"><table class="data-table" style="width:100%">
       <thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('Win rate'))}</th></tr></thead>
       <tbody>${body}</tbody>
-    </table>`;
+    </table></div>`;
   box.appendChild(panel);
 }
 

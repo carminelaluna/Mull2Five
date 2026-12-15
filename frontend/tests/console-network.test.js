@@ -1,0 +1,63 @@
+/**
+ * console-network.test.js — La Regia quando la rete va e viene.
+ *
+ * Ogni quattro secondi si riallinea: se una richiesta cadeva si svuotava, e il
+ * menu del risultato si chiudeva in mano a chi lo stava usando.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mountConsole } from '../js/console.js';
+
+const round = { id: 1, number: 1, phase: 'swiss', ends_at: null, outdated: false, pairings: [{
+  id: 11, table_number: 1, player_a: 'Ada', player_b: 'Bruno', result: '',
+  player_a_registration_id: 1, player_b_registration_id: 2, match_wins_a: 0, match_wins_b: 0 }] };
+
+let view;
+async function regia() {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const net = { status: 200, polls: 0 };
+  const answers = { '/rounds': [round], '/my-role': { role: 'organizer' }, '/deck-checks': [], '/standings': [], '/bracket': [] };
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    if (net.status === 0) throw new TypeError('Failed to fetch');
+    const path = Object.keys(answers).find((end) => String(url).endsWith(end));
+    if (path === '/bracket') net.polls += 1;   // l'ultima richiesta del giro
+    return { ok: net.status === 200, status: net.status, json: async () => (path ? answers[path] : { id: 24, status: 'running' }) };
+  }));
+  const host = document.createElement('div');
+  document.body.append(host);
+  view = mountConsole(host, '24');
+  await vi.waitFor(() => expect(host.querySelector('.ctl-row .names')).not.toBe(null));
+  return { host, net, offline: () => host.querySelector('[data-el="offline"]') };
+}
+
+afterEach(() => {
+  view?.destroy(); vi.useRealTimers(); vi.unstubAllGlobals(); document.body.innerHTML = '';
+});
+
+describe('la Regia', () => {
+  it.each([0, 502])('tiene gli ultimi dati se la risposta non arriva (%i)', async (status) => {
+    const { host, net, offline } = await regia();
+    expect(offline().style.display).toBe('none');
+    net.status = status;
+    vi.advanceTimersByTime(4000);
+    await vi.waitFor(() => expect(offline().style.display).toBe('block'));
+    expect(host.querySelector('.names').textContent).toContain('Ada');
+    expect(host.querySelector('[data-el="genRound"]').style.display).toBe('');
+    net.status = 200;
+    vi.advanceTimersByTime(4000);
+    await vi.waitFor(() => expect(offline().style.display).toBe('none'));
+  });
+
+  it('non ridisegna il menu del risultato mentre lo si usa', async () => {
+    const { host, net } = await regia();
+    const menu = host.querySelector('select[data-action="result"]');
+    menu.focus();
+    const before = net.polls;
+    vi.advanceTimersByTime(4000);
+    await vi.waitFor(() => expect(net.polls).toBe(before + 1));
+    await Promise.resolve();
+    expect(host.querySelector('select[data-action="result"]')).toBe(menu);
+    menu.blur();
+    vi.advanceTimersByTime(4000);
+    await vi.waitFor(() => expect(host.querySelector('select[data-action="result"]')).not.toBe(menu));
+  });
+});

@@ -107,22 +107,47 @@ export function errorText(detail, fallback = '') {
   return detail ? tr(String(detail)) : fallback;
 }
 
+/**
+ * Cosa dire quando la risposta non ha un testo suo. Su HTTP/2, quindi in
+ * produzione, `statusText` è sempre vuoto: un 429 o un riavvio non dicevano
+ * niente, e il pulsante tornava normale come se fosse andata.
+ */
+export function statusMessage(status) {
+  if (status === 429) return tr('Troppe richieste in poco tempo: aspetta un minuto e riprova.');
+  if (status === 413) return tr('Quello che hai mandato è troppo grande.');
+  if ([502, 503, 504].includes(status)) return tr('Il sito si sta riavviando: riprova fra un minuto.');
+  if (status >= 500) return tr('Qualcosa non ha funzionato sul sito: riprova fra poco.');
+  return tr('La richiesta non è riuscita ({codice}).', { codice: status });
+}
+
+/** L'errore di una risposta andata male, con il suo `status`. */
+export async function responseError(r) {
+  const body = await r.json().catch(() => ({}));
+  const err = new Error(errorText(body.detail, statusMessage(r.status)));
+  err.status = r.status;
+  return err;
+}
+
+/** fetch, ma senza rete dice cosa succede invece di "Failed to fetch". */
+export async function request(url, opts) {
+  try {
+    return await fetch(url, opts);
+  } catch {
+    throw new Error(tr('Nessuna connessione: controlla la rete e riprova.'));
+  }
+}
+
 export async function apiRequest(path, { acting = false, requireLogin = false, ...opts } = {}) {
   const token = getToken();
   const headers = { 'Content-Type': 'application/json', ...(acting && token ? actingHeaders() : {}), ...(opts.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const r = await fetch(API + path, { ...opts, headers });
+  const r = await request(API + path, { ...opts, headers });
   if (r.status === 401 && requireLogin) {
     clearToken();
     location.replace(loginUrl());
     throw new Error(tr('Sessione scaduta'));
   }
-  if (!r.ok) {
-    const body = await r.json().catch(() => ({}));
-    const err = new Error(errorText(body.detail, r.statusText));
-    err.status = r.status;
-    throw err;
-  }
+  if (!r.ok) throw await responseError(r);
   return r.status === 204 ? null : r.json();
 }
 

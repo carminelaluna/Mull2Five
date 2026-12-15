@@ -69,7 +69,7 @@ async function loadProfile() {
 
     const statusLabel = { published: 'Aperto', running: 'In corso', completed: 'Concluso' };
     const orgRows = organized.map(o => {
-      const href = o.status === 'completed' ? `history.html` : `event.html?id=${tournamentRef(o)}`;
+      const href = o.status === 'completed' ? `history.html?t=${tournamentRef(o)}` : `event.html?id=${tournamentRef(o)}`;
       return `<tr>
         <td><a href="${href}"><strong>${esc(o.name)}</strong></a></td>
         <td>${esc(o.format)}</td>

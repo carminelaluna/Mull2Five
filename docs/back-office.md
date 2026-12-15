@@ -19,7 +19,12 @@ decidere un rimborso.
 passati dei soldi: con un pagamento incassato, rimborsato o da rimborsare il
 torneo diventa **Annullato**, esce dal calendario pubblico, e iscrizioni e
 pagamenti restano, perché le ricevute si tengono per il tempo che chiede la
-legge fiscale. Il messaggio dopo "Elimina" dice quale delle due è successa.
+legge fiscale. Il messaggio dopo "Elimina" dice quale delle due è successa. Chi
+era iscritto riceve l'avviso in tutti e due i casi (dal 15/12/2026).
+
+**Cambiare data, ora o luogo** di un torneo in calendario avvisa chi è iscritto o
+in lista d'attesa, nella campanella e per email, anche con le email del torneo
+spente (dal 15/12/2026). Le altre modifiche non avvisano nessuno.
 
 Annullare un torneo restituisce le quote, con la regola di quando annulla il
 giocatore ma senza la soglia delle 24 ore. Ogni quota incassata, anche di chi
@@ -35,7 +40,10 @@ ricevono un'email, anche con le email del torneo spente.
 Su ogni scheda: un contatore di avvisi (solo quelli veri, non le note) e le
 azioni rapide — Avvia, Avvia a mano, Modifica, Duplica, Ripeti, ★ Modello,
 Chiudi. **Avvia** e **Avvia a mano** ci sono anche dentro il torneo, in alto, da
-qualunque scheda: dopo l'avvio si apre la Regia. Un torneo annullato non si può
+qualunque scheda: dopo l'avvio si apre la Regia. Se qualcuno resterebbe fuori
+(non ha pagato, senza check-in, senza una lista valida) l'avvio dice chi e perché,
+e chiede conferma; anche **Chiudi** la chiede. In un torneo gratuito nessuno va
+segnato pagato: accanto al nome c'è scritto "Gratis". Un torneo annullato non si può
 più avviare, e una riga in alto lo dice.
 
 **Nuovo evento** chiede il minimo: nome, gioco, formato (da una tendina, con
@@ -123,7 +131,8 @@ iscrizione: quello che vede scritto è quello che paga, al banco o online.
 «Ritira» toglie il codice dalla circolazione. Se non l'aveva ancora usato
 nessuno sparisce; se qualcuno l'ha usato **resta, chiuso**, perché cancellarlo
 cambierebbe il prezzo a chi si era già iscritto con quello sconto. Chiuso vuol
-dire che non ne entrano altri.
+dire che non ne entrano altri. Li crea e li ritira solo chi gestisce il torneo,
+non i judge.
 
 ## Manifestazioni
 
@@ -270,6 +279,8 @@ iscritto. Prima restava "in calendario" per sempre: la ricerca non lo trovava
 né in programma né fra i conclusi. Le bozze e i tornei avviati non si toccano.
 I tre giorni contano anche dalla creazione: un torneo già giocato si può inserire
 con la sua data vera, e ci sono tre giorni per iscrivere i giocatori e avviarlo.
+Un evento **solo iscrizioni** non si avvia mai: dopo tre giorni risulta concluso,
+senza annullare né rimborsare niente.
 Test in `tests/test_stale_tournaments.py`.
 
 Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
@@ -296,4 +307,5 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
   minori**. In "Account organizzatore" si abilita con l'email chi ha già un account,
   e sotto c'è l'elenco di chi può organizzare: "Rendi giocatore" gli toglie il
   permesso e chiude le sue sessioni. Non si può finché ha tornei aperti che nessun
-  altro gestisce. I tornei e il negozio restano: se lo si riabilita li ritrova.
+  altro gestisce, né finché è l'unico titolare di un negozio con altro staff: prima
+  si nomina un altro titolare. I tornei e il negozio restano: se lo si riabilita li ritrova.

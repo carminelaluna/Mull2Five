@@ -8,7 +8,7 @@
 import { esc } from './escape.js';
 import { gameLabel } from './games.js';
 import { t as tr } from './i18n.js';
-import { TOKEN_KEY, askLogout, errorText, getSession, getToken } from './session.js';
+import { TOKEN_KEY, askLogout, getSession, getToken, request, responseError } from './session.js';
 import { tournamentRef } from './tournament-link.js';
 
 export const API = '/api';
@@ -69,10 +69,10 @@ export function fmtMoney(cents) {
 
 export async function apiGet(path) {
   const token = getToken();
-  const r = await fetch(API + path, {
+  const r = await request(API + path, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
-  if (!r.ok) throw new Error(errorText((await r.json().catch(() => ({}))).detail, r.statusText));
+  if (!r.ok) throw await responseError(r);
   return r.json();
 }
 
@@ -164,7 +164,9 @@ export function eventTile(t) {
     <div class="tile-meta">${t.is_online ? '<span class="online-badge">Online</span>' : esc(placeLabel(t) || t.organization_name || '')}</div>
     <div class="tile-foot">
       <span>${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}${earlyBirdOn(t) ? ` <s>${fmtMoney(t.entry_fee_cents)}</s>` : ''}</span>
-      <span style="color:var(--muted)">${esc(t.source === 'wizards' ? tr('Iscrizione in negozio') : tr('{n} posti', { n: seats }))}</span>
+      <span style="color:var(--muted)">${esc(t.source === 'wizards' ? tr('Iscrizione in negozio')
+        : t.status === 'completed' ? tr('Concluso')
+        : seats ? tr('{n} posti', { n: seats }) : tr("Lista d'attesa"))}</span>
     </div>
   </a>`;
 }

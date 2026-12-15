@@ -65,5 +65,7 @@ sito (Regia) e dall'app ("Tornei da gestire"), con gli stessi permessi.
 | Dare una penalità | organizzatore, capojudge, judge |
 | Nominare un judge | organizzatore **o capojudge** |
 | Nominare il capojudge | solo l'organizzatore |
-| Chiudere il torneo | solo l'organizzatore |
+| Chiudere il torneo, riaprirlo | solo l'organizzatore |
+| Correggere un risultato a torneo chiuso | solo l'organizzatore |
+| Codici sconto | solo l'organizzatore |
 | Vedere i pagamenti | solo l'organizzatore |

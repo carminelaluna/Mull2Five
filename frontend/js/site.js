@@ -26,6 +26,7 @@ const TESTING = true;
 /* L'altezza la misura il browser: sul telefono la frase va a capo, e header e
    filtri devono scendere di altrettanto. */
 function testingBanner() {
+  document.body.classList.add('banner-ready');   // il posto riservato in app.css non serve più
   if (!TESTING) return;
   const bar = document.createElement('div');
   bar.className = 'testing-banner';

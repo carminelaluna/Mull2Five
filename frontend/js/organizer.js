@@ -21,6 +21,7 @@ import { myLocations, myStore, renderNegozio, setStoreReload } from './organizer
 import { leaveCircuits, renderCircuiti, setCircuitSource } from './organizer-circuits.js';
 import { apiDownload, askLogout } from './session.js';
 import { withRenamed } from './saved-decks.js';
+import { confirmStart } from './start-check.js';
 import { isTournament, tournamentRef } from './tournament-link.js';
 
 // Ricaricare i tornei dopo un cambio di negozio lo sa fare solo questo file.
@@ -691,12 +692,15 @@ async function tournamentAction(act, id) {
   if (act === 'tpl') return saveAsTemplate(id);
   if (act === 'edit') return openEvent(id, 'impostazioni');
   const confirmMsg = act === 'del'
-    ? tr('Eliminare il torneo e tutti i dati? Se qualcuno ha già pagato, il torneo viene annullato: le quote pagate online tornano indietro da sole, le altre restano da rimborsare, e ogni iscritto riceve un\'email.')
-    : null;
+    ? tr('Eliminare il torneo e tutti i dati? Gli iscritti ricevono un avviso. Se qualcuno ha già pagato, il torneo viene annullato: le quote pagate online tornano indietro da sole, le altre restano da rimborsare.')
+    : act === 'close'
+      ? tr('Chiudere il torneo? La classifica diventa definitiva e non si generano altri turni. Dalla Regia si può riaprire.')
+      : null;
   if (confirmMsg && !window.confirm(confirmMsg)) return;
   try {
     if (act === 'start' || act === 'start-hand') {
       const byHand = act === 'start-hand';
+      if (!await confirmStart(apiFetch, id)) return;
       await apiFetch(`/tournaments/${id}/start${byHand ? '?by_hand=true' : ''}`, { method: 'POST' });
       toast(byHand
         ? tr('Torneo avviato: ora scrivi gli abbinamenti del primo round.')
@@ -868,6 +872,8 @@ function contactLine(r) {
 function playerRow(r) {
   const name = r.player?.display_name || r.player_email;
   const paid = ['paid', 'confirmed'].includes(r.payment_status);
+  // Niente da incassare (torneo gratuito, o un codice che copre tutto): non si segna pagato.
+  const free = !paid && r.amount_due_cents === 0 && !['refund_requested', 'refunded'].includes(r.payment_status);
   const deck = r.decklist_status || 'missing';
   const hasDeck = deck !== 'missing';
   const pen = penaltiesOf(r.id);
@@ -907,11 +913,11 @@ function playerRow(r) {
     </td>
     <td>
       ${cell(
-        `<span class="pill ${paid ? 'ok' : 'warn'}">${esc(tr(PAYMENT_LABELS[r.payment_status] || r.payment_status))}</span>`,
+        `<span class="pill ${paid || free ? 'ok' : 'warn'}">${esc(free ? tr('Gratis') : tr(PAYMENT_LABELS[r.payment_status] || r.payment_status))}</span>`,
         r.payment_status === 'refund_requested'
           ? `<button class="mini-button" data-act="refund-ok" type="button">${esc(tr('Rimborsa'))}</button>
              <button class="mini-button" data-act="refund-no" type="button">${esc(tr('Rifiuta'))}</button>`
-          : paid ? '' : `<button class="mini-button" data-act="pay" type="button">${esc(tr('Segna pagato'))}</button>`,
+          : paid || free ? '' : `<button class="mini-button" data-act="pay" type="button">${esc(tr('Segna pagato'))}</button>`,
       )}
     </td>
     <td>

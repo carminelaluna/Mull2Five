@@ -16,6 +16,7 @@ import { scoreLabel, scoresFor } from './games.js';
 import { t as tr } from './i18n.js';
 import { openPairingBoard, playedPairs } from './pairing-board.js';
 import { apiRequest, decodeToken, getToken } from './session.js';
+import { confirmStart } from './start-check.js';
 import { tournamentRef } from './tournament-link.js';
 
 
@@ -82,6 +83,8 @@ const SHELL = `
     <span data-el="roundLabel" style="color:var(--muted)"></span>
   </div>
 
+  <div class="badge warn" data-el="offline" role="status" style="display:none;margin-bottom:12px"></div>
+
   <div class="badge warn" data-el="closedBanner" style="display:none;margin-bottom:12px">
     Torneo chiuso: risultati e classifica restano consultabili, ma non si generano altri turni.
   </div>
@@ -106,6 +109,7 @@ const SHELL = `
     <button class="secondary" data-el="genRound" type="button">${esc(tr('Genera round successivo'))}</button>
     <button class="secondary" data-el="handRound" type="button">${esc(tr('✎ Round successivo a mano'))}</button>
     <button class="secondary" data-el="closeTournament" type="button" style="display:none">${esc(tr('🏁 Chiudi torneo'))}</button>
+    <button class="secondary" data-el="reopen" type="button" style="display:none">${esc(tr('↩ Riapri torneo'))}</button>
   </div>`;
 
 /**
@@ -154,19 +158,53 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
 
   /* ── Dati ──────────────────────────────────────────────── */
 
-  async function refresh() {
+  /* Un pezzo di Regia dal server. Se la rete cade resta quello di prima: svuotarsi
+     con il turno in corso faceva sparire tavoli e pulsanti. Un rifiuto (403, 404)
+     invece è una risposta: quel pezzo per questa persona non c'è. */
+  let lost = false;
+  async function load(path, previous, empty) {
+    try { return (await apiFetch(`/tournaments/${tid}${path}`)) ?? empty; }
+    catch (e) {
+      if (e.status >= 400 && e.status < 500 && e.status !== 429) return empty;
+      lost = true;
+      return previous;
+    }
+  }
+
+  let lastGood = null;
+  function renderOffline() {
+    if (!lost) lastGood = new Date();
+    el('offline').style.display = lost ? 'block' : 'none';
+    if (!lost) return;
+    el('offline').textContent = lastGood
+      ? tr('Connessione persa: questi sono i dati delle {ora}. Riprovo da solo.',
+        { ora: lastGood.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })
+      : tr('Connessione persa. Riprovo da solo.');
+  }
+
+  /* Chi ha il menu del risultato aperto lo sta usando: ridisegnare i tavoli glielo
+     chiudeva ogni quattro secondi. Dopo mezzo minuto si ridisegna comunque. */
+  const HOLD_MS = 30_000;
+  let pickingSince = 0;
+  host.addEventListener('focusin', (e) => { if (e.target.matches?.('select[data-action="result"]')) pickingSince = Date.now(); });
+  const isPicking = () => document.activeElement?.matches?.('select[data-action="result"]')
+    && host.contains(document.activeElement) && Date.now() - pickingSince < HOLD_MS;
+
+  async function refresh({ polling = false } = {}) {
     if (!alive) return;
     const following = onLastRound();   // chi guarda l'ultimo turno passa al nuovo, chiunque l'abbia fatto
-    try { rounds = (await apiFetch(`/tournaments/${tid}/rounds`) || []).sort((a, b) => a.number - b.number); }
-    catch { rounds = []; }
-    try { tournament = await apiFetch(`/tournaments/${tid}`); } catch { tournament = null; }
-    try { myRole = (await apiFetch(`/tournaments/${tid}/my-role`))?.role || 'none'; } catch { myRole = 'none'; }
-    try { deckChecks = await apiFetch(`/tournaments/${tid}/deck-checks`) || []; } catch { deckChecks = []; }
+    lost = false;
+    rounds = [...await load('/rounds', rounds, [])].sort((a, b) => a.number - b.number);
+    tournament = await load('', tournament, null);
+    myRole = (await load('/my-role', { role: myRole }, null))?.role || 'none';
+    deckChecks = await load('/deck-checks', deckChecks, []);
     // La classifica serve in sala quanto gli abbinamenti: chi chiede "a che punto sono"
     // non deve mandare l'organizzatore in un'altra pagina.
-    try { standings = await apiFetch(`/tournaments/${tid}/standings`) || []; } catch { standings = []; }
-    try { bracket = await apiFetch(`/tournaments/${tid}/bracket`) || []; } catch { bracket = []; }
+    standings = await load('/standings', standings, []);
+    bracket = await load('/bracket', bracket, []);
     if (!alive) return;   // il pannello può essere stato smontato durante le fetch
+    renderOffline();
+    if (polling && isPicking()) return;
     if (following || !rounds.some((r) => String(r.id) === String(activeRoundId))) activeRoundId = rounds.at(-1)?.id ?? null;
     render();
     renderScreens();
@@ -192,6 +230,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     }
     // Chiudere il torneo spetta all'organizzatore, non ai judge.
     el('closeTournament').style.display = (myRole === 'organizer' && !closed) ? '' : 'none';
+    el('reopen').style.display = (myRole === 'organizer' && tournament?.status === 'completed') ? '' : 'none';
     // Prima dell'inizio non ci sono turni da generare: al loro posto c'è l'avvio,
     // che spetta all'organizzatore.
     const canStart = notStarted && myRole === 'organizer';
@@ -237,6 +276,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
 
   async function startTournament(byHand) {
     try {
+      if (!await confirmStart(apiFetch, tid)) return;
       await apiFetch(`/tournaments/${tid}/start${byHand ? '?by_hand=true' : ''}`, { method: 'POST' });
       toast(byHand
         ? tr('Torneo avviato: ora scrivi gli abbinamenti del primo round.')
@@ -256,6 +296,16 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     try {
       await apiFetch(`/tournaments/${tid}/close`, { method: 'POST' });
       toast('Torneo chiuso.');
+      await refresh();
+      onStatusChange?.();
+    } catch (e) { toast('Errore: ' + e.message); }
+  }
+
+  async function reopenTournament() {
+    if (!window.confirm(tr('Riaprire il torneo? Torna in corso con i turni e i risultati di adesso, e le liste dei mazzi tornano private finché non lo richiudi.'))) return;
+    try {
+      await apiFetch(`/tournaments/${tid}/reopen`, { method: 'POST' });
+      toast(tr('Torneo riaperto.'));
       await refresh();
       onStatusChange?.();
     } catch (e) { toast('Errore: ' + e.message); }
@@ -779,9 +829,10 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   el('genRound').addEventListener('click', () => genRound());
   el('handRound').addEventListener('click', () => openHandPairings());
   el('closeTournament').addEventListener('click', closeTournament);
+  el('reopen').addEventListener('click', reopenTournament);
 
   refresh();
-  const poll = setInterval(refresh, 4000);   // riallinea con chi lavora da altri dispositivi
+  const poll = setInterval(() => refresh({ polling: true }), 4000);   // riallinea con chi lavora da altri dispositivi
   const beat = setInterval(tick, 250);       // countdown fluido, senza chiamate
 
   return {

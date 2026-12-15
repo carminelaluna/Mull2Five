@@ -96,7 +96,9 @@ async function loadEvent() {
     // iscrizioni nemmeno se la data è più avanti (il server risponde 404).
     const aperto = ['published', 'running'].includes(t.status)
       && (t.status !== 'running' || t.late_registration_enabled);
-    const canReg = session && !isReg && spots > 0 && t.registration_mode === 'open' && aperto;
+    const canReg = session && !isReg && t.registration_mode === 'open' && aperto;
+    // Pieno: ci si mette in fila, e il posto arriva da solo se qualcuno rinuncia.
+    const full = spots === 0;
     const game = await gameInfo(t.game);
     const platform = t.is_online ? (game?.online_platforms || []).find((p) => p.code === t.online_platform) : null;
     // Tornei vetrina dal Wizards Event Locator: ci si iscrive presso il negozio.
@@ -139,12 +141,17 @@ async function loadEvent() {
             ? `<span class="badge warn">${esc(tr('Pagamento in corso'))}</span>
                <a class="secondary-link" href="my-registrations.html">${esc(tr('Completa il pagamento'))}</a>`
             : isReg
-            ? `<span class="badge ok" style="font-size:1rem">✓ Iscritto</span>${deckButton(t, myReg)}`
+            ? `<span class="badge ${myReg.waitlisted ? 'warn' : 'ok'}" style="font-size:1rem">${myReg.waitlisted
+                ? esc(tr("Sei in lista d'attesa")) : '✓ Iscritto'}</span>${deckButton(t, myReg)}`
             : canReg
-              ? `<button class="primary" id="registerBtn" type="button">Iscriviti — ${fmtMoney(feeNow(t))}</button>`
-              : !session
+              ? `<button class="primary" id="registerBtn" type="button">${full
+                ? esc(tr("Entra in lista d'attesa")) : `Iscriviti — ${fmtMoney(feeNow(t))}`}</button>
+                ${full ? `<span class="badge warn" style="justify-self:start;align-self:flex-start">${esc(tr('Torneo pieno'))}</span>` : ''}`
+              : t.status === 'completed'
+                ? `<a class="primary" href="history.html?t=${tournamentRef(t)}" style="text-align:center;text-decoration:none;padding:10px 18px;border-radius:8px">${esc(tr('📊 Risultati e liste'))}</a>`
+              : !session && aperto
                 ? `<a class="primary" id="eventCta" href="login.html?next=${encodeURIComponent(location.pathname + location.search)}" style="text-align:center;text-decoration:none;padding:10px 18px;border-radius:8px">Accedi per iscriverti</a>`
-                : `<span class="badge warn">${spots === 0 ? 'Torneo pieno' : 'Iscrizioni chiuse'}</span>`}
+                : `<span class="badge warn">${t.status === 'cancelled' ? 'Annullato' : 'Iscrizioni chiuse'}</span>`}
           ${!imported && aperto
             ? `<button class="secondary" id="qrOpen" type="button">▦ ${esc(tr('QR iscrizione'))}</button>` : ''}
         </div>
@@ -222,15 +229,17 @@ async function loadEvent() {
       document.querySelector('#regDiscountWrap').style.display = feeNow(t) ? '' : 'none';
       // Come si paga: solo i modi che il torneo accetta. Gratis, niente da scegliere.
       const { online } = await apiFetch('/payments/options').catch(() => ({ online: false }));
-      const methods = feeNow(t) ? paymentMethods(t, online) : [];
+      // In lista d'attesa non si paga: lo si farà se il posto arriva.
+      const methods = feeNow(t) && !full ? paymentMethods(t, online) : [];
       document.querySelector('#regPaymentWrap').style.display = methods.length ? '' : 'none';
       document.querySelector('#regPayment').innerHTML = methods
         .map((m) => `<option value="${m}">${esc(methodLabel(m))}</option>`).join('');
-      const noWay = feeNow(t) > 0 && !methods.length;
+      const noWay = feeNow(t) > 0 && !full && !methods.length;
       document.querySelector('#regError').textContent = noWay
         ? tr('Questo torneo non ha un modo per pagare la quota: contatta l\'organizzatore') : '';
       document.querySelector('#confirmRegister').disabled = noWay;
       syncPaymentChoice();
+      if (full) document.querySelector('#confirmRegister').textContent = tr("Entra in lista d'attesa");
       document.querySelector('#registerDialog').showModal();
     });
     document.querySelector('#qrOpen')?.addEventListener('click', () => openQr(t));

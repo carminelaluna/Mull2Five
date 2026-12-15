@@ -48,7 +48,9 @@ async function init() {
     return;
   }
 
-  const running = mine.filter((t) => ['running', 'published'].includes(t.status));
+  const wanted = new URLSearchParams(location.search).get('t');
+  // Quello del link c'è sempre, anche chiuso: sennò se ne apriva un altro senza dirlo.
+  const running = mine.filter((t) => ['running', 'published'].includes(t.status) || isTournament(t, wanted));
   const list = running.length ? running : mine;
   if (!list.length) {
     $('#consoleHost').innerHTML = '<p class="empty">Nessun torneo gestibile su questo account.</p>';
@@ -57,7 +59,6 @@ async function init() {
 
   const select = $('#tournamentSelect');
   select.innerHTML = list.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
-  const wanted = new URLSearchParams(location.search).get('t');
   const first = list.find((t) => isTournament(t, wanted)) || list[0];
   if (wanted) history.replaceState(null, '', `control.html?t=${tournamentRef(first)}`);
   select.value = String(first.id);

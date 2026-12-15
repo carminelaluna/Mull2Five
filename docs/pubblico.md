@@ -77,6 +77,13 @@ solo i modi che il torneo accetta su questo sito:
   di nuovo. Il posto tenuto conta per la capienza: chi arriva dopo, a torneo
   pieno, va in lista d'attesa e viene promosso se il posto si libera.
 
+A torneo pieno il pulsante diventa **"Entra in lista d'attesa"**, e lì non si paga
+niente: la quota si chiede quando il posto arriva. Entrano tutti quelli che ci
+stanno, in ordine, appena i posti bastano (un ritiro, o la capienza alzata); dopo
+l'inizio del torneo non entra più nessuno. "Iscritti" sono quelli che hanno un
+posto: chi aspetta in lista, e chi ha annullato prima di giocare, non si contano.
+Un torneo concluso al posto dell'iscrizione ha il link ai risultati.
+
 Un torneo gratuito non chiede niente; uno solo online, con una quota, rifiuta
 l'iscrizione senza un pagamento online. Se Stripe o PayPal rifiutano il
 pagamento, l'iscrizione non nasce.
@@ -253,7 +260,11 @@ Sempre, anche con le email del torneo spente: il **torneo annullato**, dalla
 casella dei pagamenti, a chi era iscritto o in lista d'attesa e a chi aveva una
 quota di mezzo. Dice cosa succede alla quota: il rimborso è partito e torna sul
 metodo con cui si è pagato, oppure la richiesta è registrata e la restituisce
-il negozio; chi non aveva pagato non deve fare niente.
+il negozio; chi non aveva pagato non deve fare niente. Sempre anche il
+**cambio di data, ora o luogo** (dal 15/12/2026), con quelli nuovi.
+
+Chi viene tolto da un torneo dallo staff lo trova nella campanella, e per email
+se quelle del torneo sono accese.
 
 ## La campanella
 
@@ -263,7 +274,8 @@ dice da solo — iscrizione confermata o lista d'attesa, posto liberato,
 pagamento ricevuto, promemoria del giorno prima, torneo iniziato, abbinamenti
 di ogni turno, il **risultato da confermare** (l'avversario l'ha segnato: va
 confermato o rifiutato, dal 02/12/2026), annunci dell'organizzatore, torneo
-annullato, segnalazioni nuove e risposte — **anche con le email del torneo
+annullato, data, ora o luogo cambiati, iscrizione tolta dallo staff, segnalazioni
+nuove e risposte — **anche con le email del torneo
 spente**: quell'interruttore spegne le email, non la campanella. Le risposte
 alle segnalazioni e i risultati da confermare, che email non ne mandano,
 arrivano solo qui (e sul telefono, con l'app).
@@ -384,7 +396,8 @@ senza quelli che si confondono (0 e o, 1, i e l). Sta in `tournaments.public_id`
 email già partite: la pagina chiede a `GET /api/tournaments/by-ref/{ref}` quale
 torneo è, e nella barra mette il codice. Il resto dell'API usa il numero. Anche
 la campanella lo tiene (`services/inbox.py`): l'app installata capisce solo
-quello. Il codice non è un segreto, e una bozza non è più nascosta di prima.
+quello. Il codice non è un segreto, ma una **bozza** la apre solo chi ci lavora:
+per tutti gli altri è un 404, pagina e calendario compresi (dal 15/12/2026).
 
 ## Google e le anteprime dei link
 
