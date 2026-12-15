@@ -1030,8 +1030,8 @@ function drawGiocatori(t) {
         <p class="muted" style="margin:8px 0 0;font-size:.85rem">
           ${t.decklist_locks_at
             ? `Le liste ${t.decklist_locked ? 'sono chiuse dal' : 'si chiudono il'} ${fmtLocal(t.decklist_locks_at)}.`
-            : 'Nessuna scadenza impostata: valgono le regole di default.'}
-          Senza scadenza esplicita le liste chiudono 30 minuti prima dell'orario di inizio.
+            : esc(tr('Nessuna scadenza: le liste si chiudono quando avvii il torneo.'))}
+          ${t.decklist_locks_at ? "Senza scadenza esplicita le liste chiudono 30 minuti prima dell'orario di inizio." : ''}
           ${t.decklist_locked && t.status === 'published' ? esc(tr('Per riaprirle, scegli una scadenza più avanti e salva.')) : ''}
         </p>
       </details>

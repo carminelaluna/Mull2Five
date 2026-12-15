@@ -1455,5 +1455,6 @@
   "Genera finale": "Generate final",
   "Genera semifinali": "Generate semifinals",
   "Genera quarti": "Generate quarterfinals",
-  "Genera ottavi": "Generate round of 16"
+  "Genera ottavi": "Generate round of 16",
+  "Nessuna scadenza: le liste si chiudono quando avvii il torneo.": "No deadline: lists close when you start the tournament."
 }
