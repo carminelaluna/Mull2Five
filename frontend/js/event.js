@@ -5,7 +5,7 @@ import { t as tr } from './i18n.js';
 import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js';
 import { earlyBirdOn, feeNow, fmtDate, fmtMoney, toast, updateAuthNav, placeLabel } from './catalog.js';
 import { busy } from './form-state.js';
-import { decksFor, deckOptions, deckSegments } from './saved-decks.js';
+import { decksFor, deckOptions, deckSegments, withRenamed } from './saved-decks.js';
 import { apiRequest, getSession } from './session.js';
 import { stickyCta } from './site.js';
 import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
@@ -330,6 +330,7 @@ function deckPickers(t, first, sent = new Set()) {
 /** Manda le liste scelte nei menu. Dice se una non rispetta le regole del formato. */
 async function sendPicked(box, t, headers = {}) {
   let invalid = false;
+  const renamed = [];
   for (const select of box.querySelectorAll('select[data-segment]')) {
     const deck = _decks.find((d) => String(d.id) === select.value);
     if (!deck) continue;
@@ -339,8 +340,9 @@ async function sendPicked(box, t, headers = {}) {
       body: JSON.stringify({ raw_text: deck.raw_text, archetype: deck.archetype || deck.name, format: select.dataset.segment }),
     });
     invalid ||= out?.status === 'invalid';
+    renamed.push(...(out?.renamed || []));
   }
-  return { invalid };
+  return { invalid, renamed };
 }
 
 /** Nel modulo d'iscrizione, se il torneo vuole la lista e chi si iscrive ne ha di salvate. */
@@ -401,13 +403,13 @@ async function submitDeckSend(t, reg) {
   const btn = document.querySelector('#deckSendSubmit');
   busy(btn, true);
   try {
-    const { invalid } = await sendPicked(box, t);
+    const { invalid, renamed } = await sendPicked(box, t);
     reg.decklist_formats = [...new Set([...(reg.decklist_formats || []), ...picked.map((s) => s.dataset.segment)])];
     document.querySelector('#deckSendDialog').close();
     document.querySelector('#deckSendOpen').textContent = deckButtonLabel(t, reg);
-    toast(invalid
+    toast(...withRenamed(invalid
       ? tr('Lista inviata, ma non rispetta le regole del formato: controllala in Le mie iscrizioni.')
-      : tr('Lista inviata ✓'), invalid ? 7000 : 3200);
+      : tr('Lista inviata ✓'), renamed, invalid ? 7000 : 3200));
   } catch (err) {
     errEl.textContent = err.message;
   } finally {

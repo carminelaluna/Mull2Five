@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 902 backend (SQLite e
-PostgreSQL), 134 frontend, 34 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 934 backend (SQLite e
+PostgreSQL), 136 frontend, 34 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -342,6 +342,16 @@ segna**: `rounds.outdated`, schema `0019`. La Regia, sul sito e nell'app, mostra
 l'avviso e "Rifai il turno" (`rounds/regenerate`); con dei risultati non si rifà
 più. Regole in `docs/regia.md`, "Rifare un turno"; test in
 `tests/test_round_redo.py` e, per l'app, `RedoRoundTest.kt`.
+
+Sempre il 15 dicembre, **i nomi delle carte diventano inglesi quando la lista si
+salva**: `english_deck` in `services/card_names.py`, da cui passa ogni strada (giocatore,
+staff, liste salvate, app). Legge i nomi stampati in ogni lingua e gli errori di
+battitura; nel dubbio la riga resta com'è, e senza Scryfall la lista si salva lo
+stesso. Un punto nuovo che salva una lista passa da lì. Scryfall tronca le ricerche
+oltre i mille caratteri, e `/cards/collection` non trova "Fire // Ice" intero: si
+chiede la prima metà. Nei test Scryfall è spento (`scryfall_spento` in
+`conftest.py`). Regole in `docs/pubblico.md`, "Le mie liste"; test in
+`tests/test_card_names.py`.
 
 ## Cosa resta — in ordine
 

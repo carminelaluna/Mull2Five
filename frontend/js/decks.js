@@ -18,6 +18,7 @@ import { loadGames } from './games.js';
 import { t as tr } from './i18n.js';
 import { toast, updateAuthNav } from './catalog.js';
 import { renderProfileTabs } from './profile-tabs.js';
+import { withRenamed } from './saved-decks.js';
 import { apiRequest, requireSession } from './session.js';
 
 /* ── Auth guard ──────────────────────────────────────── */
@@ -419,9 +420,10 @@ async function save() {
   if (!current.name) { toast(tr('Dai un nome alla lista.')); $('#dName').focus(); return; }
   const button = $('#dSave');
   button.disabled = true;
+  const text = deckToText(current);
   const body = JSON.stringify({
     name: current.name, game: current.game, format: current.format,
-    archetype: current.archetype.trim(), raw_text: deckToText(current),
+    archetype: current.archetype.trim(), raw_text: text,
   });
   try {
     const saved = current.id
@@ -429,11 +431,12 @@ async function save() {
       : await apiFetch('/decks', { method: 'POST', body });
     decks = await apiFetch('/decks');
     current.id = saved.id;
-    dirty = false;
+    dirty = deckToText(current) !== text;        // ha continuato a scrivere mentre si salvava
+    if (!dirty) current = fromSaved(saved);      // con i nomi delle carte corretti dal server
     history.replaceState(null, '', `?deck=${saved.id}`);
     renderList();
     renderEditor();
-    toast(tr('Lista salvata ✓'));
+    toast(...withRenamed(tr('Lista salvata ✓'), saved.renamed));
   } catch (err) {
     toast(err.message);
     button.disabled = false;
@@ -519,7 +522,7 @@ async function sendDeck() {
   const button = $('#sendSubmit');
   button.disabled = true;
   try {
-    await apiFetch(`/tournaments/${row.tournament.id}/decklist`, {
+    const sent = await apiFetch(`/tournaments/${row.tournament.id}/decklist`, {
       method: 'POST',
       body: JSON.stringify({
         raw_text: deckToText(current),
@@ -528,7 +531,7 @@ async function sendDeck() {
       }),
     });
     $('#sendDialog').close();
-    toast(tr('Lista inviata a {name} ✓', { name: row.tournament.name }));
+    toast(...withRenamed(tr('Lista inviata a {name} ✓', { name: row.tournament.name }), sent?.renamed));
   } catch (err) {
     $('#sendError').textContent = err.message;
   }

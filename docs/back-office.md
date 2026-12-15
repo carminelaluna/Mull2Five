@@ -100,6 +100,11 @@ staging punta allo staging.
   liste**, e un avviso lo ricorda. All'avvio si chiudono comunque. Un torneo
   inserito dopo la sua data (giocato altrove e riportato qui) non ha questa
   scadenza: le sue liste restano aperte fino all'avvio.
+  Una lista caricata da qui con i nomi in italiano, o con un errore di
+  battitura, si salva con i nomi inglesi, come quella mandata dal giocatore: il
+  messaggio dice quali sono cambiati. Per sistemarne una vecchia basta aprirla con
+  **Modifica** e salvarla di nuovo. I dettagli sono in `pubblico.md`, "Le mie
+  liste".
 - **Annunci** — un messaggio a chi è iscritto, in pagina e via email o push se
   accese. Si può restringere ai portatori di certi tag: vedi sotto.
 - **Staff** — chi ti aiuta su *questo* torneo: capojudge (uno solo) e judge. In

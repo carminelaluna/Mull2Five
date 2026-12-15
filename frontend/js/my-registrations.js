@@ -1,6 +1,6 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { renderDeck } from './deck-view.js';
-import { decksFor, deckOptions } from './saved-decks.js';
+import { decksFor, deckOptions, withRenamed } from './saved-decks.js';
 import { bindDeckName, deckNamePicker, deckNameValue, fillDeckNames, focusDeckName, setDeckName } from './deck-name.js';
 import { esc } from './escape.js';
 import { gameInfo, gameLabel, scoresFor } from './games.js';
@@ -485,7 +485,7 @@ async function submitDeck() {
   const btn = document.querySelector('#submitDeck');
   btn.disabled = true; btn.textContent = 'Invio in corso…';
   try {
-    await apiFetch(`/tournaments/${_activeTournamentId}/decklist`, {
+    const sent = await apiFetch(`/tournaments/${_activeTournamentId}/decklist`, {
       method: 'POST',
       body: JSON.stringify({ raw_text: raw, archetype, format: _activeFormat }),
     });
@@ -500,7 +500,7 @@ async function submitDeck() {
       }).catch((err) => toast(tr('Lista inviata, ma non salvata tra le tue: {err}', { err: err.message })));
     }
     document.querySelector('#deckDialog').close();
-    toast('Lista salvata ✓');
+    toast(...withRenamed(tr('Lista salvata ✓'), sent?.renamed));
     await loadRegistrations();
   } catch (err) {
     errEl.textContent = err.message;

@@ -74,6 +74,7 @@ from backend.app.schemas import (
     RegistrationFieldIn,
     RegistrationFieldOut,
     RegistrationOut,
+    RenamedCardOut,
     TeamIn,
     TeamMemberOut,
     TeamOut,
@@ -83,6 +84,7 @@ from backend.app.schemas import (
 )
 from backend.app.security import create_reset_token, get_current_user, require_organizer
 from backend.app.services.audit import write_audit
+from backend.app.services.card_names import english_deck
 from backend.app.services.decklists import validate_card_legality, validate_decklist
 from backend.app.services.email import Sender, send_email
 from backend.app.services.notifications import notify_registration_confirmed
@@ -1560,13 +1562,54 @@ def my_decklist(
     return decklist
 
 
+def _store_decklist(
+    registration: Registration, tournament: Tournament, payload: DecklistCreate, editor: User, db: Session,
+) -> DecklistOut:
+    """Salva una lista, mandata dal giocatore o caricata dallo staff. Le carte
+    prendono il nome inglese; nello storico resta la lista com'era scritta."""
+    raw_text, renamed = english_deck(payload.raw_text, tournament.game)
+    deck_format = payload.format or tournament.format
+    validation = validate_decklist(raw_text, deck_format, tournament.game)
+    # Senza nome (l'app di prima) resta quello che c'era.
+    registration.archetype = payload.archetype.strip() or registration.archetype
+    errors = validation.errors[:]
+    if tournament.legal_validation_enabled:
+        errors.extend(validate_card_legality(raw_text, deck_format, tournament.game))
+    status = DecklistStatus.INVALID if errors else DecklistStatus.VALID
+    fmt = (payload.format or "").strip()
+    decklist = registration.decklist_for(fmt) or Decklist(
+        registration_id=registration.id, format=fmt, raw_text=""
+    )
+    decklist.raw_text = raw_text
+    decklist.main_count = validation.main_count
+    decklist.side_count = validation.side_count
+    decklist.status = status
+    decklist.validation_errors = "\n".join(errors)
+    db.add(registration)
+    db.add(decklist)
+    db.add(DecklistRevision(
+        registration_id=registration.id, edited_by_id=editor.id, raw_text=payload.raw_text,
+        main_count=validation.main_count, side_count=validation.side_count,
+        status=status, validation_errors="\n".join(errors),
+    ))
+    db.commit()
+    db.refresh(decklist)
+    # Chi ha appena mandato la lista e ricarica la pagina del torneo la deve
+    # vedere; l'organizzatore pure, negli iscritti.
+    cache_invalidate(f"my-reg:{tournament.id}:{registration.player_id}")
+    cache_invalidate(f"registrations:{tournament.id}")
+    saved = DecklistOut.model_validate(decklist)
+    saved.renamed = [RenamedCardOut.model_validate(card) for card in renamed]
+    return saved
+
+
 @router.post("/{tournament_id}/decklist", response_model=DecklistOut)
 def submit_decklist(
     tournament_id: int,
     payload: DecklistCreate,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> Decklist:
+) -> DecklistOut:
     registration = db.scalar(
         select(Registration)
         .where(Registration.tournament_id == tournament_id, Registration.player_id == user.id)
@@ -1576,44 +1619,7 @@ def submit_decklist(
         raise HTTPException(status_code=404, detail="Iscrizione non trovata")
     if decklists_locked(registration.tournament):
         raise HTTPException(status_code=409, detail="Le liste sono chiuse: chiedi all'organizzatore di riaprirle")
-
-    tournament = registration.tournament
-    validation = validate_decklist(payload.raw_text, payload.format or tournament.format, tournament.game)
-    # Senza nome (l'app di prima) resta quello che c'era.
-    registration.archetype = payload.archetype.strip() or registration.archetype
-    errors = validation.errors[:]
-    if tournament.legal_validation_enabled:
-        errors.extend(validate_card_legality(payload.raw_text, payload.format or tournament.format, tournament.game))
-    status = DecklistStatus.INVALID if errors else DecklistStatus.VALID
-    fmt = (payload.format or "").strip()
-    decklist = registration.decklist_for(fmt) or Decklist(
-        registration_id=registration.id, format=fmt, raw_text=""
-    )
-    decklist.raw_text = payload.raw_text
-    decklist.main_count = validation.main_count
-    decklist.side_count = validation.side_count
-    decklist.status = status
-    decklist.validation_errors = "\n".join(errors)
-    db.add(registration)
-    db.add(decklist)
-    db.add(
-        DecklistRevision(
-            registration_id=registration.id,
-            edited_by_id=user.id,
-            raw_text=payload.raw_text,
-            main_count=validation.main_count,
-            side_count=validation.side_count,
-            status=status,
-            validation_errors="\n".join(errors),
-        )
-    )
-    db.commit()
-    db.refresh(decklist)
-    # Chi ha appena mandato la lista e ricarica la pagina del torneo la deve
-    # vedere; l'organizzatore pure, negli iscritti.
-    cache_invalidate(f"my-reg:{tournament_id}:{registration.player_id}")
-    cache_invalidate(f"registrations:{tournament_id}")
-    return decklist
+    return _store_decklist(registration, registration.tournament, payload, user, db)
 
 
 @router.post("/{tournament_id}/registrations/{registration_id}/decklist", response_model=DecklistOut)
@@ -1623,40 +1629,12 @@ def submit_decklist_for_registration(
     payload: DecklistCreate,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> Decklist:
+) -> DecklistOut:
     """L'organizzatore/staff carica la decklist per conto di un iscritto (deck check
     al banco). Non soggetto al lock delle liste, a differenza dell'invio del giocatore."""
     tournament = load_tournament_for_staff(tournament_id, user, db)
     registration = load_registration_for_tournament(tournament_id, registration_id, db)
-
-    validation = validate_decklist(payload.raw_text, payload.format or tournament.format, tournament.game)
-    # Senza nome (l'app di prima) resta quello che c'era.
-    registration.archetype = payload.archetype.strip() or registration.archetype
-    errors = validation.errors[:]
-    if tournament.legal_validation_enabled:
-        errors.extend(validate_card_legality(payload.raw_text, payload.format or tournament.format, tournament.game))
-    status = DecklistStatus.INVALID if errors else DecklistStatus.VALID
-    fmt = (payload.format or "").strip()
-    decklist = registration.decklist_for(fmt) or Decklist(
-        registration_id=registration.id, format=fmt, raw_text=""
-    )
-    decklist.raw_text = payload.raw_text
-    decklist.main_count = validation.main_count
-    decklist.side_count = validation.side_count
-    decklist.status = status
-    decklist.validation_errors = "\n".join(errors)
-    db.add(registration)
-    db.add(decklist)
-    db.add(DecklistRevision(
-        registration_id=registration.id, edited_by_id=user.id, raw_text=payload.raw_text,
-        main_count=validation.main_count, side_count=validation.side_count,
-        status=status, validation_errors="\n".join(errors),
-    ))
-    db.commit()
-    db.refresh(decklist)
-    cache_invalidate(f"registrations:{tournament_id}")
-    cache_invalidate(f"my-reg:{tournament_id}:{registration.player_id}")
-    return decklist
+    return _store_decklist(registration, tournament, payload, user, db)
 
 
 @router.put("/{tournament_id}/registrations/{registration_id}/publisher-id", response_model=RegistrationOut)

@@ -1552,6 +1552,14 @@ class DeckNamesOut(BaseModel):
     names: list[str]
 
 
+class RenamedCardOut(BaseModel):
+    """Una carta che il server ha riportato al nome inglese (services/card_names.py)."""
+    typed: str
+    name: str
+
+    model_config = {"from_attributes": True}
+
+
 class SavedDeckOut(BaseModel):
     id: int
     name: str
@@ -1564,6 +1572,8 @@ class SavedDeckOut(BaseModel):
     # Le regole del formato, senza rete: la legalità delle carte si chiede a parte.
     errors: list[str]
     updated_at: datetime
+    # Solo nella risposta a chi ha appena salvato.
+    renamed: list[RenamedCardOut] = []
 
 
 class DeckValidateIn(BaseModel):
@@ -1702,6 +1712,8 @@ class DecklistOut(BaseModel):
     status: str
     validation_errors: str
     submitted_at: datetime
+    # Solo nella risposta a chi ha appena mandato la lista.
+    renamed: list[RenamedCardOut] = []
 
     model_config = {"from_attributes": True}
 

@@ -98,7 +98,7 @@ def _fake_scryfall(monkeypatch, cards):
 
     def fake_post(url, json, headers, timeout):
         calls.append([item["name"] for item in json["identifiers"]])
-        known = {alias: card for card in cards for alias in decklists._names_of(card)}
+        known = {alias.lower(): card for card in cards for alias in decklists.names_of(card)}
         asked = [item["name"].lower() for item in json["identifiers"]]
         return _Response({
             "data": [known[name] for name in asked if name in known],

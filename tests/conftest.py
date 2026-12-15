@@ -8,6 +8,7 @@ I load test in tests/load/ vengono esclusi (vedi pyproject.toml).
 import os
 import tempfile
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
@@ -86,6 +87,22 @@ def client(db_session):
     # i task di fondo a ogni singolo test. Lo schema lo fa già la fixture.
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def scryfall_spento(monkeypatch):
+    """Nessun test chiama Scryfall davvero. Mandare una lista fa cercare i nomi
+    delle carte, e lo fanno molti test che parlano d'altro: qui Scryfall non
+    risponde, e la lista resta com'è scritta. Chi lo prova ci mette il suo finto."""
+    def offline(original):
+        def call(url, *args, **kwargs):
+            if str(url).startswith("https://api.scryfall.com"):
+                raise httpx.ConnectError("Scryfall è spento nei test")
+            return original(url, *args, **kwargs)
+        return call
+
+    monkeypatch.setattr(httpx, "get", offline(httpx.get))
+    monkeypatch.setattr(httpx, "post", offline(httpx.post))
 
 
 @pytest.fixture
