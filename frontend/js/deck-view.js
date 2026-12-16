@@ -8,6 +8,7 @@
  *   - Testo: i gruppi per tipo, con il costo di mana;
  *   - Grafica: la stessa cosa in un'immagine sola, 16:9 o quadrata, da scaricare
  *     e condividere (25/11/2026).
+ * Nelle prime due ogni carta è un link alla sua pagina su Scryfall.
  *
  * Le carte le chiede al sito (/api/cards/lookup), che le prende da Scryfall e le
  * tiene in cache. Prima le chiedeva a Scryfall dal browser, e la CSP del sito lo
@@ -170,6 +171,14 @@ async function lookup(cards, game) {
   return info;
 }
 
+/** La pagina della carta su Scryfall. Finché il sito non la sa, o se non trova la
+ *  carta, la ricerca col nome esatto. */
+export function cardUrl(name, found) {
+  return found?.url || `https://scryfall.com/search?q=${encodeURIComponent(`!"${name.replace(/"/g, '')}"`)}`;
+}
+
+const cardLink = (name, found) => `href="${esc(cardUrl(name, found))}" target="_blank" rel="noopener"`;
+
 /* ── Immagini e testo ──────────────────────────────────────── */
 
 function tile(card, info) {
@@ -182,12 +191,12 @@ function tile(card, info) {
     ? ` srcset="${esc(found.image_small)} 146w, ${esc(image)} 488w" sizes="${TILE_SIZES}"` : '';
   // crossorigin: la grafica ridisegna le stesse immagini in un canvas, e una
   // copia presa senza CORS dalla cache lo renderebbe impossibile da salvare.
-  return `<figure class="card-tile${image ? '' : ' fallback-card'}" title="${esc(`${card.quantity} ${card.name}`)}">
+  return `<a class="card-tile${image ? '' : ' fallback-card'}" ${cardLink(card.name, found)} title="${esc(`${card.quantity} ${card.name}`)}">
     <span class="card-qty">${card.quantity}</span>
     ${image
     ? `<img alt="${esc(card.name)}" src="${esc(image)}"${small} loading="lazy" crossorigin="anonymous" />`
-    : `<figcaption class="card-name-fallback">${esc(card.name)}</figcaption>`}
-  </figure>`;
+    : `<span class="card-name-fallback">${esc(card.name)}</span>`}
+  </a>`;
 }
 
 function imagesView(view) {
@@ -209,7 +218,7 @@ function textView(view) {
     <h4>${esc(label)} <span class="muted">(${count(cards)})</span></h4>
     <ul>${cards.map((card) => `<li>
       <span class="qty">${card.quantity}</span>
-      <span class="name">${esc(card.name)}</span>
+      <a class="name" ${cardLink(card.name, infoOf(view.info, card))}>${esc(card.name)}</a>
       <span class="cost">${manaSymbols(infoOf(view.info, card)?.mana_cost || '')}</span>
     </li>`).join('')}</ul>
   </section>`;

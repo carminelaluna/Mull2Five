@@ -188,6 +188,14 @@ class DeckLinesTest {
     }
 
     @Test
+    fun `una carta porta alla sua pagina su Scryfall, o alla ricerca col nome esatto`() {
+        val page = "https://scryfall.com/card/mh2/52/murktide-regent"
+        assertEquals(page, scryfallUrl("Murktide Regent", CardInfo("Murktide Regent", found = true, url = page)))
+        assertEquals("https://scryfall.com/search?q=%21%22Fire+%2F%2F+Ice%22", scryfallUrl("Fire // Ice", CardInfo("Fire // Ice")))
+        assertEquals("https://scryfall.com/search?q=%21%22Sol+Ring%22", scryfallUrl("Sol Ring"))
+    }
+
+    @Test
     fun `il testo riscritto si rilegge uguale`() {
         val deck = DeckLines.Deck(listOf(DeckLines.Card(4, "Bolt")), listOf(DeckLines.Card(2, "Duress")))
         assertEquals(deck, DeckLines.parse(DeckLines.toText(deck)))

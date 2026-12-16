@@ -2,9 +2,9 @@
  * deck-view.test.js — La lista letta dal browser deve contare le stesse carte
  * che conta il server (services/decklists.py, tests/test_decks.py).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
-  categoryLabel, deckToText, fitGrid, groupByType, manaSymbols, mergeCards, parseDeck, sortByType,
+  cardUrl, categoryLabel, deckToText, fitGrid, groupByType, manaSymbols, mergeCards, parseDeck, renderDeck, sortByType,
 } from '../js/deck-view.js';
 
 const names = (cards) => cards.map((c) => [c.quantity, c.name]);
@@ -73,5 +73,25 @@ describe('costruttore', () => {
     expect(html).toContain('card-symbols/2.svg');
     expect(html).toContain('card-symbols/WU.svg');
     expect(html).toContain('&lt;b&gt;');
+  });
+});
+
+describe('le carte portano a Scryfall', () => {
+  it('con la pagina che dice il sito, o la ricerca col nome esatto', () => {
+    const page = 'https://scryfall.com/card/mh2/52/murktide-regent';
+    expect(cardUrl('Murktide Regent', { found: true, url: page })).toBe(page);
+    expect(cardUrl("Urza's Saga", undefined)).toBe(`https://scryfall.com/search?q=${encodeURIComponent('!"Urza\'s Saga"')}`);
+    expect(new URL(cardUrl('Fire // Ice', { found: false, url: '' })).searchParams.get('q')).toBe('!"Fire // Ice"');
+  });
+
+  it('nelle immagini e nel testo, anche mentre le carte si caricano', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+    const root = document.createElement('div');
+    await renderDeck(root, '4 Lightning Bolt\n\n2 Pyroblast');
+    const links = () => [...root.querySelectorAll('a[href^="https://scryfall.com/"][target="_blank"]')];
+    expect(links().map((a) => a.title)).toEqual(['4 Lightning Bolt', '2 Pyroblast']);
+    root.querySelector('[data-mode="text"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(links().map((a) => a.textContent)).toEqual(['Lightning Bolt', 'Pyroblast']);
+    vi.unstubAllGlobals();
   });
 });

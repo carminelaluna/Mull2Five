@@ -295,7 +295,11 @@
         <item quantity="other">%1$d match fra gli archetipi più giocati</item>
     </plurals>
     <string name="archive_matchups_note">Le vittorie dell\'archetipo in riga contro quello in colonna; un pareggio vale mezza vittoria. Contano i match fra due liste dell\'archivio.</string>
-    <string name="card_image_failed">Immagine di %1$s non disponibile.</string>
+    <string name="deck_as_images">Immagini</string>
+    <string name="deck_as_text">Testo</string>
+    <string name="deck_main">Main deck</string>
+    <string name="deck_side">Sideboard</string>
+    <string name="card_open_scryfall">Apri su Scryfall</string>
     <string name="player_profile">Profilo del giocatore</string>
     <string name="archive_of_players">su %1$d</string>
     <string name="archive_no_archetype">Senza archetipo</string>

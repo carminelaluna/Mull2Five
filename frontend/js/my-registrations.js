@@ -299,7 +299,7 @@ async function buildCard(t, reg) {
     </div>
     <div class="reg-card-actions">
       ${t.status === 'completed'
-        ? `<a class="secondary-link" href="history.html?t=${tournamentRef(t)}">📊 Risultati e liste</a>`
+        ? `<a class="secondary-link" href="event.html?id=${tournamentRef(t)}">📊 Risultati e liste</a>`
         : `<a class="secondary-link" href="/api/tournaments/${t.id}/ical">📅 Aggiungi al calendario</a>`}
       <span class="reg-actions-right">${dropBtn}${cancelBtn}</span>
     </div>
@@ -886,7 +886,7 @@ async function showTournamentDetail(tid) {
   const row = _history.find(r => r.tournament_id === tid);
   const body = document.querySelector('#historyBody');
   document.querySelector('#historyTitle').textContent = row?.tournament_name || 'Torneo';
-  document.querySelector('#historyFull').href = `history.html?t=${row ? tournamentRef(row) : tid}`;
+  document.querySelector('#historyFull').href = `event.html?id=${row ? tournamentRef(row) : tid}`;
   body.innerHTML = '<p class="empty">Caricamento…</p>';
   document.querySelector('#historyDialog').showModal();
 

@@ -279,7 +279,11 @@
         <item quantity="other">%1$d partidas entre los arquetipos más jugados</item>
     </plurals>
     <string name="archive_matchups_note">Victorias del arquetipo de la fila contra el de la columna; un empate cuenta como media victoria. Solo cuentan las partidas entre dos listas del archivo.</string>
-    <string name="card_image_failed">Imagen de %1$s no disponible.</string>
+    <string name="deck_as_images">Imágenes</string>
+    <string name="deck_as_text">Texto</string>
+    <string name="deck_main">Main deck</string>
+    <string name="deck_side">Sideboard</string>
+    <string name="card_open_scryfall">Abrir en Scryfall</string>
     <string name="player_profile">Perfil del jugador</string>
     <string name="archive_of_players">de %1$d</string>
     <string name="archive_no_archetype">Sin arquetipo</string>

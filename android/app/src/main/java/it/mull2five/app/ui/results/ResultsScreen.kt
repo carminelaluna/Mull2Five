@@ -38,7 +38,7 @@ import it.mull2five.app.data.BracketMatch
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.MetaRow
 import it.mull2five.app.data.PublicResults
-import it.mull2five.app.ui.DeckText
+import it.mull2five.app.ui.DeckView
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.Loaded
 import it.mull2five.app.ui.LocalContainer
@@ -147,7 +147,7 @@ private fun StandingsList(r: PublicResults) {
                         }
                         if (deck != null) {
                             if (open == index) {
-                                DeckText(deck, Modifier.padding(top = 10.dp))
+                                DeckView(deck, Modifier.padding(top = 10.dp))
                             } else {
                                 Text(
                                     stringResource(R.string.results_show_deck),

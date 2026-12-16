@@ -5,8 +5,9 @@
  * formato, archetipo, carta, periodo e posizione, e sopra c'è il metagame delle
  * stesse liste, con l'immagine della carta sotto il puntatore e la matrice dei
  * matchup fra gli archetipi. Una tessera apre in una nuova scheda tutte le liste
- * di quel mazzo: la stessa pagina con `?deck=`, senza il metagame sopra. Il nome
- * del giocatore porta al suo profilo pubblico.
+ * di quel mazzo: la stessa pagina con `?deck=`, senza il metagame sopra, dove si
+ * passa da un archetipo all'altro o a tutti insieme. Il nome del giocatore porta
+ * al suo profilo pubblico.
  * Lo stato dei filtri vive nella querystring, come nella ricerca eventi: ogni
  * ricerca è un link da condividere.
  */
@@ -15,7 +16,7 @@ import { apiGet, esc, fmtDate, getSession, toast, updateAuthNav } from './catalo
 import { apiRequest } from './session.js';
 import { bindCardPreview } from './card-preview.js';
 import { renderDeck } from './deck-view.js';
-import { deckListsHref, mosaicLayout } from './mosaic.js';
+import { ALL_DECKS, deckListsHref, mosaicLayout } from './mosaic.js';
 import { loadGames } from './games.js';
 import { t as tr } from './i18n.js';
 
@@ -161,11 +162,40 @@ async function renderMeta(state) {
     </div>
     <p class="mosaic-note">${esc(tr('La grandezza di una tessera dice quanto si gioca l\'archetipo, le barre i suoi Top 8 negli ultimi tornei. Un clic apre tutte le liste di quel mazzo in una nuova scheda.'))}</p>
     <div class="mosaic">${mosaicTiles(meta, state)}</div>
+    ${allDecks(meta, state)}
     <div class="archive-meta-grid">${cards}</div>`;
   panel.hidden = false;
   panel.querySelectorAll('button[data-card]').forEach((b) => b.addEventListener('click', () => update({ card: b.dataset.card })));
   const signatures = meta.archetypes.slice(0, MOSAIC_TILES).map((a) => a.signature).filter(Boolean);
   attachCardImages(panel, [...new Set([...meta.top_cards.slice(0, 10).map((c) => c.name), ...signatures])]);
+}
+
+/** Sotto il mosaico, che ne mostra dieci: ogni archetipo del periodo, più le
+ *  liste di tutti insieme. */
+function allDecks(meta, state) {
+  const link = (deck, label, lists) => `<a class="chip" target="_blank" rel="noopener"
+      href="${esc(deckListsHref({ deck, format: state.format, days: state.days }))}">${esc(label)} <b>${lists}</b></a>`;
+  const chips = meta.archetypes.map((a) => link(deckOf(a), a.archetype, a.lists)).join('');
+  return `<h4 class="all-decks-title">${esc(tr('Tutti gli archetipi'))}</h4>
+    <div class="chips all-decks">${link(ALL_DECKS, tr('Tutte le liste'), meta.total_lists)}${chips}</div>`;
+}
+
+/** Il mazzo da chiedere per un archetipo di /meta: "Non indicato" è il vuoto. */
+const deckOf = (row) => (row.archetype === 'Non indicato' ? '' : row.archetype);
+
+/** Nella scheda delle liste, il menu per passare a un altro archetipo. */
+async function renderDeckPicker(state) {
+  const q = new URLSearchParams({ days: state.days });
+  if (state.format) q.set('format', state.format);
+  let meta;
+  try { meta = await apiGet(`/decklists/meta?${q}`); } catch { return; }   // resta il menu di prima
+  const options = meta.archetypes.map((a) => [deckOf(a), `${tr(a.archetype)} (${a.lists})`]);
+  options.unshift([ALL_DECKS, `${tr('Tutti gli archetipi')} (${meta.total_lists})`]);
+  const current = options.find(([deck]) => deck.toLowerCase() === state.deck.toLowerCase());
+  // Un mazzo senza liste nel periodo scelto resta nel menu: è quello che si guarda.
+  if (!current) options.push([state.deck, `${deckTitle(state.deck)} (0)`]);
+  $('#deckPick').innerHTML = options.map(([deck, label]) =>
+    `<option value="${esc(deck)}" ${deck === (current ? current[0] : state.deck) ? 'selected' : ''}>${esc(label)}</option>`).join('');
 }
 
 /* ── Il mosaico degli archetipi ────────────────────────────── */
@@ -196,7 +226,6 @@ function mosaicTiles(meta, state) {
   return rows.map((row, i) => {
     const [cols, rowsSpan] = layout[i];
     const tone = TONES[i % TONES.length];
-    const value = row.archetype === 'Non indicato' ? '' : row.archetype;
     const rank = String(i + 1).padStart(2, '0');
     const size = i === 0 ? 'lead' : rowsSpan === 2 ? 'tall' : cols >= 6 ? 'wide' : 'small';
     const lead = i === 0 && rows.length > 1;
@@ -207,7 +236,7 @@ function mosaicTiles(meta, state) {
       row.wins === 1 ? tr('1 vittoria') : tr('{n} vittorie', { n: row.wins }),
     ].join(' · ');
     return `<a class="mosaic-tile tile--${size}" target="_blank" rel="noopener" data-pattern="${i % 10}"
-        href="${esc(deckListsHref({ deck: value, format: state.format, days: state.days }))}"
+        href="${esc(deckListsHref({ deck: deckOf(row), format: state.format, days: state.days }))}"
         aria-label="${esc(tr('Apri le liste di {a} in una nuova scheda: {s}% del meta', { a: row.archetype, s: row.share }))}"
         style="--span:${cols};--rows:${rowsSpan};--tone:${tone};--tone-a:${rgba(tone, 0.3)};--tone-b:${rgba(tone, 0.12)}">
       <span class="tile-art" aria-hidden="true"></span>
@@ -344,11 +373,14 @@ async function run({ keepFacets = false } = {}) {
   if (state.deck === null) {
     renderMeta(state);
     renderMatchups(state);
+  } else {
+    showDeckHeading(state.deck);
+    renderDeckPicker(state);
   }
   const q = new URLSearchParams({
     days: state.days, page: state.page, per_page: state.deck === null ? PER_PAGE : DECK_PER_PAGE,
   });
-  if (state.deck !== null) q.set('deck', state.deck);
+  if (state.deck !== null && state.deck !== ALL_DECKS) q.set('deck', state.deck);
   for (const key of ['format', 'archetype', 'card']) if (state[key]) q.set(key, state[key]);
   if (state.top) q.set('top', state.top);
   $('#resultsBody').innerHTML = `<tr><td colspan="5" class="muted">${esc(tr('Caricamento…'))}</td></tr>`;
@@ -417,18 +449,22 @@ async function mostPlayedFormat() {
   }
 }
 
-/** La scheda di un mazzo solo: il suo nome in cima e il ritorno al metagame. */
+const deckTitle = (deck) => (deck === ALL_DECKS ? tr('Tutti gli archetipi') : deck || tr('Archetipo non indicato'));
+
+/** La scheda delle liste: il mazzo in cima, accanto il menu degli archetipi e il
+ *  ritorno al metagame. */
 function showDeckHeading(deck) {
-  const name = deck || tr('Archetipo non indicato');
+  const name = deckTitle(deck);
   $('#pageTitle').textContent = name;
   document.title = `${name} — ${tr('Liste')} — Mull2Five`;
-  $('#backToMeta').hidden = false;
+  $('#deckNav').hidden = false;
 }
 
 async function init() {
   updateAuthNav();
   const { deck } = readState();
   if (deck !== null) showDeckHeading(deck);
+  $('#deckPick').addEventListener('change', (e) => update({ deck: e.target.value }));
   const games = await loadGames();
   // Sealed e Draft no: le loro liste non entrano in archivio (routers/archive.py).
   const mtg = games.find((g) => g.code === 'mtg');

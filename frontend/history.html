@@ -49,9 +49,6 @@
       <section class="public-events">
         <div id="histList" class="public-events-grid"><p class="empty">Caricamento…</p></div>
       </section>
-
-      <!-- Risultati del torneo selezionato -->
-      <section id="histResults" style="display:none;margin-top:24px"></section>
     </main>
 
     <footer class="public-footer">
@@ -66,18 +63,6 @@
 
     <div id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="js/history.js"></script>
-
-    <!-- Dialog: vista grafica decklist -->
-    <dialog id="deckViewDialog" class="deck-view-dialog">
-      <form method="dialog" class="modal">
-        <header>
-          <div><span class="eyebrow">Decklist</span><h2 id="deckViewTitle">Lista</h2></div>
-          <button class="icon-button" value="cancel" formnovalidate>&times;</button>
-        </header>
-        <div id="deckViewBody" class="deck-view-body"></div>
-        <menu><button class="secondary" value="cancel" formnovalidate>Chiudi</button></menu>
-      </form>
-    </dialog>
     <script type="module" src="js/site.js"></script>
   </body>
 </html>

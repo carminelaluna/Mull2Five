@@ -37,9 +37,10 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   scheda si chiamava "Liste" fino al 30/11/2026): filtri per formato (senza
   Sealed e Draft), piazzamento, periodo, archetipo e carta, il metagame del
   periodo con le carte più giocate da **toccare per vederle**
-  (`ui/discover/MetagameParts.kt`; l'immagine la scarica l'app da Scryfall con
+  (`ui/DeckView.kt`; l'immagine la scarica l'app da Scryfall con
   un User-Agent suo, perché quello di OkHttp Scryfall lo rifiuta con un 400),
-  la **matrice dei matchup**, e la lista aperta da copiare, salvare fra le
+  la **matrice dei matchup**, e la lista aperta, con le immagini delle carte o
+  in testo (toccandone una la si vede grande, con "Apri su Scryfall"), da copiare, salvare fra le
   proprie o seguire fino ai risultati. Il **nome del giocatore**, in verde se ha
   un account, apre il suo profilo pubblico (`PlayerScreen`, la stessa
   schermata delle proprie statistiche).

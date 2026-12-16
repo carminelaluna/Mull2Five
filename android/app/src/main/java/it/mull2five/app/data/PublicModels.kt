@@ -2,6 +2,7 @@ package it.mull2five.app.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.net.URLEncoder
 
 /*
  * Il lato pubblico (backend/app/schemas.py): negozi, circuiti, manifestazioni,
@@ -204,7 +205,13 @@ data class CardInfo(
     val name: String = "",
     val image: String = "",
     @SerialName("image_small") val imageSmall: String = "",
+    val url: String = "",
 )
+
+/** La pagina della carta su Scryfall: quella che dice il sito, o la ricerca col
+ *  nome esatto (come cardUrl in frontend/js/deck-view.js). */
+fun scryfallUrl(name: String, card: CardInfo? = null): String = card?.url?.ifBlank { null }
+    ?: ("https://scryfall.com/search?q=" + URLEncoder.encode("!\"" + name.replace("\"", "") + "\"", "UTF-8"))
 
 /** PublicStandingRow: la classifica finale, con la lista se è pubblica. */
 @Serializable

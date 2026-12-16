@@ -60,7 +60,7 @@ function dayCell(key, day, events, today) {
     const dove = e.is_online ? tr('Online') : (placeLabel(e) || e.organization_name || '');
     const titolo = [e.format, dove].filter(Boolean).join(' · ');
     return `<a class="cal-event${done ? ' done' : ''}"
-               href="${done ? 'history.html?t=' : 'event.html?id='}${tournamentRef(e)}"
+               href="event.html?id=${tournamentRef(e)}"
                title="${esc(titolo)}">
               ${e.start_time ? `<b>${esc(e.start_time)}</b> ` : ''}${esc(e.name)}
             </a>`;

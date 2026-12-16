@@ -279,7 +279,11 @@
         <item quantity="other">%1$d matchs entre les archétypes les plus joués</item>
     </plurals>
     <string name="archive_matchups_note">Victoires de l\'archétype en ligne contre celui en colonne ; un nul compte pour une demi-victoire. Seuls comptent les matchs entre deux listes de l\'archive.</string>
-    <string name="card_image_failed">Image de %1$s indisponible.</string>
+    <string name="deck_as_images">Images</string>
+    <string name="deck_as_text">Texte</string>
+    <string name="deck_main">Main deck</string>
+    <string name="deck_side">Sideboard</string>
+    <string name="card_open_scryfall">Ouvrir sur Scryfall</string>
     <string name="player_profile">Profil du joueur</string>
     <string name="archive_of_players">sur %1$d</string>
     <string name="archive_no_archetype">Sans archétype</string>

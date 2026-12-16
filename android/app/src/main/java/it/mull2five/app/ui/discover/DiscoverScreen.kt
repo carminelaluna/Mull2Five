@@ -59,10 +59,12 @@ import it.mull2five.app.data.ArchiveDeck
 import it.mull2five.app.data.ArchiveFilter
 import it.mull2five.app.data.ArchiveMatchups
 import it.mull2five.app.data.ArchiveMeta
+import it.mull2five.app.data.CardInfo
 import it.mull2five.app.data.Circuit
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.Store
 import it.mull2five.app.ui.Badge
+import it.mull2five.app.ui.CardImageDialog
 import it.mull2five.app.ui.ChoiceChip
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.Loaded
@@ -322,7 +324,7 @@ class ArchiveViewModel(private val c: AppContainer) : ViewModel() {
         private set
 
     /** Nome della carta in minuscolo → la sua immagine, per vederla toccandola nel Metagame. */
-    var cardImages by mutableStateOf<Map<String, String>>(emptyMap())
+    var topCards by mutableStateOf<Map<String, CardInfo>>(emptyMap())
         private set
     var state by mutableStateOf<Load<List<ArchiveDeck>>>(Load.Loading)
         private set
@@ -397,11 +399,11 @@ class ArchiveViewModel(private val c: AppContainer) : ViewModel() {
             val found = c.attempt { c.api.archiveMatchups(key.first, key.second) }.getOrNull()
             if (metaFor == key) matchups = found
         }
-        val names = meta?.topCards?.take(META_CARDS)?.map { it.name }?.filter { it.lowercase() !in cardImages }.orEmpty()
+        val names = meta?.topCards?.take(META_CARDS)?.map { it.name }?.filter { it.lowercase() !in topCards }.orEmpty()
         if (names.isEmpty()) return
         viewModelScope.launch {
             c.attempt { c.api.lookupCards(names) }.onSuccess { cards ->
-                cardImages = cardImages + cards.filter { it.found && it.image.isNotBlank() }.associate { it.query.lowercase() to it.image }
+                topCards = topCards + cards.filter { it.found && it.image.isNotBlank() }.associateBy { it.query.lowercase() }
             }
         }
     }
@@ -432,8 +434,8 @@ private const val META_CARDS = 8
 private fun Archive(onOpen: (Int) -> Unit, onPlayer: (String) -> Unit) {
     val vm = appViewModel { ArchiveViewModel(it) }
     val f = vm.filter
-    var card by remember { mutableStateOf<Pair<String, String>?>(null) }
-    card?.let { (name, url) -> CardImageDialog(name, url, onDismiss = { card = null }) }
+    var card by remember { mutableStateOf<CardInfo?>(null) }
+    card?.let { CardImageDialog(it.query, it, onDismiss = { card = null }) }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 12.dp),
@@ -494,9 +496,9 @@ private fun Archive(onOpen: (Int) -> Unit, onPlayer: (String) -> Unit) {
                         item(key = "meta") {
                             MetaPanel(
                                 meta,
-                                cardImages = vm.cardImages,
+                                cards = vm.topCards,
                                 onArchetype = { name -> vm.update { it.copy(archetype = name) } },
-                                onCard = { name, url -> card = name to url },
+                                onCard = { card = it },
                             )
                         }
                     }
@@ -534,9 +536,9 @@ private fun Archive(onOpen: (Int) -> Unit, onPlayer: (String) -> Unit) {
 @Composable
 private fun MetaPanel(
     meta: ArchiveMeta,
-    cardImages: Map<String, String>,
+    cards: Map<String, CardInfo>,
     onArchetype: (String) -> Unit,
-    onCard: (name: String, url: String) -> Unit,
+    onCard: (CardInfo) -> Unit,
 ) {
     Panel {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -567,7 +569,7 @@ private fun MetaPanel(
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(top = 10.dp),
                 )
-                if (cardImages.isNotEmpty()) {
+                if (cards.isNotEmpty()) {
                     Text(
                         stringResource(R.string.archive_top_cards_hint),
                         style = MaterialTheme.typography.bodySmall,
@@ -575,10 +577,10 @@ private fun MetaPanel(
                     )
                 }
                 meta.topCards.take(META_CARDS).forEach { card ->
-                    val image = cardImages[card.name.lowercase()]
+                    val found = cards[card.name.lowercase()]
                     Row(
                         Modifier.fillMaxWidth()
-                            .then(if (image != null) Modifier.clickable { onCard(card.name, image) } else Modifier)
+                            .then(if (found != null) Modifier.clickable { onCard(found) } else Modifier)
                             .padding(vertical = 6.dp),
                     ) {
                         Text(
@@ -586,7 +588,7 @@ private fun MetaPanel(
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            color = if (image != null) Brand.Accent else MaterialTheme.colorScheme.onSurface,
+                            color = if (found != null) Brand.Accent else MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
                             "${percent(card.share)} · ${String.format(Locale.getDefault(), "%.1f", card.copies)}×",

@@ -63,10 +63,10 @@ describe('la griglia', () => {
     expect(giorni[6].classList.contains('empty')).toBe(true);
   });
 
-  it('un torneo concluso porta allo storico, non alla pagina delle iscrizioni', () => {
+  it('un torneo concluso porta alla sua pagina, dove ci sono classifica e liste', () => {
     const ultimo = [...disegna().querySelectorAll('.cal-day:not(.out)')][30];
     const link = ultimo.querySelector('.cal-event');
-    expect(link.getAttribute('href')).toBe('history.html?t=11');
+    expect(link.getAttribute('href')).toBe('event.html?id=11');
     expect(link.classList.contains('done')).toBe(true);
   });
 

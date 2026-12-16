@@ -823,6 +823,9 @@ dialog::backdrop {
   gap: 16px;
 }
 
+/* Con un titolo su due righe la × resta un quadrato in alto. */
+.modal header .icon-button { align-self: flex-start; }
+
 .modal menu {
   justify-content: end;
   padding: 0;

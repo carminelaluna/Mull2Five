@@ -1699,6 +1699,7 @@ class CardOut(BaseModel):
     category: str
     image: str
     image_small: str = ""
+    url: str = ""               # la pagina della carta su Scryfall
     cmc: float = 0
 
 

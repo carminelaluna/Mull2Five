@@ -287,7 +287,7 @@ async function load() {
       redraw();
     }));
   $('#coverDownload').addEventListener('click', download);
-  $('#coverLink').href = `history.html?t=${tournamentRef(results)}`;
+  $('#coverLink').href = `event.html?id=${tournamentRef(results)}`;
   $('#coverTools').style.display = '';
   redraw();
 }

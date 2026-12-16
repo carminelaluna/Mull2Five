@@ -71,7 +71,7 @@ import it.mull2five.app.data.Standing
 import it.mull2five.app.data.SubmittedDeck
 import it.mull2five.app.data.Tournament
 import it.mull2five.app.ui.Badge
-import it.mull2five.app.ui.DeckText
+import it.mull2five.app.ui.DeckView
 import it.mull2five.app.ui.ErrorBox
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.LoadingBox
@@ -308,7 +308,7 @@ fun MyTournamentScreen(id: Int, onBack: () -> Unit, onOpenEvent: () -> Unit, onR
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.deck_counts, deck.mainCount, deck.sideCount), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (deck.validationErrors.isNotBlank()) Text(deck.validationErrors, color = MaterialTheme.colorScheme.error)
-                    DeckText(deck.rawText)
+                    DeckView(deck.rawText)
                 }
             },
             confirmButton = { TextButton(onClick = vm::closeDeckView) { Text(stringResource(R.string.close)) } },

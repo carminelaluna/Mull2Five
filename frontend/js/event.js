@@ -6,6 +6,7 @@ import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js
 import { earlyBirdOn, feeNow, fmtDate, fmtMoney, toast, updateAuthNav, placeLabel } from './catalog.js';
 import { busy } from './form-state.js';
 import { decksFor, deckOptions, deckSegments, withRenamed } from './saved-decks.js';
+import { showResults } from './results.js';
 import { apiRequest, getSession } from './session.js';
 import { stickyCta } from './site.js';
 import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
@@ -132,6 +133,9 @@ async function loadEvent() {
         <div style="display:grid;gap:8px;text-align:right">
           ${imported
             ? `<a class="primary" id="eventCta" href="${esc(t.external_url)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;padding:10px 18px;border-radius:8px">${esc(tr('Iscriviti presso il negozio ↗'))}</a>`
+            // Concluso: conta com'è finito, anche per chi c'era. Sta qui sotto.
+            : t.status === 'completed'
+            ? `<span class="badge">${esc(tr('Torneo concluso'))}</span>`
             : isReg && myReg.dropped
             // Ritirato a torneo in corso: non gioca più i prossimi turni.
             ? `<span class="badge">${esc(tr('Ritirato'))}</span>`
@@ -147,8 +151,6 @@ async function loadEvent() {
               ? `<button class="primary" id="registerBtn" type="button">${full
                 ? esc(tr("Entra in lista d'attesa")) : `${esc(tr('Iscriviti'))}${feeNow(t) ? ` — ${fmtMoney(feeNow(t))}` : ''}`}</button>
                 ${full ? `<span class="badge warn" style="justify-self:start;align-self:flex-start">${esc(tr('Torneo pieno'))}</span>` : ''}`
-              : t.status === 'completed'
-                ? `<a class="primary" href="history.html?t=${tournamentRef(t)}" style="text-align:center;text-decoration:none;padding:10px 18px;border-radius:8px">${esc(tr('📊 Risultati e liste'))}</a>`
               : !session && aperto
                 ? `<a class="primary" id="eventCta" href="login.html?next=${encodeURIComponent(location.pathname + location.search)}" style="text-align:center;text-decoration:none;padding:10px 18px;border-radius:8px">Accedi per iscriverti</a>`
                 : `<span class="badge warn">${t.status === 'cancelled' ? 'Annullato' : 'Iscrizioni chiuse'}</span>`}
@@ -156,6 +158,9 @@ async function loadEvent() {
             ? `<button class="secondary" id="qrOpen" type="button">▦ ${esc(tr('QR iscrizione'))}</button>` : ''}
         </div>
       </div>
+
+      ${t.status === 'completed' && !imported
+        ? `<section id="eventResults" class="event-results"><p class="empty">${esc(tr('Caricamento…'))}</p></section>` : ''}
 
       <div class="event-info-grid">
         <div class="panel">
@@ -191,6 +196,9 @@ async function loadEvent() {
         ${t.description ? `<div class="panel"><h3>${esc(tr('Descrizione'))}</h3><p>${esc(t.description)}</p></div>` : ''}
         ${t.refund_policy ? `<div class="panel"><h3>${esc(tr('Policy rimborsi'))}</h3><p>${esc(t.refund_policy)}</p></div>` : ''}
       </div>`;
+
+    const results = document.querySelector('#eventResults');
+    if (results) showResults(results, t.id);
 
     // Sul telefono la CTA resta a portata di pollice anche scorrendo la pagina.
     stickyCta(document.querySelector('#registerBtn, #eventCta'));

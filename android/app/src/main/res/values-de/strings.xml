@@ -279,7 +279,11 @@
         <item quantity="other">%1$d Matches zwischen den meistgespielten Archetypen</item>
     </plurals>
     <string name="archive_matchups_note">Siege des Archetyps in der Zeile gegen den in der Spalte; ein Unentschieden zählt als halber Sieg. Es zählen nur Matches zwischen zwei Listen aus dem Archiv.</string>
-    <string name="card_image_failed">Bild von %1$s nicht verfügbar.</string>
+    <string name="deck_as_images">Bilder</string>
+    <string name="deck_as_text">Text</string>
+    <string name="deck_main">Main Deck</string>
+    <string name="deck_side">Sideboard</string>
+    <string name="card_open_scryfall">Auf Scryfall öffnen</string>
     <string name="player_profile">Spielerprofil</string>
     <string name="archive_of_players">von %1$d</string>
     <string name="archive_no_archetype">Ohne Archetyp</string>

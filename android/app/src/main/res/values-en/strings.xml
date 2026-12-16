@@ -279,7 +279,11 @@
         <item quantity="other">%1$d matches between the most played archetypes</item>
     </plurals>
     <string name="archive_matchups_note">Wins of the row archetype against the column one; a draw counts as half a win. Only matches between two archive decklists count.</string>
-    <string name="card_image_failed">Image of %1$s not available.</string>
+    <string name="deck_as_images">Images</string>
+    <string name="deck_as_text">Text</string>
+    <string name="deck_main">Main deck</string>
+    <string name="deck_side">Sideboard</string>
+    <string name="card_open_scryfall">Open on Scryfall</string>
     <string name="player_profile">Player profile</string>
     <string name="archive_of_players">of %1$d</string>
     <string name="archive_no_archetype">No archetype</string>

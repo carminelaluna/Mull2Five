@@ -53,7 +53,7 @@ import it.mull2five.app.data.SavedDeckIn
 import it.mull2five.app.data.StoreLocation
 import it.mull2five.app.data.Tournament
 import it.mull2five.app.ui.Badge
-import it.mull2five.app.ui.DeckText
+import it.mull2five.app.ui.DeckView
 import it.mull2five.app.ui.InfoRow
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.Loaded
@@ -386,7 +386,7 @@ fun ArchiveDeckScreen(id: Int, onBack: () -> Unit, onResults: (Int) -> Unit, onP
                     }
                 }
                 Notice(vm.message, vm.messageIsError)
-                DeckText(d.rawText)
+                DeckView(d.rawText)
             }
         }
     }

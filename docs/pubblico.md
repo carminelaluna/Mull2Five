@@ -51,7 +51,9 @@ tutti i giorni.
     metagame, con lo stesso formato e periodo, così le liste sono quante ne dice
     la tessera. `deck` di `GET /api/decklists` è il nome intero ("Burn" non
     prende "Rakdos Burn"), mentre il filtro "Archetipo" cerca anche un pezzo di
-    nome. Sotto, le carte più
+    nome. Accanto al titolo un menu passa a un altro archetipo, o a "Tutti gli
+    archetipi" (`deck=tutti`). Sotto il mosaico, che si ferma a dieci, ci sono
+    **tutti gli archetipi** col numero di liste. Sotto, le carte più
     giocate su due colonne. L'app ha ancora la tabella.
   - **il metagame è sempre di un formato** (dal 01/12/2026): tutti i formati
     insieme non dicono niente. La pagina parte dal formato con più liste nel
@@ -60,6 +62,15 @@ tutti i giorni.
     scegliere un formato e la matrice dei matchup sparisce. Nell'indirizzo il
     formato di partenza non si scrive, "Tutti" è `format=tutti`. L'app fa lo
     stesso con "Tutti i formati".
+
+**Com'è finito un torneo** sta nella sua pagina (`event.html`, `js/results.js`),
+subito sotto il titolo: vincitore, classifica, tabellone e metagame, e accanto a
+ogni giocatore con la lista il pulsante **Vedi lista** (anche il resto della riga
+la apre). Vale per tutti, anche per chi ci ha giocato: fino al 16/12/2026 chi era
+iscritto vedeva solo "✓ Iscritto", e gli altri un pulsante verso lo storico, con i
+risultati in fondo all'elenco dei tornei. Se le liste non sono pubbliche, o nessuno
+le ha caricate, la pagina lo dice. `history.html` è l'elenco dei tornei conclusi, e
+il suo vecchio indirizzo con `?t=` porta alla pagina del torneo.
 
 "Usa la mia posizione" ordina per distanza. La posizione resta sul dispositivo.
 
@@ -377,6 +388,13 @@ back-office. Tre modi:
 - **Grafica**: un'immagine da scaricare e condividere, 16:9 o 1:1 — titolo,
   giocatore, torneo, piazzamento, il main e il sideboard. La disegna il browser
   su un canvas.
+
+Nelle **Immagini** e nel **Testo** ogni carta è un link alla sua pagina su
+Scryfall, in una scheda nuova (16/12/2026). L'indirizzo lo dà
+`/api/cards/lookup` nel campo `url`; per una carta che non trova, il link è la
+ricerca col nome esatto. Nell'app le liste si vedono allo stesso modo,
+immagini o testo (`ui/DeckView.kt`): si tocca una carta per vederla grande, e
+da lì "Apri su Scryfall".
 
 Le carte le chiede il server a Scryfall (`POST /api/cards/lookup`, con la cache;
 pubblica, perché l'archivio è pubblico): il browser non può chiamare

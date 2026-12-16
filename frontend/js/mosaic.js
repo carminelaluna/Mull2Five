@@ -23,6 +23,9 @@ export function mosaicLayout(count) {
   return spans;
 }
 
+/** Al posto del nome di un mazzo: le liste di tutti gli archetipi insieme. */
+export const ALL_DECKS = 'tutti';
+
 /** Tutte le liste di un mazzo, con il formato e il periodo del metagame da cui
  *  si parte: così sono tante quante ne dice la tessera. Un mazzo vuoto sono le
  *  liste senza archetipo. */

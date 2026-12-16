@@ -1,113 +1,37 @@
 package it.mull2five.app.ui.discover
 
-import android.graphics.BitmapFactory
-import android.util.LruCache
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import it.mull2five.app.R
 import it.mull2five.app.data.ArchiveMatchups
 import it.mull2five.app.data.MatchupCell
-import it.mull2five.app.ui.LocalContainer
 import it.mull2five.app.ui.Panel
 import it.mull2five.app.ui.theme.Brand
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
-// ── L'immagine di una carta ───────────────────────────────────────────────
-
-/** Le immagini già scaricate: riaprire la stessa carta non la riscarica. */
-private val images = LruCache<String, ImageBitmap>(24)
-
-/**
- * La carta grande, toccando il suo nome nel Metagame: sul telefono è il
- * passaggio del mouse del sito (card-preview.js). Si chiude toccando ovunque.
- */
-@Composable
-fun CardImageDialog(name: String, url: String, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(CARD_RATIO).clickable(onClick = onDismiss),
-            contentAlignment = Alignment.Center,
-        ) {
-            RemoteImage(url, name, Modifier.fillMaxWidth().aspectRatio(CARD_RATIO).clip(RoundedCornerShape(16.dp)))
-        }
-    }
-}
-
-/** Larghezza su altezza di una carta Magic (488 × 680, la "normal" di Scryfall). */
-private const val CARD_RATIO = 488f / 680f
-
-@Composable
-private fun RemoteImage(url: String, description: String, modifier: Modifier) {
-    val c = LocalContainer.current
-    var bitmap by remember(url) { mutableStateOf(images.get(url)) }
-    var failed by remember(url) { mutableStateOf(false) }
-    LaunchedEffect(url) {
-        if (bitmap != null) return@LaunchedEffect
-        val decoded = c.attempt { c.api.image(url) }.getOrNull()?.let { bytes ->
-            withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
-        }
-        if (decoded != null) {
-            images.put(url, decoded)
-            bitmap = decoded
-        } else {
-            failed = true
-        }
-    }
-    Box(modifier.background(Brand.Panel), contentAlignment = Alignment.Center) {
-        val shown = bitmap
-        when {
-            shown != null -> Image(shown, contentDescription = description, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            failed -> Text(
-                stringResource(R.string.card_image_failed, description),
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(24.dp),
-            )
-            else -> CircularProgressIndicator()
-        }
-    }
-}
 
 // ── La matrice dei matchup ────────────────────────────────────────────────
 

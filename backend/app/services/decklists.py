@@ -335,6 +335,7 @@ def _mtg_card_info(name: str, card: dict | None) -> dict:
         # 146 px invece di 488, un sesto del peso: basta per le caselle della
         # griglia (deck-view.js le sceglie con srcset) e per l'anteprima piccola.
         "image_small": images.get("small") or "",
+        "url": card.get("scryfall_uri") or "",
         # Il costo totale ordina le carte dentro un gruppo, come nelle liste stampate.
         "cmc": card.get("cmc") or 0,
     }

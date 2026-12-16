@@ -44,7 +44,11 @@
     <main class="public-main">
       <div class="section-heading" style="margin-bottom:16px">
         <div><span class="eyebrow">Archivio delle liste</span><h1 id="pageTitle">Metagame</h1></div>
-        <a class="secondary-link" id="backToMeta" href="decklists.html" hidden>← Metagame</a>
+        <!-- Solo nella scheda delle liste (?deck=…). -->
+        <div class="deck-nav" id="deckNav" hidden>
+          <a class="secondary-link" href="decklists.html">← Metagame</a>
+          <select id="deckPick" aria-label="Archetipo"></select>
+        </div>
       </div>
 
       <button class="facets-toggle secondary" type="button" aria-controls="facets" aria-expanded="false">Filtri</button>

@@ -243,7 +243,7 @@ function renderRows(events) {
   const start = (_page - 1) * PER_PAGE;
   const page = events.slice(start, start + PER_PAGE);
   body.innerHTML = page.map((t) => `
-    <tr data-ref="${tournamentRef(t)}" data-done="${t.status === 'completed' ? '1' : ''}">
+    <tr data-ref="${tournamentRef(t)}">
       <td class="col-name">
         ${esc(t.name)}
         <span class="col-sub">
@@ -262,9 +262,7 @@ function renderRows(events) {
     </tr>`).join('');
   body.querySelectorAll('[data-ref]').forEach((tr) =>
     tr.addEventListener('click', () => {
-      location.href = tr.dataset.done === '1'
-        ? `history.html?t=${tr.dataset.ref}`
-        : `event.html?id=${tr.dataset.ref}`;
+      location.href = `event.html?id=${tr.dataset.ref}`;
     }));
 
   const pages = Math.ceil(events.length / PER_PAGE);

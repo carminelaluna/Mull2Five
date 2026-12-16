@@ -177,6 +177,34 @@ a.inbox-item:hover { background: var(--panel-2); }
   gap: 16px;
 }
 
+/* Com'è finito il torneo, nella sua pagina (results.js): una riga per giocatore
+   col pulsante della lista sempre in vista, anche sul telefono. */
+.event-results { display: grid; gap: 12px; margin-bottom: 16px; }
+.event-results .panel { min-width: 0; }
+.event-results .panel > h2, .event-results .panel > h3 { margin: 0; }
+.results-share { margin: 14px 0 0; }
+.event-results .my-standing { margin: 8px 0 0; font-size: 1rem; }
+.results-note { margin: 4px 0 12px; color: var(--muted); font-size: 0.88rem; }
+.event-results .standings-table td { padding: 10px; vertical-align: middle; }
+.event-results .standings-table .st-pos { width: 1%; }
+.event-results .standings-table .st-score { white-space: nowrap; }
+.event-results .standings-table .st-deck { width: 1%; white-space: nowrap; text-align: right; }
+.event-results .standings-table .col-sub { margin-top: 2px; }
+.event-results .standings-table tbody tr:not(.has-deck) { cursor: default; }
+.event-results .standings-table tbody tr:not(.has-deck):hover { background: none; }
+@media (max-width: 900px) {
+  .event-results .standings-table tr {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 12px 0;
+  }
+  .event-results .standings-table thead { display: none; }
+  .event-results .standings-table td[class] { width: auto; padding: 0; border: 0; }
+  .event-results .standings-table .st-pos { grid-row: span 2; }
+  .event-results .standings-table .st-player { overflow-wrap: anywhere; }
+  .event-results .standings-table .st-score { grid-column: 2; grid-row: 2; display: flex; align-items: baseline; gap: 8px; color: var(--muted); font-size: 0.8rem; }
+  .event-results .standings-table .st-score .col-sub { margin: 0; }
+  .event-results .standings-table .st-deck { grid-column: 3; grid-row: 1 / span 2; }
+}
+
 .info-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
 .info-dl dt { color: var(--muted); font-weight: 700; font-size: .85rem; }
 
@@ -218,12 +246,15 @@ a.inbox-item:hover { background: var(--panel-2); }
 
 .card-tile {
   position: relative;
-  margin: 0;
+  display: block;
+  color: inherit;
+  text-decoration: none;
   border-radius: 10px;
   overflow: hidden;
   background: var(--panel-2);
   aspect-ratio: 488 / 680;   /* proporzioni di una carta Magic */
 }
+a.card-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* Il testo per tipo, in colonne. */
@@ -233,6 +264,8 @@ a.inbox-item:hover { background: var(--panel-2); }
 .deck-text-group ul { list-style: none; margin: 0; padding: 0; }
 .deck-text-group li { display: grid; grid-template-columns: 2.4ch minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 0; }
 .deck-text-group .qty { color: var(--accent); font-weight: 700; text-align: right; }
+.deck-text-group .name { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+.deck-text-group .name:hover, .deck-text-group .name:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
 .deck-text-group .cost { white-space: nowrap; }
 
 /* La grafica da scaricare. */
@@ -1141,11 +1174,25 @@ table.meta-table { min-width: 0; }
 @media (max-width: 900px) {
   .archive-meta-grid { grid-template-columns: 1fr; }
 }
-/* La scheda di un mazzo solo: "← Metagame" sulla riga del titolo, e il riassunto
-   alla stessa altezza dei filtri, perché sopra non ci sono metagame e matchup. */
+/* La scheda delle liste di un mazzo: il menu degli archetipi sulla riga del
+   titolo, e il riassunto alla stessa altezza dei filtri, perché sopra non ci
+   sono metagame e matchup. */
+.deck-nav { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.deck-nav[hidden] { display: none; }
+.deck-nav a { white-space: nowrap; }
+.deck-nav select { min-width: 220px; max-width: 320px; }
 @media (min-width: 641px) {
-  .section-heading:has(#backToMeta) { align-items: last baseline; }
+  .section-heading:has(.deck-nav) { align-items: last baseline; }
 }
+@media (max-width: 640px) {
+  .section-heading:has(.deck-nav) { grid-template-columns: minmax(0, 1fr); }
+  .deck-nav { flex-wrap: wrap; gap: 10px; }
+  .deck-nav select { flex: 1 1 100%; max-width: none; }
+}
+.all-decks-title { margin: 0 0 10px; font-size: 0.95rem; }
+.all-decks { margin-bottom: 22px; }
+.all-decks .chip { text-decoration: none; }
+.all-decks .chip b { margin-left: 4px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .archive-meta[hidden] + .archive-meta[hidden] + .filter-summary { margin-top: 0; }
 /* Il mosaico del Metagame (decklists.js, mosaic.js): ogni archetipo è una tessera,
    più grande quanto più si gioca. La griglia ha 12 colonne; colonne e righe di
