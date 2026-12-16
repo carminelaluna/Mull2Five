@@ -549,6 +549,10 @@ Un bot solo, due fonti che si guardano a vicenda (24/11/2026):
   - il database oltre i 400 MB (`DB_SIZE_ALERT_MB`), una volta al giorno: il
     piano gratuito di Supabase arriva a 500, ed è ora di passare a Pro.
 
+  Durante il test chiuso dell'app arriva anche 📱 quando un account entra per la
+  prima volta dall'app Android, con il conto e senza dire chi è
+  (`docs/android.md`, "Il primo caricamento").
+
   Infine, quando un'email **non parte** (password cambiata, server giù) arriva
   "Email non partite da …", al massimo una volta l'ora per casella: un reset
   password che non arriva, altrimenti, lo vede solo chi non riesce a entrare. Va

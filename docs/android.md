@@ -439,8 +439,12 @@ Le note di rilascio, nelle cinque lingue, stanno in `android/play/scheda.md`.
    (gruppo, adesione, installazione) e ha i tre pulsanti. Il gruppo
    `mull2five-tester@googlegroups.com` è aperto a chiunque abbia il link: nessuno
    va aggiunto a mano, e Google non dà un'API per farlo. Quanti hanno aderito lo
-   dice solo la Dashboard di Play Console. Uscita l'app per tutti, la pagina si
-   toglie (`frontend/tester.html`, `vite.config.js`).
+   dice solo la Dashboard di Play Console, e Google non avvisa quando ne arriva
+   uno. Avvisa il sito: al primo accesso di un account dall'app scrive 📱 su
+   Telegram (`register_device` in `routers/notifications.py`). Non è lo stesso
+   conto: chi aderisce e non entra non si vede, chi esce e rientra può contare
+   due volte. Uscita l'app per tutti, si tolgono la pagina
+   (`frontend/tester.html`, `vite.config.js`) e l'avviso.
 4. Le schede da compilare prima di uscire. Testi e risposte pronti da
    incollare sono in **`android/play/scheda.md`**, con l'immagine in evidenza
    (`android/play/grafica-1024x500.png`) e cinque schermate

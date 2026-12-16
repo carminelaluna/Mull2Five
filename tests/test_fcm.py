@@ -131,6 +131,21 @@ def test_the_phone_belongs_to_the_account(client, db_session):
     assert _devices(db_session) == {}
 
 
+def test_a_new_account_in_the_app_is_told_once(client, db_session, monkeypatch):
+    told = []
+    monkeypatch.setattr("backend.app.routers.notifications.send_telegram", told.append)
+    first, second = _user(client, "fcm-first@example.com"), _user(client, "fcm-second@example.com")
+
+    _register(client, first, _token("a"))
+    _register(client, first, _token("a"))     # l'app si registra a ogni avvio
+    _register(client, first, _token("b"))     # un altro telefono, lo stesso account
+    assert len(told) == 1 and told[0].endswith("collegata: 1.")
+
+    _register(client, second, _token("c"))
+    assert len(told) == 2 and told[1].endswith("collegata: 2.")
+    assert not any("fcm-" in text or "@" in text for text in told)   # il conto, mai chi è
+
+
 def test_more_than_ten_phones_forget_the_oldest(client, db_session):
     player = _user(client, "fcm-many@example.com")
     for i in range(12):

@@ -81,6 +81,7 @@ dei fornitori:
 | 😴 Lo staging non risponde o ha il database in pausa | Supabase di staging in pausa | Sezione 3, "Lo staging non parte" |
 | ⏸️ Il controllo da GitHub non passa da più di 3 ore | GitHub ha fermato i lavori pianificati | Sezione 5, "I lavori pianificati non partono" |
 | ▶️ Il controllo da GitHub è ripartito | Risolto | Niente |
+| 📱 Un nuovo account è entrato nell'app Android | Qualcuno ha fatto il primo accesso dall'app: forse un tester nuovo | Guardare il conto vero sulla Dashboard di Play Console (`docs/android.md`) |
 | 📬 casella / Da / Oggetto | È arrivata un'email | Leggerla |
 | ⚠️ Non riesco a leggere casella@… | Il sito non entra nella casella | Sezione 8, "Una casella non si legge" |
 | ✅ casella si legge di nuovo | Risolto | Niente |

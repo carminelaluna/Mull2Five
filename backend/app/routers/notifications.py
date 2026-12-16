@@ -12,10 +12,11 @@ registra anche (`/devices`), e il server la sveglia appena ce n'è una.
 """
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
+from backend.app.core.alerting import send_telegram
 from backend.app.db import get_db
 from backend.app.models import DeviceToken, Notification, User
 from backend.app.schemas import (
@@ -100,6 +101,11 @@ def mark_read(
 # telefono non si porta dietro tutti quelli di prima.
 MAX_DEVICES = 10
 
+# Durante il test chiuso su Google Play: Google non avvisa quando arriva un
+# tester. Il conto e basta, mai chi è. Con l'app pubblica si toglie.
+_NEW_APP_ACCOUNT = ("📱 Un nuovo account è entrato nell'app Android. "
+                    "Account con l'app collegata: {count}.")
+
 
 def _account(user: User, request: Request, db: Session) -> User:
     """Il telefono è dell'account, non del profilo per cui il genitore sta agendo."""
@@ -112,6 +118,7 @@ def _account(user: User, request: Request, db: Session) -> User:
 def register_device(
     payload: DeviceIn,
     request: Request,
+    tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -119,6 +126,7 @@ def register_device(
     (services/fcm.py). Lo stesso telefono con un altro account passa a quello:
     il token è del telefono, e il telefono è di chi c'è dentro adesso."""
     account = _account(user, request, db)
+    first_time = db.scalar(select(DeviceToken.id).where(DeviceToken.user_id == account.id).limit(1)) is None
     device = db.scalar(select(DeviceToken).where(DeviceToken.token == payload.token))
     if device is None:
         device = DeviceToken(token=payload.token)
@@ -136,6 +144,10 @@ def register_device(
     if extra:
         db.execute(delete(DeviceToken).where(DeviceToken.id.in_(extra)))
     db.commit()
+    if first_time:
+        # Dopo la risposta: l'app non aspetta Telegram.
+        count = db.scalar(select(func.count(func.distinct(DeviceToken.user_id))))
+        tasks.add_task(send_telegram, _NEW_APP_ACCOUNT.format(count=count))
     return Response(status_code=204)
 
 
