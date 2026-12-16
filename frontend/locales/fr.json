@@ -1619,5 +1619,13 @@
   "Round svizzeri": "Tours suisses",
   "Scadenza": "Échéance",
   "Utilizzi": "Utilisations",
-  "Risultato del tavolo {n}": "Résultat de la table {n}"
+  "Risultato del tavolo {n}": "Résultat de la table {n}",
+  "Chi organizza ti ha ritirato dal torneo": "L'organisateur t'a retiré du tournoi en cours",
+  "controlla l'anno": "vérifie l'année",
+  "scrivi un indirizzo web, per esempio https://www.negozio.it": "écris une adresse web, par exemple https://www.negozio.it",
+  "l'indirizzo dell'immagine deve cominciare con https://": "l'adresse de l'image doit commencer par https://",
+  "Il giocatore aveva annullato: nell'elenco degli iscritti premi «Reintegra»": "Le joueur avait annulé : dans la liste des inscrits, appuie sur « Réintégrer »",
+  "C'è un rimborso da decidere: prima rimborsa o rifiuta": "Un remboursement est à décider : d'abord rembourse ou refuse",
+  "La data di fine è prima di quella di inizio": "La date de fin est avant celle du début",
+  "Hai annullato un'iscrizione pagata e il rimborso è registrato: per iscriverti di nuovo chiedi all'organizzatore": "Tu as annulé une inscription payée et le remboursement est enregistré : pour t'inscrire à nouveau, demande à l'organisateur"
 }

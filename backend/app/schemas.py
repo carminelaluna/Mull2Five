@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import (
     AfterValidator,
@@ -21,6 +22,58 @@ def _one_line(value: str) -> str:
 
 
 OneLine = Annotated[str, BeforeValidator(_one_line)]
+# Un testo su più righe, che non può essere fatto di soli spazi.
+Prose = Annotated[str, BeforeValidator(lambda value: value.strip() if isinstance(value, str) else value)]
+
+# Più di così non è un torneo, è uno zero di troppo.
+MAX_PLAYERS = 4096
+MAX_FEE_CENTS = 1_000_000
+
+
+def _plausible_day(value: date) -> date:
+    """Ferma gli anni battuti male (0026, 2206). I tornei già giocati si
+    possono riportare, quindi il passato resta aperto."""
+    if not 2000 <= value.year <= date.today().year + 5:
+        raise ValueError("controlla l'anno")
+    return value
+
+
+Day = Annotated[date, AfterValidator(_plausible_day)]
+
+
+def _web_address(value: str) -> str:
+    """`www.negozio.it` senza https:// diventava una pagina di questo sito."""
+    if not isinstance(value, str) or not value.strip():
+        return value.strip() if isinstance(value, str) else value
+    address = value.strip()
+    if "://" not in address:
+        address = f"https://{address}"
+    parts = urlsplit(address)
+    if (parts.scheme not in ("http", "https") or "." not in (parts.hostname or "")
+            or "@" in parts.netloc or any(c.isspace() for c in address)):
+        raise ValueError("scrivi un indirizzo web, per esempio https://www.negozio.it")
+    return address
+
+
+def _image_address(value: str) -> str:
+    address = _web_address(value)
+    if isinstance(address, str) and address.lower().startswith("http://"):
+        # Il browser le immagini in chiaro non le mostra (la CSP vuole https).
+        raise ValueError("l'indirizzo dell'immagine deve cominciare con https://")
+    return address
+
+
+def _saved_address(value: str) -> str:
+    """Quelli salvati prima del controllo: si completano, o non si mostrano."""
+    try:
+        return _web_address(value)
+    except ValueError:
+        return ""
+
+
+WebAddress = Annotated[str, BeforeValidator(_web_address)]
+ImageAddress = Annotated[str, BeforeValidator(_image_address)]
+SavedAddress = Annotated[str, BeforeValidator(_saved_address)]
 
 
 def _real_password(value: str) -> str:
@@ -143,7 +196,7 @@ class UserOut(BaseModel):
 
 class TournamentCreate(BaseModel):
     name: OneLine = Field(min_length=3, max_length=180)
-    format: str
+    format: OneLine = Field(min_length=1, max_length=80)
     game: str = "mtg"
     # 1: individuale; 2 o 3: a squadre.
     team_size: int = Field(default=1, ge=1, le=3)
@@ -158,10 +211,10 @@ class TournamentCreate(BaseModel):
     city: str = Field(default="", max_length=120)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
-    starts_on: date
+    starts_on: Day
     start_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-    capacity: int = Field(gt=1)
-    entry_fee_cents: int = Field(ge=0)
+    capacity: int = Field(gt=1, le=MAX_PLAYERS)
+    entry_fee_cents: int = Field(ge=0, le=MAX_FEE_CENTS)
     # Early bird: la quota di chi si iscrive presto e l'ultimo giorno in cui vale
     # (quel giorno compreso). Servono tutt'e due: da solo, nessuno dei due dice
     # quanto costa iscriversi oggi.
@@ -170,8 +223,8 @@ class TournamentCreate(BaseModel):
     currency: str = "EUR"
     status: Literal["draft", "published"] = "published"
     structure: str = Field(default="swiss", pattern="^(swiss|single_elimination|swiss_topcut|registration_only)$")
-    swiss_rounds: int = Field(default=0, ge=0)
-    top_cut_size: int = Field(default=8, ge=2)
+    swiss_rounds: int = Field(default=0, ge=0, le=30)
+    top_cut_size: int = Field(default=8, ge=2, le=MAX_PLAYERS)
     decklist_required: bool = True
     decklist_deadline: datetime | None = None
     check_in_required: bool = False
@@ -276,7 +329,7 @@ class TournamentUpdate(BaseModel):
     # 0 toglie la sede; null la lascia com'è.
     location_id: int | None = Field(default=None, ge=0)
     team_size: int | None = Field(default=None, ge=1, le=3)
-    format: str | None = Field(default=None, min_length=1, max_length=80)
+    format: OneLine | None = Field(default=None, min_length=1, max_length=80)
     game: str | None = None
     best_of: int | None = Field(default=None, ge=1, le=3)
     allow_intentional_draws: bool | None = None
@@ -286,10 +339,10 @@ class TournamentUpdate(BaseModel):
     city: str | None = Field(default=None, max_length=120)
     description: str | None = None
     refund_policy: str | None = None
-    starts_on: date | None = None
+    starts_on: Day | None = None
     start_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-    capacity: int | None = Field(default=None, gt=1)
-    entry_fee_cents: int | None = Field(default=None, ge=0)
+    capacity: int | None = Field(default=None, gt=1, le=MAX_PLAYERS)
+    entry_fee_cents: int | None = Field(default=None, ge=0, le=MAX_FEE_CENTS)
     # Early bird: si tolgono mettendoli a zero e a nulla (vedi _apply_settings).
     early_bird_cents: int | None = Field(default=None, ge=0)
     early_bird_until: date | None = None
@@ -297,8 +350,8 @@ class TournamentUpdate(BaseModel):
     pay_stripe: bool | None = None
     pay_paypal: bool | None = None
     structure: str | None = Field(default=None, pattern="^(swiss|single_elimination|swiss_topcut|registration_only)$")
-    swiss_rounds: int | None = Field(default=None, ge=0)
-    top_cut_size: int | None = Field(default=None, ge=2)
+    swiss_rounds: int | None = Field(default=None, ge=0, le=30)
+    top_cut_size: int | None = Field(default=None, ge=2, le=MAX_PLAYERS)
     decklist_required: bool | None = None
     check_in_required: bool | None = None
     round_timer_minutes: int | None = Field(default=None, ge=1, le=120)
@@ -564,7 +617,7 @@ class ScheduleImportIn(BaseModel):
     venue: str = Field(default="", max_length=180)
     city: str = Field(default="", max_length=120)
     # Per le righe senza la colonna dei posti.
-    capacity: int = Field(default=32, gt=1, le=4096)
+    capacity: int = Field(default=32, gt=1, le=MAX_PLAYERS)
     publish: bool = True
     decklist_required: bool = False
     # Vero: dice solo cosa succederebbe, riga per riga.
@@ -666,10 +719,10 @@ class ConfirmEmailIn(BaseModel):
 
 
 class SeasonCreate(BaseModel):
-    name: str = Field(min_length=3, max_length=120)
+    name: OneLine = Field(min_length=3, max_length=120)
     description: str = Field(default="", max_length=2000)
-    starts_on: date | None = None
-    ends_on: date | None = None
+    starts_on: Day | None = None
+    ends_on: Day | None = None
     points_win: int = Field(default=3, ge=0, le=100)
     points_draw: int = Field(default=1, ge=0, le=100)
     points_participation: int = Field(default=0, ge=0, le=100)
@@ -710,10 +763,10 @@ class SeasonOut(BaseModel):
 
 
 class SeasonUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=2, max_length=120)
+    name: OneLine | None = Field(default=None, min_length=2, max_length=120)
     description: str | None = None
-    starts_on: date | None = None
-    ends_on: date | None = None
+    starts_on: Day | None = None
+    ends_on: Day | None = None
     points_win: int | None = Field(default=None, ge=0, le=100)
     points_draw: int | None = Field(default=None, ge=0, le=100)
     points_participation: int | None = Field(default=None, ge=0, le=100)
@@ -871,22 +924,22 @@ class DeviceIn(BaseModel):
 
 
 class EventCreate(BaseModel):
-    name: str = Field(min_length=3, max_length=180)
+    name: OneLine = Field(min_length=3, max_length=180)
     description: str = ""
     venue: str = Field(default="", max_length=180)
     city: str = Field(default="", max_length=120)
-    starts_on: date
-    ends_on: date | None = None
+    starts_on: Day
+    ends_on: Day | None = None
     is_public: bool = True
 
 
 class EventUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=3, max_length=180)
+    name: OneLine | None = Field(default=None, min_length=3, max_length=180)
     description: str | None = None
     venue: str | None = Field(default=None, max_length=180)
     city: str | None = Field(default=None, max_length=120)
-    starts_on: date | None = None
-    ends_on: date | None = None
+    starts_on: Day | None = None
+    ends_on: Day | None = None
     is_public: bool | None = None
 
 
@@ -950,8 +1003,8 @@ class OrganizationOut(BaseModel):
     description: str = ""
     city: str = ""
     address: str = ""
-    website: str = ""
-    logo_url: str = ""
+    website: SavedAddress = ""
+    logo_url: SavedAddress = ""
     latitude: float | None = None
     longitude: float | None = None
     is_premium: bool = False
@@ -968,7 +1021,7 @@ class OrganizationOut(BaseModel):
 
 
 class StoreCreate(BaseModel):
-    name: str = Field(min_length=2, max_length=120)
+    name: OneLine = Field(min_length=2, max_length=120)
     city: str = Field(default="", max_length=120)
 
 
@@ -1024,18 +1077,18 @@ class StoreMemberOut(BaseModel):
 
 
 class OrganizationUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=2, max_length=160)
+    name: OneLine | None = Field(default=None, min_length=2, max_length=160)
     description: str | None = None
     city: str | None = Field(default=None, max_length=120)
     address: str | None = Field(default=None, max_length=240)
-    website: str | None = Field(default=None, max_length=240)
-    logo_url: str | None = Field(default=None, max_length=400)
+    website: WebAddress | None = Field(default=None, max_length=240)
+    logo_url: ImageAddress | None = Field(default=None, max_length=400)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
 
 
 class LocationIn(BaseModel):
-    name: str = Field(min_length=2, max_length=120)
+    name: OneLine = Field(min_length=2, max_length=120)
     address: str = Field(default="", max_length=240)
     city: str = Field(default="", max_length=120)
     latitude: float | None = Field(default=None, ge=-90, le=90)
@@ -1360,8 +1413,8 @@ class RoundBoardOut(BaseModel):
 
 
 class AnnouncementCreate(BaseModel):
-    title: str = Field(min_length=2, max_length=180)
-    body: str = Field(min_length=2)
+    title: OneLine = Field(min_length=2, max_length=180)
+    body: Prose = Field(min_length=2)
     send_email: bool = False
     # Lista vuota: a tutti gli iscritti. Con dei tag, solo a chi ne porta almeno uno.
     tag_ids: list[int] = Field(default_factory=list)
@@ -1891,12 +1944,12 @@ class TicketCreate(BaseModel):
     """Chi apre sceglie a chi: l'organizzatore del torneo, o chi tiene il sito."""
     scope: Literal["organizer", "admin"] = "admin"
     tournament_id: int | None = None
-    subject: str = Field(min_length=3, max_length=180)
-    body: str = Field(min_length=3, max_length=4000)
+    subject: OneLine = Field(min_length=3, max_length=180)
+    body: Prose = Field(min_length=3, max_length=4000)
 
 
 class TicketMessageIn(BaseModel):
-    body: str = Field(min_length=1, max_length=4000)
+    body: Prose = Field(min_length=1, max_length=4000)
 
 
 class TicketMessageOut(BaseModel):

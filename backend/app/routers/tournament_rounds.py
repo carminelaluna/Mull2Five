@@ -489,6 +489,7 @@ def _invalidate_round_caches(tournament_id: int) -> None:
     cache_invalidate(f"standings:{tournament_id}")       # standings cambiano dopo ogni risultato
     cache_invalidate(f"result-reports:{tournament_id}")  # report map obsoleta
     cache_invalidate(f"my-pairings:{tournament_id}")     # card giocatori obsoleta
+    cache_invalidate(f"public-display:{tournament_id}")  # schermi in sala: risultati e partite che mancano
 
 
 @router.patch("/{tournament_id}/pairings/{pairing_id}/result", response_model=RoundOut)
@@ -644,8 +645,7 @@ def correct_pairing_result(
                  f"Tavolo {pairing.table_number} round {pairing.round.number}: {old} → {new}")
     db.commit()
     db.refresh(pairing.round)
-    cache_invalidate(f"standings:{tournament_id}")
-    cache_invalidate(f"my-pairings:{tournament_id}")
+    _invalidate_round_caches(tournament_id)
     return round_out(pairing.round)
 
 
@@ -868,9 +868,7 @@ def confirm_player_result(
     db.add(report)
     db.commit()
     db.refresh(pairing.round)
-    cache_invalidate(f"standings:{tournament_id}")
-    cache_invalidate(f"result-reports:{tournament_id}")
-    cache_invalidate(f"my-pairings:{tournament_id}")
+    _invalidate_round_caches(tournament_id)
     return round_out(pairing.round, latest_result_reports(tournament_id, db))
 
 
@@ -943,11 +941,11 @@ def public_display(tournament_id: int, db: Session = Depends(get_db)) -> PublicD
 
     Turno, timer e partite che mancano si vedono sempre: con gli abbinamenti
     privati lo schermo del timer restava vuoto. I nomi ai tavoli solo con
-    pairings_public, la classifica solo con standings_public. Cache 10s: regge il
-    polling di più schermi.
+    pairings_public, la classifica solo con standings_public. Cache 10s, anche
+    senza Redis: regge il polling di più schermi, e un risultato la svuota.
     """
     cache_key = f"public-display:{tournament_id}"
-    cached = cache_get(cache_key)
+    cached = cache_get(cache_key, in_process=True)
     if cached is not None:
         return cached
 
@@ -992,7 +990,7 @@ def public_display(tournament_id: int, db: Session = Depends(get_db)) -> PublicD
         pairings=pairings_out,
         standings=standings[:16],   # top 16 bastano per lo schermo
     )
-    cache_set(cache_key, result, ttl=10.0)
+    cache_set(cache_key, result, ttl=10.0, in_process=True)
     return result
 
 

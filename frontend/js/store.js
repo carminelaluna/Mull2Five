@@ -81,6 +81,13 @@ async function load() {
     ${locationsSection(data.locations || [])}
     ${section('Prossimi eventi', data.upcoming, 'Nessun evento in calendario.')}
     ${section('Eventi conclusi', data.past, 'Nessun evento concluso.')}`;
+  // Un logo che non si carica lascia il riquadro vuoto, come chi non ce l'ha.
+  const logo = host.querySelector('img.profile-logo');
+  logo?.addEventListener('error', () => {
+    const blank = document.createElement('div');
+    blank.className = 'profile-logo';
+    logo.replaceWith(blank);
+  });
 }
 
 onReady(() => { updateAuthNav(); load(); });

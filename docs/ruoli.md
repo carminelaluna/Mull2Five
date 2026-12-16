@@ -76,4 +76,4 @@ sito (Regia) e dall'app ("Tornei da gestire"), con gli stessi permessi.
 | Chiudere il torneo, riaprirlo | solo l'organizzatore |
 | Correggere un risultato a torneo chiuso | solo l'organizzatore |
 | Codici sconto | solo l'organizzatore |
-| Vedere i pagamenti | solo l'organizzatore |
+| Vedere i pagamenti, segnare una quota pagata | solo l'organizzatore |

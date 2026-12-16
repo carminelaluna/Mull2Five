@@ -33,6 +33,7 @@ from backend.app.schemas import (
     StaffOut,
 )
 from backend.app.security import get_current_user, require_organizer
+from backend.app.services.periods import check_period
 from backend.app.services.slugs import unique_slug
 from backend.app.services.stores import can_organize, store_ids, store_role, working_store
 from backend.app.services.tournament_access import (
@@ -91,13 +92,6 @@ def _event_owner_out(event: Event, db: Session) -> EventOwnerOut:
     return _events_owner_out([event], db)[0]
 
 
-def _check_period(starts_on, ends_on) -> None:
-    """Un periodo che finisce prima di cominciare non ha una lettura legittima:
-    qui si blocca, non si avvisa."""
-    if ends_on and ends_on < starts_on:
-        raise HTTPException(status_code=422, detail="La data di fine è prima di quella di inizio")
-
-
 def load_owned_event(event_id: int, user: User, db: Session) -> Event:
     event = db.get(Event, event_id)
     if not event:
@@ -114,7 +108,7 @@ def create_event(
     organizer: User = Depends(require_organizer),
     db: Session = Depends(get_db),
 ) -> EventOwnerOut:
-    _check_period(payload.starts_on, payload.ends_on)
+    check_period(payload.starts_on, payload.ends_on)
     event = Event(
         organizer_id=organizer.id,
         organization_id=working_store(organizer, db),
@@ -186,8 +180,8 @@ def update_event(
     changes = payload.model_dump(exclude_unset=True)
     # Il periodo si controlla sui valori finali: cambiare solo l'inizio puo
     # scavalcare una fine gia salvata.
-    _check_period(changes.get("starts_on") or event.starts_on,
-                  changes["ends_on"] if "ends_on" in changes else event.ends_on)
+    check_period(changes.get("starts_on") or event.starts_on,
+                 changes["ends_on"] if "ends_on" in changes else event.ends_on)
     for field, value in changes.items():
         # ends_on si puo svuotare (la manifestazione torna di un giorno); gli
         # altri campi a null vogliono dire "non toccare".

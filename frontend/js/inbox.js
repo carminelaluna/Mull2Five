@@ -50,6 +50,7 @@ export function phrase(n) {
       return tr('Torneo annullato');
     case 'changed': return tr('Sono cambiati data, ora o luogo');
     case 'removed': return tr('Non sei più iscritto: ti ha tolto chi organizza');
+    case 'withdrawn': return tr('Chi organizza ti ha ritirato dal torneo');
     case 'ticket_new': return tr('Nuova segnalazione');
     case 'ticket_reply': return tr('Nuova risposta a una segnalazione');
     default: return tr('Notifica');

@@ -1556,6 +1556,8 @@ def update_tournament_controls(
     db.add(tournament)
     db.commit()
     db.refresh(tournament)
+    # Tolti gli abbinamenti pubblici, i nomi spariscono subito dagli schermi.
+    cache_invalidate(f"public-display:{tournament_id}")
     return tournament_out(tournament, registered_count(tournament.id, db), db)
 
 

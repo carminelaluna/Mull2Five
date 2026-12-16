@@ -31,12 +31,14 @@ def _json_default(obj: Any) -> Any:
     return str(obj)
 
 
-def cache_get(key: str) -> Any | None:
+def cache_get(key: str, in_process: bool = False) -> Any | None:
     # Senza Redis la cache è in-memory PER-WORKER: con più worker Gunicorn
     # l'invalidazione non si propaga e si servono dati stale (es. pagamento
     # segnato ma non aggiornato, risultati non visibili). Quindi è un no-op
     # finché non c'è un backend condiviso (Redis). Vedi core/redis.py.
-    if not redis_is_real():
+    # `in_process` la usa lo stesso: per dati uguali per tutti, che durano pochi
+    # secondi e che su un'altra istanza possono arrivare con quel ritardo.
+    if not in_process and not redis_is_real():
         return None
     raw = get_redis().get(_PREFIX + key)
     if raw is None:
@@ -47,8 +49,8 @@ def cache_get(key: str) -> Any | None:
         return None
 
 
-def cache_set(key: str, value: Any, ttl: float = 5.0) -> None:
-    if not redis_is_real():
+def cache_set(key: str, value: Any, ttl: float = 5.0, in_process: bool = False) -> None:
+    if not in_process and not redis_is_real():
         return
     try:
         payload = json.dumps(value, default=_json_default)

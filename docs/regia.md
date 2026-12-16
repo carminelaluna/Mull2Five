@@ -198,6 +198,10 @@ calcolano sui turni che ha giocato davvero, senza gonfiarli con quelli saltati.
 Il posto **non** torna libero e l'iscrizione resta fra i Giocatori: chi si
 ritira ha quasi sempre già giocato, quindi continua a contare come presente.
 
+Se a ritirarlo è lo staff, a torneo iniziato, l'avviso dice "Chi organizza ti ha
+ritirato dal torneo" e che i risultati restano. "Non sei più iscritto" arriva solo
+prima dell'inizio, o a chi era in lista d'attesa (dal 16/12/2026).
+
 ## Se c'è uno scorekeeper
 
 Con uno scorekeeper nello staff, il risultato che inserisce un judge non va

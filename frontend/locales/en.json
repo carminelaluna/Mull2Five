@@ -1613,5 +1613,13 @@
   "Round svizzeri": "Swiss rounds",
   "Scadenza": "Deadline",
   "Utilizzi": "Uses",
-  "Risultato del tavolo {n}": "Result for table {n}"
+  "Risultato del tavolo {n}": "Result for table {n}",
+  "Chi organizza ti ha ritirato dal torneo": "The organizer dropped you from the tournament",
+  "controlla l'anno": "check the year",
+  "scrivi un indirizzo web, per esempio https://www.negozio.it": "enter a web address, for example https://www.negozio.it",
+  "l'indirizzo dell'immagine deve cominciare con https://": "the image address must start with https://",
+  "Il giocatore aveva annullato: nell'elenco degli iscritti premi «Reintegra»": "The player had cancelled: press “Reinstate” in the player list",
+  "C'è un rimborso da decidere: prima rimborsa o rifiuta": "There is a refund to decide: refund or decline it first",
+  "La data di fine è prima di quella di inizio": "The end date is before the start date",
+  "Hai annullato un'iscrizione pagata e il rimborso è registrato: per iscriverti di nuovo chiedi all'organizzatore": "You cancelled a paid registration and the refund is on record: to register again, ask the organizer"
 }

@@ -107,6 +107,9 @@ staging punta allo staging.
   richiesto** e due pulsanti: **Rimborsa** fa partire il rimborso online dove
   si può, e al banco registra che i soldi glieli hai ridati tu; **Rifiuta**
   lascia il pagamento incassato.
+  Chi è già stato rimborsato e vuole tornare non si iscrive da solo: qui si
+  preme **Reintegra** e poi **Segna pagato** (dal 16/12/2026 vale come un
+  incasso nuovo al banco; il rimborso di prima resta scritto nel registro).
   Le liste si chiudono 30 minuti prima dell'inizio, anche se il torneo non è
   ancora partito: per riaprirle si sposta in avanti la scadenza in **Controlli
   liste**, e un avviso lo ricorda. All'avvio si chiudono comunque. Un torneo
@@ -290,7 +293,9 @@ Test in `tests/test_stale_tournaments.py`.
 Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
 
 - **Profilo** — nome, città, indirizzo, descrizione, sito, logo, coordinate.
-  Senza coordinate il negozio non compare nella ricerca per distanza; il
+  Il sito si può scrivere senza `https://`, che si aggiunge da solo; il logo
+  vuole un indirizzo `https://`, l'unico che il browser mostra. Senza
+  coordinate il negozio non compare nella ricerca per distanza; il
   pulsante "Trova coordinate dall'indirizzo" le cerca per te.
 - **Sedi** — i posti dove si gioca. Un torneo sceglie una sede ed eredita
   indirizzo, città e coordinate.

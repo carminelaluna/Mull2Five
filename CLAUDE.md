@@ -113,7 +113,7 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 986 backend (SQLite e
+ESLint sul frontend, Alembic sullo schema. Test: 1015 backend (SQLite e
 PostgreSQL), 150 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
@@ -389,6 +389,14 @@ Il 16 dicembre, dopo una simulazione di tornei veri, le regole nuove:
   `text` e `params` (`services/warnings.py`, `core/validation.py`) oltre alla frase
   italiana intera, che è quella dell'app. Una frase nuova va nei quattro dizionari:
   lo controlla `tests/test_judges_and_copies.py`.
+- **I pagamenti li segna solo chi gestisce il torneo** (`mark-paid`), non i judge. Chi
+  torna dopo un rimborso: "Reintegra", poi "Segna pagato", che riparte da un incasso al
+  banco (`_collect_again`) e lascia nel registro quello vecchio.
+- **`public-display` sta in cache nel processo** anche senza Redis (`in_process=True` in
+  `core/cache.py`). Chi cambia quello che gli schermi mostrano chiama
+  `cache_invalidate(f"public-display:{id}")`. Le altre cache restano spente senza Redis.
+- Nei moduli: `OneLine` per i nomi, `Prose` per i testi, `Day` per le date, `WebAddress`
+  per i siti (`schemas.py`). Test in `tests/test_desk_and_inputs.py`.
 
 ## Cosa resta — in ordine
 

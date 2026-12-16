@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
     from backend.app.models import Registration, Ticket, Tournament, User
 
+from backend.app.models import TournamentStatus
 from backend.app.services.email import Sender, event_announcement_html, send_email
 from backend.app.services.inbox import TICKETS_URL, event_url, live_url, notify
 
@@ -273,18 +274,34 @@ def notify_tournament_changed(tournament: "Tournament", registrations: list["Reg
 
 
 def notify_removed(tournament: "Tournament", registrations: list["Registration"]) -> None:
-    """Chi organizza li ha tolti dal torneo: prima lo scoprivano sul posto."""
-    notify(object_session(tournament), [reg.player_id for reg in registrations], "removed",
+    """Chi organizza li ha tolti dal torneo: prima lo scoprivano sul posto.
+
+    A torneo iniziato chi era dentro è ritirato, non cancellato: resta in
+    classifica con i risultati che ha fatto, e l'avviso lo dice."""
+    started = tournament.status not in {TournamentStatus.DRAFT, TournamentStatus.PUBLISHED}
+    withdrawn = [reg for reg in registrations if started and not reg.waitlisted]
+    removed = [reg for reg in registrations if reg not in withdrawn]
+    _tell_left_out(tournament, withdrawn, "withdrawn", "Ritiro dal torneo",
+                   f"chi organizza {tournament.name} ti ha ritirato: dal prossimo turno non hai più un tavolo.\n"
+                   "I risultati già fatti restano in classifica.")
+    _tell_left_out(tournament, removed, "removed", "Non sei più iscritto",
+                   f"chi organizza {tournament.name} ti ha tolto dal torneo: non risulti più iscritto.")
+
+
+def _tell_left_out(tournament: "Tournament", registrations: list["Registration"], kind: str,
+                   title: str, reason: str) -> None:
+    if not registrations:
+        return
+    notify(object_session(tournament), [reg.player_id for reg in registrations], kind,
            context=tournament.name, url=event_url(tournament.id))
     if not getattr(tournament, "email_notifications_enabled", False):
         return
     for reg in registrations:
         if reg.player and reg.player.email:
-            body = (f"Ciao {reg.player.display_name},\n\n"
-                    f"chi organizza {tournament.name} ti ha tolto dal torneo: non risulti più iscritto.\n"
+            body = (f"Ciao {reg.player.display_name},\n\n{reason}\n"
                     "Se pensi che sia un errore, scrivi a chi organizza.\n\nMull2Five")
-            html = event_announcement_html(tournament.name, "Non sei più iscritto", body)
-            send_email(reg.player.email, f"Non sei più iscritto — {tournament.name}", body, html)
+            html = event_announcement_html(tournament.name, title, body)
+            send_email(reg.player.email, f"{title} — {tournament.name}", body, html)
 
 
 def _ticket_opened(recipient_name: str, ticket: "Ticket", page: str) -> tuple[str, str, str]:

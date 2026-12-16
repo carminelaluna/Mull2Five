@@ -34,6 +34,7 @@ from backend.app.schemas import (
     SeriesPublicOut,
 )
 from backend.app.security import get_optional_user, require_organizer
+from backend.app.services.periods import check_period
 from backend.app.services.slugs import unique_slug
 from backend.app.services.standings import Match as StandingMatch
 from backend.app.services.standings import Player as StandingPlayer
@@ -149,6 +150,7 @@ def create_season(
     organizer: User = Depends(require_organizer),
     db: Session = Depends(get_db),
 ) -> SeasonOut:
+    check_period(payload.starts_on, payload.ends_on)
     season = Season(
         organizer_id=organizer.id,
         organization_id=working_store(organizer, db),
@@ -412,6 +414,8 @@ def update_season(
     season = _load_owned_season(season_id, organizer, db)
     clearable = {"starts_on", "ends_on", "qualification_threshold"}
     changes = payload.model_dump(exclude_unset=True)
+    if clearable & changes.keys():
+        check_period(changes.get("starts_on", season.starts_on), changes.get("ends_on", season.ends_on))
     for field, value in changes.items():
         if value is not None or field in clearable:
             setattr(season, field, value)

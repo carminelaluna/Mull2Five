@@ -276,7 +276,8 @@ dice da solo — iscrizione confermata o lista d'attesa, posto liberato,
 pagamento ricevuto, promemoria del giorno prima, torneo iniziato, abbinamenti
 di ogni turno, il **risultato da confermare** (l'avversario l'ha segnato: va
 confermato o rifiutato, dal 02/12/2026), annunci dell'organizzatore, torneo
-annullato, data, ora o luogo cambiati, iscrizione tolta dallo staff, segnalazioni
+annullato, data, ora o luogo cambiati, iscrizione tolta dallo staff (o ritiro, a
+torneo iniziato), segnalazioni
 nuove e risposte — **anche con le email del torneo
 spente**: quell'interruttore spegne le email, non la campanella. Le risposte
 alle segnalazioni e i risultati da confermare, che email non ne mandano,

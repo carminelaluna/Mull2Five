@@ -1622,5 +1622,13 @@
   "Round svizzeri": "Schweizer Runden",
   "Scadenza": "Frist",
   "Utilizzi": "Nutzungen",
-  "Risultato del tavolo {n}": "Ergebnis von Tisch {n}"
+  "Risultato del tavolo {n}": "Ergebnis von Tisch {n}",
+  "Chi organizza ti ha ritirato dal torneo": "Die Turnierleitung hat dich aus dem laufenden Turnier genommen",
+  "controlla l'anno": "prüfe das Jahr",
+  "scrivi un indirizzo web, per esempio https://www.negozio.it": "gib eine Webadresse ein, zum Beispiel https://www.negozio.it",
+  "l'indirizzo dell'immagine deve cominciare con https://": "die Bildadresse muss mit https:// beginnen",
+  "Il giocatore aveva annullato: nell'elenco degli iscritti premi «Reintegra»": "Der Spieler hatte storniert: Drücke in der Teilnehmerliste auf „Wieder aufnehmen“",
+  "C'è un rimborso da decidere: prima rimborsa o rifiuta": "Es gibt eine offene Erstattung: zuerst erstatten oder ablehnen",
+  "La data di fine è prima di quella di inizio": "Das Enddatum liegt vor dem Startdatum",
+  "Hai annullato un'iscrizione pagata e il rimborso è registrato: per iscriverti di nuovo chiedi all'organizzatore": "Du hast eine bezahlte Anmeldung storniert und die Erstattung ist erfasst: Wende dich für eine neue Anmeldung an die Turnierleitung"
 }

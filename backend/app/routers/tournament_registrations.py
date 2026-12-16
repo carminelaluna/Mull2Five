@@ -1322,11 +1322,12 @@ def set_prize(
 def mark_registration_paid(
     tournament_id: int,
     registration_id: int,
-    user: User = Depends(get_current_user),
+    organizer: User = Depends(require_organizer),
     db: Session = Depends(get_db),
 ) -> OrganizerRegistrationOut:
-    """Segna pagata un'iscrizione (contanti/al banco). Organizer o staff."""
-    tournament = load_tournament_for_staff(tournament_id, user, db)
+    """Segna pagata un'iscrizione (contanti/al banco). Solo chi gestisce il
+    torneo: judge e scorekeeper i pagamenti non li vedono."""
+    tournament = load_owned_tournament(tournament_id, organizer, db)
     registration = load_registration_for_tournament(tournament_id, registration_id, db)
     payment = registration.payment or Payment(
         registration_id=registration.id,
@@ -1334,6 +1335,10 @@ def mark_registration_paid(
         amount_cents=amount_due(registration, tournament),
         currency=tournament.currency,
     )
+    if payment.status == PaymentStatus.REFUND_REQUESTED:
+        raise HTTPException(status_code=409, detail="C'è un rimborso da decidere: prima rimborsa o rifiuta")
+    if payment.status == PaymentStatus.REFUNDED:
+        _collect_again(payment, registration, tournament, organizer, db)
     payment.provider = payment.provider or "cash"
     payment.status = PaymentStatus.PAID
     payment.paid_at = datetime.now(UTC)
@@ -1344,6 +1349,24 @@ def mark_registration_paid(
     return organizer_registration_out(
         load_registration_for_tournament(tournament_id, registration_id, db)
     )
+
+
+def _collect_again(payment: Payment, registration: Registration, tournament: Tournament,
+                   organizer: User, db: Session) -> None:
+    """Chi era stato rimborsato torna e paga al banco. La riga del pagamento è
+    una sola per iscrizione: con i riferimenti di prima, il prossimo rimborso
+    sarebbe ripartito verso un incasso già restituito. Quelli vanno nel registro."""
+    write_audit(
+        db, tournament.id, organizer.id, "paid_after_refund",
+        f"{registration.player.display_name}: {payment.amount_cents / 100:.2f} {payment.currency} rimborsati "
+        f"({payment.provider} {payment.provider_payment_id}".rstrip() + "), poi pagato al banco",
+    )
+    payment.provider = "cash"
+    payment.amount_cents = amount_due(registration, tournament)
+    payment.currency = tournament.currency
+    payment.provider_checkout_id = payment.provider_payment_id = payment.checkout_url = ""
+    payment.payee = payment.refund_reason = ""
+    payment.refund_requested_at = None
 
 
 def _invite_to_set_a_password(player: User, tournament: Tournament) -> None:
@@ -1404,7 +1427,11 @@ def add_walk_in(
         )
     )
     if existing:
-        raise HTTPException(status_code=409, detail="Il giocatore è già iscritto")
+        raise HTTPException(
+            status_code=409,
+            detail="Il giocatore aveva annullato: nell'elenco degli iscritti premi «Reintegra»"
+            if existing.dropped else "Il giocatore è già iscritto",
+        )
     ensure_not_judge(tournament_id, player.id, db)
     check_not_suspended(player, tournament, db, at_desk=True)
     answers = validate_answers(tournament.id, payload.answers, db, enforce_required=False)
