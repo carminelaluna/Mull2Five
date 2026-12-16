@@ -1141,10 +1141,16 @@ table.meta-table { min-width: 0; }
 @media (max-width: 900px) {
   .archive-meta-grid { grid-template-columns: 1fr; }
 }
+/* La scheda di un mazzo solo: "← Metagame" sulla riga del titolo, e il riassunto
+   alla stessa altezza dei filtri, perché sopra non ci sono metagame e matchup. */
+@media (min-width: 641px) {
+  .section-heading:has(#backToMeta) { align-items: last baseline; }
+}
+.archive-meta[hidden] + .archive-meta[hidden] + .filter-summary { margin-top: 0; }
 /* Il mosaico del Metagame (decklists.js, mosaic.js): ogni archetipo è una tessera,
    più grande quanto più si gioca. La griglia ha 12 colonne; colonne e righe di
    ogni tessera arrivano da mosaicLayout() come --span e --rows. Sul telefono le
-   colonne diventano due. Un clic filtra le liste, la tessera scelta ha il bordo. */
+   colonne diventano due. Un clic apre le liste del mazzo in una nuova scheda. */
 .mosaic-note { margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; }
 .mosaic {
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 118px;
@@ -1155,13 +1161,12 @@ table.meta-table { min-width: 0; }
   display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0;
   grid-column: span var(--span, 3); grid-row: span var(--rows, 1);
   padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
-  background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  background: var(--panel); color: var(--ink); font: inherit; text-align: left; text-decoration: none;
   transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   animation: tile-in 0.45s cubic-bezier(.2, .7, .2, 1) both;
 }
 .mosaic-tile:hover { border-color: var(--tone); transform: translateY(-2px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38); }
 .mosaic-tile:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
-.mosaic-tile[aria-pressed="true"] { border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone), 0 18px 44px rgba(0, 0, 0, 0.4); }
 .tile-art {
   position: absolute; inset: 0; z-index: -2; pointer-events: none;
   background: radial-gradient(120% 110% at 86% 4%, var(--tone-b), transparent 62%), linear-gradient(180deg, #1a1b20 0%, #131317 100%);
@@ -1179,14 +1184,14 @@ table.meta-table { min-width: 0; }
 .tile--lead .tile-watermark { font-size: 15rem; opacity: 0.1; }
 .tile--tall .tile-watermark, .tile--wide .tile-watermark { font-size: 11rem; }
 .tile-top { display: flex; align-items: center; gap: 6px; min-height: 22px; }
-.tile-rank, .tile-flag, .tile-check {
+.tile-rank, .tile-flag, .tile-open {
   border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; background: rgba(13, 13, 15, 0.45);
   font-size: 0.68rem; font-weight: 700; line-height: 1;
 }
 .tile-rank { padding: 4px 7px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tile-flag { padding: 4px 8px; border-color: var(--tone); color: var(--tone); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
-.tile-check { display: none; margin-left: auto; padding: 4px 7px; border-color: var(--tone); color: var(--tone); }
-.mosaic-tile[aria-pressed="true"] .tile-check { display: inline-block; }
+.tile-open { margin-left: auto; padding: 4px 7px; color: var(--muted); }
+.mosaic-tile:hover .tile-open, .mosaic-tile:focus-visible .tile-open { border-color: var(--tone); color: var(--tone); }
 .tile-main { display: grid; gap: 3px; min-width: 0; }
 .tile-name {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;

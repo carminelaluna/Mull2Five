@@ -189,3 +189,21 @@ def test_archive_links_to_the_profile_of_players_with_an_account(client):
     public_id = next(d["player_public_id"] for d in items if d["tournament_name"] == "Con account")
     profile = client.get(f"/api/tournaments/players/{public_id}/public-history")
     assert profile.status_code == 200 and profile.json()["rows"][0]["tournament_name"] == "Con account"
+
+
+def test_deck_gives_exactly_the_lists_counted_by_its_tile(client):
+    """Il mazzo aperto dal mosaico: nome intero, maiuscole a parte."""
+    org = _organizer(client)
+    _, first = _completed(client, org, "Primo", "Modern", ("Burn", BURN), ("Rakdos Burn", BURN))
+    _, second = _completed(client, org, "Secondo", "Modern", ("burn ", BURN), ("", TRON))
+
+    def ids(deck):
+        return {item["decklist_id"] for item in _search(client, deck=deck, format="Modern", days=0)["items"]}
+
+    meta = client.get("/api/decklists/meta", params={"format": "Modern", "days": 0}).json()
+    tiles = {a["archetype"]: a["lists"] for a in meta["archetypes"]}
+    assert tiles == {"Burn": 2, "Rakdos Burn": 1, "Non indicato": 1}
+    assert ids("Burn") == {first[0], second[0]}
+    assert ids("Rakdos Burn") == {first[1]}
+    assert ids("") == {second[1]}              # la tessera "Non indicato"
+    assert _search(client, archetype="burn", days=0)["total"] == 3   # il filtro cerca anche un pezzo

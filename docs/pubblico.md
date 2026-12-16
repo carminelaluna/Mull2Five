@@ -45,8 +45,13 @@ tutti i giorni.
     firma** (`signature` di `/api/decklists/meta`: nel main di almeno metà
     delle liste dell'archetipo, e molto più spesso che nel resto del meta; col
     mouse sopra se ne vede l'immagine) e una barra per ciascuno degli ultimi
-    otto tornei con i suoi Top 8 (`spark` e `stages`). Un clic filtra le liste
-    per quell'archetipo, un secondo clic toglie il filtro. Sotto, le carte più
+    otto tornei con i suoi Top 8 (`spark` e `stages`). Un clic apre in
+    una nuova scheda **tutte le liste di quel mazzo** (dal 16/12/2026):
+    `decklists.html?deck=…`, la stessa pagina col nome del mazzo in cima e senza
+    metagame, con lo stesso formato e periodo, così le liste sono quante ne dice
+    la tessera. `deck` di `GET /api/decklists` è il nome intero ("Burn" non
+    prende "Rakdos Burn"), mentre il filtro "Archetipo" cerca anche un pezzo di
+    nome. Sotto, le carte più
     giocate su due colonne. L'app ha ancora la tabella.
   - **il metagame è sempre di un formato** (dal 01/12/2026): tutti i formati
     insieme non dicono niente. La pagina parte dal formato con più liste nel

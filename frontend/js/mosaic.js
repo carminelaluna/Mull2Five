@@ -2,7 +2,7 @@
  * mosaic.js — La forma delle tessere del mosaico nel Metagame (decklists.js).
  *
  * Ogni archetipo è una tessera, più grande quanto più si gioca: qui si decide
- * quante colonne e righe prende, su una griglia di 12 colonne.
+ * quante colonne e righe prende, su una griglia di 12 colonne, e dove porta.
  */
 
 /** La forma di ogni tessera su una griglia di 12 colonne: la prima grande, la
@@ -21,4 +21,11 @@ export function mosaicLayout(count) {
     rest -= row;
   }
   return spans;
+}
+
+/** Tutte le liste di un mazzo, con il formato e il periodo del metagame da cui
+ *  si parte: così sono tante quante ne dice la tessera. Un mazzo vuoto sono le
+ *  liste senza archetipo. */
+export function deckListsHref({ deck, format, days }) {
+  return `decklists.html?${new URLSearchParams({ deck, format, days })}`;
 }

@@ -103,10 +103,12 @@ def _filtered(game: str, fmt: str, archetype: str, card: str, store: str, days: 
     return stmt.order_by(Tournament.starts_on.desc(), Tournament.id.desc()).limit(MAX_CANDIDATES)
 
 
-def _entries(rows, db: Session, card: str = "", top: int = 0) -> list[dict]:
+def _entries(rows, db: Session, card: str = "", top: int = 0, deck: str | None = None) -> list[dict]:
     wanted = card.lower()
     out = []
     for decklist, registration, tournament, store, player in rows:
+        if deck is not None and (registration.archetype or "").strip().lower() != deck.strip().lower():
+            continue
         if wanted and not any(entry.name.lower() == wanted for entry in parse_decklist(decklist.raw_text)):
             continue
         placements = _placements(tournament.id, db)
@@ -141,6 +143,9 @@ def _label_of(spellings: Counter[str]) -> str:
 def search_archive(
     fmt: str = Query(default="", alias="format", max_length=80),
     archetype: str = Query(default="", max_length=120),
+    # Il mazzo del mosaico, per nome intero come lo conta /meta: "Burn" non prende
+    # "Rakdos Burn". Vuoto sono le liste senza archetipo.
+    deck: str | None = Query(default=None, max_length=120),
     card: str = Query(default="", max_length=150),
     store: str = Query(default="", max_length=120),
     days: int = Query(default=90, ge=0, le=3650),       # 0 = da sempre
@@ -151,7 +156,7 @@ def search_archive(
     db: Session = Depends(get_db),
 ) -> ArchivePageOut:
     rows = db.execute(_filtered(game, fmt.strip(), archetype.strip(), card.strip(), store.strip(), days)).all()
-    entries = _entries(rows, db, card.strip(), top)
+    entries = _entries(rows, db, card.strip(), top, deck)
     start = (page - 1) * per_page
     return ArchivePageOut(
         total=len(entries), page=page, per_page=per_page,
