@@ -358,7 +358,7 @@ dialog.deck-view-dialog { max-width: min(1100px, 94vw); width: 100%; }
   background: var(--panel-2);
   border-color: var(--soft);
 }
-.tile-title { font-weight: 700; line-height: 1.25; }
+.tile-title { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .tile-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; color: var(--muted); font-size: 0.82rem; }
 .tile-foot {
   display: flex;
@@ -500,7 +500,7 @@ html[data-online-payments="off"] .pay-online { display: none; }
 }
 .results-table tbody tr { cursor: pointer; }
 .results-table tbody tr:hover { background: var(--panel-2); }
-.results-table .col-name { font-weight: 600; font-size: 0.98rem; }
+.results-table .col-name { font-weight: 600; font-size: 0.98rem; overflow-wrap: anywhere; }
 
 /* La riga sotto (tipo evento, orario, posti) respira invece di incollarsi
    al titolo: erano due righe di testo a contatto. */
@@ -539,7 +539,7 @@ html[data-online-payments="off"] .pay-online { display: none; }
   background: var(--panel-2);
   flex-shrink: 0;
 }
-.profile-head h1 { margin: 0 0 6px; }
+.profile-head h1 { margin: 0 0 6px; overflow-wrap: anywhere; }
 .profile-stats { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
 .profile-stat strong { display: block; font-size: 1.5rem; line-height: 1.1; }
 .profile-stat span { color: var(--muted); font-size: 0.8rem; }
@@ -644,7 +644,7 @@ html[data-online-payments="off"] .pay-online { display: none; }
 }
 .bo-back:hover { color: var(--ink); border-color: var(--soft); }
 .bo-crumb-title { flex: 1; min-width: 220px; display: grid; gap: 2px; }
-.bo-crumb-title strong { font-size: 1.25rem; }
+.bo-crumb-title strong { font-size: 1.25rem; overflow-wrap: anywhere; }
 .bo-crumb-title .muted { font-size: 0.84rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .bo-crumb-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
@@ -665,7 +665,7 @@ html[data-online-payments="off"] .pay-online { display: none; }
 }
 .bo-event:hover { border-color: var(--accent); }
 .bo-event-main { display: grid; gap: 6px; min-width: 240px; flex: 1; }
-.bo-event-name { font-weight: 700; font-size: 1.05rem; }
+.bo-event-name { font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
 .bo-event-actions { flex-shrink: 0; }
 
 .bo-dialog { max-width: min(760px, 94vw); width: 100%; }

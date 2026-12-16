@@ -60,6 +60,12 @@ def outside_period(tournament: Tournament, event: Event) -> bool:
     return not (event.starts_on <= tournament.starts_on <= event_end(event))
 
 
+def _warning(code: str, level: str, text: str, tournament_id: int | None = None, **params) -> WarningOut:
+    values = {name: str(value) for name, value in params.items()}
+    return WarningOut(code=code, level=level, message=text.format(**values), text=text, params=values,
+                      tournament_id=tournament_id)
+
+
 def _period_label(event: Event) -> str:
     end = event_end(event)
     return _d(event.starts_on) if end == event.starts_on else f"{_d(event.starts_on)} → {_d(end)}"
@@ -171,22 +177,23 @@ def tournament_warnings(
     not_started = tournament.status in NOT_STARTED
     out: list[WarningOut] = []
 
-    def add(code: str, level: str, message: str) -> None:
-        out.append(WarningOut(code=code, level=level, message=message, tournament_id=tournament.id))
+    def add(code: str, level: str, text: str, **params) -> None:
+        out.append(_warning(code, level, text, tournament.id, **params))
 
     event = ctx.events.get(tournament.event_id) if tournament.event_id else None
     if event and outside_period(tournament, event):
         add("outside_event_period", "warn",
-            f"Si gioca il {_d(tournament.starts_on)}, fuori dal periodo di «{event.name}» "
-            f"({_period_label(event)}). Nel programma pubblico compare lo stesso.")
+            "Si gioca il {data}, fuori dal periodo di «{nome}» ({periodo}). "
+            "Nel programma pubblico compare lo stesso.",
+            data=_d(tournament.starts_on), nome=event.name, periodo=_period_label(event))
 
     registration_only = tournament.structure == TournamentStructure.REGISTRATION_ONLY
     if not_started and tournament.starts_on < now.astimezone(local_zone()).date():
         add("missed_start", "warn",
-            f"L'evento c'è stato il {_d(tournament.starts_on)}: chiudilo per metterlo nello storico."
+            "L'evento c'è stato il {data}: chiudilo per metterlo nello storico."
             if registration_only else
-            f"Doveva iniziare il {_d(tournament.starts_on)} e non è mai partito: "
-            "avvialo, oppure chiudilo se non si è giocato.")
+            "Doveva iniziare il {data} e non è mai partito: avvialo, oppure chiudilo se non si è giocato.",
+            data=_d(tournament.starts_on))
 
     if not_started and tournament.entry_fee_cents > 0:
         broken = []
@@ -195,11 +202,13 @@ def tournament_warnings(
         if tournament.pay_paypal and not (settings.paypal_client_id and settings.paypal_client_secret):
             broken.append("PayPal")
         if broken:
-            fallback = ("I giocatori potranno pagare solo al banco." if tournament.pay_at_event
-                        else "Nessuno potrà pagare l'iscrizione.")
             add("online_payment_unavailable", "warn",
-                f"{' e '.join(broken)} è attivo sul torneo, ma il server non ne ha le "
-                f"credenziali: il pagamento online fallirà. {fallback}")
+                "{metodi}: attivo sul torneo, ma il server non ne ha le credenziali e il pagamento "
+                "online fallirà. I giocatori potranno pagare solo al banco."
+                if tournament.pay_at_event else
+                "{metodi}: attivo sul torneo, ma il server non ne ha le credenziali e il pagamento "
+                "online fallirà. Nessuno potrà pagare l'iscrizione.",
+                metodi=", ".join(broken))
 
     starts_at = tournament.starts_at
     deadline = tournament.decklist_deadline
@@ -210,9 +219,9 @@ def tournament_warnings(
         # scadenza è il modo di riaprire le liste: lì non è una svista.
         if late and not (starts_at and now > starts_at):
             add("decklist_deadline_after_start", "warn",
-                f"La scadenza delle liste ({deadline:%d/%m %H:%M}) è dopo l'inizio del torneo. "
+                "La scadenza delle liste ({data}) è dopo l'inizio del torneo. "
                 "All'avvio le liste si chiudono comunque: ai giocatori stai mostrando "
-                "una scadenza che non vale.")
+                "una scadenza che non vale.", data=f"{deadline:%d/%m %H:%M}")
 
     store = ctx.stores.get(tournament.organization_id)
     if (not_started and tournament.entry_fee_cents > 0 and tournament.pay_stripe and settings.stripe_secret_key
@@ -226,28 +235,35 @@ def tournament_warnings(
         reference = starts_at or datetime.combine(tournament.starts_on, time(0), tzinfo=local_zone())
         if now >= reference - MISSING_DECKLISTS_WINDOW:
             add("missing_decklists", "warn",
-                f"{missing} iscritti su {total} non hanno ancora caricato la lista.")
+                "1 iscritto su {tot} non ha ancora caricato la lista." if missing == 1 else
+                "{n} iscritti su {tot} non hanno ancora caricato la lista.", n=missing, tot=total)
         if tournament.decklist_locked:
             closed = tournament.decklist_locks_at.astimezone(local_zone())
             add("decklists_closed", "warn",
-                f"Le liste sono chiuse dal {closed:%d/%m alle %H:%M}: chi non l'ha inviata non può più farlo. "
+                "Le liste sono chiuse dal {data} alle {ora}: chi non l'ha inviata non può più farlo. "
                 "Per riaprirle sposta in avanti la scadenza in Giocatori, "
-                "«Controlli liste», oppure carica tu la lista dalla riga del giocatore.")
+                "«Controlli liste», oppure carica tu la lista dalla riga del giocatore.",
+                data=f"{closed:%d/%m}", ora=f"{closed:%H:%M}")
 
     names = ctx.suspended.get(tournament.id)
     if names:
-        one = len(names) == 1
         add("suspended_players", "warn",
-            f"{'Iscritto sospeso' if one else 'Iscritti sospesi'} dagli eventi del negozio: "
-            f"{', '.join(names)}. {'Toglilo' if one else 'Toglili'} dal torneo o revoca la sospensione.")
+            "Iscritto sospeso dagli eventi del negozio: {nomi}. Toglilo dal torneo o revoca la sospensione."
+            if len(names) == 1 else
+            "Iscritti sospesi dagli eventi del negozio: {nomi}. Toglili dal torneo o revoca la sospensione.",
+            nomi=", ".join(names))
 
     names = ctx.missing_ids.get(tournament.id)
     if names:
         label = get_game(tournament.game).publisher_id_label or "ID dell'editore"
-        shown = ", ".join(names[:5]) + (f" e altri {len(names) - 5}" if len(names) > 5 else "")
+        shown = ", ".join(names[:5]) + (f" +{len(names) - 5}" if len(names) > 5 else "")
         add("missing_publisher_ids", "warn",
-            f"{len(names)} {'iscritto' if len(names) == 1 else 'iscritti'} senza {label}: {shown}. "
-            "In un evento ufficiale serve a tutti: risultati e inviti arrivano lì.")
+            "1 iscritto senza {id}: {nomi}. "
+            "In un evento ufficiale serve a tutti: risultati e inviti arrivano lì."
+            if len(names) == 1 else
+            "{n} iscritti senza {id}: {nomi}. "
+            "In un evento ufficiale serve a tutti: risultati e inviti arrivano lì.",
+            n=len(names), id=label, nomi=shown)
 
     if (
         not registration_only
@@ -256,8 +272,8 @@ def tournament_warnings(
         and tournament.event_id not in ctx.head_judge_events
     ):
         add("no_head_judge", "info",
-            f"Nessun capojudge nominato. A REL {tournament.rules_enforcement_level} di "
-            "solito ce n'è uno: lo nomini dalla scheda Staff.")
+            "Nessun capojudge nominato. A REL {rel} di solito ce n'è uno: lo nomini dalla scheda Staff.",
+            rel=tournament.rules_enforcement_level)
 
     if tournament.email_notifications_enabled and not settings.smtp_host:
         add("email_unavailable", "info",
@@ -272,22 +288,16 @@ def event_warnings(event: Event, stages: list[Tournament]) -> list[WarningOut]:
     annullate, concluse comprese: stanno ancora nel programma pubblico."""
     out: list[WarningOut] = []
     if event.ends_on and event.ends_on < event.starts_on:
-        out.append(WarningOut(
-            code="period_inverted", level="warn",
-            message=f"Finisce il {_d(event.ends_on)}, prima di cominciare ({_d(event.starts_on)}).",
-        ))
+        out.append(_warning("period_inverted", "warn", "Finisce il {fine}, prima di cominciare ({inizio}).",
+                            fine=_d(event.ends_on), inizio=_d(event.starts_on)))
         # Con il periodo rovesciato ogni tappa risulterebbe fuori: basta questo.
         return out
     for stage in stages:
         if outside_period(stage, event):
-            out.append(WarningOut(
-                code="stage_outside_period", level="warn", tournament_id=stage.id,
-                message=f"«{stage.name}» si gioca il {_d(stage.starts_on)}, fuori dal "
-                        f"periodo ({_period_label(event)}).",
-            ))
+            out.append(_warning("stage_outside_period", "warn",
+                                "«{nome}» si gioca il {data}, fuori dal periodo ({periodo}).", stage.id,
+                                nome=stage.name, data=_d(stage.starts_on), periodo=_period_label(event)))
     if event.is_public and not stages:
-        out.append(WarningOut(
-            code="public_without_stages", level="info",
-            message="La pagina pubblica è online, ma il programma è vuoto: aggiungi le tappe.",
-        ))
+        out.append(_warning("public_without_stages", "info",
+                            "La pagina pubblica è online, ma il programma è vuoto: aggiungi le tappe."))
     return out

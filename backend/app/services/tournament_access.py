@@ -174,6 +174,38 @@ def ensure_head_judge_seat_free(
         )
 
 
+# Chi decide sui tavoli. Lo scorekeeper no: conferma quello che un altro ha visto.
+JUDGES = {StaffRole.HEAD_JUDGE, StaffRole.JUDGE}
+
+
+def ensure_not_judge(tournament_id: int, user_id: int, db: Session) -> None:
+    """Chi arbitra un torneo non ci gioca: si segnerebbe da solo il risultato."""
+    if staff_role(tournament_id, user_id, db) in JUDGES:
+        raise HTTPException(status_code=409, detail="Chi arbitra questo torneo non può giocarci")
+
+
+def _is_playing(user_id: int, db: Session, *where) -> bool:
+    return db.scalar(
+        select(Registration.id).join(Tournament, Tournament.id == Registration.tournament_id)
+        .where(Registration.player_id == user_id, Registration.dropped.is_(False), *where).limit(1)
+    ) is not None
+
+
+def ensure_not_player(tournament_id: int, user_id: int, role: str, db: Session) -> None:
+    """Il contrario: chi è iscritto non si nomina arbitro. Chi si è ritirato sì."""
+    if role in JUDGES and _is_playing(user_id, db, Tournament.id == tournament_id):
+        raise HTTPException(status_code=409, detail="È iscritto a questo torneo: chi gioca non può arbitrare")
+
+
+def ensure_not_player_in_event(event_id: int, user_id: int, role: str, db: Session) -> None:
+    """La nomina sulla manifestazione vale su tutte le tappe ancora da finire."""
+    if role in JUDGES and _is_playing(
+        user_id, db, Tournament.event_id == event_id,
+        Tournament.status.not_in([TournamentStatus.COMPLETED, TournamentStatus.CANCELLED]),
+    ):
+        raise HTTPException(status_code=409, detail="È iscritto a una tappa: chi gioca non può arbitrare")
+
+
 def staff_out(staff: TournamentStaff, user: User) -> StaffOut:
     return StaffOut(
         id=staff.id, user_id=user.id, role=staff.role,

@@ -25,7 +25,6 @@ from backend.app.models import (
     DecklistRevision,
     DecklistStatus,
     DiscountCode,
-    InviteCode,
     Organization,
     Pairing,
     Payment,
@@ -56,8 +55,6 @@ from backend.app.schemas import (
     ImportIn,
     ImportOut,
     ImportRowOut,
-    InviteCodeCreate,
-    InviteCodeOut,
     OrganizerRegistrationOut,
     PairingOut,
     PaymentOut,
@@ -116,10 +113,13 @@ from backend.app.services.registrations import (
 from backend.app.services.standings import compute_team_standings
 from backend.app.services.stores import active_suspension
 from backend.app.services.tournament_access import (
+    JUDGES,
+    ensure_not_judge,
     load_owned_tournament,
     load_registration_for_tournament,
     load_tournament_for_staff,
     owns_tournament,
+    staff_role,
 )
 from backend.app.services.tournament_views import (
     organizer_registration_out,
@@ -394,6 +394,8 @@ def create_discount_code(
     )
     if gia:
         raise HTTPException(status_code=409, detail="Questo codice esiste già per il torneo")
+    if payload.valid_until and payload.valid_until < local_today():
+        raise HTTPException(status_code=422, detail="La scadenza del codice è già passata")
     code = DiscountCode(
         tournament_id=tournament.id, code=payload.code, percent_off=payload.percent_off,
         cents_off=payload.cents_off, max_uses=payload.max_uses, valid_until=payload.valid_until,
@@ -468,6 +470,7 @@ def register_for_tournament(
         raise HTTPException(status_code=409, detail="Le iscrizioni sono chiuse")
     if tournament.status == TournamentStatus.RUNNING and not tournament.late_registration_enabled:
         raise HTTPException(status_code=409, detail="Le iscrizioni a torneo iniziato sono chiuse")
+    ensure_not_judge(tournament_id, user.id, db)
     # I posti tenuti a chi non ha pagato in tempo tornano liberi prima di contarli.
     release_unpaid_holds(db, tournament_id)
     # Dopo, perché quella fa commit e scioglierebbe il lock.
@@ -879,9 +882,14 @@ def create_penalty(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Penalty:
-    # Organizzatore proprietario o staff/judge invitato
+    """Registra una penalità: organizzatore o staff. La sconfitta a tavolino e la
+    squalifica chiudono il tavolo; chi è squalificato esce anche dal torneo, o al
+    turno dopo veniva abbinato e poteva entrare in Top cut (16/12/2026)."""
     tournament = load_tournament_for_staff(tournament_id, user, db)
-    load_registration_for_tournament(tournament.id, payload.registration_id, db)
+    registration = load_registration_for_tournament(tournament.id, payload.registration_id, db)
+    # Un turno rifatto mentre il judge aveva la pagina aperta non c'è più.
+    if payload.round_id is not None and payload.round_id not in {r.id for r in tournament.rounds}:
+        raise HTTPException(status_code=404, detail="Round non trovato")
     penalty = Penalty(
         tournament_id=tournament.id,
         registration_id=payload.registration_id,
@@ -894,10 +902,17 @@ def create_penalty(
     db.add(penalty)
     if payload.kind in {"match_loss", "disqualification"}:
         _close_match_against(tournament, payload.registration_id, payload.round_id, db)
+    disqualified = payload.kind == "disqualification" and not registration.dropped
+    if disqualified:
+        registration.dropped = True
+        write_audit(db, tournament.id, user.id, "disqualification", registration.player.display_name)
     db.commit()
+    if disqualified and not registration.waitlisted:
+        promote_from_waitlist(tournament, db)   # prima dell'inizio il posto va a chi aspetta
     db.refresh(penalty)
     cache_invalidate("registrations:")   # "precedenti" nelle liste degli altri tornei
-    cache_invalidate(f"rounds:{tournament.id}")
+    for key in ("rounds", "standings", "my-pairings", "public-display", "my-reg"):
+        cache_invalidate(f"{key}:{tournament.id}")
     return penalty
 
 
@@ -941,31 +956,6 @@ def list_penalties(
     return db.scalars(select(Penalty).where(Penalty.tournament_id == tournament.id)).all()
 
 
-@router.post("/{tournament_id}/invite-codes", response_model=InviteCodeOut, status_code=201)
-def create_invite_code(
-    tournament_id: int,
-    payload: InviteCodeCreate,
-    organizer: User = Depends(require_organizer),
-    db: Session = Depends(get_db),
-) -> InviteCode:
-    load_owned_tournament(tournament_id, organizer, db)
-    invite = InviteCode(tournament_id=tournament_id, code=payload.code.strip(), max_uses=payload.max_uses)
-    db.add(invite)
-    db.commit()
-    db.refresh(invite)
-    return invite
-
-
-@router.get("/{tournament_id}/invite-codes", response_model=list[InviteCodeOut])
-def list_invite_codes(
-    tournament_id: int,
-    organizer: User = Depends(require_organizer),
-    db: Session = Depends(get_db),
-) -> list[InviteCode]:
-    tournament = load_owned_tournament(tournament_id, organizer, db)
-    return db.scalars(select(InviteCode).where(InviteCode.tournament_id == tournament.id)).all()
-
-
 @router.patch("/{tournament_id}/registrations/{registration_id}/check-in", response_model=OrganizerRegistrationOut)
 def set_check_in(
     tournament_id: int,
@@ -995,6 +985,8 @@ def set_drop(
     tournament = load_owned_tournament(tournament_id, organizer, db)
     registration = load_registration_for_tournament(tournament_id, registration_id, db)
     changed = registration.dropped != dropped
+    if changed and not dropped:
+        ensure_not_judge(tournament_id, registration.player_id, db)
     registration.dropped = dropped
     db.commit()
     db.refresh(registration)
@@ -1413,6 +1405,7 @@ def add_walk_in(
     )
     if existing:
         raise HTTPException(status_code=409, detail="Il giocatore è già iscritto")
+    ensure_not_judge(tournament_id, player.id, db)
     check_not_suspended(player, tournament, db, at_desk=True)
     answers = validate_answers(tournament.id, payload.answers, db, enforce_required=False)
     lock_seats(tournament_id, db)
@@ -1496,6 +1489,9 @@ def import_registrations(
         player = db.scalar(select(User).where(User.email == email))
         if player and active_suspension(player.id, tournament.organization_id, db):
             row.outcome, row.detail = "error", "Sospeso dagli eventi del negozio"
+            continue
+        if player and staff_role(tournament.id, player.id, db) in JUDGES:
+            row.outcome, row.detail = "error", "Arbitra questo torneo"
             continue
         waitlisted = active >= tournament.capacity
         if waitlisted:

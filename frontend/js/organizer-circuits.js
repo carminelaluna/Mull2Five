@@ -6,7 +6,7 @@
  * anche uno alla volta man mano che si giocano. Un torneo sta in un circuito
  * solo: scegliendolo qui, lascia quello in cui era.
  */
-import { toast } from './catalog.js';
+import { toast, tournamentsText } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { $, apiFetch, fmtDate } from './organizer-common.js';
@@ -65,7 +65,7 @@ export async function renderCircuiti() {
         <div class="bo-event-name">${esc(c.name)}</div>
         <div class="tile-meta">
           ${c.starts_on || c.ends_on ? `<span>${fmtDate(c.starts_on)} → ${fmtDate(c.ends_on)}</span>` : ''}
-          <span>${esc(tr('{n} tornei', { n: c.tournament_count }))}</span>
+          <span>${esc(tournamentsText(c.tournament_count))}</span>
           <span>${esc(pointsSummary(c))}</span>
         </div>
       </div>
@@ -231,7 +231,7 @@ async function renderCircuito(id) {
       <button class="bo-back" id="ciBack" type="button">${esc(tr('← Circuiti'))}</button>
       <div class="bo-crumb-title">
         <strong>${esc(c.name)}</strong>
-        <span class="muted">${pills(c)} ${esc(tr('{n} tornei', { n: c.tournament_count }))} · ${esc(pointsSummary(c))}</span>
+        <span class="muted">${pills(c)} ${esc(tournamentsText(c.tournament_count))} · ${esc(pointsSummary(c))}</span>
       </div>
       <div class="bo-crumb-actions">
         ${c.is_public && c.slug ? `<a class="mini-button" href="series.html?c=${encodeURIComponent(c.slug)}" target="_blank" rel="noopener">↗ ${esc(tr('Pagina pubblica'))}</a>` : ''}
@@ -332,10 +332,12 @@ async function renderCircuito(id) {
     const ids = picks();
     if (!ids.length) return;
     const moving = candidates.filter((t) => ids.includes(t.id) && t.season_id);
-    if (moving.length && !window.confirm(tr('{n} tornei sono già in un altro circuito: passano a questo e lasciano quello. Continuare?', { n: moving.length }))) return;
+    if (moving.length && !window.confirm(moving.length === 1
+      ? tr('1 torneo è già in un altro circuito: passa a questo e lascia quello. Continuare?')
+      : tr('{n} tornei sono già in un altro circuito: passano a questo e lasciano quello. Continuare?', { n: moving.length }))) return;
     try {
       await apiFetch(`/seasons/${c.id}/tournaments`, { method: 'POST', body: JSON.stringify({ tournament_ids: ids }) });
-      toast(tr('{n} tornei aggiunti al circuito.', { n: ids.length }));
+      toast(ids.length === 1 ? tr('1 torneo aggiunto al circuito.') : tr('{n} tornei aggiunti al circuito.', { n: ids.length }));
       await refresh();
     } catch (err) { toast(`${tr('Errore')}: ${err.message}`); }
   });

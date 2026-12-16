@@ -6,7 +6,7 @@
  * ogni postazione vede gli stessi dati in tempo reale (refresh su ogni azione).
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { EVENT_TYPES, RELS, toast, typeLabel } from './catalog.js';
+import { EVENT_TYPES, RELS, stagesText, toast, typeLabel } from './catalog.js';
 import { mountConsole } from './console.js';
 import { renderDeck } from './deck-view.js';
 import { cityInput } from './city-input.js';
@@ -140,12 +140,15 @@ async function loadTournaments() {
   _tournaments.sort((a, b) => String(b.starts_on).localeCompare(String(a.starts_on)));
 }
 
+/** Un avviso nella lingua di chi legge: il server manda la frase e i suoi valori. */
+const warningText = (w) => (w.text ? tr(w.text, w.params) : w.message);
+
 /** Il contatore sulle schede conta solo gli avvisi veri: le note restano dentro
     il torneo, altrimenti i badge si accendono ovunque e si smette di guardarli. */
 function warnChip(list) {
   const real = (list || []).filter(w => w.level === 'warn');
   if (!real.length) return '';
-  return `<span class="warn-chip" title="${esc(real.map(w => w.message).join('\n'))}">⚠ ${real.length} ${real.length === 1 ? 'avviso' : 'avvisi'}</span>`;
+  return `<span class="warn-chip" title="${esc(real.map(warningText).join('\n'))}">⚠ ${esc(real.length === 1 ? tr('1 avviso') : tr('{n} avvisi', { n: real.length }))}</span>`;
 }
 
 function activeT() { return _tournaments.find(t => String(t.id) === String(_activeId)); }
@@ -197,7 +200,7 @@ function renderCrumb() {
     <button class="bo-back" id="boBack" type="button">${esc(tr('← Eventi'))}</button>
     <div class="bo-crumb-title">
       <strong>${esc(t.name)}</strong>
-      <span class="muted">${esc(t.format)} · ${fmtDate(t.starts_on)} · ${t.registered_players} iscritti
+      <span class="muted">${esc(t.format)} · ${fmtDate(t.starts_on)} · ${esc(t.registered_players === 1 ? tr('1 iscritto') : tr('{n} iscritti', { n: t.registered_players }))}
         <span class="pill ${t.status === 'running' ? 'ok' : 'warn'}">${esc(statusLabel(t.status))}</span></span>
     </div>
     <div class="bo-crumb-actions">
@@ -266,7 +269,7 @@ async function renderWarnings(t) {
     return `
       <div class="bo-warning ${w.level === 'warn' ? 'warn' : 'info'}">
         <span class="bo-warning-icon" aria-hidden="true">${w.level === 'warn' ? '⚠' : 'ℹ'}</span>
-        <span class="bo-warning-text">${esc(w.message)}</span>
+        <span class="bo-warning-text">${esc(warningText(w))}</span>
         ${azione && _tab !== azione.tab
           ? `<button class="mini-button" data-warn-tab="${azione.tab}" type="button">${esc(azione.label)}</button>`
           : ''}
@@ -1047,9 +1050,10 @@ function drawGiocatori(t) {
         </div>
         <p class="muted" style="margin:8px 0 0;font-size:.85rem">
           ${t.decklist_locks_at
-            ? `Le liste ${t.decklist_locked ? 'sono chiuse dal' : 'si chiudono il'} ${fmtLocal(t.decklist_locks_at)}.`
+            ? esc((t.decklist_locked ? tr('Le liste sono chiuse dal {data}.', { data: fmtLocal(t.decklist_locks_at) })
+              : tr('Le liste si chiudono il {data}.', { data: fmtLocal(t.decklist_locks_at) })))
             : esc(tr('Nessuna scadenza: le liste si chiudono quando avvii il torneo.'))}
-          ${t.decklist_locks_at ? "Senza scadenza esplicita le liste chiudono 30 minuti prima dell'orario di inizio." : ''}
+          ${t.decklist_locks_at ? esc(tr("Senza scadenza esplicita le liste chiudono 30 minuti prima dell'orario di inizio.")) : ''}
           ${t.decklist_locked && t.status === 'published' ? esc(tr('Per riaprirle, scegli una scadenza più avanti e salva.')) : ''}
         </p>
       </details>
@@ -1662,7 +1666,8 @@ function openPenaltyDialog(tid, reg) {
         method: 'POST',
         body: JSON.stringify({ registration_id: reg.id, kind: $('#pKind').value, note: $('#pNote').value.trim() }),
       });
-      toast('Penalità registrata.');
+      toast($('#pKind').value === 'disqualification'
+        ? tr('Squalifica registrata: {nome} esce dal torneo.', { nome: name }) : tr('Penalità registrata.'));
       dlg.close();
       renderGiocatori();
     } catch (err) { toast('Errore: ' + err.message); }
@@ -1831,7 +1836,7 @@ async function renderAnnunci() {
     if (stato === 'no_smtp') {
       nota.textContent = 'Il server non ha un servizio email: l’annuncio arriva in pagina e come notifica, non per email.';
     } else if (stato === 'tournament_off') {
-      nota.innerHTML = `Le email sono spente per questo torneo.
+      nota.innerHTML = `${esc(tr('Le email sono spente per questo torneo.'))}
         <button class="mini-button" id="aEmailOn" type="button">${esc(tr('Accendi le email del torneo'))}</button>`;
       $('#aEmailOn').addEventListener('click', async () => {
         try {
@@ -1862,8 +1867,8 @@ async function renderAnnunci() {
       applicaEmail(r.email_status);
       if (box) {
         box.textContent = r.recipients === r.total
-          ? `Lo leggeranno tutti e ${r.total} gli iscritti.`
-          : `Lo leggeranno ${r.recipients} iscritti su ${r.total}${r.label ? ` (${r.label})` : ''}.`;
+          ? tr('Lo leggono tutti gli iscritti: {tot}.', { tot: r.total })
+          : `${tr('Lo leggono {n} iscritti su {tot}.', { n: r.recipients, tot: r.total })}${r.label ? ` (${r.label})` : ''}`;
       }
     } catch (err) {
       const msg = 'Conteggio non riuscito: ' + err.message;
@@ -2363,14 +2368,14 @@ async function renderManifestazioni() {
     <article class="bo-event" data-open-event="${e.id}">
       <div class="bo-event-main">
         <div class="tile-meta">
-          <span class="pill ${e.is_public ? 'ok' : 'warn'}">${e.is_public ? 'pubblica' : 'privata'}</span>
+          <span class="pill ${e.is_public ? 'ok' : 'warn'}">${esc(e.is_public ? tr('pubblica') : tr('privata'))}</span>
           ${warnChip(e.warnings)}
         </div>
         <div class="bo-event-name">${esc(e.name)}</div>
         <div class="tile-meta">
           <span>${fmtDate(e.starts_on)}${e.ends_on ? ' → ' + fmtDate(e.ends_on) : ''}</span>
           ${e.venue ? `<span>${esc(e.venue)}</span>` : ''}
-          <span>${e.tournament_count} tappe</span>
+          <span>${esc(stagesText(e.tournament_count))}</span>
         </div>
       </div>
       <div class="bo-event-actions row-actions">
@@ -2384,8 +2389,7 @@ async function renderManifestazioni() {
       <button class="primary" id="evNew" type="button">${esc(tr('+ Nuova manifestazione'))}</button>
     </div>
     <p class="muted" style="margin:-8px 0 16px;max-width:64ch">
-      Raggruppa piu tournaments che si svolgono insieme. Chi nomini capojudge qui lo e
-      su tutte le tappe, senza rinominarlo torneo per torneo.
+      ${esc(tr('Raggruppa più tornei che si svolgono insieme. Chi nomini capojudge qui lo è su tutte le tappe, senza rinominarlo torneo per torneo.'))}
     </p>
     ${_events.length
       ? `<div class="bo-event-list">${_events.map(card).join('')}</div>`
@@ -2408,7 +2412,7 @@ function openManifestazioneDialog() {
       <header><div><span class="eyebrow">Manifestazione</span><h2>${esc(tr('Nuova manifestazione'))}</h2></div>
         <button class="icon-button" value="cancel" formnovalidate>&times;</button></header>
       <div class="bo-grid">
-        <label style="grid-column:1/-1">Nome<input id="evName" required placeholder="Weekend di primavera" /></label>
+        <label style="grid-column:1/-1">Nome<input id="evName" required maxlength="180" placeholder="Weekend di primavera" /></label>
         <label>Dal<input id="evFrom" type="date" required value="${oggi}" /></label>
         <label>Al<input id="evTo" type="date" /></label>
         <label>Luogo<input id="evVenue" maxlength="180" /></label>
@@ -2494,8 +2498,8 @@ async function renderManifestazione(eventId) {
       <div class="bo-crumb-title">
         <strong>${esc(ev.name)}</strong>
         <span class="muted">${fmtDate(ev.starts_on)}${ev.ends_on ? ' → ' + fmtDate(ev.ends_on) : ''}
-          · ${ev.tournament_count} tappe
-          <span class="pill ${ev.is_public ? 'ok' : 'warn'}">${ev.is_public ? 'pubblica' : 'privata'}</span></span>
+          · ${esc(stagesText(ev.tournament_count))}
+          <span class="pill ${ev.is_public ? 'ok' : 'warn'}">${esc(ev.is_public ? tr('pubblica') : tr('privata'))}</span></span>
       </div>
       <div class="bo-crumb-actions">
         <button class="mini-button" id="evEdit" type="button">✏ ${esc(tr('Modifica'))}</button>
@@ -2508,12 +2512,12 @@ async function renderManifestazione(eventId) {
         ${warnings.map(w => `
           <div class="bo-warning ${w.level === 'warn' ? 'warn' : 'info'}">
             <span class="bo-warning-icon" aria-hidden="true">${w.level === 'warn' ? '⚠' : 'ℹ'}</span>
-            <span class="bo-warning-text">${esc(w.message)}</span>
+            <span class="bo-warning-text">${esc(warningText(w))}</span>
           </div>`).join('')}
       </div>` : ''}
 
     <div class="panel" style="margin-bottom:16px">
-      <h3>Tappe (${dentro.length})</h3>
+      <h3>${esc(tr('Tappe'))} (${dentro.length})</h3>
       <table class="bo"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Stato'))}</th><th></th></tr></thead>
         <tbody>${dentro.map((t) => tappa(t, true)).join('')
           || '<tr><td colspan="3" class="muted">Nessuna tappa.</td></tr>'}</tbody></table>
@@ -2543,7 +2547,7 @@ async function renderManifestazione(eventId) {
     <div class="panel">
       <h3>${esc(tr('Anagrafica'))}</h3>
       <form id="evEditForm" class="bo-grid">
-        <label style="grid-column:1/-1">Nome<input id="evEName" value="${esc(ev.name)}" /></label>
+        <label style="grid-column:1/-1">Nome<input id="evEName" maxlength="180" value="${esc(ev.name)}" /></label>
         <label>Dal<input id="evEFrom" type="date" value="${esc(String(ev.starts_on).slice(0, 10))}" /></label>
         <label>Al<input id="evETo" type="date" value="${ev.ends_on ? esc(String(ev.ends_on).slice(0, 10)) : ''}" /></label>
         <label>Luogo<input id="evEVenue" maxlength="180" value="${esc(ev.venue)}" /></label>

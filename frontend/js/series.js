@@ -46,16 +46,16 @@ async function load() {
   host.innerHTML = `
     <div class="profile-head">
       <div style="flex:1;min-width:240px">
-        <span class="eyebrow">Circuito${s.is_active ? ' · in corso' : ' · concluso'}</span>
+        <span class="eyebrow">${esc(s.is_active ? tr('Circuito · in corso') : tr('Circuito · concluso'))}</span>
         <h1>${esc(s.name)}</h1>
         ${s.description ? `<p style="color:var(--muted);margin:0">${esc(s.description)}</p>` : ''}
         ${period ? `<div class="tile-meta" style="margin-top:8px"><span>${esc(period)}</span></div>` : ''}
         <div class="profile-stats">
-          <div class="profile-stat"><strong>${s.tournament_count}</strong><span>tappe</span></div>
+          <div class="profile-stat"><strong>${s.tournament_count}</strong><span>${esc(s.tournament_count === 1 ? tr('tappa') : tr('tappe'))}</span></div>
           <div class="profile-stat"><strong>${s.points_win}</strong><span>punti vittoria</span></div>
           <div class="profile-stat"><strong>${s.points_draw}</strong><span>punti pareggio</span></div>
           ${s.points_participation
-            ? `<div class="profile-stat"><strong>${s.points_participation}</strong><span>punti a tappa</span></div>`
+            ? `<div class="profile-stat"><strong>${s.points_participation}</strong><span>${esc(tr('punti a tappa'))}</span></div>`
             : ''}
           ${s.points_champion_bonus
             ? `<div class="profile-stat"><strong>+${s.points_champion_bonus}</strong><span>bonus vincitore</span></div>`

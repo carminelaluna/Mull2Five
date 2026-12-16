@@ -126,3 +126,34 @@ def test_who_organized_before_gets_a_store_at_startup(client, db_session):
     assert (body["organization_slug"], body["organization_name"]) == ("fumetteria-x", "Fumetteria X")
     assert give_stores_to_organizers(db_session) == 0
     assert _stores(client) == ["fumetteria-x"]
+
+
+LONG_NAME = "Associazione Ludica e Culturale dei Giocatori di Carte della Provincia di Salerno e Dintorni"
+
+
+def test_a_long_account_name_still_opens_a_store(client):
+    """Lo slug sta in 80 caratteri, il nome no: il primo torneo era un 422."""
+    made = [_tournament(client, _user(client, f"os-long{i}@example.com", LONG_NAME)) for i in range(2)]
+    slugs = {t["organization_slug"] for t in made}
+    assert len(slugs) == 2 and all(len(slug) <= 80 for slug in slugs)
+    assert {t["organization_name"] for t in made} == {LONG_NAME}
+
+
+def test_a_store_profile_says_which_field_is_too_long(client):
+    org = _user(client, "os-site@example.com", "Negozio Sito")
+    slug = _tournament(client, org)["organization_slug"]
+    refused = client.patch(f"/api/organizations/{slug}", headers=org,
+                           json={"website": "https://example.com/" + "a" * 240})
+    assert refused.status_code == 422 and "website" in refused.text
+
+
+def test_long_names_fit_in_the_links_of_events_and_circuits(client):
+    org = _user(client, "os-ev@example.com", "Negozio Eventi")
+    for path, size in (("events", 180), ("seasons", 120)):
+        slugs = []
+        for _ in range(3):
+            created = client.post(f"/api/{path}", headers=org,
+                                  json={"name": "a" * size, "starts_on": str(date.today())})
+            assert created.status_code == 201, created.text
+            slugs.append(created.json()["slug"])
+        assert len(set(slugs)) == 3 and all(len(slug) <= 120 for slug in slugs)

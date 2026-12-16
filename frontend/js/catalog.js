@@ -87,7 +87,8 @@ export function toast(message, ms = 3200) {
     if (el.matches(':popover-open')) el.hidePopover();
     el.showPopover();
   }
-  el.textContent = message;
+  // Il messaggio del server arriva già tradotto: resta da tradurre chi lo introduce.
+  el.textContent = String(message).replace(/^Errore(?=: )/, tr('Errore'));
   el.classList.add('show');
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('show'), ms);
@@ -180,16 +181,20 @@ export function storeTile(o) {
     <div class="tile-title">${esc(o.name)}</div>
     <div class="tile-meta">${esc(o.city || o.address || '')}</div>
     <div class="tile-foot">
-      <span>${o.upcoming_count} in programma</span>
-      <span style="color:var(--muted)">${o.past_count} conclusi</span>
+      <span>${esc(tr('{n} in programma', { n: o.upcoming_count }))}</span>
+      <span style="color:var(--muted)">${esc(o.past_count === 1 ? tr('1 concluso') : tr('{n} conclusi', { n: o.past_count }))}</span>
     </div>
   </a>`;
 }
 
+/** "1 tappa", "3 tappe": circuiti e manifestazioni lo dicono in quattro pagine. */
+export const stagesText = (n) => (n === 1 ? tr('1 tappa') : tr('{n} tappe', { n }));
+export const tournamentsText = (n) => (n === 1 ? tr('1 torneo') : tr('{n} tornei', { n }));
+
 export function seriesTile(s) {
   const period = s.starts_on || s.ends_on
     ? `${fmtDate(s.starts_on)} → ${fmtDate(s.ends_on)}`
-    : 'Periodo non definito';
+    : tr('Periodo non definito');
   return `<a class="tile" href="series.html?c=${encodeURIComponent(s.slug)}">
     <div class="tile-meta">
       <span class="type-badge ${s.is_active ? 'type-locals' : 'type-other'}">
@@ -199,8 +204,8 @@ export function seriesTile(s) {
     <div class="tile-title">${esc(s.name)}</div>
     <div class="tile-meta">${esc(period)}</div>
     <div class="tile-foot">
-      <span>${s.tournament_count} tappe</span>
-      ${s.qualification_threshold ? `<span style="color:var(--muted)">Qualificazione a ${s.qualification_threshold} pt</span>` : ''}
+      <span>${esc(stagesText(s.tournament_count))}</span>
+      ${s.qualification_threshold ? `<span style="color:var(--muted)">${esc(tr('Qualificazione a {n} pt', { n: s.qualification_threshold }))}</span>` : ''}
     </div>
   </a>`;
 }

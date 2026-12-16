@@ -9,8 +9,6 @@ Il negozio di default è un deposito interno, non un negozio di qualcuno: dal
 25/11/2026 chi crea un torneo senza far parte di un negozio ne riceve uno col
 suo nome (`working_store`). Prima quei tornei uscivano a nome di "Mull2Five".
 """
-import re
-
 from sqlalchemy import ColumnElement, and_, delete, false, func, or_, select, text
 from sqlalchemy.orm import Session, aliased
 
@@ -32,6 +30,7 @@ from backend.app.models import (
     UserRole,
     now_utc,
 )
+from backend.app.services.slugs import unique_slug
 
 # Le parole che l'API usa dopo /organizations/: un negozio con quello slug non
 # si raggiungerebbe.
@@ -177,12 +176,7 @@ def active_suspension(user_id: int, organization_id: int | None, db: Session) ->
 
 
 def store_slug(name: str, db: Session) -> str:
-    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "org"
-    slug, n = base, 1
-    while slug in RESERVED_SLUGS or db.scalar(select(Organization.id).where(Organization.slug == slug)):
-        n += 1
-        slug = f"{base}-{n}"
-    return slug
+    return unique_slug(name, Organization.slug, db, "org", reserved=RESERVED_SLUGS)
 
 
 def keep_place(tournament: Tournament) -> None:

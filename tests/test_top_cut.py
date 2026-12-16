@@ -132,6 +132,17 @@ def test_a_dropped_player_leaves_the_place_in_the_cut(client):
     assert _matches(semis) == [{order[0], order[4]}, {order[2], order[3]}]
 
 
+def test_a_disqualified_player_leaves_the_place_in_the_cut(client):
+    """Squalificato a svizzera finita: il primo in classifica giocava la Top 4."""
+    tid, org, regs = _tournament(client, "cutdq", 8, structure="swiss_topcut", top_cut_size=4, swiss_rounds=3)
+    order = _swiss(client, tid, org, 3)
+    given = client.post(f"/api/tournaments/{tid}/penalties", headers=org,
+                        json={"registration_id": order[0], "kind": "disqualification"})
+    assert given.status_code == 201, given.text
+    semis = _next(client, tid, org).json()
+    assert _matches(semis) == [{order[1], order[4]}, {order[2], order[3]}]
+
+
 def test_the_top_eight_bracket(client):
     tid, org, regs = _tournament(client, "cut8", 9, structure="swiss_topcut", top_cut_size=8, swiss_rounds=2)
     order = _swiss(client, tid, org, 2)

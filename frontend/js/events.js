@@ -130,7 +130,7 @@ function renderFacets(state) {
   $('#facets').innerHTML = `
     <div class="facet">
       <h3>${esc(tr('Nome'))}</h3>
-      <input id="facetName" placeholder="Cerca…" value="${esc(state.name)}" style="width:100%" />
+      <input id="facetName" aria-label="${esc(tr('Nome'))}" placeholder="Cerca…" value="${esc(state.name)}" style="width:100%" />
     </div>
     ${radios('Stato', 'stato', STATI, state.stato)}
     ${radios('Dove si gioca', 'luogo', LUOGHI, state.luogo)}

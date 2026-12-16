@@ -6,7 +6,6 @@ configurabili per vittoria, pareggio, partecipazione e torneo vinto, sommati su
 tutti i tornei del circuito. I tornei si aggiungono quando si vuole, anche dopo
 averli giocati: la classifica si ricalcola dai risultati.
 """
-import re
 from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -35,6 +34,7 @@ from backend.app.schemas import (
     SeriesPublicOut,
 )
 from backend.app.security import get_optional_user, require_organizer
+from backend.app.services.slugs import unique_slug
 from backend.app.services.standings import Match as StandingMatch
 from backend.app.services.standings import Player as StandingPlayer
 from backend.app.services.standings import compute_standings
@@ -51,17 +51,8 @@ router = APIRouter(prefix="/seasons", tags=["seasons"])
 ELIMINATION_PHASES = {"elimination", "topcut"}
 
 
-def _slugify(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-    return slug or "circuito"
-
-
 def _unique_slug(name: str, db: Session) -> str:
-    base = _slugify(name)
-    slug, n = base, 2
-    while db.scalar(select(Season.id).where(Season.slug == slug)):
-        slug, n = f"{base}-{n}", n + 1
-    return slug
+    return unique_slug(name, Season.slug, db, "circuito")
 
 
 def _seasons_out(seasons: list[Season], db: Session) -> list[SeasonOut]:

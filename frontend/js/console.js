@@ -290,10 +290,12 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   async function closeTournament() {
     const pending = rounds.at(-1)?.pairings?.filter((p) => p.player_b && !p.result).length || 0;
     const warning = pending
-      ? `\n\nAttenzione: ${pending} tavol${pending === 1 ? 'o' : 'i'} dell'ultimo round non ha ancora un risultato.`
+      ? `\n\n${pending === 1
+        ? tr("Attenzione: 1 tavolo dell'ultimo round non ha ancora un risultato.")
+        : tr("Attenzione: {n} tavoli dell'ultimo round non hanno ancora un risultato.", { n: pending })}`
       : '';
-    const name = tournament?.name || 'il torneo';
-    if (!window.confirm(`Chiudere "${name}"?${warning}\n\nLa classifica resta consultabile, ma non potrai generare altri turni.`)) return;
+    if (!window.confirm(`${tr('Chiudere «{nome}»?', { nome: tournament?.name || '' })}${warning}\n\n${
+      tr('La classifica resta consultabile, ma non potrai generare altri turni.')}`)) return;
     try {
       await apiFetch(`/tournaments/${tid}/close`, { method: 'POST' });
       toast('Torneo chiuso.');
@@ -512,7 +514,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       if (finalScore && !scores.includes(finalScore)) scores.push(finalScore);   // uno già salvato si vede comunque
       const opts = ['<option value="">— in corso</option>'].concat(
         scores.map((s) => `<option value="${s}"${finalScore === s ? ' selected' : ''}>${scoreLabel(s)}</option>`));
-      control = `<select data-action="result" data-pid="${p.id}"${correct}>${opts.join('')}</select>`;
+      control = `<select data-action="result" data-pid="${p.id}" aria-label="${esc(tr('Risultato del tavolo {n}', { n: p.table_number }))}"${correct}>${opts.join('')}</select>`;
     }
 
     // Lo stato dedotto batte quello manuale: se il risultato c'e, il tavolo e

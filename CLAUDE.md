@@ -113,7 +113,7 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 963 backend (SQLite e
+ESLint sul frontend, Alembic sullo schema. Test: 986 backend (SQLite e
 PostgreSQL), 150 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
@@ -377,6 +377,18 @@ non conta, un risultato solo proposto sì. `public-display` dà turno, timer e c
 gli abbinamenti privati, mai i nomi. L'app è alla **2.1.0** (`versionCode` 4; note di
 rilascio in `android/play/scheda.md`): chi resta fuori all'avvio e "Riapri il torneo".
 **EventLink non si automatizza** senza il permesso di Wizards: il perché è in `TODO.md`.
+
+Il 16 dicembre, dopo una simulazione di tornei veri, le regole nuove:
+- **Chi arbitra un torneo non ci gioca**: `ensure_not_judge` ed `ensure_not_player`
+  (`services/tournament_access.py`). Ogni strada nuova che iscrive, o che nomina un
+  judge, passa da lì. Squalificare toglie dal torneo (`docs/regia.md`).
+- **Una copia porta la struttura, mai i giocatori**: `_add_copies` in `tournaments.py`
+  copia anche le domande. Un'impostazione tenuta in un'altra tabella va aggiunta lì.
+- Gli slug nascono solo da `unique_slug` (`services/slugs.py`): tagliati, senza accenti.
+- **Gli avvisi e gli errori dei moduli il sito li traduce a pezzi**: il server manda
+  `text` e `params` (`services/warnings.py`, `core/validation.py`) oltre alla frase
+  italiana intera, che è quella dell'app. Una frase nuova va nei quattro dizionari:
+  lo controlla `tests/test_judges_and_copies.py`.
 
 ## Cosa resta — in ordine
 

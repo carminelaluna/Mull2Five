@@ -44,7 +44,9 @@ from backend.app.models import (
     PlayerTag,
     PlayerTagAssignment,
     Registration,
+    RegistrationField,
     Round,
+    Season,
     StaffRole,
     Tournament,
     TournamentSeries,
@@ -122,6 +124,7 @@ from backend.app.services.registration_qr import KINDS, qr_image, registration_u
 from backend.app.services.registrations import (
     WAITLIST_PAY_HOURS,
     counts_as_registered,
+    fields_of,
     must_pay_online,
     promote_from_waitlist,
     registered_count,
@@ -138,6 +141,7 @@ from backend.app.services.stores import (
 from backend.app.services.tournament_access import (
     check_can_create,
     ensure_head_judge_seat_free,
+    ensure_not_player,
     is_tournament_staff,
     load_owned_tournament,
     load_tournament_for_head_judge,
@@ -213,7 +217,7 @@ def list_tournaments(
         if wanted:
             stmt = stmt.where(Tournament.status.in_(wanted))
     if name:
-        stmt = stmt.where(Tournament.name.ilike(f"%{name}%"))
+        stmt = stmt.where(Tournament.name.icontains(name, autoescape=True))
     if format:
         stmt = stmt.where(Tournament.format == format)
     if formats:
@@ -241,11 +245,10 @@ def list_tournaments(
         today = local_today()
         stmt = stmt.where(Tournament.starts_on >= today, Tournament.starts_on <= today + timedelta(days=days))
     if venue:
-        pattern = f"%{venue}%"
-        at_location = select(Location.id).where(or_(
-            Location.name.ilike(pattern), Location.address.ilike(pattern), Location.city.ilike(pattern)
-        ))
-        stmt = stmt.where(or_(Tournament.venue.ilike(pattern), Tournament.location_id.in_(at_location)))
+        at_location = select(Location.id).where(or_(*(
+            column.icontains(venue, autoescape=True) for column in (Location.name, Location.address, Location.city)
+        )))
+        stmt = stmt.where(or_(Tournament.venue.icontains(venue, autoescape=True), Tournament.location_id.in_(at_location)))
     if online is not None:
         stmt = stmt.where(Tournament.is_online.is_(online))
     if date_from:
@@ -545,6 +548,22 @@ def _copy_tournament(src: Tournament, organizer: User, starts_on: date, series_i
     )
 
 
+def _add_copies(src: Tournament, copies: list[Tournament], db: Session) -> None:
+    """Le copie con le domande dell'iscrizione: fanno parte del torneo come le
+    altre impostazioni. Le risposte sono dei giocatori, e restano di là."""
+    season = db.get(Season, src.season_id) if src.season_id else None
+    for copy in copies:
+        if season and not season.is_active:
+            copy.season_id = None   # un circuito chiuso non prende tornei
+    db.add_all(copies)
+    db.flush()
+    for field in fields_of(src.id, db):
+        db.add_all(RegistrationField(
+            tournament_id=copy.id, label=field.label, kind=field.kind, options=field.options,
+            required=field.required, position=field.position,
+        ) for copy in copies)
+
+
 # Una serie si crea al massimo un anno avanti: oltre, è più facile ripeterla dopo.
 SERIES_LIMIT = 52
 
@@ -627,7 +646,7 @@ def repeat_tournament(
         db.flush()
         src.series_id = series.id
     copies = [_copy_tournament(src, organizer, day, src.series_id) for day in new_dates]
-    db.add_all(copies)
+    _add_copies(src, copies, db)
     db.commit()
     cache_invalidate("tournaments:")
     return [tournament_out(copy, 0, db) for copy in copies]
@@ -644,7 +663,7 @@ def duplicate_tournament(
     src = load_owned_tournament(tournament_id, organizer, db)
     check_can_create(organizer, src.organization_id, db)
     copy = _copy_tournament(src, organizer, src.starts_on + timedelta(days=7))
-    db.add(copy)
+    _add_copies(src, [copy], db)
     db.commit()
     db.refresh(copy)
     cache_invalidate("tournaments:")
@@ -1948,6 +1967,7 @@ def add_staff(
         raise HTTPException(status_code=409, detail="È già l'organizzatore del torneo")
     if is_tournament_staff(tournament_id, user.id, db):
         raise HTTPException(status_code=409, detail="Utente già nello staff")
+    ensure_not_player(tournament_id, user.id, payload.role, db)
     if payload.role == StaffRole.HEAD_JUDGE:
         ensure_head_judge_seat_free(tournament_id, db)
     staff = TournamentStaff(tournament_id=tournament_id, user_id=user.id, role=payload.role)
@@ -1991,6 +2011,7 @@ def update_staff_role(
         raise HTTPException(status_code=404, detail="Membro dello staff non trovato")
     if payload.role == StaffRole.HEAD_JUDGE:
         ensure_head_judge_seat_free(tournament_id, db, exclude_staff_id=staff_id)
+    ensure_not_player(tournament_id, staff.user_id, payload.role, db)
     staff.role = payload.role
     db.commit()
     db.refresh(staff)

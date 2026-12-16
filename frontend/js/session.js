@@ -102,7 +102,11 @@ export function askLogout(to = null) {
 }
 
 /** Il messaggio d'errore del server nella lingua della pagina: una frase, o la lista di FastAPI. */
-export function errorText(detail, fallback = '') {
+export function errorText(detail, fallback = '', errors = []) {
+  // I campi di un modulo arrivano anche a pezzi (core/validation.py): così si traducono.
+  if (errors?.length) {
+    return errors.map((e) => `${e.label ? `${tr(e.label)}: ` : ''}${tr(e.text, e.params)}`).join(' · ');
+  }
   if (Array.isArray(detail)) return detail.map((d) => d.msg).join(' · ') || fallback;
   return detail ? tr(String(detail)) : fallback;
 }
@@ -123,7 +127,7 @@ export function statusMessage(status) {
 /** L'errore di una risposta andata male, con il suo `status`. */
 export async function responseError(r) {
   const body = await r.json().catch(() => ({}));
-  const err = new Error(errorText(body.detail, statusMessage(r.status)));
+  const err = new Error(errorText(body.detail, statusMessage(r.status), body.errors));
   err.status = r.status;
   return err;
 }

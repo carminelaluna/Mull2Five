@@ -108,7 +108,8 @@ def _records(players: list[Player], matches: list[Match]) -> dict[int, _Record]:
 def _mtr(records: dict[int, _Record]) -> dict[int, tuple]:
     mwp = {pid: max(r.points / (3 * r.rounds), MTR_FLOOR) if r.rounds else 0.0
            for pid, r in records.items()}
-    gwp = {pid: max(r.game_points / (3 * r.games), MTR_FLOOR) if r.games else 0.0
+    # Chi ha solo 0-0 non ha partite contate, ma ha giocato: vale il minimo.
+    gwp = {pid: max(r.game_points / (3 * r.games) if r.games else 0.0, MTR_FLOOR) if r.rounds else 0.0
            for pid, r in records.items()}
     out = {}
     for pid, r in records.items():

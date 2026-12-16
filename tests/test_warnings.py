@@ -222,7 +222,7 @@ def test_missing_decklists_only_close_to_the_start(client, org):
         _enroll(client, tid, f"warn-b{tid}@example.com", with_list=False)
 
     avvisi = {w["code"]: w for w in _warnings(client, org, vicino)}
-    assert avvisi["missing_decklists"]["message"].startswith("1 iscritti su 2")
+    assert avvisi["missing_decklists"]["message"].startswith("1 iscritto su 2 non ha")
     # Dieci giorni prima è normale che manchino: nessun sollecito.
     assert "missing_decklists" not in _codes(_warnings(client, org, lontano))
 

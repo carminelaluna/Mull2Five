@@ -24,6 +24,7 @@ from backend.app.core.config import LOCAL_ENVS, get_settings
 from backend.app.core.limiter import limiter
 from backend.app.core.monitoring import metrics_middleware, metrics_response
 from backend.app.core.redis import redis_is_real
+from backend.app.core.validation import readable, sentence
 from backend.app.db import create_all, engine
 from backend.app.routers import (
     admin,
@@ -297,16 +298,11 @@ async def data_error_handler(request: Request, exc: Exception):
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    """Errori di validazione (422): trasforma la lista Pydantic in un messaggio
-    leggibile (string), così il frontend può mostrarlo direttamente in `detail`
-    invece di "[object Object]"."""
-    parts = []
-    for err in exc.errors():
-        loc = [str(p) for p in err.get("loc", []) if p not in ("body", "query", "path")]
-        field = ".".join(loc) or "campo"
-        parts.append(f"{field}: {err.get('msg', 'valore non valido')}")
-    detail = "; ".join(parts) or "Dati non validi"
-    return JSONResponse(status_code=422, content={"detail": detail})
+    """Errori di validazione (422): `detail` è la frase intera in italiano, e
+    `errors` la stessa a pezzi, per il sito che la traduce."""
+    errors = readable(exc.errors())
+    detail = "; ".join(sentence(e) for e in errors) or "Dati non validi"
+    return JSONResponse(status_code=422, content={"detail": detail, "errors": errors})
 
 
 if settings.app_env == "development":

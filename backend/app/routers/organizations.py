@@ -3,7 +3,6 @@ Router organizzazioni (multi-tenant). Elenco pubblico dei negozi e org corrente.
 Un organizzatore apre il proprio negozio e ne decide lo staff; l'admin
 li vede e li crea tutti.
 """
-import re
 from datetime import UTC, date, datetime
 
 import stripe
@@ -50,6 +49,7 @@ from backend.app.schemas import (
 )
 from backend.app.security import get_current_user, require_admin, require_organizer
 from backend.app.services.api_keys import SHOWN_CHARS, hash_key, new_key
+from backend.app.services.slugs import slugify
 from backend.app.services.stores import (
     active_suspension,
     can_manage_store,
@@ -64,11 +64,6 @@ from backend.app.services.stores import (
 from backend.app.services.tournament_views import haversine_km, tournament_with_counts
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
-
-
-def _slugify(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-    return slug or "org"
 
 
 def _in_calendar(today: date):
@@ -265,7 +260,7 @@ def create_organization(
     name = (payload.get("name") or "").strip()
     if len(name) < 2:
         raise HTTPException(status_code=422, detail="Nome organizzazione troppo corto")
-    slug = _slugify(payload.get("slug") or name)
+    slug = slugify(payload.get("slug") or name, "org", Organization.slug.type.length)
     if db.scalar(select(Organization).where(Organization.slug == slug)):
         raise HTTPException(status_code=409, detail="Slug già in uso")
     org = Organization(slug=slug, name=name, is_default=False)

@@ -45,6 +45,12 @@ def test_mtr_percentages_never_go_below_33():
     assert r["D"]["game_win_percentage"] == 33.0
 
 
+def test_mtr_only_unfinished_games_still_count_as_33():
+    """Uno 0-0 non ha giochi da contare: valeva 0%, sotto chi li aveva persi tutti."""
+    r = _by_name(compute_standings([Player(1, "A"), Player(2, "B")], [Match(1, 2, "D", 0, 0)], system="mtr"))
+    assert r["A"]["game_win_percentage"] == r["B"]["opponent_game_win_percentage"] == 33.0
+
+
 def test_mtr_standings_match_eventlink():
     """Un torneo vero di dieci giocatori: posizioni e percentuali sono quelle di
     EventLink. Col minimo a un terzo C era quinto, alla pari di OMW con D ed E."""

@@ -73,7 +73,6 @@
 
       if (!params.get('t')) {
         $('#message').textContent = 'Apri questa pagina dal link nella Regia del torneo.';
-        throw new Error('missing tournament id');
       }
 
       async function fetchData() {
@@ -155,11 +154,13 @@
         });
       }
 
-      fetchData();
-      setInterval(fetchData, REFRESH_MS);
-      setInterval(tickTimer, 1000);
-      if (!fixedView) {
-        setInterval(() => { view = view === 'pairings' ? 'standings' : 'pairings'; render(); }, ROTATE_MS);
+      if (params.get('t')) {
+        fetchData();
+        setInterval(fetchData, REFRESH_MS);
+        setInterval(tickTimer, 1000);
+        if (!fixedView) {
+          setInterval(() => { view = view === 'pairings' ? 'standings' : 'pairings'; render(); }, ROTATE_MS);
+        }
       }
     </script>
   </body>

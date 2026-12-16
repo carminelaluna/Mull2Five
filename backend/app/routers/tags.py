@@ -61,6 +61,14 @@ def _load_tag(tag_id: int, organizer: User, db: Session) -> PlayerTag:
     return tag
 
 
+def _check_name_free(org_id: int, name: str, db: Session, except_id: int | None = None) -> None:
+    """Maiuscole e minuscole non fanno due tag: "Habitué" e "habitué" sono lo
+    stesso. Il confronto è qui perché `lower` di SQLite salta gli accenti."""
+    taken = db.execute(select(PlayerTag.id, PlayerTag.name).where(PlayerTag.organization_id == org_id)).all()
+    if any(tag_id != except_id and other.casefold() == name.casefold() for tag_id, other in taken):
+        raise HTTPException(status_code=409, detail="Esiste già un tag con questo nome")
+
+
 @router.get("", response_model=list[PlayerTagOut])
 def list_tags(
     organizer: User = Depends(require_organizer),
@@ -82,10 +90,7 @@ def create_tag(
 ) -> PlayerTagOut:
     org_id = _store_id(organizer, db)
     name = payload.name.strip()
-    if db.scalar(
-        select(PlayerTag.id).where(PlayerTag.organization_id == org_id, PlayerTag.name == name)
-    ):
-        raise HTTPException(status_code=409, detail="Esiste già un tag con questo nome")
+    _check_name_free(org_id, name, db)
     tag = PlayerTag(
         organization_id=org_id, name=name, color=payload.color, description=payload.description,
         created_by_id=organizer.id,
@@ -105,15 +110,7 @@ def update_tag(
 ) -> PlayerTagOut:
     tag = _load_tag(tag_id, organizer, db)
     name = payload.name.strip()
-    clash = db.scalar(
-        select(PlayerTag.id).where(
-            PlayerTag.organization_id == tag.organization_id,
-            PlayerTag.name == name,
-            PlayerTag.id != tag.id,
-        )
-    )
-    if clash:
-        raise HTTPException(status_code=409, detail="Esiste già un tag con questo nome")
+    _check_name_free(tag.organization_id, name, db, except_id=tag.id)
     tag.name, tag.color, tag.description = name, payload.color, payload.description
     db.commit()
     db.refresh(tag)

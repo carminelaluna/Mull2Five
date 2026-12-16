@@ -873,7 +873,7 @@ class DeviceIn(BaseModel):
 class EventCreate(BaseModel):
     name: str = Field(min_length=3, max_length=180)
     description: str = ""
-    venue: str = ""
+    venue: str = Field(default="", max_length=180)
     city: str = Field(default="", max_length=120)
     starts_on: date
     ends_on: date | None = None
@@ -883,7 +883,7 @@ class EventCreate(BaseModel):
 class EventUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=3, max_length=180)
     description: str | None = None
-    venue: str | None = None
+    venue: str | None = Field(default=None, max_length=180)
     city: str | None = Field(default=None, max_length=120)
     starts_on: date | None = None
     ends_on: date | None = None
@@ -912,6 +912,9 @@ class WarningOut(BaseModel):
     code: str
     level: str = Field(pattern="^(warn|info)$")
     message: str
+    # Il messaggio a pezzi: la frase con i segnaposto e i loro valori, che il sito traduce.
+    text: str = ""
+    params: dict[str, str] = {}
     tournament_id: int | None = None
 
 
@@ -1023,10 +1026,10 @@ class StoreMemberOut(BaseModel):
 class OrganizationUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=160)
     description: str | None = None
-    city: str | None = None
-    address: str | None = None
-    website: str | None = None
-    logo_url: str | None = None
+    city: str | None = Field(default=None, max_length=120)
+    address: str | None = Field(default=None, max_length=240)
+    website: str | None = Field(default=None, max_length=240)
+    logo_url: str | None = Field(default=None, max_length=400)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
 
@@ -1419,21 +1422,6 @@ class PenaltyOut(BaseModel):
     note: str
     is_private: bool
     created_at: datetime
-
-    model_config = {"from_attributes": True}
-
-
-class InviteCodeCreate(BaseModel):
-    code: str = Field(min_length=3, max_length=80)
-    max_uses: int = Field(default=1, ge=1)
-
-
-class InviteCodeOut(BaseModel):
-    id: int
-    tournament_id: int
-    code: str
-    max_uses: int
-    used_count: int
 
     model_config = {"from_attributes": True}
 

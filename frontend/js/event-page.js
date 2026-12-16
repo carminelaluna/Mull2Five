@@ -8,6 +8,7 @@
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, esc, eventTile, fmtDate, updateAuthNav } from './catalog.js';
+import { t as tr } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -64,8 +65,8 @@ async function load() {
             : ''}
         </div>
         <div class="profile-stats">
-          <div class="profile-stat"><strong>${ev.tournament_count}</strong><span>tappe</span></div>
-          <div class="profile-stat"><strong>${giornate.length}</strong><span>giornate</span></div>
+          <div class="profile-stat"><strong>${ev.tournament_count}</strong><span>${esc(ev.tournament_count === 1 ? tr('tappa') : tr('tappe'))}</span></div>
+          <div class="profile-stat"><strong>${giornate.length}</strong><span>${esc(giornate.length === 1 ? tr('giornata') : tr('giornate'))}</span></div>
         </div>
       </div>
     </div>

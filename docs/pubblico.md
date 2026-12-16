@@ -84,7 +84,8 @@ l'inizio del torneo non entra più nessuno. "Iscritti" sono quelli che hanno un
 posto: chi aspetta in lista, e chi ha annullato prima di giocare, non si contano.
 Un torneo concluso al posto dell'iscrizione ha il link ai risultati.
 
-Un torneo gratuito non chiede niente; uno solo online, con una quota, rifiuta
+Un torneo gratuito non chiede niente, e in "Le mie iscrizioni" la riga del
+pagamento non c'è (lo stesso con un codice che copre tutta la quota); uno solo online, con una quota, rifiuta
 l'iscrizione senza un pagamento online. Se Stripe o PayPal rifiutano il
 pagamento, l'iscrizione non nasce.
 

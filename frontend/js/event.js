@@ -145,7 +145,7 @@ async function loadEvent() {
                 ? esc(tr("Sei in lista d'attesa")) : '✓ Iscritto'}</span>${deckButton(t, myReg)}`
             : canReg
               ? `<button class="primary" id="registerBtn" type="button">${full
-                ? esc(tr("Entra in lista d'attesa")) : `Iscriviti — ${fmtMoney(feeNow(t))}`}</button>
+                ? esc(tr("Entra in lista d'attesa")) : `${esc(tr('Iscriviti'))}${feeNow(t) ? ` — ${fmtMoney(feeNow(t))}` : ''}`}</button>
                 ${full ? `<span class="badge warn" style="justify-self:start;align-self:flex-start">${esc(tr('Torneo pieno'))}</span>` : ''}`
               : t.status === 'completed'
                 ? `<a class="primary" href="history.html?t=${tournamentRef(t)}" style="text-align:center;text-decoration:none;padding:10px 18px;border-radius:8px">${esc(tr('📊 Risultati e liste'))}</a>`
@@ -172,7 +172,7 @@ async function loadEvent() {
             ${organizer ? `<dt>${esc(tr('Organizzatore'))}</dt> <dd>${esc(organizer)}</dd>` : ''}
             <dt>REL</dt>        <dd>${esc(t.rules_enforcement_level || 'Regular')}</dd>
             <dt>${esc(tr('Entry fee'))}</dt>
-            <dd>${fmtMoney(feeNow(t))}
+            <dd>${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}
               ${earlyBirdOn(t)
                 // Senza la data lo sconto sembra il prezzo di sempre, e chi
                 // rimanda scopre la differenza al banco.

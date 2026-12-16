@@ -25,6 +25,14 @@ l'**incarico su un torneo**.
 
 Indipendente dal ruolo: un giocatore può essere capojudge di un torneo.
 
+**Chi arbitra non gioca.** Judge e capojudge di un torneo, o della manifestazione
+che lo contiene, non ci si possono iscrivere: né da soli, né al banco, né con
+l'importazione. E chi è iscritto non si può nominare judge: prima va ritirato.
+Altrimenti si segnerebbe da solo il risultato. Negli altri tornei giocano come
+tutti. La regola non tocca lo scorekeeper, che conferma quello che ha visto un
+altro, né l'organizzatore (`services/tournament_access.py`, `ensure_not_judge` ed
+`ensure_not_player`).
+
 - **Organizzatore del torneo** — chi l'ha creato, o chi fa parte dello staff
   del negozio che lo organizza. Può tutto, compreso eliminare il torneo e
   vedere i pagamenti.

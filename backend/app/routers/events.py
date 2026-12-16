@@ -6,7 +6,6 @@ oggetti a sé (hanno iscritti, round, classifica propri) ma condividono staff,
 pagina pubblica e calendario. Chi è nominato capojudge sull'evento lo è su
 tutte le tappe: vedi `staff_role` in routers/tournaments.py.
 """
-import re
 from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -34,24 +33,17 @@ from backend.app.schemas import (
     StaffOut,
 )
 from backend.app.security import get_current_user, require_organizer
+from backend.app.services.slugs import unique_slug
 from backend.app.services.stores import can_organize, store_ids, store_role, working_store
-from backend.app.services.tournament_access import owns_tournament
+from backend.app.services.tournament_access import (
+    ensure_not_player,
+    ensure_not_player_in_event,
+    owns_tournament,
+)
 from backend.app.services.tournament_views import tournament_with_counts
 from backend.app.services.warnings import event_warnings
 
 router = APIRouter(prefix="/events", tags=["events"])
-
-
-def _slugify(name: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "evento"
-
-
-def _unique_slug(name: str, db: Session) -> str:
-    base = _slugify(name)
-    slug, n = base, 2
-    while db.scalar(select(Event.id).where(Event.slug == slug)):
-        slug, n = f"{base}-{n}", n + 1
-    return slug
 
 
 # Le tappe che il pubblico vede: una bozza la conosce solo chi la sta preparando.
@@ -126,7 +118,7 @@ def create_event(
     event = Event(
         organizer_id=organizer.id,
         organization_id=working_store(organizer, db),
-        slug=_unique_slug(payload.name, db),
+        slug=unique_slug(payload.name, Event.slug, db, "evento"),
         name=payload.name,
         description=payload.description,
         venue=payload.venue,
@@ -222,6 +214,10 @@ def attach_tournament(
     tournament = db.get(Tournament, tournament_id)
     if not tournament or not owns_tournament(tournament, organizer, db):
         raise HTTPException(status_code=404, detail="Torneo non trovato")
+    # I judge della manifestazione lo diventano anche di questa tappa.
+    if tournament.status != TournamentStatus.COMPLETED:
+        for member in db.scalars(select(EventStaff).where(EventStaff.event_id == event.id)).all():
+            ensure_not_player(tournament.id, member.user_id, member.role, db)
     tournament.event_id = event.id
     db.commit()
     return _event_owner_out(event, db)
@@ -294,6 +290,7 @@ def add_event_staff(
             status_code=409,
             detail="C'è già un capojudge sull'evento: rimuovilo prima di nominarne un altro",
         )
+    ensure_not_player_in_event(event_id, user.id, payload.role, db)
     staff = EventStaff(event_id=event_id, user_id=user.id, role=payload.role)
     db.add(staff)
     db.commit()

@@ -135,6 +135,9 @@ async function buildCard(t, reg) {
 
   /* Stato pagamento */
   const isPaid = ['paid', 'confirmed'].includes(reg.payment_status);
+  const due = reg.amount_due_cents ?? feeNow(t);
+  // Niente da pagare (torneo gratuito, o un codice che copre tutto): la riga non c'è.
+  const free = due === 0 && !['refund_requested', 'refunded'].includes(reg.payment_status);
   const payBadge = {
     paid:      '<span class="badge ok">Pagato ✓</span>',
     pending:   '<span class="badge warn">In attesa di pagamento</span>',
@@ -147,7 +150,7 @@ async function buildCard(t, reg) {
   // Ha scelto di pagare online all'iscrizione e il pagamento non è arrivato:
   // non è iscritto, ha il posto tenuto fino a quest'ora.
   const heldUntil = !isPaid && reg.payment_due_by ? new Date(reg.payment_due_by) : null;
-  if (!isPaid) {
+  if (!isPaid && !free) {
     const buttons = [];
     if (heldUntil) buttons.push(`<span class="badge warn">${esc(tr('Non sei ancora iscritto: paga entro le {ora}', {
       ora: heldUntil.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -198,7 +201,7 @@ async function buildCard(t, reg) {
 
   const deckParts = segmenti.map(rigaSegmento);
   if (deckOpen && t.decklist_locks_at) {
-    deckParts.push(`<span class="badge">Modificabile fino al ${fmtDeadline(t.decklist_locks_at)}</span>`);
+    deckParts.push(`<span class="badge">${esc(tr('Modificabile fino al {data}', { data: fmtDeadline(t.decklist_locks_at) }))}</span>`);
   } else if (!deckOpen && inviate.size) {
     deckParts.push('<span class="badge warn">Liste chiuse: non più modificabili</span>');
   }
@@ -222,8 +225,8 @@ async function buildCard(t, reg) {
       const me = standings?.find(s => s.registration_id === reg.id);
       if (me) {
         standingsHtml = `<div class="my-standing">
-          Classifica: <strong>#${me.position ?? '—'}</strong>
-          · ${me.points ?? 0} punti
+          ${esc(tr('Classifica'))}: <strong>#${me.position ?? '—'}</strong>
+          · ${esc(tr('{n} punti', { n: me.points ?? 0 }))}
           · ${esc(me.record ?? '')}</div>`;
       }
       if (standings?.length) standingsHtml += fullStandings(standings, reg.id);
@@ -280,10 +283,10 @@ async function buildCard(t, reg) {
     <div class="reg-card-rows">
       <div class="reg-row"><span class="reg-label">${esc(tr('Quando'))}</span>
         <span class="reg-row-body">${fmtDate(t.starts_on)}${t.start_time ? ' · ' + esc(t.start_time) : ''}
-          · ${esc(tr('Quota'))} ${fmtMoney(reg.amount_due_cents ?? feeNow(t))}
+          · ${free ? esc(tr('Gratis')) : `${esc(tr('Quota'))} ${fmtMoney(due)}`}
           ${reg.discount_code ? `<span class="badge ok">${esc(reg.discount_code)}</span>` : ''}</span></div>
-      <div class="reg-row"><span class="reg-label">${esc(tr('Pagamento'))}</span>
-        <span class="reg-row-body">${payBadge}${payActions}</span></div>
+      ${free ? '' : `<div class="reg-row"><span class="reg-label">${esc(tr('Pagamento'))}</span>
+        <span class="reg-row-body">${payBadge}${payActions}</span></div>`}
       <div class="reg-row"><span class="reg-label">${esc(tr('Lista'))}</span>
         <span class="reg-row-body">${deckBadge}</span></div>
       ${onlineRow}
@@ -398,7 +401,7 @@ function renderMyPairing(t, round, reg) {
   }
 
   return `<div class="my-pairing">
-    <span class="eyebrow">Round ${round.number} — Tavolo ${mine.table_number || '—'}</span>
+    <span class="eyebrow">${esc(tr('Round {n} — Tavolo {t}', { n: round.number, t: mine.table_number || '—' }))}</span>
     <div class="pairing-row">
       <span class="table-num">vs</span>
       <span><strong>${esc(myName)}</strong> vs <strong>${esc(opponent)}</strong>${handleChip}</span>
@@ -677,12 +680,13 @@ function startRoundWatcher(tournamentIds) {
 
 function notifyNewRound(round) {
   const mine = (round.pairings || [])[0];
-  const table = mine?.table_number ? ` — Tavolo ${mine.table_number}` : '';
-  const body  = `Round ${round.number}${table}. Vai al tuo posto!`;
+  const body = mine?.table_number
+    ? tr('Round {n} — Tavolo {t}. Vai al tuo posto!', { n: round.number, t: mine.table_number })
+    : tr('Round {n}. Vai al tuo posto!', { n: round.number });
   playBeep();
   if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   if ('Notification' in window && Notification.permission === 'granted') {
-    new Notification('Pairing pronti!', { body, icon: '/icons/icon.svg' });
+    new Notification(tr('Abbinamenti pronti'), { body, icon: '/icons/icon.svg' });
   }
   toast('🔔 ' + body);
 }
@@ -825,7 +829,7 @@ async function loadHistory() {
   try {
     _history = ((await apiFetch('/tournaments/me/history')) || []).filter((r) => r.status === 'completed');
     if (!_history.length) { box.innerHTML = '<p class="empty">Nessun torneo concluso ancora.</p>'; return; }
-    box.innerHTML = `<table class="data-table history-table" style="width:100%">
+    box.innerHTML = `<div class="table-scroll"><table class="data-table history-table" style="width:100%">
       <thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Data'))}</th><th>${esc(tr('Formato'))}</th><th>${esc(tr('Piazzamento'))}</th><th>${esc(tr('Record'))}</th><th>${esc(tr('Punti'))}</th></tr></thead>
       <tbody>${_history.map(r => `<tr data-tid="${r.tournament_id}" tabindex="0" role="button">
         <td><strong>${esc(r.tournament_name)}</strong></td>
@@ -834,7 +838,7 @@ async function loadHistory() {
         <td>${r.placement ? `${r.placement}º` : '—'}</td>
         <td>${esc(r.record || '—')}</td>
         <td><strong>${r.points}</strong></td>
-      </tr>`).join('')}</tbody></table>`;
+      </tr>`).join('')}</tbody></table></div>`;
 
     box.querySelectorAll('[data-tid]').forEach(tr => {
       const open = () => showTournamentDetail(+tr.dataset.tid);

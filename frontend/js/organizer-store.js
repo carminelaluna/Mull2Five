@@ -69,13 +69,13 @@ export async function renderNegozio() {
       Visibile su <a class="secondary-link" href="store.html?s=${esc(org.slug)}" target="_blank" rel="noopener">store.html?s=${esc(org.slug)}</a>
     </p>
     <form id="storeForm" class="bo-grid">
-      <label class="span-2">Nome<input id="sName" value="${esc(org.name)}" /></label>
-      <label class="span-2">Città<input id="sCity" value="${esc(org.city)}" /></label>
-      <label style="grid-column:1/-1">Indirizzo<input id="sAddr" value="${esc(org.address)}" /></label>
+      <label class="span-2">Nome<input id="sName" maxlength="160" value="${esc(org.name)}" /></label>
+      <label class="span-2">Città<input id="sCity" maxlength="120" value="${esc(org.city)}" /></label>
+      <label style="grid-column:1/-1">Indirizzo<input id="sAddr" maxlength="240" value="${esc(org.address)}" /></label>
       <label style="grid-column:1/-1">Descrizione
         <textarea id="sDesc" style="min-height:90px">${esc(org.description)}</textarea></label>
-      <label>Sito web<input id="sSite" value="${esc(org.website)}" placeholder="https://…" /></label>
-      <label>Logo (URL)<input id="sLogo" value="${esc(org.logo_url)}" placeholder="https://…" /></label>
+      <label>Sito web<input id="sSite" maxlength="240" value="${esc(org.website)}" placeholder="https://…" /></label>
+      <label>Logo (URL)<input id="sLogo" maxlength="400" value="${esc(org.logo_url)}" placeholder="https://…" /></label>
       <label>Latitudine<input id="sLat" type="number" step="0.0001" value="${org.latitude ?? ''}" /></label>
       <label>Longitudine<input id="sLng" type="number" step="0.0001" value="${org.longitude ?? ''}" /></label>
       <div style="grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap">

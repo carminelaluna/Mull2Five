@@ -191,3 +191,54 @@ def test_whoever_drops_leaves_the_pairings_but_stays_in_the_standings(client):
     assert riga["dropped"] is True
     assert riga["name"]              # il nome c'è: la classifica espone "name"
     assert all(s["name"] for s in classifica)
+
+
+def _penalty(client, org, tid, reg_id, kind, **extra):
+    return client.post(f"/api/tournaments/{tid}/penalties", headers=org,
+                       json={"registration_id": reg_id, "kind": kind, **extra})
+
+
+def test_a_disqualified_player_is_out_of_the_tournament(client):
+    """Perde il match in corso, e al turno dopo non c'è più."""
+    org = _register_user(client, "dq-org@example.com", role="organizer")
+    tid, _ = _tournament(client, org, 4, prefix="dq")
+    first = client.post(f"/api/tournaments/{tid}/start", headers=org).json()
+    table = _first_table(first)
+    out = table["player_a_registration_id"]
+
+    assert _penalty(client, org, tid, out, "disqualification", round_id=first["id"]).status_code == 201
+
+    after = client.get(f"/api/tournaments/{tid}/rounds", headers=org).json()[-1]
+    assert next(p for p in after["pairings"] if p["id"] == table["id"])["result"] == "B"
+    for p in after["pairings"]:
+        if p.get("player_b_registration_id") and not p["result"]:
+            client.patch(f"/api/tournaments/{tid}/pairings/{p['id']}/result", headers=org,
+                         json={"match_wins_a": 2, "match_wins_b": 0})
+    second = client.post(f"/api/tournaments/{tid}/rounds", headers=org).json()
+    seated = {rid for p in second["pairings"]
+              for rid in (p["player_a_registration_id"], p.get("player_b_registration_id")) if rid}
+    assert out not in seated and len(seated) == 3
+
+
+def test_a_lesser_penalty_leaves_the_player_in(client):
+    org = _register_user(client, "dq-org2@example.com", role="organizer")
+    tid, regs = _tournament(client, org, 4, prefix="dqw")
+    client.post(f"/api/tournaments/{tid}/start", headers=org)
+    for kind in ("warning", "game_loss", "match_loss", "note"):
+        assert _penalty(client, org, tid, regs[0], kind).status_code == 201
+    rows = client.get(f"/api/tournaments/{tid}/registrations", headers=org).json()
+    assert not next(r for r in rows if r["id"] == regs[0])["dropped"]
+
+
+def test_a_penalty_needs_a_round_of_its_own_tournament(client):
+    """Il turno di un altro torneo veniva accettato, uno inesistente era un 500."""
+    org = _register_user(client, "pr-org@example.com", role="organizer")
+    tid, regs = _tournament(client, org, 2, prefix="pra")
+    other, _ = _tournament(client, org, 2, prefix="prb")
+    mine = client.post(f"/api/tournaments/{tid}/start", headers=org).json()
+    foreign = client.post(f"/api/tournaments/{other}/start", headers=org).json()
+    for round_id in (foreign["id"], 99_999_999, 0):
+        assert _penalty(client, org, tid, regs[0], "warning", round_id=round_id).status_code == 404
+    assert client.get(f"/api/tournaments/{tid}/penalties", headers=org).json() == []
+    assert _penalty(client, org, tid, regs[0], "warning", round_id=mine["id"]).status_code == 201
+    assert _penalty(client, org, tid, regs[0], "warning").status_code == 201

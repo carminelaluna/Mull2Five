@@ -71,6 +71,10 @@ Serve dove "Duplica" non arriva: a settembre, quando il torneo di giugno da
 copiare non si trova più nell'elenco. La data non la porta: è l'unica cosa che
 un modello non può sapere. I modelli sono del negozio, non del singolo.
 
+**Duplica** copia la struttura del torneo: impostazioni e domande
+all'iscrizione. I giocatori, le loro risposte, le liste e i turni restano
+nell'originale. Vale anche per "Ripeti".
+
 **Ripeti** crea una serie: ogni settimana, ogni due o ogni mese. Le modifiche
 fatte dopo possono andare a tutta la serie o solo alla tappa aperta.
 
@@ -124,7 +128,7 @@ staging punta allo staging.
 
 **I codici sconto** stanno in fondo a Impostazioni, sotto le domande
 all'iscrizione. Un codice è di quel torneo: una percentuale *oppure* un importo
-(mai tutt'e due), con una scadenza e un numero di usi facoltativi. Chi si
+(mai tutt'e due), con una scadenza (da oggi in poi) e un numero di usi facoltativi. Chi si
 iscrive lo scrive nel modulo, e da lì in poi il codice resta attaccato alla sua
 iscrizione: quello che vede scritto è quello che paga, al banco o online.
 
@@ -159,7 +163,7 @@ tornei. Dentro un circuito:
   all'inizio o un torneo alla volta, man mano. **Un torneo sta in un circuito
   solo**: se era in un altro, l'elenco lo dice e chiede conferma prima di
   spostarlo. Anche "Duplica" e "Ripeti" lasciano la copia nel circuito
-  dell'originale.
+  dell'originale, se è ancora aperto.
 - **Classifica** — i primi 20, la stessa della pagina pubblica.
 - **Regole e anagrafica** — nome, periodo, descrizione, pagina pubblica, e i
   punti: a vittoria (un bye vale una vittoria), a pareggio, **a tappa giocata**,

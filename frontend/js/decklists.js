@@ -88,7 +88,7 @@ function radios(title, key, options, current) {
 function textFacet(title, key, value, placeholder) {
   return `<div class="facet">
     <h3>${esc(tr(title))}</h3>
-    <input data-text="${key}" placeholder="${esc(tr(placeholder))}" value="${esc(value)}" style="width:100%" />
+    <input data-text="${key}" aria-label="${esc(tr(title))}" placeholder="${esc(tr(placeholder))}" value="${esc(value)}" style="width:100%" />
   </div>`;
 }
 
