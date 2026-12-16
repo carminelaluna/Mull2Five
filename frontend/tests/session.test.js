@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   apiRequest, askLogout, clearToken, decodeToken, errorText, finishGoogleLogin, getSession, getToken,
-  refreshSession, requireSession, safeNext, setToken, watchAccount,
+  refreshSession, requireSession, safeNext, setToken, syncRole, watchAccount,
   TOKEN_KEY,
 } from '../js/session.js';
 import { actingAs, setActing } from '../js/acting.js';
@@ -126,6 +126,26 @@ describe('il rinnovo del token', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(response(401));
     expect(await refreshSession()).toBe(false);
     expect(getToken()).toBe(null);
+  });
+});
+
+describe('syncRole', () => {
+  const withRole = (role) => fakeToken({ sub: '1', role, iat: now(), exp: now() + 3600 });
+
+  it('chi è stato abilitato a organizzare prende il ruolo nuovo, anche col token fresco', async () => {
+    setToken(withRole('player'));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(response(200, { access_token: withRole('organizer') }));
+    expect(await syncRole()).toBe(true);
+    expect(getSession().role).toBe('organizer');
+  });
+
+  it('se il ruolo è lo stesso, o il server non risponde, la pagina non si ricarica', async () => {
+    setToken(withRole('player'));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(response(200, { access_token: withRole('player') }));
+    expect(await syncRole()).toBe(false);
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    expect(await syncRole()).toBe(false);
+    expect(getSession().role).toBe('player');
   });
 });
 

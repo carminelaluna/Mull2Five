@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1038 backend (SQLite e
-PostgreSQL), 163 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 1043 backend (SQLite e
+PostgreSQL), 165 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -406,6 +406,13 @@ sua anche in `headline()`. Il server chiama solo i servizi di notifica veri
 (`PUSH_HOSTS` in `core/webpush.py`), perché l'indirizzo lo scrive il browser. Servono
 `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` su Render: senza, il pulsante non c'è
 (`docs/hosting.md`). Da `public/sw.js` non passano né l'API né gli altri siti.
+
+Sempre il 16 dicembre, **un giocatore chiede di organizzare dal profilo** (Account →
+"Chiedi di organizzare"): la richiesta è una segnalazione con `tickets.kind` =
+`organizer` (schema `0021`), e l'admin la accetta da Segnalazioni → Ricevute. Chi
+abilita un account passa da `enable_organizer` (`services/organizer_requests.py`), che
+chiude la richiesta e avvisa. Il ruolo sta nel token: dopo un cambio lo rinnova
+`syncRole` (`session.js`). Test in `tests/test_organizer_accounts.py`.
 
 ## Cosa resta — in ordine
 

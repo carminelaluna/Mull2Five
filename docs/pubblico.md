@@ -408,6 +408,26 @@ tiene l'evento che lo contiene e lo staff del negozio (`recipients` in
 `tickets.html`, dove si risponde dalla scheda **Ricevute** (compare solo a chi ne
 ha). Le risposte successive non mandano email.
 
+### Chiedere di organizzare
+
+Dal 16/12/2026 chi è giocatore diventa organizzatore con un modulo: **Profilo →
+Account → "Chiedi di organizzare"** (solo dal sito). Mette il nome del negozio o del
+gruppo, la città e, se vuole, che tornei farebbe. La richiesta arriva agli admin come
+segnalazione al sito (`tickets.kind` = `organizer`, schema `0021`), con l'email e la
+notifica di tutte le altre; finché aspetta non se ne manda una seconda, e nella scheda
+Account al posto del modulo c'è "Vedi la richiesta".
+
+L'admin la apre in **Segnalazioni → Ricevute** e preme **"Abilita a organizzare"**:
+l'account cambia ruolo, la richiesta riceve la risposta e si chiude, e a chi l'ha
+mandata arrivano un'email e la notifica. Per dire di no si risponde nella conversazione
+e poi si chiude: chiuderla e basta non avvisa nessuno. Dopo, la si può rimandare.
+Abilitare con l'email dal back-office chiude anche la richiesta in sospeso
+(`services/organizer_requests.py`).
+
+Il ruolo sta nel token: le pagine Account, Segnalazioni e back-office se ne accorgono e
+lo rinnovano (`syncRole` in `session.js`), così "Organizza" compare senza uscire e
+rientrare. Un profilo gestito non può chiederlo.
+
 ## Il torneo nei link
 
 Dal 15/12/2026 nei link c'è un **codice casuale** (`event.html?id=k7m2qx9dfa`,

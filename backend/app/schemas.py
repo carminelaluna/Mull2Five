@@ -1962,6 +1962,13 @@ class TicketCreate(BaseModel):
     body: Prose = Field(min_length=3, max_length=4000)
 
 
+class OrganizerRequestIn(BaseModel):
+    """Il modulo con cui un giocatore chiede di organizzare tornei."""
+    store_name: OneLine = Field(min_length=2, max_length=120)
+    city: OneLine = Field(min_length=2, max_length=120)
+    message: Prose = Field(default="", max_length=2000)
+
+
 class TicketMessageIn(BaseModel):
     body: Prose = Field(min_length=1, max_length=4000)
 
@@ -1978,6 +1985,7 @@ class TicketMessageOut(BaseModel):
 class TicketOut(BaseModel):
     id: int
     scope: str
+    kind: str = "general"
     status: str
     subject: str
     tournament_id: int | None = None

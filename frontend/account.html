@@ -55,6 +55,12 @@
           <div><span class="eyebrow">Privacy</span><h2>Il tuo account</h2></div>
         </div>
         <div class="panel account-actions">
+          <!-- Solo per chi è giocatore: lo riempie setupOrganizer (account.js) -->
+          <div id="organizeInfo" hidden>
+            <strong>Organizzare tornei</strong>
+            <p class="muted" id="organizeState"></p>
+          </div>
+          <button class="secondary" id="organizeAction" type="button" hidden></button>
           <div>
             <strong>Scarica i tuoi dati</strong>
             <p class="muted">Account, iscrizioni, liste e profili gestiti, in un file JSON.</p>
@@ -99,6 +105,30 @@
       </nav>
       <p>© 2026 Mull2Five · Non affiliato a Wizards of the Coast</p>
     </footer>
+
+    <dialog id="organizeDialog">
+      <form method="dialog" class="modal" id="organizeForm">
+        <header>
+          <div><span class="eyebrow">Account</span><h2>Chiedi di organizzare</h2></div>
+          <button class="icon-button" value="cancel" formnovalidate>×</button>
+        </header>
+        <p class="muted" style="margin-top:0">Leggiamo la richiesta e ti rispondiamo. Se va bene, il tuo account potrà creare e gestire tornei, e resta tutto quello che hai già.</p>
+        <label>Nome del negozio o del gruppo
+          <input id="organizeStore" required minlength="2" maxlength="120" autocomplete="organization" />
+        </label>
+        <label>Città
+          <input id="organizeCity" required minlength="2" maxlength="120" autocomplete="address-level2" />
+        </label>
+        <label>Che tornei vuoi organizzare? (facoltativo)
+          <textarea id="organizeMessage" maxlength="2000" style="min-height:110px"></textarea>
+        </label>
+        <p class="field-error" id="organizeError"></p>
+        <menu>
+          <button class="secondary" value="cancel" formnovalidate>Annulla</button>
+          <button class="primary" id="organizeSubmit" type="submit" value="default">Invia la richiesta</button>
+        </menu>
+      </form>
+    </dialog>
 
     <dialog id="passwordDialog">
       <form method="dialog" class="modal" id="passwordForm">

@@ -19,7 +19,7 @@ import { t as tr } from './i18n.js';
 import { $, apiFetch, fmtDate, money, session } from './organizer-common.js';
 import { myLocations, myStore, renderNegozio, setStoreReload } from './organizer-store.js';
 import { leaveCircuits, renderCircuiti, setCircuitSource } from './organizer-circuits.js';
-import { apiDownload, askLogout } from './session.js';
+import { apiDownload, askLogout, syncRole } from './session.js';
 import { withRenamed } from './saved-decks.js';
 import { confirmStart } from './start-check.js';
 import { isTournament, tournamentRef } from './tournament-link.js';
@@ -60,10 +60,10 @@ function organizerOnly() {
   main.innerHTML = `<div class="status-page">
     <div>
       <h1>${esc(tr('Questa parte è di chi organizza'))}</h1>
-      <p class="muted">${esc(tr('Il tuo account è da giocatore. Se organizzi tornei, scrivici e ti abilitiamo.'))}</p>
+      <p class="muted">${esc(tr('Il tuo account è da giocatore. Se organizzi tornei, chiedi di abilitarlo.'))}</p>
       <div class="hero-cta">
-        <a class="primary-btn" href="events.html">${esc(tr('Trova un torneo'))}</a>
-        <a class="secondary-link" href="tickets.html">${esc(tr('Scrivici'))}</a>
+        <a class="primary" href="events.html">${esc(tr('Trova un torneo'))}</a>
+        <a class="secondary" href="account.html?organizza=1">${esc(tr('Chiedi di organizzare'))}</a>
       </div>
     </div>
   </div>`;
@@ -71,6 +71,7 @@ function organizerOnly() {
 }
 
 async function init() {
+  if (session.role === 'player' && await syncRole()) { location.reload(); return; }   // abilitato da poco
   if (!organizerOnly()) return;
   $('#publicAuth').innerHTML =
     `<a class="secondary-link" href="player.html?p=${encodeURIComponent(session.pid || '')}">Profilo</a>

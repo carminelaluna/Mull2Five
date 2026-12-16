@@ -19,12 +19,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from backend.app.core.config import get_settings
 from backend.app.db import get_db
 from backend.app.models import (
     Event,
     StoreMember,
     Ticket,
+    TicketKind,
     TicketMessage,
     TicketScope,
     TicketStatus,
@@ -32,9 +32,10 @@ from backend.app.models import (
     User,
     UserRole,
 )
-from backend.app.schemas import TicketCreate, TicketMessageIn, TicketOut
-from backend.app.security import get_current_user
-from backend.app.services.notifications import notify_ticket_opened, notify_ticket_reply
+from backend.app.schemas import OrganizerRequestIn, TicketCreate, TicketMessageIn, TicketOut
+from backend.app.security import get_current_user, require_admin
+from backend.app.services.notifications import notify_ticket_opened, notify_ticket_reply, site_page
+from backend.app.services.organizer_requests import enable_organizer, new_request
 from backend.app.services.stores import managed_tournaments
 from backend.app.services.tournament_access import owns_tournament
 
@@ -46,6 +47,7 @@ def ticket_out(ticket: Ticket) -> TicketOut:
     return TicketOut(
         id=ticket.id,
         scope=ticket.scope,
+        kind=ticket.kind,
         status=ticket.status,
         subject=ticket.subject,
         tournament_id=ticket.tournament_id,
@@ -115,11 +117,6 @@ def recipients(ticket: Ticket, db: Session) -> list[User]:
     ))
 
 
-def _tickets_page() -> str:
-    settings = get_settings()
-    return f"{(settings.site_url or str(settings.frontend_url)).rstrip('/')}/tickets.html"
-
-
 @router.post("", response_model=TicketOut, status_code=201)
 def open_ticket(
     payload: TicketCreate,
@@ -143,12 +140,44 @@ def open_ticket(
     ticket.messages.append(TicketMessage(author_id=user.id, body=payload.body.strip()))
     db.add(ticket)
     db.commit()
+    return _delivered(ticket, user, db)
+
+
+def _delivered(ticket: Ticket, user: User, db: Session) -> TicketOut:
+    """Una segnalazione appena salvata: si avvisa chi la deve leggere."""
     opened = load_ticket(ticket.id, user, db)
     try:
-        notify_ticket_opened(opened, recipients(opened, db), _tickets_page())
+        notify_ticket_opened(opened, recipients(opened, db), site_page("tickets.html"))
     except Exception:  # noqa: BLE001 — è già salvata: un'email mancata non la fa sembrare fallita
         logger.exception("Email per la segnalazione %s non partita", opened.id)
     return ticket_out(opened)
+
+
+@router.post("/organizer-request", response_model=TicketOut, status_code=201)
+def request_organizer(
+    payload: OrganizerRequestIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> TicketOut:
+    """Il modulo "Chiedi di organizzare": arriva agli admin come segnalazione."""
+    return _delivered(new_request(user, payload, db), user, db)
+
+
+@router.post("/{ticket_id}/approve", response_model=TicketOut)
+def approve_organizer(
+    ticket_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)
+) -> TicketOut:
+    """Accetta una richiesta di account organizzatore: abilita chi l'ha mandata,
+    gli risponde e la chiude."""
+    ticket = load_ticket(ticket_id, admin, db)
+    if ticket.kind != TicketKind.ORGANIZER:
+        raise HTTPException(status_code=409, detail="Questa segnalazione non chiede un account organizzatore")
+    if ticket.status == TicketStatus.CLOSED:
+        raise HTTPException(status_code=409, detail="Richiesta chiusa: riaprila per accettarla")
+    if not ticket.opened_by.is_active:
+        raise HTTPException(status_code=409, detail="Questo account è stato eliminato")
+    enable_organizer(ticket.opened_by, admin, db)
+    return ticket_out(load_ticket(ticket_id, admin, db))
 
 
 @router.get("/mine", response_model=list[TicketOut])

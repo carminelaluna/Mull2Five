@@ -9,7 +9,7 @@ import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.j
 import { toast, updateAuthNav } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
-import { apiRequest, requireSession } from './session.js';
+import { apiRequest, requireSession, syncRole } from './session.js';
 
 const session = requireSession();
 const $ = (s) => document.querySelector(s);
@@ -31,8 +31,18 @@ function messaggio(m) {
   const mio = String(m.author_id) === String(session.sub);
   return `<div class="ticket-msg${mio ? ' mine' : ''}">
     <div class="muted" style="font-size:.78rem">${esc(m.author_name)} · ${esc(quando(m.created_at))}</div>
-    <div>${esc(m.body)}</div>
+    <div class="ticket-text">${esc(m.body)}</div>
   </div>`;
+}
+
+/* Una richiesta di account organizzatore: l'admin la accetta da qui. */
+const daAbilitare = (t) => _box === 'inbox' && session.role === 'admin'
+  && t.kind === 'organizer' && t.status !== 'closed';
+
+async function abilita(id) {
+  const t = _tickets.inbox.find((x) => x.id === id);
+  if (!confirm(tr('Abilitare {nome} a organizzare tornei? Glielo diciamo noi, per email e nelle notifiche.', { nome: t.opened_by_name }))) return;
+  await azione(id, '/approve');
 }
 
 function scheda(t) {
@@ -49,10 +59,11 @@ function scheda(t) {
       </div>
       <span class="pill ${stato.cls}">${esc(tr(stato.label))}</span>
     </div>
-    <div style="margin-top:10px">
+    <div class="ticket-actions">
       <button class="mini-button" data-open="${t.id}" type="button">
         ${esc(aperta ? tr('Chiudi conversazione') : tr('Apri conversazione ({n})', { n: t.messages.length }))}
       </button>
+      ${daAbilitare(t) ? `<button class="mini-button primary" data-approve="${t.id}" type="button">${esc(tr('Abilita a organizzare'))}</button>` : ''}
     </div>
     ${aperta ? `<div class="ticket-thread">${t.messages.map(messaggio).join('')}
       ${t.status === 'closed'
@@ -85,6 +96,9 @@ async function load() {
   // La scheda "Ricevute" esiste solo per chi organizza o tiene il sito.
   $('[data-box="inbox"]').hidden = !_tickets.inbox.length;
   render();
+  // Richiesta accettata: il ruolo nuovo entra nel menu senza uscire e rientrare.
+  if (session.role === 'player' && _tickets.mine.some((t) => t.kind === 'organizer' && t.status === 'closed')
+      && await syncRole()) location.reload();
 }
 
 async function azione(id, path, body) {
@@ -155,6 +169,8 @@ onReady(async () => {
     } else if (btn.dataset.send) {
       const testo = document.querySelector(`[data-reply="${btn.dataset.send}"]`).value.trim();
       if (testo) azione(btn.dataset.send, '/messages', { body: testo });
+    } else if (btn.dataset.approve) {
+      abilita(+btn.dataset.approve);
     } else if (btn.dataset.close) {
       azione(btn.dataset.close, '/close');
     } else if (btn.dataset.reopen) {

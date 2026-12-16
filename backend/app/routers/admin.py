@@ -23,6 +23,7 @@ from backend.app.schemas import (
 )
 from backend.app.security import require_admin
 from backend.app.services import wizards_locator
+from backend.app.services.organizer_requests import enable_organizer as make_organizer
 from backend.app.services.registrations import counts_as_registered
 from backend.app.services.stores import (
     only_organizer_of_open_tournaments,
@@ -138,19 +139,15 @@ def test_alert(admin: User = Depends(require_admin)) -> dict:
 @router.post("/organizers", response_model=UserOut)
 def enable_organizer(
     payload: AdminOrganizerIn,
-    _: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> User:
-    """Abilita un account a organizzare. Dalla registrazione non si sceglie più."""
+    """Abilita un account a organizzare. Se l'aveva chiesto dal suo profilo, la
+    richiesta si chiude."""
     user = db.scalar(select(User).where(User.email == payload.email.lower(), User.is_active.is_(True)))
     if not user:
         raise HTTPException(status_code=404, detail="Nessun account con questa email: deve prima registrarsi")
-    if user.guardian_id or user.is_guest:
-        raise HTTPException(status_code=409, detail="Un profilo gestito non può organizzare")
-    if user.role != UserRole.PLAYER:
-        raise HTTPException(status_code=409, detail="Questo account può già organizzare")
-    user.role = UserRole.ORGANIZER
-    db.commit()
+    make_organizer(user, admin, db)
     db.refresh(user)
     return user
 

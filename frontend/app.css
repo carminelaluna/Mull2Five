@@ -1504,6 +1504,9 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
   padding: 10px 12px; border-radius: 10px; background: var(--panel-2);
   border: 1px solid var(--line); max-width: 46rem;
 }
+.ticket-text { white-space: pre-line; overflow-wrap: anywhere; }
+.ticket-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ticket-actions .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ticket-msg.mine { margin-left: auto; background: var(--accent-dim); border-color: var(--accent); }
 
 /* La finestra degli abbinamenti a mano: una riga per tavolo. */

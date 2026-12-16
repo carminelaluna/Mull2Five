@@ -177,3 +177,96 @@ def test_answers_to_a_logged_in_account_are_never_cached(client):
     headers = _login(client, "cache@example.com")
     assert client.get("/api/tournaments/mine", headers=headers).headers["cache-control"] == "no-store"
     assert "cache-control" not in client.get("/api/tournaments").headers
+
+
+# ── Il modulo "Chiedi di organizzare" ─────────────────────────
+
+REQUEST = {"store_name": "La Tana", "city": "Roma", "message": "Modern il venerdì"}
+
+
+def _ask(client, headers, **changes):
+    return client.post("/api/tickets/organizer-request", headers=headers, json={**REQUEST, **changes})
+
+
+def test_a_player_asks_and_an_admin_accepts(client, db_session, monkeypatch):
+    mails = []
+    monkeypatch.setattr("backend.app.services.notifications.send_email",
+                        lambda to, subject, *rest, **kw: mails.append((to, subject)))
+    admin = _admin(client, db_session)
+    player = _login(client, "chiede@example.com")
+
+    asked = _ask(client, player)
+    assert asked.status_code == 201, asked.text
+    ticket = asked.json()
+    assert ticket["kind"] == "organizer" and ticket["scope"] == "admin"
+    assert ticket["subject"] == "Account organizzatore: La Tana"
+    assert ticket["messages"][0]["body"] == "Negozio o gruppo: La Tana\nCittà: Roma\n\nModern il venerdì"
+    assert mails == [("org-admin@example.com", "Nuova segnalazione: Account organizzatore: La Tana")]
+    assert [t["id"] for t in client.get("/api/tickets/inbox", headers=admin).json()] == [ticket["id"]]
+    # Chiedere non basta, e una seconda richiesta aspetta la prima.
+    assert client.get("/api/auth/me", headers=player).json()["role"] == "player"
+    assert _ask(client, player).status_code == 409
+
+    done = client.post(f"/api/tickets/{ticket['id']}/approve", headers=admin)
+    assert done.status_code == 200, done.text
+    assert done.json()["status"] == "closed" and "Ora puoi organizzare" in done.json()["messages"][-1]["body"]
+    assert mails[1:] == [("chiede@example.com", "Ora puoi organizzare tornei")]
+    bell = client.get("/api/notifications", headers=player).json()["items"]
+    assert [n["kind"] for n in bell] == ["ticket_reply"]
+    # La sessione aperta resta buona, e il token rinnovato ha il ruolo nuovo.
+    renewed = client.post("/api/auth/refresh", headers=player).json()["access_token"]
+    assert _tournament(client, {"Authorization": f"Bearer {renewed}"}).status_code == 201
+    assert client.post(f"/api/tickets/{ticket['id']}/approve", headers=admin).status_code == 409
+
+
+def test_only_an_admin_accepts_and_only_a_request(client, db_session):
+    admin = _admin(client, db_session)
+    organizer = _login(client, "curioso@example.com", role="organizer")
+    player = _login(client, "furbo@example.com")
+    ticket = _ask(client, player).json()
+    for headers in (player, organizer):
+        assert client.post(f"/api/tickets/{ticket['id']}/approve", headers=headers).status_code == 403
+
+    plain = client.post("/api/tickets", headers=player, json={
+        "scope": "admin", "kind": "organizer", "subject": "Ciao", "body": "Una domanda"}).json()
+    assert plain["kind"] == "general"
+    assert client.post(f"/api/tickets/{plain['id']}/approve", headers=admin).status_code == 409
+    assert client.get("/api/auth/me", headers=player).json()["role"] == "player"
+
+
+def test_who_cannot_ask(client, db_session):
+    admin = _admin(client, db_session)
+    organizer = _login(client, "gia-org@example.com", role="organizer")
+    assert _ask(client, organizer).status_code == 409
+    assert _ask(client, admin).status_code == 409
+    parent = _login(client, "genitore-org@example.com")
+    child = client.post("/api/admin/profiles", headers=admin, json={
+        "guardian_email": "genitore-org@example.com", "display_name": "Sara"}).json()
+    assert _ask(client, {**parent, "X-Act-As": str(child["id"])}).status_code == 409
+    assert _ask(client, parent, store_name=" ").status_code == 422
+    assert client.post("/api/tickets/organizer-request", json=REQUEST).status_code == 401
+
+
+def test_a_refused_request_can_be_sent_again(client, db_session):
+    admin = _admin(client, db_session)
+    player = _login(client, "riprova@example.com")
+    first = _ask(client, player).json()
+    client.post(f"/api/tickets/{first['id']}/messages", headers=admin, json={"body": "Dicci di più"})
+    client.post(f"/api/tickets/{first['id']}/close", headers=admin)
+    assert client.post(f"/api/tickets/{first['id']}/approve", headers=admin).status_code == 409
+    second = _ask(client, player, message="")
+    assert second.status_code == 201 and second.json()["messages"][0]["body"].endswith("Città: Roma")
+
+    # Abilitato dal back-office con l'email: la richiesta in sospeso si chiude lo stesso.
+    assert client.post("/api/admin/organizers", headers=admin,
+                       json={"email": "riprova@example.com"}).status_code == 200
+    mine = {t["id"]: t["status"] for t in client.get("/api/tickets/mine", headers=player).json()}
+    assert mine == {first["id"]: "closed", second.json()["id"]: "closed"}
+
+
+def test_a_deleted_account_is_not_enabled(client, db_session):
+    admin = _admin(client, db_session)
+    player = _login(client, "sparito@example.com")
+    ticket = _ask(client, player).json()
+    assert client.delete("/api/auth/me", headers=player).status_code == 200
+    assert client.post(f"/api/tickets/{ticket['id']}/approve", headers=admin).status_code == 409

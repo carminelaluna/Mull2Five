@@ -8,9 +8,9 @@ import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.j
 import { busy } from './form-state.js';
 import { t as tr } from './i18n.js';
 import { actingAs, actingBanner, bindActingBanner } from './acting.js';
-import { toast, updateAuthNav } from './catalog.js';
+import { fmtDate, toast, updateAuthNav } from './catalog.js';
 import { renderProfileTabs } from './profile-tabs.js';
-import { apiRequest, clearToken, googleErrorText, logout, requireSession, setToken, startGoogleLink } from './session.js';
+import { apiRequest, clearToken, googleErrorText, logout, requireSession, setToken, startGoogleLink, syncRole } from './session.js';
 
 const session = requireSession();
 // Come in "Le mie iscrizioni": chi gestisce il profilo di un figlio scarica,
@@ -120,6 +120,64 @@ async function setupGoogle() {
   });
 }
 
+/* Chi è giocatore chiede di organizzare: il modulo arriva fra le segnalazioni
+   di chi tiene il sito, che lo accetta da lì. È del proprio account: mentre si
+   gestisce il profilo di un figlio non compare. */
+async function setupOrganizer() {
+  if (session.role !== 'player' || actingAs()) return;
+  if (await syncRole()) { location.reload(); return; }   // abilitato da poco
+  const own = (path, opts = {}) => apiRequest(path, { requireLogin: true, ...opts });
+  const $ = (s) => document.querySelector(s);
+  const btn = $('#organizeAction');
+  const dialog = $('#organizeDialog');
+  const error = $('#organizeError');
+  let pending;
+
+  function render(request) {
+    pending = request;
+    $('#organizeState').textContent = pending
+      ? tr('Richiesta inviata il {data}. La risposta arriva nelle notifiche e in Segnalazioni.', { data: fmtDate(pending.created_at) })
+      : tr('Hai un negozio o un gruppo di gioco? Chiedi di creare e gestire i tuoi tornei.');
+    btn.textContent = pending ? tr('Vedi la richiesta') : tr('Chiedi di organizzare');
+    $('#organizeInfo').hidden = btn.hidden = false;
+  }
+  function open() {
+    $('#organizeForm').reset();
+    error.textContent = '';
+    dialog.showModal();
+  }
+
+  let mine;
+  try { mine = await own('/tickets/mine'); } catch { return; }
+  render(mine.find((t) => t.kind === 'organizer' && t.status !== 'closed'));
+  btn.addEventListener('click', () => { if (pending) location.href = 'tickets.html'; else open(); });
+  $('#organizeForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    error.textContent = '';
+    busy($('#organizeSubmit'), true);
+    try {
+      render(await own('/tickets/organizer-request', {
+        method: 'POST',
+        body: JSON.stringify({
+          store_name: $('#organizeStore').value.trim(),
+          city: $('#organizeCity').value.trim(),
+          message: $('#organizeMessage').value.trim(),
+        }),
+      }));
+      dialog.close();
+      toast(tr('Richiesta inviata. Ti rispondiamo in Segnalazioni.'));
+    } catch (err) {
+      error.textContent = err.message;
+    } finally {
+      busy($('#organizeSubmit'), false);
+    }
+  });
+  if (new URLSearchParams(location.search).has('organizza')) {
+    history.replaceState(null, '', location.pathname);
+    if (!pending) open();
+  }
+}
+
 /* Password ed email, da dentro l'account: sempre il proprio, non quello di un
    figlio (niente X-Act-As). Entrambe chiedono la password di adesso; l'email
    cambia solo col clic sul link che arriva alla casella nuova. */
@@ -189,6 +247,7 @@ onReady(() => {
     bindActingBanner(document.querySelector('#actingBar'));
   }
   setupAccount();
+  setupOrganizer();
   setupCredentials();
   setupGoogle();
 });

@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
     from backend.app.models import Registration, Ticket, Tournament, User
 
+from backend.app.core.config import get_settings
 from backend.app.models import TournamentStatus
 from backend.app.services.email import Sender, event_announcement_html, send_email
 from backend.app.services.inbox import TICKETS_URL, event_url, live_url, notify
@@ -293,6 +294,24 @@ def notify_ticket_reply(ticket: "Ticket", body: str, recipients: list["User"]) -
     notify(object_session(ticket), [user.id for user in recipients], "ticket_reply",
            context=ticket.tournament.name if ticket.tournament else "", title=ticket.subject,
            body=body, url=TICKETS_URL)
+
+
+def site_page(path: str) -> str:
+    settings = get_settings()
+    return f"{(settings.site_url or str(settings.frontend_url)).rstrip('/')}/{path}"
+
+
+def notify_organizer_enabled(user: "User", request: "Ticket | None", welcome: str) -> None:
+    """Un giocatore ora organizza. Un'email, perché è una volta sola e magari non
+    ha il sito aperto; nella campanella è la risposta alla sua richiesta."""
+    if request:
+        notify_ticket_reply(request, welcome, [user])
+    if not user.email:
+        return
+    body = (f"Ciao {user.display_name},\n\n{welcome}\n\n"
+            f"{site_page('organizer.html')}\n\nMull2Five")
+    send_email(user.email, "Ora puoi organizzare tornei", body,
+               event_announcement_html("Il tuo account", "Ora puoi organizzare tornei", body))
 
 
 def notify_payment_confirmed(registration: "Registration", amount: float) -> None:

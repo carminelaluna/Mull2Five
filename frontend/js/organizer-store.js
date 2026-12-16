@@ -362,7 +362,7 @@ function bindOrganizersPanel() {
       const user = await apiFetch('/admin/organizers', {
         method: 'POST', body: JSON.stringify({ email: $('#oaEmail').value.trim() }),
       });
-      result.textContent = tr('{nome} ora può organizzare. Se è già dentro al sito, deve uscire e rientrare.', { nome: user.display_name });
+      result.textContent = tr("{nome} ora può organizzare. Gliel'abbiamo scritto per email.", { nome: user.display_name });
       $('#oaEmail').value = '';
       renderOrganizers();
     } catch (err) {

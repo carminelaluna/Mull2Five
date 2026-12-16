@@ -315,6 +315,7 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
   Wizards Locator**, gli **account organizzatore** e la creazione dei **profili dei
   minori**. In "Account organizzatore" si abilita con l'email chi ha già un account,
   e sotto c'è l'elenco di chi può organizzare: "Rendi giocatore" gli toglie il
-  permesso e chiude le sue sessioni. Non si può finché ha tornei aperti che nessun
+  permesso e chiude le sue sessioni. Chi l'ha chiesto dal profilo si abilita
+  anche da Segnalazioni → Ricevute. Non si può finché ha tornei aperti che nessun
   altro gestisce, né finché è l'unico titolare di un negozio con altro staff: prima
   si nomina un altro titolare. I tornei e il negozio restano: se lo si riabilita li ritrova.

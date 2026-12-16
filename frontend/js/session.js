@@ -256,10 +256,23 @@ export async function apiDownload(path, filename) {
  * (password cambiata, uscita da tutti i dispositivi) la sessione si chiude.
  */
 export async function refreshSession(now = Date.now()) {
-  const token = getToken();
-  const payload = decodeToken(token);
+  const payload = decodeToken();
   if (!payload || payload.exp * 1000 <= now) return false;
   if (!payload.iat || now / 1000 - payload.iat < REFRESH_AFTER_SECONDS) return false;
+  return renewToken();
+}
+
+/**
+ * Il ruolo sta scritto nel token: chi è appena stato abilitato a organizzare ha
+ * ancora quello di prima. Vero se è cambiato e il token nuovo è già al suo posto.
+ */
+export async function syncRole() {
+  const before = getSession()?.role;
+  return Boolean(before) && await renewToken() && getSession()?.role !== before;
+}
+
+async function renewToken() {
+  const token = getToken();
   try {
     const r = await fetch(`${API}/auth/refresh`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     const renewed = r.ok ? (await r.json()).access_token : null;

@@ -12,7 +12,9 @@ l'**incarico su un torneo**.
   nemmeno i tornei che aveva creato (`can_organize` in `services/stores.py`).
 - **Organizzatore** — lo si sceglie alla registrazione sul sito, con password o con
   Google (dal 02/12 al 14/12/2026 non si poteva). Chi si era registrato come
-  giocatore, o dall'app, lo abilita un admin (Negozio → "Account organizzatore") o il
+  giocatore, o dall'app, lo **chiede dal suo profilo** (Account → "Chiedi di
+  organizzare", `docs/pubblico.md`) e un admin accetta dalle Segnalazioni. Un admin può
+  anche abilitarlo con l'email (Negozio → "Account organizzatore"), e così il
   titolare di un negozio, aggiungendolo allo staff (ma allora i tornei li
   gestisce e non li crea). Un admin può riportare chiunque a giocatore, dallo
   stesso riquadro. Fa tutto quello che fa un giocatore, più il back-office: i

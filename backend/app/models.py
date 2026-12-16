@@ -1218,6 +1218,13 @@ class TicketScope(StrEnum):
     ADMIN = "admin"
 
 
+class TicketKind(StrEnum):
+    """Una segnalazione scritta a mano, o il modulo "Chiedi di organizzare" del
+    profilo, che l'admin accetta con un pulsante (services/organizer_requests.py)."""
+    GENERAL = "general"
+    ORGANIZER = "organizer"
+
+
 class TicketStatus(StrEnum):
     OPEN = "open"          # aperta, nessuno ha ancora risposto
     ANSWERED = "answered"  # risposta data, si aspetta il giocatore
@@ -1239,6 +1246,7 @@ class Ticket(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     opened_by_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     scope: Mapped[str] = mapped_column(String(20), default=TicketScope.ADMIN, server_default="admin")
+    kind: Mapped[str] = mapped_column(String(20), default=TicketKind.GENERAL, server_default="general")
     # Il torneo di cui si parla: decide anche quale organizzatore la legge.
     tournament_id: Mapped[int | None] = mapped_column(
         ForeignKey("tournaments.id", ondelete="SET NULL"), nullable=True, index=True
