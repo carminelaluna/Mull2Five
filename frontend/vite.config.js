@@ -64,6 +64,7 @@ export default defineConfig({
         'confirm-email':   'confirm-email.html',   // il link che conferma la nuova email
         /* Pagine di servizio: errore, ringraziamento, testi legali */
         'not-found':       '404.html',
+        iphone:            'iphone.html',         // il sito sulla schermata Home dell'iPhone
         tester:            'tester.html',         // l'invito a provare l'app Android
         grazie:            'grazie.html',          // dopo l'iscrizione e il pagamento
         privacy:           'privacy.html',

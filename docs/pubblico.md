@@ -299,6 +299,27 @@ nuovo vuole la sua frase in `phrase()` (e nell'app), o compare come "Notifica".
 L'app Android le mette anche fra le notifiche del telefono, all'istante se c'è
 Firebase (`services/fcm.py`): vedi `docs/android.md`.
 
+### A sito chiuso: computer e iPhone
+
+In fondo al menu della campanella, e in "Le mie iscrizioni", si accendono le
+notifiche su quel dispositivo: da lì in poi arriva tutto quello che finisce nella
+campanella, anche a sito chiuso. Uscendo dall'account si spengono; "Esci da tutti
+i dispositivi" e il cambio di password le fermano ovunque.
+
+**Su iPhone e iPad** funzionano solo col sito aggiunto alla schermata Home (iOS
+16.4 o più recente). In Safari la riga della campanella porta a **`iphone.html`**,
+che spiega i passaggi: Condividi, "Aggiungi alla schermata Home", entrare di
+nuovo dall'icona, accendere le notifiche. Il passaggio sulle notifiche compare
+solo se il server le può mandare.
+
+Come è fatta: `js/push.js` iscrive il browser, `services/browser_push.py` manda.
+Il messaggio è cifrato per quel browser, quindi dentro c'è già la frase, nella
+lingua che aveva la pagina: un tipo nuovo vuole la sua frase anche in `headline()`,
+uguale a quella di `phrase()` (lo controlla `tests/test_browser_push.py`). Il
+service worker (`public/sw.js`) lo registra solo chi accende le notifiche, e non
+tocca l'API né gli altri siti: la CSP gli bloccherebbe le immagini delle carte.
+Servono le chiavi su Render: `docs/hosting.md`, "Le notifiche del browser".
+
 ## Le mie liste
 
 `decks.html`. Un costruttore con ricerca carte e controllo delle regole del

@@ -10,6 +10,7 @@
  */
 import { esc } from './escape.js';
 import { getLang, t as tr } from './i18n.js';
+import { disablePush, enablePush, pushStatus } from './push.js';
 import { apiRequest, getSession } from './session.js';
 
 const PAGE = 30;
@@ -83,6 +84,45 @@ function itemHtml(n) {
     : `<div class="${cls}">${inner}</div>`;
 }
 
+/**
+ * In fondo al menu: riceverle anche a sito chiuso, su questo dispositivo. Su
+ * iPhone prima serve l'icona in Home, e la riga porta alle istruzioni. Dove non
+ * si può (browser vecchio, server senza chiavi) la riga non c'è.
+ */
+export function pushRowHtml(status) {
+  const row = (text, action = '') => `<span>${esc(text)}</span>${action}`;
+  const button = (label) => `<button class="secondary" type="button">${esc(label)}</button>`;
+  switch (status) {
+    case 'default': return row(tr('Ricevile anche a sito chiuso'), button(tr('Attiva')));
+    case 'subscribed': return row(tr('Attive su questo dispositivo'), button(tr('Disattiva')));
+    case 'denied': return row(tr('Le notifiche sono bloccate: si sbloccano dalle impostazioni del browser.'));
+    case 'install': return row(tr("Ricevile sull'iPhone, come un'app"),
+      `<a class="secondary" href="/iphone.html">${esc(tr('Come si fa'))}</a>`);
+    default: return '';
+  }
+}
+
+function mountPushRow(box) {
+  const paint = async () => {
+    const status = await pushStatus().catch(() => 'unsupported');
+    box.innerHTML = pushRowHtml(status);
+    box.hidden = !box.innerHTML;
+    box.querySelector('button')?.addEventListener('click', async (e) => {
+      e.stopPropagation();   // la riga si ridisegna: il clic non deve sembrare fuori dal menu
+      e.currentTarget.disabled = true;
+      e.currentTarget.textContent = tr('Un momento…');   // la prima volta ci mette anche dieci secondi
+      let failed = false;
+      try {
+        if (status === 'subscribed') await disablePush();
+        else failed = !(await enablePush()) && Notification.permission === 'granted';
+      } catch { failed = true; }
+      await paint();
+      if (failed) box.querySelector('span').textContent = tr('Non è riuscito: riprova fra poco.');
+    });
+  };
+  return paint;
+}
+
 export function mountInbox(header = document.querySelector('.public-header')) {
   if (!header || !getSession() || header.querySelector('.inbox')) return;
 
@@ -103,10 +143,12 @@ export function mountInbox(header = document.querySelector('.public-header')) {
   panel.setAttribute('aria-label', tr('Notifiche'));
   panel.innerHTML = `<header><h2>${esc(tr('Notifiche'))}</h2></header>
     <div class="inbox-list" data-list></div>
-    <button class="secondary inbox-more" type="button" data-more hidden>${esc(tr('Mostra le precedenti'))}</button>`;
+    <button class="secondary inbox-more" type="button" data-more hidden>${esc(tr('Mostra le precedenti'))}</button>
+    <footer class="inbox-push" data-push hidden></footer>`;
   document.body.append(panel);
   const list = panel.querySelector('[data-list]');
   const more = panel.querySelector('[data-more]');
+  const paintPush = mountPushRow(panel.querySelector('[data-push]'));
   let loaded = 0;
 
   const showCount = (unread) => {
@@ -127,7 +169,10 @@ export function mountInbox(header = document.querySelector('.public-header')) {
     const box = bell.getBoundingClientRect();
     panel.style.top = `${Math.round(box.bottom + 10)}px`;
     // clientWidth e non innerWidth: la barra di scorrimento non è spazio della pagina.
-    panel.style.right = `${Math.max(8, Math.round(document.documentElement.clientWidth - box.right))}px`;
+    // Sotto la campanella, finché ci sta: sul telefono il menu è largo quasi quanto lo schermo.
+    const screen = document.documentElement.clientWidth;
+    const right = Math.min(screen - box.right, screen - panel.offsetWidth - 8);
+    panel.style.right = `${Math.max(8, Math.round(right))}px`;
   };
 
   const load = async (offset) => {
@@ -158,11 +203,12 @@ export function mountInbox(header = document.querySelector('.public-header')) {
   const open = () => {
     list.innerHTML = '';
     more.hidden = true;
-    place();
     panel.hidden = false;
+    place();   // da aperto: prima non ha una larghezza
     bell.setAttribute('aria-expanded', 'true');
     addEventListener('resize', place);
     load(0);
+    paintPush();
   };
 
   bell.addEventListener('click', () => (panel.hidden ? open() : close()));

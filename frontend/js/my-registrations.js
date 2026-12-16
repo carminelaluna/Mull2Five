@@ -795,6 +795,12 @@ async function setupPushToggle() {
   try { push = await import('./push.js'); } catch { return; }
   const status = await push.pushStatus();
   if (status === 'unsupported' || status === 'disabled') return;  // niente bottone
+  if (status === 'install') {   // iPhone in Safari: prima serve l'icona in Home
+    btn.textContent = '🔔 Notifiche su iPhone';
+    btn.hidden = false;
+    btn.addEventListener('click', () => location.assign('/iphone.html'));
+    return;
+  }
 
   const paint = (s) => {
     if (s === 'subscribed') { btn.textContent = '🔕 Disattiva notifiche'; btn.dataset.on = '1'; }
@@ -810,7 +816,7 @@ async function setupPushToggle() {
       if (btn.dataset.on) { await push.disablePush(); toast('Notifiche disattivate.'); paint('default'); }
       else {
         const ok = await push.enablePush();
-        if (ok) { toast('Notifiche attivate! Riceverai annunci e nuovi round.'); paint('subscribed'); }
+        if (ok) { toast('Notifiche attivate su questo dispositivo.'); paint('subscribed'); }
         else { toast('Permesso negato o non disponibile.'); paint(await push.pushStatus()); }
       }
     } catch (err) { toast('Errore notifiche: ' + err.message); }

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mull2Five sul tuo iPhone — Mull2Five</title>
+    <meta name="description" content="Aggiungi Mull2Five alla schermata Home dell'iPhone: si apre come un'app, con la sua icona, e ti avvisa quando esce il turno." />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0d0d0f" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mull2Five" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:title" content="Mull2Five sul tuo iPhone — Mull2Five" />
+    <meta property="og:description" content="Aggiungi Mull2Five alla schermata Home dell'iPhone: si apre come un'app, con la sua icona, e ti avvisa quando esce il turno." />
+    <meta property="og:url" content="__SITE_URL__/iphone.html" />
+    <meta property="og:image" content="__SITE_URL__/og-image-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Mull2Five — tornei di Magic vicino a te" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="__SITE_URL__/og-image-1200x630.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header class="public-header">
+      <a class="brand" href="/">
+        <img src="/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" class="brand-logo" />
+      </a>
+      <nav class="public-nav" aria-label="Navigazione">
+        <a href="/events.html">Eventi</a>
+        <a href="/stores.html">Negozi</a>
+        <a href="/circuits.html">Circuiti</a>
+        <a href="/decklists.html">Metagame</a>
+        <a href="/organizer.html">Organizza</a>
+      </nav>
+      <div class="public-auth" id="publicAuth"></div>
+    </header>
+
+    <!-- Ci porta la campanella, da un iPhone in Safari (js/inbox.js). I pezzi con
+         data-needs-push li mostra info-page.js, se il server può mandare notifiche. -->
+    <main class="public-main">
+      <section class="panel thanks-card">
+        <span class="eyebrow">iPhone e iPad</span>
+        <h1>Mull2Five sul tuo iPhone</h1>
+        <p>Aggiungilo alla schermata Home: si apre come un'app, con la sua icona. Non c'è niente da scaricare.</p>
+        <ol class="thanks-steps">
+          <li>
+            <span class="step-mark" aria-hidden="true">1</span>
+            <div class="step-text">
+              <strong>Apri mull2five.it con Safari</strong>
+              <p class="muted">Se sei arrivato qui da WhatsApp o Telegram, apri prima la pagina in Safari.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-mark" aria-hidden="true">2</span>
+            <div class="step-text">
+              <strong>Aggiungilo alla schermata Home</strong>
+              <p class="muted">Tocca Condividi, il quadrato con la freccia in su, poi «Aggiungi alla schermata Home». Se non vedi Condividi, tocca prima i tre puntini.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-mark" aria-hidden="true">3</span>
+            <div class="step-text">
+              <strong>Aprilo dall'icona ed entra</strong>
+              <p class="muted">La prima volta serve di nuovo l'accesso, anche se in Safari eri già dentro.</p>
+            </div>
+          </li>
+          <li data-needs-push hidden>
+            <span class="step-mark" aria-hidden="true">4</span>
+            <div class="step-text">
+              <strong>Accendi le notifiche</strong>
+              <p class="muted">Tocca la campanella in alto, poi «Attiva». Ti avvisiamo quando esce il turno, quando c'è un risultato da confermare e per gli annunci. Serve iOS 16.4 o più recente.</p>
+            </div>
+          </li>
+        </ol>
+        <h2 class="tester-help-title">Se qualcosa non va</h2>
+        <details class="tester-help" data-needs-push hidden>
+          <summary>Le notifiche non arrivano</summary>
+          <p class="muted">Controlla di aver aperto Mull2Five dall'icona, non da Safari. Poi guarda in Impostazioni, Notifiche, Mull2Five: devono essere consentite.</p>
+        </details>
+        <details class="tester-help">
+          <summary>C'è anche sull'App Store?</summary>
+          <p class="muted">Non ancora. Dalla schermata Home hai già tutto quello che c'è sul sito.</p>
+        </details>
+        <details class="tester-help">
+          <summary>Come si toglie</summary>
+          <p class="muted">Tieni premuta l'icona e toglila, come una app qualsiasi. Il tuo account resta.</p>
+        </details>
+        <p class="muted">Qualcosa non funziona? <a class="tester-report" href="/tickets.html">Scrivilo da Segnalazioni</a></p>
+      </section>
+    </main>
+
+    <footer class="public-footer">
+      <nav aria-label="Informazioni legali">
+        <a href="/privacy.html">Privacy</a>
+        <a href="/termini.html">Termini</a>
+        <a href="/cookie.html">Cookie</a>
+        <a href="/docs">API</a>
+      </nav>
+      <p>© 2026 Mull2Five · Non affiliato a Wizards of the Coast</p>
+    </footer>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="js/info-page.js"></script>
+    <script type="module" src="js/site.js"></script>
+  </body>
+</html>

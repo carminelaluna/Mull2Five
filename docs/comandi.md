@@ -586,6 +586,18 @@ Render; se c'è ma è sbagliata, nei log di Render si legge `FCM: risposta …` 
 `FCM_SERVICE_ACCOUNT non è il JSON di una chiave di servizio`. Nel frattempo le
 notifiche arrivano lo stesso, ogni 15 minuti.
 
+### Le notifiche del browser (o dell'iPhone) non arrivano
+Prima le chiavi: `enabled` deve essere `True`.
+```powershell
+Invoke-RestMethod https://mull2five.it/api/push/vapid-key
+```
+Con `False` mancano `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` su Render
+(`hosting.md`, "Le notifiche del browser"). Con `True`, nei log di Render si cerca
+`Web push: risposta`: un 403 da `web.push.apple.com` vuol dire chiavi o
+`VAPID_SUBJECT` sbagliati, o chiavi cambiate dopo che il browser si era iscritto
+(lì si disattivano e riattivano dalla campanella). Sull'iPhone funzionano solo
+aprendo il sito dall'icona in Home: `https://mull2five.it/iphone.html`.
+
 ### Ricompilare
 ```powershell
 powershell -ExecutionPolicy Bypass -File android\compila.ps1 -Ambiente staging

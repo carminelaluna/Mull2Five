@@ -407,6 +407,11 @@ def export_my_data(
              "last_seen_at": device.last_seen_at.isoformat()}
             for device in db.scalars(select(DeviceToken).where(DeviceToken.user_id == user.id))
         ],
+        # I browser con le notifiche accese: lingua e data, non l'indirizzo.
+        "browsers": [
+            {"language": browser.lang, "registered_at": browser.created_at.isoformat()}
+            for browser in db.scalars(select(PushSubscription).where(PushSubscription.user_id == user.id))
+        ],
         "registrations": registrations_of(user.id),
         "tickets": tickets_of(user.id),
     }

@@ -1,16 +1,15 @@
 /**
  * Service Worker — Mull2Five.
  * Strategia: le pagine HTML dalla rete (la cache solo da offline), cosi' dopo
- * un aggiornamento non si vede la versione vecchia; i file con l'hash nel nome
- * (/assets/) dalla cache, perche' a ogni build cambiano nome; l'API dalla rete.
- * Riceve anche le notifiche Web Push.
+ * un aggiornamento non si vede la versione vecchia. I file con
+ * l'hash nel nome (/assets/) li tiene gia' il browser per un anno: qui
+ * resterebbero per sempre anche quelli delle versioni vecchie.
+ * Riceve anche le notifiche, e lo registra solo chi le accende (js/push.js).
  */
 
-const CACHE = 'mull2five-v3';   // nuova versione: pagine e manifest in cache si riscaricano
+const CACHE = 'mull2five-v4';   // nuova versione: pagine e manifest in cache si riscaricano
 
-/* Solo file che hanno lo stesso nome in sviluppo e nella build. JS e CSS nella
-   build prendono un nome con l'hash (/assets/...): finiscono in cache al primo
-   uso, dal gestore fetch qui sotto. */
+/* Solo file che hanno lo stesso nome in sviluppo e nella build. */
 const STATIC = [
   '/', '/index.html', '/login.html', '/event.html', '/my-registrations.html',
   '/player.html', '/organizer.html', '/control.html',
@@ -35,38 +34,37 @@ self.addEventListener('activate', e => {
   );
 });
 
+/* La copia si fa subito: dopo, la pagina ha gia' letto la risposta e non si puo' piu'. */
+function keep(request, resp) {
+  if (!resp.ok || request.method !== 'GET') return;
+  const copy = resp.clone();
+  caches.open(CACHE).then((c) => c.put(request, copy)).catch(() => {});
+}
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-
-  /* API calls: network-first, fallback offline message */
-  if (url.pathname.startsWith('/api/') || url.hostname !== location.hostname) {
-    e.respondWith(
-      fetch(e.request).catch(() =>
-        new Response(JSON.stringify({ detail: 'Offline — dati non disponibili.' }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } })
-      )
-    );
-    return;
-  }
+  /* L'API, i file con l'hash e gli altri siti vanno per la loro strada. Le immagini
+     delle carte soprattutto: chieste da qui le bloccherebbe la CSP (connect-src). */
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/assets/')) return;
 
   /* Pagine: prima la rete, la cache solo come rete di sicurezza offline. */
   if (e.request.mode === 'navigate' || e.request.destination === 'document') {
     e.respondWith(
       fetch(e.request)
         .then((resp) => {
-          if (resp.ok) caches.open(CACHE).then((c) => c.put(e.request, resp.clone()));
+          if (!url.search) keep(e.request, resp);   // negli indirizzi ci sono anche i codici del reset password
           return resp;
         })
-        .catch(() => caches.match(e.request).then((cached) => cached || caches.match('/index.html')))
+        .catch(() => caches.match(e.request, { ignoreSearch: true }).then((cached) => cached || caches.match('/index.html')))
     );
     return;
   }
 
-  /* Static assets: cache-first, update in background */ // (push handlers sotto)
+  /* Icone, font e simili: dalla cache, e intanto si aggiornano. */
   e.respondWith(
     caches.match(e.request).then(cached => {
       const network = fetch(e.request).then(resp => {
-        if (resp.ok) caches.open(CACHE).then(c => c.put(e.request, resp.clone()));
+        keep(e.request, resp);
         return resp;
       });
       return cached || network;
@@ -76,8 +74,8 @@ self.addEventListener('fetch', e => {
 
 
 /* ── Web Push ───────────────────────────────────────────
-   Riceve le notifiche dal backend (annunci, nuovi round) e le mostra anche
-   quando la tab è chiusa. Il click apre/focalizza l'app sulla URL indicata. */
+   Riceve dal server quello che finisce nella campanella, gia' scritto nella lingua
+   giusta (services/browser_push.py), e lo mostra anche a sito chiuso. Il click apre/focalizza l'app sulla URL indicata. */
 self.addEventListener('push', e => {
   let data = { title: 'Mull2Five', body: '', url: '/my-registrations.html' };
   try { data = { ...data, ...(e.data ? e.data.json() : {}) }; } catch { /* payload non-JSON */ }

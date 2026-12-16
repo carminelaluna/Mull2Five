@@ -122,7 +122,7 @@ pannello) e **non fa backup**: per quello c'è il passo 6.
    `true`, ed è rimasto acceso sul sito vero fino al 23/11/2026. Si paga al banco
    (`ONLINE_PAYMENTS_ENABLED=false`, vedi "Pagamenti" più sotto).
    Facoltative: `SMTP_*` (senza, il reset password non manda l'email) e `VAPID_*`
-   (senza, niente notifiche push).
+   (senza, niente notifiche del browser: vedi sotto).
    Con `SECRET_KEY` mancante o rimasta quella d'esempio il sito non parte: fuori
    dallo sviluppo `prepara_database.py` si ferma e il deploy fallisce, perché
    quella chiave sta nel repository pubblico e chiunque si firmerebbe un accesso.
@@ -412,6 +412,28 @@ notifica (`services/fcm.py`); senza, l'app le prende da sola ogni 15 minuti. È
 il JSON della chiave dell'account di servizio del progetto Firebase, **un
 segreto**: in `render.yaml` è `sync: false`, la stessa nei due servizi. Come si
 crea: [`android.md`](android.md), "Firebase".
+
+### Le notifiche del browser, anche su iPhone
+
+Senza due chiavi il sito non offre il pulsante "Attiva" nella campanella. Si
+creano dal proprio PC, da PowerShell:
+
+```powershell
+wsl --cd "C:\Users\Zero\Documents\Project\Tournament Organizer" ./.venv/bin/python -m backend.app.core.webpush genkeys
+```
+
+Escono due righe: su Render → il servizio → *Environment* si aggiungono
+`VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`, ognuna col suo valore, **senza a
+capo**. La seconda è **un segreto**. Una coppia per lo staging e un'altra per la
+produzione: lanciare il comando due volte. `VAPID_SUBJECT` si lascia vuota: vale
+l'indirizzo del sito, e Apple rifiuta un contatto inventato.
+
+Controllo: `https://mull2five.it/api/push/vapid-key` deve rispondere
+`"enabled":true`.
+
+**Le chiavi non si cambiano più**: ogni browser si iscrive con quella pubblica di
+quel momento, e con una nuova chi aveva già le notifiche non le riceve più finché
+non le disattiva e le riattiva.
 
 ### Riempire lo staging da un backup
 

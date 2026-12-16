@@ -103,7 +103,8 @@ class Settings(BaseSettings):
     # Web Push (VAPID). Genera le chiavi con: `python -m backend.app.core.webpush genkeys`
     vapid_public_key: str | None = None
     vapid_private_key: str | None = None
-    vapid_subject: str = "mailto:noreply@mull2five.local"
+    # Un contatto vero ("mailto:…" o "https://…"): vuoto, vale l'indirizzo del sito.
+    vapid_subject: str = ""
 
     # Le notifiche dell'app all'istante (services/fcm.py): il JSON della chiave
     # dell'account di servizio del progetto Firebase, tutto su una riga. È un

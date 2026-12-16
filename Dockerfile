@@ -38,6 +38,8 @@ COPY backend ./backend
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY --from=frontend /frontend/dist ./frontend/dist
+# I dizionari: le notifiche del browser le scrive il server (services/browser_push.py).
+COPY frontend/locales ./frontend/locales
 COPY scripts ./scripts
 
 EXPOSE 8000

@@ -14,6 +14,8 @@ from pydantic import (
     model_validator,
 )
 
+from backend.app.core.webpush import is_push_service
+
 
 def _one_line(value: str) -> str:
     """Un nome sta su una riga e non è fatto di spazi: con l'a capo rompeva
@@ -871,13 +873,25 @@ class PlayerHistoryRowOut(BaseModel):
 
 
 class PushSubscriptionKeys(BaseModel):
-    p256dh: str
-    auth: str
+    p256dh: str = Field(min_length=20, max_length=255, pattern=r"^[A-Za-z0-9_\-=]+$")
+    auth: str = Field(min_length=10, max_length=255, pattern=r"^[A-Za-z0-9_\-=]+$")
 
 
 class PushSubscriptionIn(BaseModel):
-    endpoint: str
+    endpoint: str = Field(max_length=1000)
     keys: PushSubscriptionKeys
+    lang: Literal["it", "en", "es", "fr", "de"] = "it"
+
+    @field_validator("endpoint")
+    @classmethod
+    def _known_service(cls, value: str) -> str:
+        if not is_push_service(value):
+            raise ValueError("questo browser usa un servizio di notifiche che non conosciamo")
+        return value
+
+
+class PushUnsubscribeIn(BaseModel):
+    endpoint: str = Field(max_length=1000)
 
 
 class VapidKeyOut(BaseModel):

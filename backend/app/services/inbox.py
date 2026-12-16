@@ -23,7 +23,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from backend.app.models import Notification
-from backend.app.services import fcm
+from backend.app.services import browser_push, fcm
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +89,8 @@ def notify(
         logger.exception("Notifica %s non salvata per %d persone", kind, len(ids))
         return 0
     fcm.wake(ids)   # i telefoni con l'app, subito se c'è Firebase
+    browser_push.announce(ids, browser_push.Note(   # e i browser con le notifiche accese
+        kind=kind, context=context, title=title, body=body, detail=str(detail), url=url))
     return len(ids)
 
 

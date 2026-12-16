@@ -94,6 +94,10 @@ a.inbox-item:hover { background: var(--panel-2); }
 .inbox-empty { margin: 0; padding: 22px 16px; color: var(--muted); text-align: center; }
 .inbox-more { margin: 10px 16px; }
 .inbox-more[hidden] { display: none; }
+.inbox-push { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: .84rem; line-height: 1.4; }
+.inbox-push[hidden] { display: none; }
+.inbox-push .secondary { flex: none; min-height: 36px; padding: 6px 14px; text-decoration: none; }
 .secondary-link { color: var(--muted); text-decoration: none; font-weight: 700; background: none; border: 0; cursor: pointer; font: inherit; }
 .secondary-link:hover { color: var(--ink); }
 .primary-btn {
@@ -1401,6 +1405,7 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
   flex: 0 0 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
   background: var(--accent-dim); color: var(--accent); font-weight: 900;
 }
+.thanks-steps li[hidden] { display: none; }
 .thanks-steps .step-text { flex: 1; line-height: 1.45; }
 .thanks-steps .step-text p { margin: 4px 0 0; font-size: .9rem; }
 .tester-help-title { margin: 28px 0 8px; font-size: 1.15rem; }

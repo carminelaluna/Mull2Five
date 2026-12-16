@@ -14,6 +14,7 @@ import { onReady } from './lang.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { mountInbox } from './inbox.js';
+import { syncPush } from './push.js';
 import { getSession, refreshSession, watchAccount } from './session.js';
 
 watchAccount();   // subito: se l'account cambia, la pagina si ricarica
@@ -149,6 +150,7 @@ onReady(() => {
   countVisit();
   privacyNotice();
   refreshSession();   // il token si rinnova da solo finché si usa il sito
+  syncPush();         // e il server sa in che lingua e a chi mandare le notifiche
   // Le pagine con una CTA fissa nell'HTML la segnano con data-sticky-cta.
   const marked = document.querySelector('[data-sticky-cta]');
   if (marked) stickyCta(marked);

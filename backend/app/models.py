@@ -499,7 +499,12 @@ class UserIdentity(Base):
 
 
 class PushSubscription(Base):
-    """Subscription Web Push (browser) di un utente per le notifiche di torneo."""
+    """Un browser con le notifiche accese (services/browser_push.py).
+
+    `lang` è la lingua della pagina quando si è iscritto: la notifica arriva a
+    pagina chiusa, e la frase la scrive il server. `token_version` fa come in
+    `DeviceToken`: "Esci da tutti i dispositivi" o un cambio di password lo
+    spengono finché non si rientra."""
     __tablename__ = "push_subscriptions"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -507,6 +512,8 @@ class PushSubscription(Base):
     endpoint: Mapped[str] = mapped_column(Text, unique=True)
     p256dh: Mapped[str] = mapped_column(String(255))
     auth: Mapped[str] = mapped_column(String(255))
+    lang: Mapped[str] = mapped_column(String(5), default="it", server_default="it")
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
 
     user: Mapped[User] = relationship(back_populates="push_subscriptions")

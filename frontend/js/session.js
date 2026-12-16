@@ -12,6 +12,8 @@ import { actingHeaders, setActing } from './acting.js';
 import { t as tr } from './i18n.js';
 
 export const TOKEN_KEY = 'mull2five-jwt-v1';
+// C'è se questo browser riceve le notifiche a sito chiuso (push.js).
+export const PUSH_KEY = 'mull2five-push';
 const API = '/api';
 // Il token vale tre giorni: dopo mezza giornata se ne chiede uno nuovo.
 const REFRESH_AFTER_SECONDS = 12 * 3600;
@@ -90,10 +92,24 @@ export function requireSession() {
   throw new Error('Sessione assente: vado al login');
 }
 
-export function logout(to = null) {
+export async function logout(to = null) {
+  if (hasPush()) await stopPush();
   clearToken();
   if (to) location.replace(to);
   else location.reload();
+}
+
+function hasPush() {
+  try { return Boolean(localStorage.getItem(PUSH_KEY)); } catch { return false; }
+}
+
+/* Chi esce non deve più ricevere notifiche qui: il browser può essere di tutti.
+   Finché si è dentro, perché serve la sessione; ma uscire non può restare appeso. */
+async function stopPush() {
+  try {
+    const stopped = import('./push.js').then((push) => push.disablePush());
+    await Promise.race([stopped, new Promise((done) => { setTimeout(done, 3000); })]);
+  } catch { /* si esce lo stesso */ }
 }
 
 /** "Esci", da qualunque pagina: prima chiede, perché un tocco per sbaglio butta fuori. */

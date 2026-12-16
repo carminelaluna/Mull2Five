@@ -1491,23 +1491,12 @@ def create_announcement(
                 payload.body,
                 event_announcement_html(tournament.name, payload.title, payload.body),
             )
-    # Notifica Web Push (no-op se VAPID non configurato)
+    # La campanella, i telefoni e i browser: anche con le email spente.
     if tournament:
         from backend.app.services.inbox import event_url, notify
-        from backend.app.services.notifications import push_to_tournament
 
-        audience = [user.id for user in recipients]
-        # Nella campanella anche con le email spente, come il push qui sotto.
-        notify(db, audience, "announcement", context=tournament.name,
+        notify(db, [user.id for user in recipients], "announcement", context=tournament.name,
                title=payload.title, body=payload.body, url=event_url(tournament_id))
-
-        push_to_tournament(
-            db,
-            tournament_id,
-            f"{tournament.name}: {payload.title}",
-            payload.body,
-            user_ids=audience if payload.tag_ids else None,
-        )
     return announcement
 
 

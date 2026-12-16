@@ -162,57 +162,6 @@ def notify_tournament_started(tournament: "Tournament", registrations: list) -> 
             send_email(reg.player.email, subject, body, html)
 
 
-def push_to_tournament(
-    db,
-    tournament_id: int,
-    title: str,
-    body: str,
-    url: str = "",
-    user_ids: list[int] | None = None,
-) -> int:
-    """Invia una notifica Web Push agli iscritti del torneo che hanno una
-    subscription attiva. Rimuove gli endpoint scaduti. Ritorna il numero inviato.
-    No-op se Web Push non è configurato.
-
-    `user_ids` restringe a una platea già scelta da chi chiama (un annuncio
-    mirato); `None` vuol dire tutti gli iscritti. Una lista vuota non è lo stesso:
-    è una platea scelta che non contiene nessuno, e non manda niente."""
-    from sqlalchemy import select
-
-    from backend.app.core.webpush import push_enabled, send_push
-    from backend.app.models import PushSubscription, Registration
-
-    if not push_enabled():
-        return 0
-    if user_ids is not None and not user_ids:
-        return 0
-
-    stmt = (
-        select(PushSubscription)
-        .join(Registration, Registration.player_id == PushSubscription.user_id)
-        .where(Registration.tournament_id == tournament_id)
-    )
-    if user_ids is not None:
-        stmt = stmt.where(PushSubscription.user_id.in_(user_ids))
-    subs = db.scalars(stmt).all()
-
-    payload = {"title": title, "body": body, "url": url}
-    sent = 0
-    stale: list = []
-    for sub in subs:
-        info = {"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}}
-        result = send_push(info, payload)
-        if result == "sent":
-            sent += 1
-        elif result == "gone":
-            stale.append(sub)
-    for sub in stale:
-        db.delete(sub)
-    if stale:
-        db.commit()
-    return sent
-
-
 def notify_tournament_cancelled(
     tournament: "Tournament", notices: list[tuple["Registration", str | None, float]],
 ) -> None:

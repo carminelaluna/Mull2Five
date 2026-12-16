@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1015 backend (SQLite e
-PostgreSQL), 153 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 1037 backend (SQLite e
+PostgreSQL), 163 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -397,6 +397,15 @@ Il 16 dicembre, dopo una simulazione di tornei veri, le regole nuove:
   `cache_invalidate(f"public-display:{id}")`. Le altre cache restano spente senza Redis.
 - Nei moduli: `OneLine` per i nomi, `Prose` per i testi, `Day` per le date, `WebAddress`
   per i siti (`schemas.py`). Test in `tests/test_desk_and_inputs.py`.
+
+Sempre il 16 dicembre, **il sito sull'iPhone**: `iphone.html` spiega come aggiungerlo
+alla schermata Home, e la campanella accende le notifiche a sito chiuso
+(`js/push.js`, `services/browser_push.py`, schema `0020`). Ci arriva tutto quello che
+finisce nella campanella, con la frase già scritta dal server: un tipo nuovo vuole la
+sua anche in `headline()`. Il server chiama solo i servizi di notifica veri
+(`PUSH_HOSTS` in `core/webpush.py`), perché l'indirizzo lo scrive il browser. Servono
+`VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` su Render: senza, il pulsante non c'è
+(`docs/hosting.md`). Da `public/sw.js` non passano né l'API né gli altri siti.
 
 ## Cosa resta — in ordine
 

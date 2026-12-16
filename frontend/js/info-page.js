@@ -5,6 +5,7 @@
  */
 import { onReady } from './lang.js';
 import { apiGet, esc, updateAuthNav } from './catalog.js';
+import { serverKey } from './push.js';
 
 async function fillLegal() {
   const slots = document.querySelectorAll('[data-legal]');
@@ -30,9 +31,16 @@ async function fillLegal() {
   if (rules?.min_account_age) ages.forEach((el) => { el.textContent = rules.min_account_age; });
 }
 
+/* Il passaggio sulle notifiche c'è solo se il sito le può mandare. */
+async function showPushSteps() {
+  const steps = document.querySelectorAll('[data-needs-push]');
+  if (steps.length && await serverKey()) steps.forEach((el) => { el.hidden = false; });
+}
+
 onReady(() => {
   updateAuthNav();
   fillLegal();
+  showPushSteps();
   // In un'altra lingua, la nota che il testo legale che fa fede è quello italiano.
   const note = document.querySelector('.legal-lang-note');
   if (note) note.hidden = document.documentElement.lang === 'it';

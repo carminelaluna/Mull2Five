@@ -75,6 +75,7 @@ PRIVATE_PAGES = (
 PUBLIC_PAGES = (
     "", "events.html", "stores.html", "circuits.html", "decklists.html", "leaderboard.html",
     "login.html", "privacy.html", "termini.html", "cookie.html", "elimina-account.html",
+    "iphone.html",
 )
 SITEMAP_TTL = 3600
 # Solo pagine del sito, senza query: player.html?email=… non deve finire nei numeri.

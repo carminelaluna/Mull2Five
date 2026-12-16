@@ -1,10 +1,18 @@
 /**
- * push.js — Web Push lato browser.
- * Registra il service worker, ottiene la chiave VAPID dal backend, si iscrive
- * e invia la subscription a /api/push/subscribe. No-op se il browser non supporta
- * le notifiche o se il backend non ha VAPID configurato.
+ * push.js — Le notifiche del browser, quelle che arrivano a sito chiuso.
+ *
+ * Registra il service worker (public/sw.js), chiede il permesso e manda al server
+ * l'indirizzo di questo browser: da lì in poi riceve tutto quello che finisce
+ * nella campanella (services/browser_push.py), nella lingua della pagina.
+ * Se il server non ha le chiavi, il pulsante non compare.
+ *
+ * Su iPhone e iPad funzionano solo col sito aggiunto alla schermata Home: in una
+ * scheda di Safari lo stato è 'install', e chi lo mostra porta a iphone.html.
  */
-import { getToken } from './session.js';
+import { getLang } from './i18n.js';
+import { getSession, getToken, PUSH_KEY } from './session.js';
+
+const DAY_MS = 24 * 3600 * 1000;
 
 export function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -17,6 +25,13 @@ export function pushSupported() {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
+/** iPhone o iPad, in una scheda del browser e non dall'icona in Home. */
+export function isIosTab(nav = navigator) {
+  // Un iPad si presenta come un Mac: lo tradisce lo schermo a più dita.
+  const ios = /iPhone|iPad|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+  return ios && nav.standalone !== true;
+}
+
 async function authFetch(path, opts = {}) {
   const token = getToken();
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
@@ -24,60 +39,75 @@ async function authFetch(path, opts = {}) {
   return fetch('/api' + path, { ...opts, headers });
 }
 
-/** Stato attuale: 'unsupported' | 'disabled' (no VAPID) | 'denied' | 'subscribed' | 'default' */
-export async function pushStatus() {
-  if (!pushSupported()) return 'unsupported';
-  if (Notification.permission === 'denied') return 'denied';
+/** La chiave pubblica del sito, o null se le notifiche del browser sono spente. */
+export async function serverKey() {
   try {
-    const r = await authFetch('/push/vapid-key');
-    const { enabled } = await r.json();
-    if (!enabled) return 'disabled';
+    const { public_key: key, enabled } = await (await authFetch('/push/vapid-key')).json();
+    return enabled && key ? key : null;
   } catch {
-    return 'disabled';
+    return null;
   }
-  const reg = await navigator.serviceWorker.getRegistration();
-  const sub = reg && (await reg.pushManager.getSubscription());
-  return sub ? 'subscribed' : 'default';
 }
 
-/** Attiva le notifiche push. Ritorna true se sottoscritto con successo. */
-export async function enablePush() {
-  if (!pushSupported()) return false;
-  const keyResp = await authFetch('/push/vapid-key');
-  const { public_key: publicKey, enabled } = await keyResp.json();
-  if (!enabled || !publicKey) return false;
+async function currentSubscription() {
+  const reg = await navigator.serviceWorker.getRegistration();
+  return (reg && (await reg.pushManager.getSubscription())) || null;
+}
 
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') return false;
+/** 'unsupported' | 'disabled' (spente sul server) | 'install' | 'denied' | 'subscribed' | 'default' */
+export async function pushStatus() {
+  const iosTab = isIosTab();
+  if (!iosTab && !pushSupported()) return 'unsupported';
+  if (!(await serverKey())) return 'disabled';
+  if (iosTab) return 'install';
+  if (Notification.permission === 'denied') return 'denied';
+  return Notification.permission === 'granted' && (await currentSubscription()) ? 'subscribed' : 'default';
+}
 
-  const reg =
-    (await navigator.serviceWorker.getRegistration()) ||
-    (await navigator.serviceWorker.register('/sw.js'));
+/* Cosa sa il server di questo browser: se cambia, glielo si ridice. */
+const state = () => [getSession()?.sub, getSession()?.tv, getLang()].join('|');
 
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey),
-    });
-  }
-  const json = sub.toJSON();
+async function subscribe() {
+  const key = await serverKey();
+  if (!key) return false;
+  await navigator.serviceWorker.register('/sw.js');
+  const reg = await navigator.serviceWorker.ready;   // appena registrato non può ancora iscriversi
+  const sub = (await reg.pushManager.getSubscription())
+    || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) }));
   const resp = await authFetch('/push/subscribe', {
     method: 'POST',
-    body: JSON.stringify({ endpoint: sub.endpoint, keys: json.keys }),
+    body: JSON.stringify({ endpoint: sub.endpoint, keys: sub.toJSON().keys, lang: getLang() }),
   });
+  if (resp.ok) localStorage.setItem(PUSH_KEY, JSON.stringify({ state: state(), at: Date.now() }));
   return resp.ok;
 }
 
-/** Disattiva le notifiche push su questo browser. */
+/** Accende le notifiche su questo browser. Va chiamata dal clic: il permesso si
+    chiede per prima cosa, perché dopo un'attesa Safari non lo concede più. */
+export async function enablePush() {
+  if (!pushSupported()) return false;
+  if ((await Notification.requestPermission()) !== 'granted') return false;
+  return subscribe();
+}
+
+/** Spegne le notifiche su questo browser. Anche senza rete: il browser smette comunque. */
 export async function disablePush() {
-  const reg = await navigator.serviceWorker.getRegistration();
-  const sub = reg && (await reg.pushManager.getSubscription());
-  if (!sub) return true;
-  await authFetch('/push/unsubscribe', {
-    method: 'POST',
-    body: JSON.stringify({ endpoint: sub.endpoint }),
-  });
+  try { localStorage.removeItem(PUSH_KEY); } catch { /* niente da togliere */ }
+  const sub = pushSupported() ? await currentSubscription() : null;
+  if (!sub) return;
+  await authFetch('/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
   await sub.unsubscribe();
-  return true;
+}
+
+/**
+ * A ogni pagina, dove le notifiche sono accese: se sono cambiati account, lingua o
+ * sessione il server lo deve sapere, o scriverebbe alla persona o nella lingua di
+ * prima. Se non è cambiato niente basta una volta al giorno.
+ */
+export async function syncPush(now = Date.now()) {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(PUSH_KEY)); } catch { return; }
+  if (!saved || !getSession() || !pushSupported() || Notification.permission !== 'granted') return;
+  if (saved.state === state() && now - saved.at < DAY_MS) return;
+  await subscribe().catch(() => {});
 }
