@@ -1402,6 +1402,12 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
   background: var(--accent-dim); color: var(--accent); font-weight: 900;
 }
 .thanks-steps .step-text { flex: 1; line-height: 1.45; }
+.thanks-steps .step-text p { margin: 4px 0 0; font-size: .9rem; }
+.tester-help-title { margin: 28px 0 8px; font-size: 1.15rem; }
+.tester-help { padding: 10px 0; border-top: 1px solid var(--line); }
+.tester-help summary { cursor: pointer; font-weight: 700; }
+.tester-help p { margin: 8px 0 4px; line-height: 1.55; }
+.tester-report { color: var(--accent); }
 .thanks-steps .step-action { flex-shrink: 0; min-height: 36px; padding: 6px 14px; text-decoration: none; }
 @media (max-width: 640px) {
   .thanks-steps li { flex-wrap: wrap; }

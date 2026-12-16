@@ -435,6 +435,12 @@ Le note di rilascio, nelle cinque lingue, stanno in `android/play/scheda.md`.
    (è la scelta proposta).
 3. I tester: una lista di email o un gruppo Google, e il link di adesione da
    mandare loro. Servono 12 tester che restino iscritti per 14 giorni.
+   Il link da mandare è **`https://mull2five.it/tester.html`**: spiega i passaggi
+   (gruppo, adesione, installazione) e ha i tre pulsanti. Il gruppo
+   `mull2five-tester@googlegroups.com` è aperto a chiunque abbia il link: nessuno
+   va aggiunto a mano, e Google non dà un'API per farlo. Quanti hanno aderito lo
+   dice solo la Dashboard di Play Console. Uscita l'app per tutti, la pagina si
+   toglie (`frontend/tester.html`, `vite.config.js`).
 4. Le schede da compilare prima di uscire. Testi e risposte pronti da
    incollare sono in **`android/play/scheda.md`**, con l'immagine in evidenza
    (`android/play/grafica-1024x500.png`) e cinque schermate
