@@ -414,6 +414,8 @@ class SavedDeck(Base):
     format: Mapped[str] = mapped_column(String(80), default="")
     archetype: Mapped[str] = mapped_column(String(120), default="")
     raw_text: Mapped[str] = mapped_column(Text, default="")
+    # Dei nomi sono ancora da portare in inglese: li finisce services/deck_check.py.
+    names_pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
 
@@ -823,6 +825,8 @@ class Decklist(Base):
     status: Mapped[str] = mapped_column(String(32), default=DecklistStatus.SUBMITTED)
     validation_errors: Mapped[str] = mapped_column(Text, default="")
     submitted_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
+    # Dei nomi sono ancora da portare in inglese: li finisce services/deck_check.py.
+    names_pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     registration: Mapped[Registration] = relationship(back_populates="decklists")
 

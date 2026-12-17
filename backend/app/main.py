@@ -162,6 +162,22 @@ async def _reminder_sweeper(interval: int) -> None:
             logger.exception("Errore nel promemoria del giorno prima")
 
 
+async def _names_sweeper(interval: int) -> None:
+    """Le liste coi nomi delle carte rimasti a metà (services/deck_check.py). Il
+    primo giro è dopo un minuto: le liste lasciate dal riavvio si finiscono subito."""
+    from backend.app.services.deck_check import finish_pending
+
+    await asyncio.sleep(60)
+    while True:
+        try:
+            n = await asyncio.to_thread(finish_pending)
+            if n:
+                logger.info("Liste coi nomi da finire: riprese %d", n)
+        except Exception:  # noqa: BLE001
+            logger.exception("Errore nel finire i nomi delle liste")
+        await asyncio.sleep(interval)
+
+
 async def _mail_watcher(interval: int) -> None:
     """Le email arrivate alle caselle del sito, su Telegram. Il primo giro parte
     subito: prende nota di dove sono arrivate le caselle, e da lì si avvisa."""
@@ -221,6 +237,7 @@ async def lifespan(app: FastAPI):
     tasks.append(asyncio.create_task(_hold_sweeper(120)))
     # Promemoria ogni ora: cerca i tornei di domani che non l'hanno ancora avuto.
     tasks.append(asyncio.create_task(_reminder_sweeper(3600)))
+    tasks.append(asyncio.create_task(_names_sweeper(600)))
     try:
         yield
     finally:

@@ -12,17 +12,32 @@ fermava per tutti (17/12/2026). Da qui le tre regole:
    thread per le altre pagine; le altre si salvano subito, com'erano scritte;
 3. quello che non si è fatto in tempo a cercare lo finisce `finish_decklist` (o
    `finish_saved_deck`) dopo la risposta, una lista alla volta.
+
+Una lista da finire ha `names_pending` nel database. Il thread che la finisce muore
+con un riavvio, e ogni deploy è un riavvio: allora la riprende `finish_pending`, dal
+giro di main.py, un minuto dopo l'avvio e poi ogni dieci. Lo stesso per una lista
+salvata mentre Scryfall non rispondeva: prima restava com'era scritta per sempre.
 """
 import logging
 import threading
 from collections.abc import Callable
+from datetime import timedelta
 from typing import NamedTuple
 
 from sqlalchemy import select
 
 from backend.app.core.cache import cache_invalidate
+from backend.app.core.clock import local_today
 from backend.app.db import SessionLocal
-from backend.app.models import Decklist, DecklistStatus, Registration, SavedDeck
+from backend.app.models import (
+    Decklist,
+    DecklistStatus,
+    Registration,
+    SavedDeck,
+    Tournament,
+    now_utc,
+)
+from backend.app.services import card_names
 from backend.app.services.card_names import RenamedCard, english_deck
 from backend.app.services.decklists import validate_card_legality, validate_decklist
 
@@ -30,6 +45,8 @@ logger = logging.getLogger(__name__)
 
 AT_ONCE = 10            # i thread del server sono 40: gli altri servono le pagine
 LATER_SECONDS = 60.0    # dopo la risposta non aspetta più nessuno
+RETRY_DAYS = 7          # una lista più vecchia (o di un torneo di più di 7 giorni fa) non si riprova
+PER_ROUND = 30          # quante liste riprende un giro al massimo
 
 _asking = threading.BoundedSemaphore(AT_ONCE)
 _one_at_a_time = threading.Lock()
@@ -41,7 +58,8 @@ class DeckCheck(NamedTuple):
     main_count: int
     side_count: int
     errors: list[str]
-    finished: bool      # falso: nomi e legalità sono ancora da controllare
+    finished: bool      # falso: il tempo è finito, e nomi e legalità sono ancora da controllare
+    pending: bool       # da finire più tardi: il tempo è finito, o Scryfall non ha risposto
 
     @property
     def status(self) -> str:
@@ -53,6 +71,7 @@ def read_deck(raw_text: str, deck_format: str, game: str, legality: bool = False
     risposta, quindi si aspetta il proprio turno invece di lasciar perdere."""
     renamed: list[RenamedCard] = []
     finished, illegal = False, []
+    outages = card_names.outages
     if _asking.acquire(blocking=later):
         try:
             raw_text, renamed, finished = english_deck(raw_text, game, LATER_SECONDS if later else None)
@@ -62,12 +81,15 @@ def read_deck(raw_text: str, deck_format: str, game: str, legality: bool = False
         finally:
             _asking.release()
     rules = validate_decklist(raw_text, deck_format, game, names_known=finished or later)
-    return DeckCheck(raw_text, renamed, rules.main_count, rules.side_count, rules.errors + illegal, finished)
+    # Un guasto di un'altra lista intanto fa solo riprovare anche questa: niente di male.
+    pending = not finished or card_names.outages != outages
+    return DeckCheck(raw_text, renamed, rules.main_count, rules.side_count, rules.errors + illegal, finished,
+                     pending)
 
 
 def finish_later(finish: Callable[[int, str], None], row_id: int, raw_text: str) -> None:
     """Finisce una lista dopo la risposta. Il thread è `daemon`: un riavvio non lo
-    aspetta, e la lista resta com'è, come quando Scryfall non risponde."""
+    aspetta, e la lista la riprende `finish_pending`."""
     def run() -> None:
         try:
             with _one_at_a_time:
@@ -95,6 +117,7 @@ def finish_decklist(decklist_id: int, raw_text: str) -> None:
         decklist.raw_text = check.raw_text
         decklist.main_count, decklist.side_count = check.main_count, check.side_count
         decklist.status, decklist.validation_errors = check.status, "\n".join(check.errors)
+        decklist.names_pending = check.pending
         registration = db.get(Registration, decklist.registration_id)
         tournament_id, player_id = registration.tournament_id, registration.player_id
         db.commit()
@@ -114,4 +137,42 @@ def finish_saved_deck(deck_id: int, raw_text: str) -> None:
         deck = db.scalar(select(SavedDeck).where(SavedDeck.id == deck_id).with_for_update())
         if deck and deck.raw_text == raw_text:
             deck.raw_text = check.raw_text
+            deck.names_pending = check.pending
             db.commit()
+
+
+def pending_decks() -> list[tuple[Callable[[int, str], None], int, str]]:
+    """Le liste coi nomi da finire, le più vecchie prima. Quelle di un torneo
+    passato da più di RETRY_DAYS, e quelle salvate più di RETRY_DAYS fa, no: un
+    nome che Scryfall non trova mai non deve occupare il giro per sempre."""
+    with SessionLocal() as db:
+        decklists = db.execute(
+            select(Decklist.id, Decklist.raw_text)
+            .join(Registration, Registration.id == Decklist.registration_id)
+            .join(Tournament, Tournament.id == Registration.tournament_id)
+            .where(Decklist.names_pending.is_(True),
+                   Tournament.starts_on >= local_today() - timedelta(days=RETRY_DAYS))
+            .order_by(Decklist.id)
+            .limit(PER_ROUND)
+        ).all()
+        saved = db.execute(
+            select(SavedDeck.id, SavedDeck.raw_text)
+            .where(SavedDeck.names_pending.is_(True), SavedDeck.updated_at >= now_utc() - timedelta(days=RETRY_DAYS))
+            .order_by(SavedDeck.id)
+            .limit(PER_ROUND)
+        ).all()
+    return ([(finish_decklist, row_id, text) for row_id, text in decklists]
+            + [(finish_saved_deck, row_id, text) for row_id, text in saved])
+
+
+def finish_pending() -> int:
+    """Riprende le liste rimaste a metà: dal giro di main.py, su un thread suo.
+    Ritorna quante ne ha provate."""
+    jobs = pending_decks()
+    for finish, row_id, raw_text in jobs:
+        try:
+            with _one_at_a_time:
+                finish(row_id, raw_text)
+        except Exception:  # noqa: BLE001 — una lista non ferma le altre
+            logger.exception("Nomi delle carte non finiti per la lista %d", row_id)
+    return len(jobs)

@@ -68,6 +68,9 @@ _names_cache = TtlCache(ttl=12 * 3600, size=20_000)
 _catalog_cache = TtlCache(ttl=24 * 3600, size=1)
 _turn = threading.Lock()
 _next_search = 0.0
+# Quante volte Scryfall non ha risposto: deck_check.py lo guarda prima e dopo una
+# lista, e se è cresciuto la segna da riprovare più tardi.
+outages = 0
 
 
 class RenamedCard(NamedTuple):
@@ -137,6 +140,8 @@ def _mtg_english(typed: list[str], seconds: float) -> tuple[dict[str, str], bool
     except OutOfTime:
         finished = False
     except (httpx.HTTPError, ValueError) as exc:     # ValueError: una risposta che non è JSON
+        global outages
+        outages += 1
         logger.warning("Nomi delle carte non controllati fino in fondo: %s", type(exc).__name__)
     return {name: found[name.lower()] for name in typed if name.lower() in found}, finished
 

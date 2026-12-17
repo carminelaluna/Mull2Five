@@ -27,6 +27,7 @@ from backend.app.schemas import (
     UnreadOut,
 )
 from backend.app.security import get_current_user
+from backend.app.services.browser_push import headline
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -63,14 +64,14 @@ def list_notifications(
         .limit(limit)
         .offset(offset)
     ).all()
-    items = [
-        NotificationOut(
+    items = []
+    for row in rows:
+        phrase, params = headline(row.kind, row.detail)
+        items.append(NotificationOut(
             id=row.id, kind=row.kind, context=row.context, title=row.title, body=row.body,
             detail=row.detail, url=row.url, created_at=row.created_at, read=row.read_at is not None,
-            for_name=owners.get(row.user_id, ""),
-        )
-        for row in rows
-    ]
+            for_name=owners.get(row.user_id, ""), headline=phrase, headline_params=params,
+        ))
     return NotificationsOut(items=items, unread=_unread(owners, db).unread)
 
 

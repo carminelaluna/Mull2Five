@@ -25,6 +25,7 @@ import it.mull2five.app.Mull2FiveApp
 import it.mull2five.app.R
 import it.mull2five.app.data.Api
 import it.mull2five.app.data.AppNotification
+import it.mull2five.app.data.ServerText
 import it.mull2five.app.data.Session
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -236,9 +237,19 @@ fun phrase(context: Context, n: AppNotification): String {
         )
         "ticket_new" -> context.getString(R.string.inbox_ticket_new)
         "ticket_reply" -> context.getString(R.string.inbox_ticket_reply)
-        else -> context.getString(R.string.inbox_other)
+        else -> serverHeadline(n, ServerText(context)::translate) ?: context.getString(R.string.inbox_other)
     }
 }
+
+/**
+ * Un tipo più nuovo di questa versione dell'app: la frase la manda il server, in
+ * italiano e coi segnaposto ("Turno {turno}: …"). Si traduce coi dizionari del sito,
+ * poi si riempie. Null se il server non l'ha mandata (un server di prima).
+ */
+fun serverHeadline(n: AppNotification, translate: (String) -> String): String? =
+    n.headline.takeIf { it.isNotBlank() }?.let { template ->
+        n.headlineParams.entries.fold(translate(template)) { said, (name, value) -> said.replace("{$name}", value) }
+    }
 
 /** "10.00 EUR" come si scrive nella lingua del telefono. */
 private fun money(detail: String): String {

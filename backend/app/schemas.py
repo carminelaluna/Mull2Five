@@ -901,7 +901,9 @@ class VapidKeyOut(BaseModel):
 
 class NotificationOut(BaseModel):
     """Una riga della campanella. La frase la scrive chi la mostra, da `kind` e
-    `detail` (services/inbox.py)."""
+    `detail` (services/inbox.py). `headline` è quella italiana del server, coi
+    segnaposto in `headline_params`: l'app la traduce coi dizionari del sito quando
+    il tipo è più nuovo di lei, così un avviso nuovo non aspetta l'aggiornamento."""
     id: int
     kind: str
     context: str = ""
@@ -913,6 +915,8 @@ class NotificationOut(BaseModel):
     read: bool = False
     # Il profilo di un figlio: la notifica è sua, la legge il genitore.
     for_name: str = ""
+    headline: str = ""
+    headline_params: dict[str, str] = {}
 
 
 class NotificationsOut(BaseModel):

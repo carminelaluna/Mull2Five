@@ -90,7 +90,9 @@ mostrata e metterle sul telefono:
   il sito scrive una notifica, il server manda a Firebase un messaggio **senza
   testo** ("c'è qualcosa nella campanella") per i telefoni di chi la riceve e
   del genitore che ne gestisce il profilo, e Firebase sveglia l'app. A Google
-  non passa niente di quello che c'è scritto: la frase la compone l'app. C'è
+  non passa niente di quello che c'è scritto: la frase la compone l'app. Per un tipo
+  più nuovo dell'app usa quella che il server manda nell'elenco (`headline`), tradotta
+  coi dizionari del sito (dalla 2.2.1, `serverHeadline` in `notify/Inbox.kt`). C'è
   solo se l'app è compilata con `google-services.json` e il server ha
   `FCM_SERVICE_ACCOUNT` (vedi "Firebase" più sotto);
 - **ogni quindici minuti, sempre**: WorkManager sveglia `InboxWorker`

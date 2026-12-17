@@ -1616,6 +1616,7 @@ def _store_decklist(
     decklist.side_count = check.side_count
     decklist.status = check.status
     decklist.validation_errors = "\n".join(check.errors)
+    decklist.names_pending = check.pending
     db.add(registration)
     db.add(decklist)
     db.add(DecklistRevision(

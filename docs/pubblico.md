@@ -312,6 +312,9 @@ gli annunci, la lista d'attesa, il promemoria, le risposte alle segnalazioni),
 `POST /read`), `js/inbox.js` le mostra. Il server salva il tipo e i pezzi della
 frase, non la frase: la scrive chi la mostra, nella lingua di chi legge. Un tipo
 nuovo vuole la sua frase in `phrase()` (e nell'app), o compare come "Notifica".
+Per l'app installata, che può essere più vecchia del tipo, l'elenco porta anche la
+frase del server (`headline`, coi segnaposto in `headline_params`, la stessa delle
+notifiche del browser): dalla 2.2.1 l'app la traduce coi dizionari del sito.
 L'app Android le mette anche fra le notifiche del telefono, all'istante se c'è
 Firebase (`services/fcm.py`): vedi `docs/android.md`.
 
@@ -380,8 +383,10 @@ tutte insieme. Chi manda la lista aspetta cinque secondi per le ricerche; quello
 resta lo finisce il server subito dopo, una lista alla volta, e la lista passa
 all'inglese da sola. Finché non ha finito si controlla solo quante carte sono:
 "56 Montagna" non deve sembrare una lista sbagliata. Mentre si aspetta Scryfall
-nessuno tiene occupato il database, quindi le altre pagine non rallentano. Test in
-`tests/test_deck_check.py`.
+nessuno tiene occupato il database, quindi le altre pagine non rallentano. Una lista
+da finire lo dice il database (`names_pending`): se il server si riavvia, o Scryfall
+non risponde, la riprende il giro di `finish_pending` un minuto dopo l'avvio e poi
+ogni dieci, per i tornei degli ultimi sette giorni. Test in `tests/test_deck_check.py`.
 
 **Come si guarda una lista** (`js/deck-view.js`, dal 25/11/2026), uguale
 nell'archivio, nello storico, in Le mie iscrizioni, nel costruttore e nel

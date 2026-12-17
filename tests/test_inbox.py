@@ -100,6 +100,9 @@ def test_a_reported_result_asks_the_opponent_to_confirm_it(client):
         "result_to_confirm", "1", "Serata della campanella", f"/my-registrations.html?t={tid}")
     # Chi l'ha segnato non deve confermare niente.
     assert "result_to_confirm" not in [kind for kind, _ in _kinds(client, reporter)]
+    # La frase la manda anche il server: un'app più vecchia del tipo la mostra lo stesso.
+    assert (note["headline"], note["headline_params"]) == (
+        "Turno {turno}: c'è un risultato da confermare", {"turno": "1"})
 
 
 def test_only_the_owner_marks_a_notification_as_read(client):

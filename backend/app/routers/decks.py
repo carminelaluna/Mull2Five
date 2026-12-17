@@ -94,7 +94,8 @@ def create_deck(
     owner_id = user.id
     db.commit()      # la connessione non aspetta Scryfall
     check = read_deck(payload.raw_text, payload.format, payload.game)
-    deck = SavedDeck(owner_id=owner_id, **payload.model_dump(exclude={"raw_text"}), raw_text=check.raw_text)
+    deck = SavedDeck(owner_id=owner_id, **payload.model_dump(exclude={"raw_text"}), raw_text=check.raw_text,
+                     names_pending=check.pending)
     db.add(deck)
     db.commit()
     db.refresh(deck)
@@ -115,6 +116,7 @@ def update_deck(
     for field, value in payload.model_dump().items():
         setattr(deck, field, value)
     deck.raw_text = check.raw_text
+    deck.names_pending = check.pending
     deck.updated_at = now_utc()
     db.commit()
     db.refresh(deck)

@@ -4,9 +4,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Una notifica della campanella (routers/notifications.py). La frase non arriva:
- * arriva il tipo (`kind`) e i pezzi, e la frase la scrive l'app nella sua lingua
- * (notify/Inbox.kt), come fa il sito in js/inbox.js.
+ * Una notifica della campanella (routers/notifications.py). Arrivano il tipo
+ * (`kind`) e i pezzi, e la frase la scrive l'app nella sua lingua (notify/Inbox.kt),
+ * come fa il sito in js/inbox.js. Per un tipo più nuovo dell'app c'è `headline`, la
+ * frase italiana del server coi suoi segnaposto: l'app la traduce coi dizionari del sito.
  */
 @Serializable
 data class AppNotification(
@@ -21,6 +22,8 @@ data class AppNotification(
     val read: Boolean = false,
     /** Il profilo di un figlio: la notifica è sua, la legge il genitore. */
     @SerialName("for_name") val forName: String = "",
+    val headline: String = "",
+    @SerialName("headline_params") val headlineParams: Map<String, String> = emptyMap(),
 )
 
 @Serializable

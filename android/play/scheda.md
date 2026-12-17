@@ -178,6 +178,31 @@ Tutte **no**.
 Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
 massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 
+### 2.2.1 (versionCode 6)
+
+```
+<it-IT>
+• Gli avvisi nuovi del sito si leggono per intero anche prima di aggiornare l'app.
+• Chi organizza sa quando un torneo mai avviato sta per essere chiuso.
+</it-IT>
+<en-US>
+• New kinds of notices from the site are shown in full even before you update the app.
+• Organizers are told when a tournament that was never started is about to be closed.
+</en-US>
+<es-ES>
+• Los avisos nuevos del sitio se leen completos incluso antes de actualizar la app.
+• Quien organiza sabe cuándo un torneo que nunca empezó está a punto de cerrarse.
+</es-ES>
+<fr-FR>
+• Les nouveaux types d'avis du site s'affichent en entier même avant de mettre à jour l'app.
+• Les organisateurs sont prévenus quand un tournoi jamais lancé va être clôturé.
+</fr-FR>
+<de-DE>
+• Neue Arten von Hinweisen der Website werden vollständig angezeigt, auch vor einem App-Update.
+• Wer organisiert, erfährt, wenn ein nie gestartetes Turnier bald geschlossen wird.
+</de-DE>
+```
+
 ### 2.2.0 (versionCode 5)
 
 ```

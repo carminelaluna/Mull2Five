@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1073 backend (SQLite e
-PostgreSQL), 175 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 1078 backend (SQLite e
+PostgreSQL), 175 frontend, 45 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -285,7 +285,8 @@ Il 25 novembre, tre richieste:
   quell'interruttore spegne le email, non la campanella. Il server salva il
   tipo e i pezzi della frase (`services/inbox.py`), la frase la scrive chi la
   mostra: un tipo nuovo vuole la sua frase in `phrase()` di `js/inbox.js` e di
-  `notify/Inbox.kt`. Dopo 90 giorni se ne vanno (`prune`, nel giro dei
+  `notify/Inbox.kt`; l'app installata intanto usa `headline`, la frase del server.
+  Dopo 90 giorni se ne vanno (`prune`, nel giro dei
   promemoria). **L'app** le mette fra le notifiche del telefono: WorkManager
   chiede ogni 15 minuti quelle nuove (`GET /api/notifications?after_id=`), e
   **con Firebase** il server la sveglia subito (`services/fcm.py`, schema
@@ -380,8 +381,8 @@ Sempre il 15 dicembre, **le partite che mancano alla fine del turno** ("Partite 
 gioco: 3 su 8") in Regia, sugli schermi in sala, nelle Iscrizioni e nell'app: il conto è
 `js/tables-left.js`, `Round.tablesLeft` nell'app, `matches_left` in `public-display`. Un bye
 non conta, un risultato solo proposto sì. `public-display` dà turno, timer e conto anche con
-gli abbinamenti privati, mai i nomi. L'app è alla **2.2.0** (`versionCode` 5; note di
-rilascio in `android/play/scheda.md`): le liste con le immagini delle carte
+gli abbinamenti privati, mai i nomi. L'app è alla **2.2.1** (`versionCode` 6; note di
+rilascio in `android/play/scheda.md`); dalla 2.2.0 le liste con le immagini delle carte
 (`ui/DeckView.kt`) e il link a Scryfall, che il server dà in `url` di `/api/cards/lookup`.
 **EventLink non si automatizza** senza il permesso di Wizards: il perché è in `TODO.md`.
 
@@ -433,6 +434,15 @@ Il 17 dicembre, tre punti della verifica del codice:
 - **Una domanda d'iscrizione con delle risposte si cancella solo se la pagina la
   nomina** in `removed` (`PUT /{id}/fields`). Un caricamento fallito non è un elenco
   vuoto: mai `.catch(() => [])` su quello che poi si salva.
+- **Una lista coi nomi a metà lo dice il database**: `names_pending` su `decklists` e
+  `saved_decks` (schema `0022`). Il thread che la finisce muore a ogni deploy, e anche
+  Scryfall giù lasciava la lista in italiano per sempre: la riprende `finish_pending`
+  (`services/deck_check.py`), dal giro di `main.py` un minuto dopo l'avvio e poi ogni
+  dieci, per i tornei degli ultimi sette giorni.
+- **La frase di un avviso la manda anche il server**: `headline` e `headline_params` in
+  `GET /api/notifications`. L'app (dalla 2.2.1, `versionCode` 6) la usa per i tipi che
+  non conosce, tradotta coi dizionari del sito: un tipo nuovo vuole sempre la sua frase
+  in `phrase()`, ma l'app installata non resta più su "Notifica" finché non si aggiorna.
 
 ## Cosa resta — in ordine
 

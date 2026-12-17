@@ -7,6 +7,7 @@ le pagine si fermavano per tutti. Scryfall è quello finto di test_card_names.py
 """
 import threading
 
+import httpx
 import pytest
 
 from backend.app.models import Decklist, SavedDeck
@@ -185,3 +186,110 @@ def test_a_registration_removed_while_checking_is_a_404(client, db_session, scry
 
     monkeypatch.setattr("httpx.get", removed)
     assert _send(client, tid, player).status_code == 404
+
+
+# ── Le liste rimaste a metà si riprendono (names_pending) ───────────────────
+
+
+def test_a_list_left_by_a_restart_is_finished_by_the_round(
+    client, db_session, scryfall, tournament, left_for_later, all_busy,  # noqa: F811
+):
+    """Il thread che doveva finirla è morto col riavvio: la riprende finish_pending."""
+    tid, _ = tournament
+    player = _player(client, tid)
+    _send(client, tid, player)
+    saved = client.post("/api/decks", headers=player, json={"name": "Burn", "format": "Modern", "raw_text": ITALIAN})
+    all_busy()
+    left_for_later.clear()                                  # il riavvio
+    assert db_session.query(Decklist).one().names_pending
+    assert db_session.get(SavedDeck, saved.json()["id"]).names_pending
+
+    assert deck_check.finish_pending() == 2
+    db_session.expire_all()
+    decklist = db_session.query(Decklist).one()
+    assert (decklist.raw_text, decklist.names_pending) == (ENGLISH, False)
+    deck = db_session.get(SavedDeck, saved.json()["id"])
+    assert (deck.raw_text, deck.names_pending) == (ENGLISH, False)
+    assert deck_check.finish_pending() == 0                 # il giro dopo non ha niente da fare
+
+
+def test_a_list_saved_while_scryfall_is_down_is_tried_again(
+    client, db_session, scryfall, tournament, left_for_later, monkeypatch,  # noqa: F811
+):
+    tid, _ = tournament
+    player = _player(client, tid)
+
+    def down(*args, **kwargs):
+        raise httpx.ConnectError("giù")
+    monkeypatch.setattr("httpx.post", down)
+    monkeypatch.setattr("httpx.get", down)
+    sent = _send(client, tid, player)
+    assert sent.json()["raw_text"] == ITALIAN and not left_for_later   # niente thread: si riprova col giro
+    assert db_session.query(Decklist).one().names_pending
+
+    assert deck_check.finish_pending() == 1                 # ancora giù: resta da finire
+    db_session.expire_all()
+    assert db_session.query(Decklist).one().names_pending
+
+    monkeypatch.setattr("httpx.post", scryfall.post)
+    monkeypatch.setattr("httpx.get", scryfall.get)
+    deck_check.finish_pending()
+    db_session.expire_all()
+    decklist = db_session.query(Decklist).one()
+    assert (decklist.raw_text, decklist.names_pending) == (ENGLISH, False)
+
+
+def test_a_list_with_every_name_found_is_not_pending(client, db_session, scryfall, tournament):  # noqa: F811
+    tid, _ = tournament
+    _send(client, tid, _player(client, tid))
+    decklist = db_session.query(Decklist).one()
+    assert (decklist.raw_text, decklist.names_pending) == (ENGLISH, False)
+
+
+def test_old_lists_are_not_tried_forever(client, db_session, scryfall, tournament):  # noqa: F811
+    from datetime import timedelta
+
+    from backend.app.models import Tournament, now_utc
+    tid, _ = tournament
+    player = _player(client, tid)
+    _send(client, tid, player)
+    saved = client.post("/api/decks", headers=player, json={"name": "Burn", "format": "Modern", "raw_text": "60 Mountain"})
+    db_session.query(Decklist).update({"names_pending": True})
+    db_session.query(SavedDeck).update({"names_pending": True})
+    db_session.commit()
+    assert len(deck_check.pending_decks()) == 2
+
+    db_session.get(Tournament, tid).starts_on -= timedelta(days=deck_check.RETRY_DAYS + 6)
+    db_session.get(SavedDeck, saved.json()["id"]).updated_at = now_utc() - timedelta(days=deck_check.RETRY_DAYS + 1)
+    db_session.commit()
+    assert deck_check.pending_decks() == []
+
+
+def test_the_migration_leaves_the_lists_there_alone():
+    """0022 su un database con delle liste, due volte, e con il sito vecchio che
+    intanto ne salva una senza sapere della colonna."""
+    import importlib.util
+    from pathlib import Path
+
+    import sqlalchemy as sa
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from sqlalchemy.pool import StaticPool
+
+    path = Path(__file__).resolve().parent.parent / "migrations/versions/0022_names_pending.py"
+    spec = importlib.util.spec_from_file_location("revision_0022", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    engine = sa.create_engine("sqlite://", poolclass=StaticPool)
+    with engine.begin() as connection:
+        for table in module.TABLES:
+            connection.execute(sa.text(f"CREATE TABLE {table} (id INTEGER PRIMARY KEY, raw_text TEXT)"))
+            connection.execute(sa.text(f"INSERT INTO {table} (id, raw_text) VALUES (:id, '4 Fulmine')"),
+                               [{"id": n} for n in (1, 2, 3)])
+        for _ in range(2):
+            with Operations.context(MigrationContext.configure(connection)):
+                module.upgrade()
+        for table in module.TABLES:
+            connection.execute(sa.text(f"INSERT INTO {table} (id, raw_text) VALUES (4, '4 Fulmine')"))
+            assert connection.execute(sa.text(f"SELECT names_pending FROM {table}")).scalars().all() == [0] * 4
