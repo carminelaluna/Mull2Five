@@ -1247,8 +1247,6 @@ table.meta-table { min-width: 0; }
 .tile--lead .tile-name { max-width: 90%; font-size: clamp(1.5rem, 2.4vw, 2.1rem); font-weight: 850; letter-spacing: -0.035em; }
 .tile--tall .tile-name { font-size: 1.2rem; }
 .tile--wide .tile-name { font-size: 1.08rem; }
-.tile-sig { overflow: hidden; color: var(--muted); font-size: 0.76rem; text-overflow: ellipsis; white-space: nowrap; }
-.tile-sig b { color: var(--tone); font-weight: 650; }
 .tile-bottom { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
 .tile-share { display: flex; flex: none; align-items: baseline; gap: 5px; }
 .tile-share b {
@@ -1266,6 +1264,10 @@ table.meta-table { min-width: 0; }
 .tile-spark i.is-zero { background: rgba(255, 255, 255, 0.14); opacity: 1; }
 .tile--lead .tile-spark { width: 64px; height: 28px; }
 .tile--tall .tile-spark { width: 52px; height: 24px; }
+/* La tessera alta è stretta: "del meta" va sotto la quota e i numeri su una riga loro. */
+.tile--tall .tile-bottom { flex-wrap: wrap; row-gap: 6px; }
+.tile--tall .tile-share { flex-direction: column; align-items: flex-start; gap: 4px; }
+.tile--tall .tile-meta { order: 3; flex-basis: 100%; }
 /* Un disegno di sfondo diverso per ogni tessera, nel colore della tessera. */
 .mosaic-tile[data-pattern="0"] .tile-art::before {
   background: repeating-radial-gradient(circle at 76% 18%, transparent 0 17px, var(--tone-a) 17px 18px, transparent 18px 34px);
@@ -1322,7 +1324,9 @@ table.meta-table { min-width: 0; }
   .tile--lead .tile-share b { font-size: 2.1rem; }
   .tile--tall .tile-share b, .tile--wide .tile-share b { font-size: 1.35rem; }
   .tile--tall .tile-name, .tile--wide .tile-name { font-size: 0.98rem; }
-  .mosaic-tile:not(.tile--lead) .tile-meta, .mosaic-tile:not(.tile--lead) .tile-sig,
+  .tile--tall .tile-spark { width: 46px; height: 20px; }
+  .tile--tall .tile-bottom { flex-wrap: nowrap; gap: 6px; }
+  .mosaic-tile:not(.tile--lead) .tile-meta,
   .mosaic-tile:not(.tile--lead) .tile-share small { display: none; }
   /* Nella prima tessera i numeri vanno su una riga loro, sotto la quota. */
   .tile--lead .tile-bottom { flex-wrap: wrap; row-gap: 4px; }

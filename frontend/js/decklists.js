@@ -166,8 +166,7 @@ async function renderMeta(state) {
     <div class="archive-meta-grid">${cards}</div>`;
   panel.hidden = false;
   panel.querySelectorAll('button[data-card]').forEach((b) => b.addEventListener('click', () => update({ card: b.dataset.card })));
-  const signatures = meta.archetypes.slice(0, MOSAIC_TILES).map((a) => a.signature).filter(Boolean);
-  attachCardImages(panel, [...new Set([...meta.top_cards.slice(0, 10).map((c) => c.name), ...signatures])]);
+  attachCardImages(panel, top.map((c) => c.name));
 }
 
 /** Sotto il mosaico, che ne mostra dieci: ogni archetipo del periodo, più le
@@ -248,7 +247,6 @@ function mosaicTiles(meta, state) {
       </span>
       <span class="tile-main">
         <span class="tile-name">${esc(row.archetype)}</span>
-        ${row.signature ? `<span class="tile-sig">${esc(tr('Carta firma'))} · <b class="meta-card" data-card="${esc(row.signature)}">${esc(row.signature)}</b></span>` : ''}
       </span>
       <span class="tile-bottom">
         <span class="tile-share"><b>${row.share}%</b><small>${esc(tr('del meta'))}</small></span>

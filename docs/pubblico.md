@@ -41,11 +41,8 @@ tutti i giorni.
   - gli archetipi sono un **mosaico** (dal mockup 07 di `ESEMPI/`): una tessera
     per ciascuno dei dieci più giocati, più grande quanto più si gioca
     (`mosaicLayout` in `js/mosaic.js`, griglia di 12 colonne, due sul
-    telefono). Ogni tessera dice la quota, liste, Top 8 e vittorie, la **carta
-    firma** (`signature` di `/api/decklists/meta`: nel main di almeno metà
-    delle liste dell'archetipo, e molto più spesso che nel resto del meta; col
-    mouse sopra se ne vede l'immagine) e una barra per ciascuno degli ultimi
-    otto tornei con i suoi Top 8 (`spark` e `stages`). Un clic apre in
+    telefono). Ogni tessera dice la quota, liste, Top 8 e vittorie, e una
+    barra per ciascuno degli ultimi otto tornei con i suoi Top 8 (`spark` e `stages`). Un clic apre in
     una nuova scheda **tutte le liste di quel mazzo** (dal 16/12/2026):
     `decklists.html?deck=…`, la stessa pagina col nome del mazzo in cima e senza
     metagame, con lo stesso formato e periodo, così le liste sono quante ne dice

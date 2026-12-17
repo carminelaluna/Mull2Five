@@ -1742,9 +1742,6 @@ class ArchetypeShareOut(BaseModel):
     share: float        # percentuale delle liste
     top8: int
     wins: int
-    # La carta che più distingue l'archetipo: nel main di almeno metà delle sue
-    # liste, e molto più spesso che nelle altre. Vuota se nessuna lo è.
-    signature: str = ""
     # I Top 8 dell'archetipo in ciascuno di `ArchiveMetaOut.stages`, nello stesso ordine.
     spark: list[int] = []
 
