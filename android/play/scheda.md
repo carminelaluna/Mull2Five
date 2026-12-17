@@ -178,32 +178,27 @@ Tutte **no**.
 Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
 massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 
-### 2.1.0 (versionCode 4)
+### 2.2.0 (versionCode 5)
 
 ```
 <it-IT>
-• Gestisci i tornei dal telefono: turni, timer, risultati e iscritti.
-• Vedi quante partite mancano alla fine del turno.
-• Avvisi se un torneo cambia data, ora o luogo.
+• Le liste dei mazzi si vedono con le immagini delle carte.
+• Tocca una carta per ingrandirla e aprirla su Scryfall.
 </it-IT>
 <en-US>
-• Run tournaments from your phone: rounds, timer, results and players.
-• See how many matches are left in the round.
-• Alerts when a tournament changes date, time or place.
+• Decklists now show the card images.
+• Tap a card to enlarge it and open it on Scryfall.
 </en-US>
 <es-ES>
-• Gestiona los torneos desde el móvil: rondas, reloj, resultados e inscritos.
-• Mira cuántas partidas quedan en la ronda.
-• Avisos si un torneo cambia de fecha, hora o lugar.
+• Las listas de mazos se ven con las imágenes de las cartas.
+• Toca una carta para ampliarla y abrirla en Scryfall.
 </es-ES>
 <fr-FR>
-• Gérez les tournois depuis le téléphone : rondes, chrono, résultats et inscrits.
-• Voyez combien de matchs restent dans la ronde.
-• Alertes si un tournoi change de date, d'heure ou de lieu.
+• Les listes de decks s'affichent avec les images des cartes.
+• Touchez une carte pour l'agrandir et l'ouvrir sur Scryfall.
 </fr-FR>
 <de-DE>
-• Turniere vom Handy aus leiten: Runden, Timer, Ergebnisse und Spieler.
-• Sieh, wie viele Partien in der Runde noch laufen.
-• Hinweise, wenn sich Datum, Uhrzeit oder Ort ändern.
+• Decklisten zeigen jetzt die Kartenbilder.
+• Tippe auf eine Karte, um sie groß zu sehen und auf Scryfall zu öffnen.
 </de-DE>
 ```

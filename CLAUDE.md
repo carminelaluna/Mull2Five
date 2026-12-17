@@ -374,8 +374,9 @@ Sempre il 15 dicembre, **le partite che mancano alla fine del turno** ("Partite 
 gioco: 3 su 8") in Regia, sugli schermi in sala, nelle Iscrizioni e nell'app: il conto è
 `js/tables-left.js`, `Round.tablesLeft` nell'app, `matches_left` in `public-display`. Un bye
 non conta, un risultato solo proposto sì. `public-display` dà turno, timer e conto anche con
-gli abbinamenti privati, mai i nomi. L'app è alla **2.1.0** (`versionCode` 4; note di
-rilascio in `android/play/scheda.md`): chi resta fuori all'avvio e "Riapri il torneo".
+gli abbinamenti privati, mai i nomi. L'app è alla **2.2.0** (`versionCode` 5; note di
+rilascio in `android/play/scheda.md`): le liste con le immagini delle carte
+(`ui/DeckView.kt`) e il link a Scryfall, che il server dà in `url` di `/api/cards/lookup`.
 **EventLink non si automatizza** senza il permesso di Wizards: il perché è in `TODO.md`.
 
 Il 16 dicembre, dopo una simulazione di tornei veri, le regole nuove:
