@@ -530,6 +530,8 @@
     <string name="inbox_changed">Sono cambiati data, ora o luogo</string>
     <string name="inbox_removed">Non sei più iscritto: ti ha tolto chi organizza</string>
     <string name="inbox_withdrawn">Chi organizza ti ha ritirato dal torneo</string>
+    <string name="inbox_not_started">Mai avviato: domani il sito lo chiude</string>
+    <string name="inbox_not_started_closed">Mai avviato: ora è fra i conclusi</string>
     <string name="inbox_ticket_new">Nuova segnalazione</string>
     <string name="inbox_ticket_reply">Nuova risposta a una segnalazione</string>
     <string name="inbox_channel">Tornei</string>

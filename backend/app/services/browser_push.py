@@ -68,6 +68,9 @@ _CANCELLED = {
 }
 
 
+_NOT_STARTED = {"closed": "Mai avviato: ora è fra i conclusi"}
+
+
 def headline(kind: str, detail: str = "") -> tuple[str, dict[str, str]]:
     """La frase italiana di una notifica e i suoi segnaposto."""
     if kind == "waitlist_in":
@@ -84,6 +87,8 @@ def headline(kind: str, detail: str = "") -> tuple[str, dict[str, str]]:
         return "Turno {turno}: c'è un risultato da confermare", {"turno": detail}
     if kind == "cancelled":
         return _CANCELLED.get(detail, "Torneo annullato"), {}
+    if kind == "not_started":
+        return _NOT_STARTED.get(detail, "Mai avviato: domani il sito lo chiude"), {}
     return _FIXED.get(kind, "Notifica"), {}
 
 

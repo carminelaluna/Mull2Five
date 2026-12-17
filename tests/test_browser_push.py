@@ -199,6 +199,7 @@ def test_the_usual_browsers_are_accepted(host):
 # ── Le frasi ─────────────────────────────────────────────
 
 DETAILS = {"waitlist_in": ("", "24"), "reminder": ("", "10:00"), "cancelled": ("", "refunded", "requested"),
+           "not_started": ("", "closed"),
            "paid": ("10.00 EUR",), "pairings": ("3",), "result_to_confirm": ("3",)}
 
 

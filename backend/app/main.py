@@ -89,11 +89,10 @@ async def _waitlist_sweeper(interval: int) -> None:
     from backend.app.db import SessionLocal
     from backend.app.routers.tournaments import (
         cancel_closed_store_tournaments,
-        cancel_stale_tournaments,
         closed_store_tournaments,
-        stale_tournaments,
         sweep_waitlist_deadlines,
     )
+    from backend.app.services.never_started import close_never_started, warn_never_started
 
     while True:
         await asyncio.sleep(interval)
@@ -110,10 +109,12 @@ async def _waitlist_sweeper(interval: int) -> None:
                     n = await asyncio.to_thread(cancel_closed_store_tournaments, db, orphans)
                     logger.info("Negozi chiusi: annullati %d tornei in calendario", n)
                 # E quelli pubblicati che nessuno ha mai avviato, giorni dopo la data.
-                stale = await asyncio.to_thread(stale_tournaments, db)
-                if stale:
-                    n = await asyncio.to_thread(cancel_stale_tournaments, db, stale)
-                    logger.info("Tornei mai iniziati: annullati %d", n)
+                n = await asyncio.to_thread(close_never_started, db)
+                if n:
+                    logger.info("Tornei mai avviati: chiusi %d", n)
+                n = await asyncio.to_thread(warn_never_started, db)
+                if n:
+                    logger.info("Tornei mai avviati: avvisato chi ne gestisce %d", n)
             finally:
                 db.close()
         except Exception:  # noqa: BLE001

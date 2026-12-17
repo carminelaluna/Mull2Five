@@ -514,6 +514,8 @@
     <string name="inbox_changed">La date, l\'heure ou le lieu ont changé</string>
     <string name="inbox_removed">Tu n\'es plus inscrit : l\'organisateur t\'a retiré</string>
     <string name="inbox_withdrawn">L\'organisateur t\'a retiré du tournoi en cours</string>
+    <string name="inbox_not_started">Jamais lancé : le site le clôture demain</string>
+    <string name="inbox_not_started_closed">Jamais lancé : il est maintenant parmi les terminés</string>
     <string name="inbox_ticket_new">Nouveau signalement</string>
     <string name="inbox_ticket_reply">Nouvelle réponse à un signalement</string>
     <string name="inbox_channel">Tournois</string>

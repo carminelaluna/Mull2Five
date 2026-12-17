@@ -25,12 +25,13 @@ from backend.app.schemas import (
     SavedDeckOut,
 )
 from backend.app.security import account_or_ip, get_current_user
-from backend.app.services.card_names import RenamedCard, english_deck
+from backend.app.services.card_names import RenamedCard
+from backend.app.services.deck_check import finish_later, finish_saved_deck, read_deck
 from backend.app.services.deck_names import deck_names
 from backend.app.services.decklists import (
     CARD_SOURCES,
+    LEGALITY_UNKNOWN,
     CardSource,
-    validate_card_legality,
     validate_decklist,
 )
 
@@ -90,27 +91,36 @@ def create_deck(
     count = db.scalar(select(func.count(SavedDeck.id)).where(SavedDeck.owner_id == user.id)) or 0
     if count >= MAX_SAVED_DECKS:
         raise HTTPException(status_code=409, detail=f"Puoi salvare al massimo {MAX_SAVED_DECKS} liste.")
-    deck = SavedDeck(owner_id=user.id, **payload.model_dump())
-    deck.raw_text, renamed = english_deck(payload.raw_text, payload.game)
+    owner_id = user.id
+    db.commit()      # la connessione non aspetta Scryfall
+    check = read_deck(payload.raw_text, payload.format, payload.game)
+    deck = SavedDeck(owner_id=owner_id, **payload.model_dump(exclude={"raw_text"}), raw_text=check.raw_text)
     db.add(deck)
     db.commit()
     db.refresh(deck)
-    return saved_deck_out(deck, renamed)
+    if not check.finished:
+        finish_later(finish_saved_deck, deck.id, deck.raw_text)
+    return saved_deck_out(deck, check.renamed)
 
 
 @router.put("/decks/{deck_id}", response_model=SavedDeckOut)
 def update_deck(
     deck_id: int, payload: SavedDeckIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> SavedDeckOut:
-    deck = _own_deck(deck_id, user, db)
+    _own_deck(deck_id, user, db)
     _check_game(payload.game)
+    db.commit()      # la connessione non aspetta Scryfall
+    check = read_deck(payload.raw_text, payload.format, payload.game)
+    deck = _own_deck(deck_id, user, db)
     for field, value in payload.model_dump().items():
         setattr(deck, field, value)
-    deck.raw_text, renamed = english_deck(payload.raw_text, payload.game)
+    deck.raw_text = check.raw_text
     deck.updated_at = now_utc()
     db.commit()
     db.refresh(deck)
-    return saved_deck_out(deck, renamed)
+    if not check.finished:
+        finish_later(finish_saved_deck, deck.id, deck.raw_text)
+    return saved_deck_out(deck, check.renamed)
 
 
 @router.delete("/decks/{deck_id}", status_code=204)
@@ -122,19 +132,20 @@ def delete_deck(deck_id: int, user: User = Depends(get_current_user), db: Sessio
 
 @router.post("/decks/validate", response_model=DeckValidateOut)
 @limiter.limit("60/minute", key_func=account_or_ip)
-def check_deck(request: Request, payload: DeckValidateIn, user: User = Depends(get_current_user)) -> DeckValidateOut:
+def check_deck(
+    request: Request, payload: DeckValidateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+) -> DeckValidateOut:
     """Le regole del formato; con legality=true anche le carte bandite o non legali."""
-    raw_text = payload.raw_text
-    if payload.legality:      # sui nomi con cui la lista si salverà: "Fulmine" è legale
-        raw_text, _ = english_deck(raw_text, payload.game)
-    validation = validate_decklist(raw_text, payload.format, payload.game)
-    errors = validation.errors[:]
-    if payload.legality and validation.main_count + validation.side_count:
-        errors.extend(validate_card_legality(raw_text, payload.format, payload.game))
-    return DeckValidateOut(
-        main_count=validation.main_count, side_count=validation.side_count,
-        status="invalid" if errors else "valid", errors=errors,
-    )
+    if not payload.legality:
+        rules = validate_decklist(payload.raw_text, payload.format, payload.game)
+        return DeckValidateOut(main_count=rules.main_count, side_count=rules.side_count,
+                               status=rules.status, errors=rules.errors)
+    db.commit()      # la connessione non aspetta Scryfall
+    # Sui nomi con cui la lista si salverà: "Fulmine" è legale.
+    check = read_deck(payload.raw_text, payload.format, payload.game, legality=True)
+    errors = check.errors if check.finished else [*check.errors, LEGALITY_UNKNOWN]
+    return DeckValidateOut(main_count=check.main_count, side_count=check.side_count,
+                           status="invalid" if errors else "valid", errors=errors)
 
 
 def _card_source(game: str) -> CardSource:
@@ -151,12 +162,14 @@ def search_cards(
     q: str = Query(default="", max_length=80),
     game: str = Query(default="mtg", max_length=20),
     user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict[str, list[str]]:
     """I nomi di carta che iniziano (o quasi) con q, per l'autocompletamento."""
     source = _card_source(game)
     query = q.strip()
     if len(query) < 2:
         return {"names": []}
+    db.commit()      # la connessione non aspetta Scryfall
     try:
         return {"names": source.search(query)}
     except httpx.HTTPError as exc:

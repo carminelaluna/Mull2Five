@@ -608,8 +608,10 @@ def calculate_standings(tournament_id: int, db: Session, final: bool = True) -> 
     system = get_game(tournament.game if tournament else None).tiebreakers
     # In classifica sta chi ha giocato, e a torneo aperto chi può ancora giocare: chi
     # aspetta in lista o ha annullato no. Finiva in fondo anche al report ufficiale.
+    # Chiuso senza un turno (si è giocato altrove) la classifica è vuota: il "primo"
+    # sarebbe chi si è iscritto per primo.
     seated = {rid for p, _, _ in pairings for rid in (p.player_a_registration_id, p.player_b_registration_id)}
-    finished = tournament is not None and tournament.status == TournamentStatus.COMPLETED and bool(pairings)
+    finished = tournament is not None and tournament.status == TournamentStatus.COMPLETED
     players = [
         StandingPlayer(r.id, r.player.display_name, dropped=r.dropped) for r in registrations
         if r.id in seated or not (finished or r.waitlisted or r.dropped)

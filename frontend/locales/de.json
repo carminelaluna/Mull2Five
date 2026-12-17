@@ -1520,7 +1520,7 @@
   "Si riapre solo un torneo chiuso": "Nur ein geschlossenes Turnier kann wieder geöffnet werden",
   "È l'unico titolare di un negozio con altro staff: prima nominane un altro": "Einziger Inhaber eines Ladens mit weiterem Personal: Ernenne zuerst einen anderen",
   "Eliminare il torneo e tutti i dati? Gli iscritti ricevono un avviso. Se qualcuno ha già pagato, il torneo viene annullato: le quote pagate online tornano indietro da sole, le altre restano da rimborsare.": "Turnier und alle Daten löschen? Die Angemeldeten werden benachrichtigt. Hat schon jemand bezahlt, wird das Turnier abgesagt: Online bezahlte Gebühren werden automatisch erstattet, die übrigen musst du erstatten.",
-  "La data è passata e non si è giocato nessun turno: non c'è niente da riaprire": "Das Datum ist vorbei und es wurde keine Runde gespielt: Es gibt nichts wieder zu öffnen",
+  "La data è passata e non ci sono turni da giocare: non c'è niente da riaprire": "Das Datum ist vorbei und es gibt keine Runden zu spielen: Es gibt nichts wieder zu öffnen",
   "Partite ancora in gioco: {n} su {tot}": "Noch laufende Partien: {n} von {tot}",
   "Tutte le partite sono finite": "Alle Partien sind beendet",
   "Squalifica registrata: {nome} esce dal torneo.": "Disqualifikation erfasst: {nome} verlässt das Turnier.",
@@ -1573,7 +1573,7 @@
   "«{nome}» si gioca il {data}, fuori dal periodo ({periodo}).": "„{nome}“ wird am {data} gespielt, außerhalb des Zeitraums ({periodo}).",
   "Si gioca il {data}, fuori dal periodo di «{nome}» ({periodo}). Nel programma pubblico compare lo stesso.": "Wird am {data} gespielt, außerhalb des Zeitraums von „{nome}“ ({periodo}). Im öffentlichen Programm erscheint es trotzdem.",
   "La pagina pubblica è online, ma il programma è vuoto: aggiungi le tappe.": "Die öffentliche Seite ist online, aber das Programm ist leer: Füge die Etappen hinzu.",
-  "Doveva iniziare il {data} e non è mai partito: avvialo, oppure chiudilo se non si è giocato.": "Es sollte am {data} beginnen und ist nie gestartet: Starte es, oder schließe es, falls es nicht gespielt wurde.",
+  "Doveva iniziare il {data} e non è mai partito: avvialo, chiudilo se si è giocato altrove, eliminalo se non si è giocato.": "Es sollte am {data} beginnen und wurde nie gestartet: Starte es, schließe es ab, wenn anderswo gespielt wurde, oder lösche es, wenn nicht gespielt wurde.",
   "L'evento c'è stato il {data}: chiudilo per metterlo nello storico.": "Das Event fand am {data} statt: Schließe es, damit es in die Historie kommt.",
   "{metodi}: attivo sul torneo, ma il server non ne ha le credenziali e il pagamento online fallirà. I giocatori potranno pagare solo al banco.": "{metodi}: für das Turnier aktiv, aber dem Server fehlen die Zugangsdaten und die Online-Zahlung schlägt fehl. Zahlen ist nur am Tresen möglich.",
   "{metodi}: attivo sul torneo, ma il server non ne ha le credenziali e il pagamento online fallirà. Nessuno potrà pagare l'iscrizione.": "{metodi}: für das Turnier aktiv, aber dem Server fehlen die Zugangsdaten und die Online-Zahlung schlägt fehl. Niemand kann die Anmeldung bezahlen.",
@@ -1720,5 +1720,9 @@
   "L'iscrizione è cambiata mentre si apriva il pagamento: ricarica la pagina": "Die Anmeldung hat sich geändert, während die Zahlung geöffnet wurde: Lade die Seite neu",
   "Questa iscrizione è già pagata": "Diese Anmeldung ist bereits bezahlt",
   "Su questa iscrizione c'è un rimborso: per pagare di nuovo chiedi all'organizzatore": "Für diese Anmeldung gibt es eine Rückerstattung: Um erneut zu zahlen, frag den Veranstalter",
-  "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "Die zuvor geöffnete Stripe-Zahlungsseite lässt sich nicht schließen: Vielleicht hat der Spieler gerade bezahlt. Versuch es in einer Minute noch einmal"
+  "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "Die zuvor geöffnete Stripe-Zahlungsseite lässt sich nicht schließen: Vielleicht hat der Spieler gerade bezahlt. Versuch es in einer Minute noch einmal",
+  "Mai avviato: domani il sito lo chiude": "Nie gestartet: Morgen schließt die Seite es ab",
+  "Mai avviato: ora è fra i conclusi": "Nie gestartet: Es steht jetzt bei den abgeschlossenen",
+  "Le domande non si sono caricate: {errore}": "Die Fragen wurden nicht geladen: {errore}",
+  "Le domande sono state cambiate da un'altra parte, e salvando così si perderebbero delle risposte già date: ricarica la pagina": "Die Fragen wurden an anderer Stelle geändert, und so gespeichert gingen bereits gegebene Antworten verloren: Lade die Seite neu"
 }

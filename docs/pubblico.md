@@ -369,11 +369,19 @@ facce prendono il nome della faccia davanti, le split quello intero
 ("Wear // Tear").
 
 Se le carte possibili sono due, o nessuna, la riga resta com'è scritta: si vede
-dal riquadro senza immagine, e si corregge a mano. Se Scryfall non risponde entro
-dodici secondi la lista si salva lo stesso, con i nomi trovati fin lì; rimandarla
-la completa. La pagina dice quali nomi sono cambiati, tranne quando erano solo
-maiuscole o punteggiatura (`renamed` nella risposta), e nello storico
+dal riquadro senza immagine, e si corregge a mano. Se Scryfall non risponde la
+lista si salva lo stesso, con i nomi trovati fin lì; rimandarla la completa. La
+pagina dice quali nomi sono cambiati, tranne quando erano solo maiuscole o punteggiatura (`renamed` nella risposta), e nello storico
 (`decklist_revisions`) resta il testo com'era scritto.
+
+**Tante liste insieme** (dal 17/12/2026, `services/deck_check.py`). Le ricerche a
+Scryfall vanno in fila, due al secondo, e prima della chiusura delle liste arrivano
+tutte insieme. Chi manda la lista aspetta cinque secondi per le ricerche; quello che
+resta lo finisce il server subito dopo, una lista alla volta, e la lista passa
+all'inglese da sola. Finché non ha finito si controlla solo quante carte sono:
+"56 Montagna" non deve sembrare una lista sbagliata. Mentre si aspetta Scryfall
+nessuno tiene occupato il database, quindi le altre pagine non rallentano. Test in
+`tests/test_deck_check.py`.
 
 **Come si guarda una lista** (`js/deck-view.js`, dal 25/11/2026), uguale
 nell'archivio, nello storico, in Le mie iscrizioni, nel costruttore e nel

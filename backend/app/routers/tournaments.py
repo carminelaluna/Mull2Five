@@ -965,14 +965,16 @@ def reopen_tournament(
 ) -> TournamentOut:
     """Riapre un torneo chiuso per sbaglio: torna in corso, con turni e risultati
     com'erano, e le liste tornano private finché non si richiude. Se non si è
-    giocato nemmeno un turno torna in programma, ma solo prima della sua data: dopo,
-    il giro dei tornei mai avviati lo annullerebbe, rimborsando tutti."""
+    giocato nemmeno un turno torna in programma; a data passata torna in corso
+    anche lui, o il giro dei tornei mai avviati (services/never_started.py) lo
+    richiuderebbe subito. Da lì si gioca, oppure si elimina e le quote tornano."""
     tournament = load_owned_tournament(tournament_id, organizer, db)
     if tournament.status != TournamentStatus.COMPLETED:
         raise HTTPException(status_code=409, detail="Si riapre solo un torneo chiuso")
-    if not tournament.rounds and tournament.starts_on < local_today():
-        raise HTTPException(status_code=409, detail="La data è passata e non si è giocato nessun turno: non c'è niente da riaprire")
-    tournament.status = TournamentStatus.RUNNING if tournament.rounds else TournamentStatus.PUBLISHED
+    past = tournament.starts_on < local_today()
+    if past and tournament.structure == TournamentStructure.REGISTRATION_ONLY:
+        raise HTTPException(status_code=409, detail="La data è passata e non ci sono turni da giocare: non c'è niente da riaprire")
+    tournament.status = TournamentStatus.RUNNING if tournament.rounds or past else TournamentStatus.PUBLISHED
     write_audit(db, tournament.id, organizer.id, "tournament_reopened", "Torneo riaperto")
     db.commit()
     db.refresh(tournament)
@@ -1240,10 +1242,8 @@ def delete_tournament(
     return Response(status_code=204)
 
 
-def _cancel_with_refunds(tournament: Tournament, db: Session,
-                         reason: str = "Torneo annullato dal negozio") -> dict:
-    """Annulla il torneo, restituisce le quote e avvisa (vedi delete_tournament).
-    `reason` finisce sul pagamento, dove l'admin legge perché si rimborsa."""
+def _cancel_with_refunds(tournament: Tournament, db: Session) -> dict:
+    """Annulla il torneo, restituisce le quote e avvisa (vedi delete_tournament)."""
     outcome = {"status": TournamentStatus.CANCELLED.value, "refunded": 0, "refund_requested": 0}
     if tournament.status == TournamentStatus.CANCELLED:
         return outcome
@@ -1258,7 +1258,7 @@ def _cancel_with_refunds(tournament: Tournament, db: Session,
     tournament.status = TournamentStatus.CANCELLED
     for payment in to_refund:
         payment.status = PaymentStatus.REFUND_REQUESTED
-        payment.refund_reason = reason
+        payment.refund_reason = "Torneo annullato dal negozio"
         payment.refund_requested_at = now
     # Prima si scrive la richiesta, poi si muovono i soldi: se il fornitore
     # risponde e qui qualcosa si rompe, resta "Rimborso richiesto", non "Pagato".
@@ -1310,46 +1310,6 @@ def cancel_closed_store_tournaments(db: Session, tournaments: list[Tournament] |
     found = closed_store_tournaments(db) if tournaments is None else tournaments
     for tournament in found:
         _cancel_with_refunds(tournament, db)
-    return len(found)
-
-
-# Un torneo pubblicato che non è partito tanti giorni dopo la sua data non si
-# gioca più. Chi ne inserisce uno già giocato ha gli stessi giorni per farlo.
-STALE_AFTER_DAYS = 3
-
-
-def stale_tournaments(db: Session) -> list[Tournament]:
-    """I tornei pubblicati e mai avviati, passati STALE_AFTER_DAYS giorni dalla
-    data e da quando sono stati creati: uno inserito con una data vecchia spariva
-    entro dieci minuti, mentre ci si iscrivevano i giocatori. Restavano "in
-    calendario" per sempre: la ricerca non li trovava né fra quelli in programma
-    né fra i conclusi, e chi si era iscritto non sapeva che fine avessero fatto.
-    Le bozze no: non sono pubbliche e l'organizzatore può riusarle."""
-    cutoff = local_today() - timedelta(days=STALE_AFTER_DAYS)
-    return list(db.scalars(
-        select(Tournament)
-        .where(Tournament.status == TournamentStatus.PUBLISHED,
-               Tournament.starts_on < cutoff,
-               Tournament.created_at < datetime.now(UTC) - timedelta(days=STALE_AFTER_DAYS))
-        .order_by(Tournament.id)
-    ).all())
-
-
-def cancel_stale_tournaments(db: Session, tournaments: list[Tournament] | None = None) -> int:
-    """Annulla i tornei mai avviati (`stale_tournaments`) come "Elimina" del
-    back-office: quote restituite, o "Rimborso richiesto" se il fornitore non
-    risponde, e l'avviso a ogni iscritto. Gira ogni dieci minuti (main.py).
-    Un evento "solo iscrizioni" invece si chiude: turni non ne ha, quindi non si
-    "avvia" mai, e annullarlo chiedeva i rimborsi di una serata che c'era stata.
-    Ritorna quanti ne ha sistemati."""
-    found = stale_tournaments(db) if tournaments is None else tournaments
-    for tournament in found:
-        if tournament.structure == TournamentStructure.REGISTRATION_ONLY:
-            tournament.status = TournamentStatus.COMPLETED
-            db.commit()
-            cache_invalidate("tournaments:")
-        else:
-            _cancel_with_refunds(tournament, db, reason="Torneo mai iniziato")
     return len(found)
 
 

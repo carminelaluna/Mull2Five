@@ -16,13 +16,11 @@ import logging
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import and_, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from backend.app.db import get_db
 from backend.app.models import (
-    Event,
-    StoreMember,
     Ticket,
     TicketKind,
     TicketMessage,
@@ -37,7 +35,7 @@ from backend.app.security import get_current_user, require_admin
 from backend.app.services.notifications import notify_ticket_opened, notify_ticket_reply, site_page
 from backend.app.services.organizer_requests import enable_organizer, new_request
 from backend.app.services.stores import managed_tournaments
-from backend.app.services.tournament_access import owns_tournament
+from backend.app.services.tournament_access import owns_tournament, tournament_managers
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/tickets", tags=["tickets"])
@@ -99,22 +97,10 @@ def recipients(ticket: Ticket, db: Session) -> list[User]:
     torneo, chi lo organizza, chi tiene l'evento che lo contiene e lo staff del
     negozio."""
     if ticket.scope == TicketScope.ADMIN:
-        who = User.role == UserRole.ADMIN
+        who = db.scalars(select(User).where(User.role == UserRole.ADMIN, User.is_active.is_(True)).order_by(User.id))
     else:
-        tournament = ticket.tournament
-        if not tournament:
-            return []
-        ids = {tournament.organizer_id}
-        if tournament.event_id:
-            ids.add(db.scalar(select(Event.organizer_id).where(Event.id == tournament.event_id)))
-        if tournament.organization_id:
-            ids.update(db.scalars(select(StoreMember.user_id).where(
-                StoreMember.organization_id == tournament.organization_id)))
-        ids.discard(None)
-        who = and_(User.id.in_(ids), User.role.in_([UserRole.ORGANIZER, UserRole.ADMIN]))
-    return list(db.scalars(
-        select(User).where(who, User.is_active.is_(True), User.id != ticket.opened_by_id).order_by(User.id)
-    ))
+        who = tournament_managers(ticket.tournament, db) if ticket.tournament else []
+    return [user for user in who if user.id != ticket.opened_by_id]
 
 
 @router.post("", response_model=TicketOut, status_code=201)

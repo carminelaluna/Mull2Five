@@ -134,6 +134,13 @@ staging punta allo staging.
   e i **codici sconto**.
 - **Risultati** — classifica, premi consegnati, report ufficiale ed esportazioni.
 
+**Le domande all'iscrizione** si salvano tutte insieme (`js/organizer-fields.js`).
+Togliere una domanda cancella le risposte già date, e la pagina lo chiede prima. Se
+le domande non si caricano compare l'errore con "Riprova", non un elenco vuoto da
+salvare per sbaglio. Anche il server rifiuta di cancellare una domanda con delle
+risposte se la pagina non dice che è stata tolta apposta: succede quando un collega
+ne ha aggiunta una nel frattempo (17/12/2026).
+
 **I codici sconto** stanno in fondo a Impostazioni, sotto le domande
 all'iscrizione. Un codice è di quel torneo: una percentuale *oppure* un importo
 (mai tutt'e due), con una scadenza (da oggi in poi) e un numero di usi facoltativi. Chi si
@@ -282,18 +289,23 @@ il negozio è stato chiuso dalla migrazione, ci pensa il giro dei dieci minuti
 account" lo dice prima. Test in `tests/test_store_closure.py` e
 `tests/test_closed_store_tournaments.py`.
 
-**I tornei mai avviati si annullano da soli** (dal 01/12/2026): un torneo
-**pubblicato** che nessuno ha avviato, passati tre giorni dalla data
-(`STALE_AFTER_DAYS`), lo annulla il giro dei dieci minuti
-(`cancel_stale_tournaments`, in `main.py`), come "Elimina": quote restituite o
-"Rimborso richiesto" col motivo "Torneo mai iniziato", e l'avviso a ogni
-iscritto. Prima restava "in calendario" per sempre: la ricerca non lo trovava
-né in programma né fra i conclusi. Le bozze e i tornei avviati non si toccano.
-I tre giorni contano anche dalla creazione: un torneo già giocato si può inserire
-con la sua data vera, e ci sono tre giorni per iscrivere i giocatori e avviarlo.
-Un evento **solo iscrizioni** non si avvia mai: dopo tre giorni risulta concluso,
-senza annullare né rimborsare niente.
-Test in `tests/test_stale_tournaments.py`.
+**I tornei mai avviati si chiudono da soli** (regola cambiata il 17/12/2026): un
+torneo **pubblicato** che nessuno ha avviato, passati tre giorni dalla data, lo
+chiude il giro dei dieci minuti (`services/never_started.py`).
+- **Con almeno un iscritto va fra i conclusi.** Forse i turni si sono fatti altrove,
+  su EventLink per esempio: le quote restano dove sono e ai giocatori non arriva
+  niente. La classifica resta vuota. Prima si annullava, scriveva "annullato" a
+  tutti e chiedeva i rimborsi di una serata che c'era stata.
+- **Senza nessun iscritto si annulla.** Non c'è niente da restituire.
+
+Il giorno prima chi gestisce il torneo lo sa, dalla campanella e per email: se non
+si è giocato lo **elimina**, e allora le quote tornano indietro; se si gioca un altro
+giorno cambia la data. Chiuso per sbaglio, **↩ Riapri torneo** lo rimette in corso.
+Le bozze e i tornei avviati non si toccano. I tre giorni contano anche dalla
+creazione: un torneo già giocato si può inserire con la sua data vera, e ci sono tre
+giorni per iscrivere i giocatori e avviarlo. Un evento **solo iscrizioni** si chiude
+allo stesso modo, senza avvisi: turni non ne ha, ed è così che finisce.
+Test in `tests/test_never_started.py`.
 
 Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
 

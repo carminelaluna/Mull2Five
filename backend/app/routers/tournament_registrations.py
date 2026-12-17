@@ -10,7 +10,7 @@ import math
 import re
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -22,7 +22,6 @@ from backend.app.games import online_platform
 from backend.app.models import (
     Decklist,
     DecklistRevision,
-    DecklistStatus,
     DiscountCode,
     Organization,
     Pairing,
@@ -80,8 +79,7 @@ from backend.app.schemas import (
 )
 from backend.app.security import create_reset_token, get_current_user, require_organizer
 from backend.app.services.audit import write_audit
-from backend.app.services.card_names import english_deck
-from backend.app.services.decklists import validate_card_legality, validate_decklist
+from backend.app.services.deck_check import finish_decklist, finish_later, read_deck
 from backend.app.services.email import Sender, send_email
 from backend.app.services.notifications import notify_registration_confirmed, notify_removed
 from backend.app.services.pairings import (
@@ -268,12 +266,15 @@ def list_fields(tournament_id: int, db: Session = Depends(get_db)) -> list[Regis
 def replace_fields(
     tournament_id: int,
     payload: list[RegistrationFieldIn],
+    removed: list[int] = Query(default=[]),
     organizer: User = Depends(require_organizer),
     db: Session = Depends(get_db),
 ) -> list[RegistrationFieldOut]:
     """Le domande, tutte insieme e nell'ordine voluto. Quelle che mantengono il
     loro id tengono le risposte già date; quelle che mancano spariscono, con le
-    loro risposte."""
+    loro risposte. Se delle risposte ci sono, la domanda va detta in `removed`:
+    una pagina caricata a metà, o aperta prima che un collega ne aggiungesse una,
+    le cancellava senza che nessuno le avesse tolte (17/12/2026)."""
     tournament = load_owned_tournament(tournament_id, organizer, db)
     existing = {f.id: f for f in fields_of(tournament.id, db)}
     kept: set[int] = set()
@@ -289,10 +290,16 @@ def replace_fields(
         field.position = position
         if item.id:
             kept.add(item.id)
-    for field_id, field in existing.items():
-        if field_id not in kept:
-            db.execute(delete(RegistrationAnswer).where(RegistrationAnswer.field_id == field_id))
-            db.delete(field)
+    gone = existing.keys() - kept
+    if db.scalar(select(RegistrationAnswer.id).where(
+            RegistrationAnswer.field_id.in_(gone - set(removed)), RegistrationAnswer.value != "").limit(1)):
+        db.rollback()
+        raise HTTPException(status_code=409, detail=(
+            "Le domande sono state cambiate da un'altra parte, e salvando così si perderebbero delle risposte "
+            "già date: ricarica la pagina"))
+    for field_id in gone:
+        db.execute(delete(RegistrationAnswer).where(RegistrationAnswer.field_id == field_id))
+        db.delete(existing[field_id])
     db.commit()
     cache_invalidate(f"registrations:{tournament.id}")
     return [_field_out(f) for f in fields_of(tournament.id, db)]
@@ -1590,30 +1597,31 @@ def _store_decklist(
 ) -> DecklistOut:
     """Salva una lista, mandata dal giocatore o caricata dallo staff. Le carte
     prendono il nome inglese; nello storico resta la lista com'era scritta."""
-    raw_text, renamed = english_deck(payload.raw_text, tournament.game)
-    deck_format = payload.format or tournament.format
-    validation = validate_decklist(raw_text, deck_format, tournament.game)
+    registration_id, editor_id = registration.id, editor.id
+    deck_format, game = payload.format or tournament.format, tournament.game
+    legality = tournament.legal_validation_enabled
+    db.commit()      # la connessione non aspetta Scryfall: vedi services/deck_check.py
+    check = read_deck(payload.raw_text, deck_format, game, legality)
+    registration = db.scalar(select(Registration).where(Registration.id == registration_id))
+    if not registration:     # tolta mentre si controllavano le carte
+        raise HTTPException(status_code=404, detail="Iscrizione non trovata")
     # Senza nome (l'app di prima) resta quello che c'era.
     registration.archetype = payload.archetype.strip() or registration.archetype
-    errors = validation.errors[:]
-    if tournament.legal_validation_enabled:
-        errors.extend(validate_card_legality(raw_text, deck_format, tournament.game))
-    status = DecklistStatus.INVALID if errors else DecklistStatus.VALID
     fmt = (payload.format or "").strip()
     decklist = registration.decklist_for(fmt) or Decklist(
         registration_id=registration.id, format=fmt, raw_text=""
     )
-    decklist.raw_text = raw_text
-    decklist.main_count = validation.main_count
-    decklist.side_count = validation.side_count
-    decklist.status = status
-    decklist.validation_errors = "\n".join(errors)
+    decklist.raw_text = check.raw_text
+    decklist.main_count = check.main_count
+    decklist.side_count = check.side_count
+    decklist.status = check.status
+    decklist.validation_errors = "\n".join(check.errors)
     db.add(registration)
     db.add(decklist)
     db.add(DecklistRevision(
-        registration_id=registration.id, edited_by_id=editor.id, raw_text=payload.raw_text,
-        main_count=validation.main_count, side_count=validation.side_count,
-        status=status, validation_errors="\n".join(errors),
+        registration_id=registration.id, edited_by_id=editor_id, raw_text=payload.raw_text,
+        main_count=check.main_count, side_count=check.side_count,
+        status=check.status, validation_errors="\n".join(check.errors),
     ))
     db.commit()
     db.refresh(decklist)
@@ -1622,7 +1630,9 @@ def _store_decklist(
     cache_invalidate(f"my-reg:{tournament.id}:{registration.player_id}")
     cache_invalidate(f"registrations:{tournament.id}")
     saved = DecklistOut.model_validate(decklist)
-    saved.renamed = [RenamedCardOut.model_validate(card) for card in renamed]
+    saved.renamed = [RenamedCardOut.model_validate(card) for card in check.renamed]
+    if not check.finished:
+        finish_later(finish_decklist, decklist.id, decklist.raw_text)
     return saved
 
 

@@ -24,7 +24,7 @@ from backend.app.models import (
     TournamentStatus,
     User,
 )
-from backend.app.routers.tournaments import cancel_stale_tournaments
+from backend.app.services.never_started import close_never_started
 from backend.app.services.registrations import registered_count
 from backend.app.services.reminders import reminder_body
 
@@ -119,16 +119,22 @@ def test_a_closed_tournament_can_be_reopened_by_who_runs_it(client, org, players
     assert reopened.json()["status"] == "running"
 
 
-def test_reopening_never_leaves_a_tournament_to_be_cancelled(client, org, db_session):
-    """Senza turni torna in programma; con la data passata il giro dei tornei mai
-    avviati lo annullerebbe, rimborsando tutti."""
+def test_reopening_without_rounds(client, org, db_session):
+    """Prima della data torna in programma; dopo torna in corso, o il giro dei
+    tornei mai avviati lo richiuderebbe entro dieci minuti."""
     tid = _tournament(client, org)
     client.post(f"/api/tournaments/{tid}/close", headers=org)
     assert client.post(f"/api/tournaments/{tid}/reopen", headers=org).json()["status"] == "published"
     client.post(f"/api/tournaments/{tid}/close", headers=org)
     db_session.get(Tournament, tid).starts_on = local_today() - timedelta(days=1)
     db_session.commit()
-    assert client.post(f"/api/tournaments/{tid}/reopen", headers=org).status_code == 409
+    assert client.post(f"/api/tournaments/{tid}/reopen", headers=org).json()["status"] == "running"
+    # "Solo iscrizioni" non ha turni da giocare: riaperto non servirebbe a niente.
+    casual = _tournament(client, org, structure="registration_only")
+    client.post(f"/api/tournaments/{casual}/close", headers=org)
+    db_session.get(Tournament, casual).starts_on = local_today() - timedelta(days=1)
+    db_session.commit()
+    assert client.post(f"/api/tournaments/{casual}/reopen", headers=org).status_code == 409
 
 
 def test_the_standings_leave_out_who_never_played(client, org, players):
@@ -217,7 +223,7 @@ def test_a_registration_only_event_is_closed_not_cancelled(client, org, players,
     tournament.starts_on = local_today() - timedelta(days=10)
     tournament.created_at = datetime.now(UTC) - timedelta(days=20)
     db_session.commit()
-    cancel_stale_tournaments(db_session)
+    close_never_started(db_session)
     db_session.refresh(tournament)
     assert tournament.status == TournamentStatus.COMPLETED
     assert "cancelled" not in _kinds(client, players[0])

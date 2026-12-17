@@ -254,6 +254,27 @@ def _tell_left_out(tournament: "Tournament", registrations: list["Registration"]
             send_email(reg.player.email, f"{title} — {tournament.name}", body, html)
 
 
+def notify_never_started(tournament: "Tournament", managers: list["User"]) -> None:
+    """Domani il sito chiude un torneo che nessuno ha avviato (never_started.py). Parte
+    anche con le email del torneo spente: quelle sono per i giocatori."""
+    notify(object_session(tournament), [user.id for user in managers], "not_started",
+           context=tournament.name, url=event_url(tournament.id))
+    for user in managers:
+        if not user.email:
+            continue
+        body = (f"Ciao {user.display_name},\n\n"
+                f"{tournament.name} era in programma il {tournament.starts_on:%d/%m/%Y}, e su Mull2Five non è "
+                "mai stato avviato.\n\n"
+                "Si è giocato altrove? Non devi fare niente: domani il sito lo mette fra i conclusi. Le quote "
+                "restano dove sono, e ai giocatori non arriva niente. Se non ha iscritti, lo annulla.\n\n"
+                "Non si è giocato? Eliminalo dal back-office: gli iscritti ricevono l'avviso, e chi ha pagato "
+                "riceve il rimborso.\n\n"
+                "Si gioca un altro giorno? Cambia la data.\n\n"
+                f"{site_page('organizer.html')}\n\nMull2Five")
+        send_email(user.email, f"Mai avviato — {tournament.name}", body,
+                   event_announcement_html(tournament.name, "Non è mai stato avviato", body))
+
+
 def _ticket_opened(recipient_name: str, ticket: "Ticket", page: str) -> tuple[str, str, str]:
     opener = ticket.opened_by.display_name if ticket.opened_by else "Un giocatore"
     about = f"sul torneo {ticket.tournament.name}" if ticket.tournament else "per chi tiene il sito"

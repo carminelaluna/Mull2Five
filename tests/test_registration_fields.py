@@ -99,3 +99,27 @@ def test_only_the_organizer_edits_the_questions(client):
     # Una scelta con una sola opzione non è una scelta.
     assert client.put(f"/api/tournaments/{tid}/fields", headers=org,
                       json=[{"label": "Colore", "kind": "choice", "options": ["Rosso"]}]).status_code == 422
+
+
+def test_answers_are_lost_only_on_purpose(client):
+    """Se il caricamento delle domande falliva, la pagina le credeva nessuna e
+    "Salva le domande" le cancellava tutte, con le risposte."""
+    org, tid, ids = _setup(client, "fields6")
+    player = _register_user(client, "fields6-p@example.com")
+    _enroll(client, player, tid, {ids["Taglia maglietta"]: "L", ids["Accetto il regolamento"]: True})
+    url = f"/api/tournaments/{tid}/fields"
+
+    for body in ([], [{"label": "Allergie", "kind": "text"}]):
+        refused = client.put(url, headers=org, json=body)
+        assert refused.status_code == 409 and "risposte" in refused.json()["detail"]
+    assert [f["label"] for f in client.get(url).json()] == [q["label"] for q in QUESTIONS]   # niente a metà
+    row = client.get(f"/api/tournaments/{tid}/registrations", headers=org).json()[0]
+    assert row["answers"][str(ids["Taglia maglietta"])] == "L"
+
+    # Tolta apposta, una sola: le altre restano con le loro risposte. Quella a cui
+    # non ha risposto nessuno ("Con chi vuoi giocare?") sparisce senza domande.
+    stays = {"id": ids["Accetto il regolamento"], "label": "Accetto il regolamento", "kind": "checkbox"}
+    saved = client.put(f"{url}?removed={ids['Taglia maglietta']}", headers=org, json=[stays])
+    assert saved.status_code == 200, saved.text
+    row = client.get(f"/api/tournaments/{tid}/registrations", headers=org).json()[0]
+    assert row["answers"] == {str(ids["Accetto il regolamento"]): "sì"}

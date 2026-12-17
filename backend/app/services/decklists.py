@@ -39,6 +39,8 @@ class DeckValidation:
     errors: list[str]
 
 
+LEGALITY_UNKNOWN = "Validazione Scryfall non disponibile: riprova più tardi."
+
 # "4 Lightning Bolt", "4x Lightning Bolt", "SB: 2 Pyroblast" (MTGO).
 _CARD_LINE = re.compile(r"^(?:(sb)\s*:\s*)?(\d+)\s*x?\s+(.+)$", re.IGNORECASE)
 # "(2XM) 141" dell'export di Arena e "*F*" delle foil di MTGO: Scryfall cerca per nome.
@@ -122,7 +124,11 @@ def rename_cards(raw_text: str, names: dict[str, str]) -> str:
     return "".join(lines)
 
 
-def validate_decklist(raw_text: str, tournament_format: str, game: str = "mtg") -> DeckValidation:
+def validate_decklist(
+    raw_text: str, tournament_format: str, game: str = "mtg", names_known: bool = True,
+) -> DeckValidation:
+    """Le regole del formato. Con i nomi ancora da tradurre si contano solo le carte:
+    56 "Montagna" sembrerebbero troppe copie della stessa."""
     entries = parse_decklist(raw_text)
     main_count = sum(entry.quantity for entry in entries if entry.section == "main")
     side_count = sum(entry.quantity for entry in entries if entry.section == "side")
@@ -130,7 +136,7 @@ def validate_decklist(raw_text: str, tournament_format: str, game: str = "mtg") 
         errors = ["Nessuna carta riconosciuta. Usa righe come '4 Lightning Bolt'."]
     else:
         rules = RULES.get(game)
-        errors = rules(entries, main_count, side_count, tournament_format) if rules else []
+        errors = rules(entries if names_known else [], main_count, side_count, tournament_format) if rules else []
     return DeckValidation(
         main_count=main_count,
         side_count=side_count,
@@ -240,7 +246,7 @@ def _mtg_legality(entries: list[DeckEntry], tournament_format: str) -> list[str]
     try:
         cards = scryfall_cards(list(spelled.values()))
     except httpx.HTTPError:
-        return ["Validazione Scryfall non disponibile: riprova più tardi."]
+        return [LEGALITY_UNKNOWN]
     errors: list[str] = []
     for lowered, name in spelled.items():
         card = cards.get(lowered)

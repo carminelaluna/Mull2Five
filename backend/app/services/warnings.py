@@ -192,7 +192,8 @@ def tournament_warnings(
         add("missed_start", "warn",
             "L'evento c'è stato il {data}: chiudilo per metterlo nello storico."
             if registration_only else
-            "Doveva iniziare il {data} e non è mai partito: avvialo, oppure chiudilo se non si è giocato.",
+            "Doveva iniziare il {data} e non è mai partito: avvialo, chiudilo se si è giocato altrove, "
+            "eliminalo se non si è giocato.",
             data=_d(tournament.starts_on))
 
     if not_started and tournament.entry_fee_cents > 0:

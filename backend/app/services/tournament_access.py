@@ -15,10 +15,12 @@ from backend.app.models import (
     EventStaff,
     Registration,
     StaffRole,
+    StoreMember,
     Tournament,
     TournamentStaff,
     TournamentStatus,
     User,
+    UserRole,
 )
 from backend.app.schemas import (
     StaffOut,
@@ -129,6 +131,22 @@ def owns_tournament(tournament: Tournament, user: User, db: Session) -> bool:
     return db.scalar(
         select(Event.organizer_id).where(Event.id == tournament.event_id)
     ) == user.id
+
+
+def tournament_managers(tournament: Tournament, db: Session) -> list[User]:
+    """Le persone per cui `owns_tournament` è vero, admin del sito a parte: chi lo ha
+    creato, chi tiene l'evento che lo contiene, lo staff del negozio."""
+    ids = {tournament.organizer_id}
+    if tournament.event_id:
+        ids.add(db.scalar(select(Event.organizer_id).where(Event.id == tournament.event_id)))
+    if tournament.organization_id:
+        ids.update(db.scalars(select(StoreMember.user_id).where(
+            StoreMember.organization_id == tournament.organization_id)))
+    ids.discard(None)
+    return list(db.scalars(
+        select(User).where(User.id.in_(ids), User.role.in_([UserRole.ORGANIZER, UserRole.ADMIN]),
+                           User.is_active.is_(True)).order_by(User.id)
+    ))
 
 
 def load_tournament_for_head_judge(

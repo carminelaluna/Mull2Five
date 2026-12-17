@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1061 backend (SQLite e
-PostgreSQL), 172 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 1073 backend (SQLite e
+PostgreSQL), 175 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -420,6 +420,19 @@ Sempre il 16 dicembre, **un giocatore chiede di organizzare dal profilo** (Accou
 abilita un account passa da `enable_organizer` (`services/organizer_requests.py`), che
 chiude la richiesta e avvisa. Il ruolo sta nel token: dopo un cambio lo rinnova
 `syncRole` (`session.js`). Test in `tests/test_organizer_accounts.py`.
+
+Il 17 dicembre, tre punti della verifica del codice:
+- **Chi chiama Scryfall salvando una lista passa da `read_deck`**
+  (`services/deck_check.py`), dopo un `db.commit()`: aspettando il proprio turno si
+  teneva occupata una connessione, e con sedici liste insieme il sito si fermava per
+  tutti. Quello che non si fa in tempo a tradurre lo finisce un thread dopo la risposta.
+- **Un torneo mai avviato non si annulla più da solo se ha iscritti**: dopo tre
+  giorni va fra i conclusi, senza rimborsi né avvisi ai giocatori, e il giorno prima
+  chi lo gestisce lo sa (`services/never_started.py`, tipo `not_started`). Da quel
+  giro i soldi non si muovono mai. Un concluso senza turni ha la classifica vuota.
+- **Una domanda d'iscrizione con delle risposte si cancella solo se la pagina la
+  nomina** in `removed` (`PUT /{id}/fields`). Un caricamento fallito non è un elenco
+  vuoto: mai `.catch(() => [])` su quello che poi si salva.
 
 ## Cosa resta — in ordine
 

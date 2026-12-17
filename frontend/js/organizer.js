@@ -18,6 +18,7 @@ import './payment-options.js';   // nasconde Stripe e PayPal se sul sito sono sp
 import { t as tr } from './i18n.js';
 import { $, apiFetch, fmtDate, money, session } from './organizer-common.js';
 import { myLocations, myStore, renderNegozio, setStoreReload } from './organizer-store.js';
+import { renderFieldsEditor } from './organizer-fields.js';
 import { leaveCircuits, renderCircuiti, setCircuitSource } from './organizer-circuits.js';
 import { apiDownload, askLogout, syncRole } from './session.js';
 import { withRenamed } from './saved-decks.js';
@@ -2732,7 +2733,7 @@ async function renderImpostazioni() {
     </form>
     <div id="fieldsBox" style="margin-top:16px"></div>
     <div id="codesBox" style="margin-top:16px"></div>`;
-  renderFieldsEditor(t);
+  renderFieldsEditor($('#fieldsBox'), t.id);
   renderDiscountCodes(t);
 
   // Cambiando gioco cambiano i formati proposti. Il formato dei match non si
@@ -2805,15 +2806,6 @@ async function renderImpostazioni() {
   });
 }
 
-/* ── DOMANDE ALL'ISCRIZIONE ──────────────────────────────
-   Quello che il torneo chiede in più a chi si iscrive. Si salvano tutte
-   insieme: le domande che restano tengono le risposte già date. */
-const FIELD_KINDS = [
-  { value: 'text', label: 'Testo libero' },
-  { value: 'choice', label: 'Scelta tra opzioni' },
-  { value: 'checkbox', label: 'Casella da spuntare' },
-];
-
 /* ── Codici sconto ───────────────────────────────────────────
    Un codice per torneo, o una percentuale o un importo. Ritirarne uno già usato
    non lo cancella: resta chiuso, perché chi si è iscritto con quello sconto
@@ -2878,70 +2870,6 @@ async function renderDiscountCodes(t) {
     });
   };
   await draw();
-}
-
-
-async function renderFieldsEditor(t) {
-  const box = $('#fieldsBox');
-  if (!box) return;
-  const saved = await apiFetch(`/tournaments/${t.id}/fields`).catch(() => []);
-  const toDraft = (list) => list.map((f) => ({ id: f.id, label: f.label, kind: f.kind, options: f.options.join('\n'), required: f.required }));
-  let draft = toDraft(saved);
-  let savedIds = new Set(saved.map((f) => f.id));
-
-  const draw = () => {
-    box.innerHTML = `<div class="panel">
-      <h3>${esc(tr("Domande all'iscrizione"))}</h3>
-      <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Le vede chi si iscrive, le risposte le trovi nella scheda Giocatori e nel CSV. Una casella obbligatoria va spuntata per iscriversi: serve per "accetto il regolamento".'))}</p>
-      ${draft.map((f, i) => `<div class="field-row" data-i="${i}">
-        <input data-k="label" value="${esc(f.label)}" maxlength="160" placeholder="${esc(tr('Domanda'))}" />
-        <select data-k="kind">${FIELD_KINDS.map((k) => `<option value="${k.value}"${k.value === f.kind ? ' selected' : ''}>${esc(tr(k.label))}</option>`).join('')}</select>
-        <label class="bo-check"><input type="checkbox" data-k="required"${f.required ? ' checked' : ''} /> ${esc(tr('Obbligatoria'))}</label>
-        <div class="row-actions">
-          <button class="mini-button" data-move="-1" type="button" ${i === 0 ? 'disabled' : ''} aria-label="${esc(tr('Su'))}">↑</button>
-          <button class="mini-button" data-move="1" type="button" ${i === draft.length - 1 ? 'disabled' : ''} aria-label="${esc(tr('Giù'))}">↓</button>
-          <button class="mini-button" data-remove type="button" style="color:var(--danger)">${esc(tr('Togli'))}</button>
-        </div>
-        ${f.kind === 'choice' ? `<textarea data-k="options" placeholder="${esc(tr('Una scelta per riga'))}">${esc(f.options)}</textarea>` : ''}
-      </div>`).join('') || `<p class="muted">${esc(tr("Nessuna domanda: all'iscrizione si chiede solo l'ID dell'editore."))}</p>`}
-      <div class="row-actions" style="margin-top:8px">
-        <button class="secondary" id="fAdd" type="button">${esc(tr('+ Aggiungi domanda'))}</button>
-        <button class="primary" id="fSave" type="button">${esc(tr('Salva le domande'))}</button>
-      </div>
-    </div>`;
-
-    box.querySelectorAll('.field-row').forEach((row) => {
-      const f = draft[+row.dataset.i];
-      row.querySelectorAll('[data-k]').forEach((el) => el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
-        f[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
-        if (el.dataset.k === 'kind') draw();   // le opzioni compaiono solo per le scelte
-      }));
-      row.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => {
-        const i = +row.dataset.i;
-        const j = i + +b.dataset.move;
-        [draft[i], draft[j]] = [draft[j], draft[i]];
-        draw();
-      }));
-      row.querySelector('[data-remove]').addEventListener('click', () => { draft.splice(+row.dataset.i, 1); draw(); });
-    });
-    $('#fAdd').addEventListener('click', () => { draft.push({ id: null, label: '', kind: 'text', options: '', required: false }); draw(); });
-    $('#fSave').addEventListener('click', async () => {
-      const removed = [...savedIds].filter((id) => !draft.some((f) => f.id === id));
-      if (removed.length && !confirm(tr('Le risposte alle domande tolte vanno perse. Continuare?'))) return;
-      const body = draft.filter((f) => f.label.trim()).map((f) => ({
-        id: f.id, label: f.label.trim(), kind: f.kind, required: f.required,
-        options: f.kind === 'choice' ? f.options.split('\n') : [],
-      }));
-      try {
-        const result = await apiFetch(`/tournaments/${t.id}/fields`, { method: 'PUT', body: JSON.stringify(body) });
-        draft = toDraft(result);
-        savedIds = new Set(result.map((f) => f.id));
-        toast(tr('Domande salvate.'));
-        draw();
-      } catch (err) { toast('Errore: ' + err.message); }
-    });
-  };
-  draw();
 }
 
 /* ── STAFF DEL TORNEO ────────────────────────────────────

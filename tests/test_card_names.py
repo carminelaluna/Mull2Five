@@ -137,7 +137,7 @@ def _english(text):
 
 
 def test_an_italian_list_becomes_english_and_nothing_else_changes(scryfall):
-    text, renamed = english_deck(
+    text, renamed, _ = english_deck(
         "Deck\n4x fulmine \n2 Città d’Ottone\n  3 CONTROMAGIA (ICE) 64 *F*\n\n\n"
         "Sideboard\n2x Fulmine\nSB: 1 citta d ottone\n")
     assert text == (
@@ -150,13 +150,13 @@ def test_an_italian_list_becomes_english_and_nothing_else_changes(scryfall):
 
 def test_an_english_list_stays_as_it_is(scryfall):
     deck = "4 Lightning Bolt\r\n56 Mountain\r\n\r\nSideboard\r\n2 Counterspell (ICE) 64"
-    assert english_deck(deck) == (deck, [])
+    assert english_deck(deck) == (deck, [], True)
     assert not scryfall.searches and not scryfall.catalogs        # niente richieste in più
 
 
 def test_capitals_and_punctuation_are_fixed_without_saying_it(scryfall):
     assert english_deck("4 lightning bolt\n1 blood soaked champion") == (
-        "4 Lightning Bolt\n1 Blood-Soaked Champion", [])
+        "4 Lightning Bolt\n1 Blood-Soaked Champion", [], True)
 
 
 def test_other_languages_are_read_too(scryfall):
@@ -176,14 +176,14 @@ def test_double_faced_cards(scryfall):
 
 def test_full_english_names_of_double_faced_cards_are_known(scryfall):
     deck = "1 Fire // Ice\n4 Delver of Secrets // Insectile Aberration"
-    assert english_deck(deck) == (deck, [])
+    assert english_deck(deck) == (deck, [], True)
     assert scryfall.collection == [["Fire", "Delver of Secrets"]]
     assert decklists.scryfall_cards(["Fire // Ice"])["fire // ice"]["name"] == "Fire // Ice"
 
 
 def test_unknown_names_are_left_alone(scryfall):
     deck = "4 Carta Inventata\n1 Xyzzy"          # "Carta Incantata" esiste, ma cambia due lettere
-    assert english_deck(deck) == (deck, [])
+    assert english_deck(deck) == (deck, [], True)
 
 
 @pytest.mark.parametrize("typed", ["2 Maestro Cupo", "2 Goblin Guie"])
@@ -208,7 +208,7 @@ def test_the_same_name_in_two_languages_is_read_in_italian(scryfall):
     ("Trono di Fero", "The Iron Throne"),
 ])
 def test_typos(scryfall, typed, card):
-    assert english_deck(f"4 {typed}") == (f"4 {card}", [(typed, card)])
+    assert english_deck(f"4 {typed}") == (f"4 {card}", [(typed, card)], True)
 
 
 def test_an_italian_name_wins_over_a_similar_english_one(scryfall):
@@ -227,7 +227,7 @@ def test_several_italian_typos_are_one_search(scryfall):
 
 def test_scryfall_down_leaves_the_list_as_written():
     deck = "4 Fulmine\n56 Montagna"             # scryfall_spento, in conftest.py
-    assert english_deck(deck) == (deck, [])
+    assert english_deck(deck) == (deck, [], True)
 
 
 def test_scryfall_down_halfway_keeps_what_was_found(scryfall):
@@ -248,7 +248,7 @@ def test_an_answer_that_is_not_json_is_like_no_answer(scryfall, monkeypatch):
 
 def test_the_time_to_search_is_limited(scryfall, monkeypatch):
     monkeypatch.setattr(card_names, "TIME_LIMIT", -1)
-    assert _english("4 Fulmine") == "4 Fulmine"
+    assert english_deck("4 Fulmine") == ("4 Fulmine", [], False)       # si finisce dopo
     assert not scryfall.searches
 
 
@@ -262,7 +262,7 @@ def test_long_lists_are_searched_in_parts(scryfall):
 
 def test_too_many_names_are_not_a_list(scryfall):
     deck = "\n".join(f"1 Nome {i}" for i in range(card_names.MAX_NAMES + 1))
-    assert english_deck(deck) == (deck, [])
+    assert english_deck(deck) == (deck, [], True)
     assert not scryfall.collection
 
 
@@ -343,5 +343,5 @@ def test_the_upload_succeeds_without_scryfall(client, tournament):
 
 
 def test_other_games_are_left_alone(scryfall):
-    assert english_deck("4 Fulmine", "pokemon") == ("4 Fulmine", [])
+    assert english_deck("4 Fulmine", "pokemon") == ("4 Fulmine", [], True)
     assert not scryfall.collection

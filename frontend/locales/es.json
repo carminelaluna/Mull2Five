@@ -1514,7 +1514,7 @@
   "Si riapre solo un torneo chiuso": "Solo se puede reabrir un torneo cerrado",
   "È l'unico titolare di un negozio con altro staff: prima nominane un altro": "Es el único titular de una tienda con más personal: nombra antes a otro",
   "Eliminare il torneo e tutti i dati? Gli iscritti ricevono un avviso. Se qualcuno ha già pagato, il torneo viene annullato: le quote pagate online tornano indietro da sole, le altre restano da rimborsare.": "¿Eliminar el torneo y todos sus datos? Los inscritos reciben un aviso. Si alguien ya ha pagado, el torneo se cancela: las cuotas pagadas en línea se devuelven solas y las demás quedan por reembolsar.",
-  "La data è passata e non si è giocato nessun turno: non c'è niente da riaprire": "La fecha ya ha pasado y no se jugó ninguna ronda: no hay nada que reabrir",
+  "La data è passata e non ci sono turni da giocare: non c'è niente da riaprire": "La fecha ya ha pasado y no hay rondas que jugar: no hay nada que reabrir",
   "Partite ancora in gioco: {n} su {tot}": "Partidas aún en juego: {n} de {tot}",
   "Tutte le partite sono finite": "Todas las partidas han terminado",
   "Squalifica registrata: {nome} esce dal torneo.": "Descalificación registrada: {nome} sale del torneo.",
@@ -1567,7 +1567,7 @@
   "«{nome}» si gioca il {data}, fuori dal periodo ({periodo}).": "«{nome}» se juega el {data}, fuera del periodo ({periodo}).",
   "Si gioca il {data}, fuori dal periodo di «{nome}» ({periodo}). Nel programma pubblico compare lo stesso.": "Se juega el {data}, fuera del periodo de «{nome}» ({periodo}). Aparece igualmente en el programa público.",
   "La pagina pubblica è online, ma il programma è vuoto: aggiungi le tappe.": "La página pública está en línea, pero el programa está vacío: añade las etapas.",
-  "Doveva iniziare il {data} e non è mai partito: avvialo, oppure chiudilo se non si è giocato.": "Debía empezar el {data} y nunca empezó: inícialo, o ciérralo si no se jugó.",
+  "Doveva iniziare il {data} e non è mai partito: avvialo, chiudilo se si è giocato altrove, eliminalo se non si è giocato.": "Debía empezar el {data} y nunca se inició: inícialo, ciérralo si se jugó en otro sitio o elimínalo si no se jugó.",
   "L'evento c'è stato il {data}: chiudilo per metterlo nello storico.": "El evento fue el {data}: ciérralo para pasarlo al historial.",
   "{metodi}: attivo sul torneo, ma il server non ne ha le credenziali e il pagamento online fallirà. I giocatori potranno pagare solo al banco.": "{metodi}: activo en el torneo, pero el servidor no tiene las credenciales y el pago en línea fallará. Los jugadores solo podrán pagar en el mostrador.",
   "{metodi}: attivo sul torneo, ma il server non ne ha le credenziali e il pagamento online fallirà. Nessuno potrà pagare l'iscrizione.": "{metodi}: activo en el torneo, pero el servidor no tiene las credenciales y el pago en línea fallará. Nadie podrá pagar la inscripción.",
@@ -1714,5 +1714,9 @@
   "L'iscrizione è cambiata mentre si apriva il pagamento: ricarica la pagina": "La inscripción ha cambiado mientras se abría el pago: recarga la página",
   "Questa iscrizione è già pagata": "Esta inscripción ya está pagada",
   "Su questa iscrizione c'è un rimborso: per pagare di nuovo chiedi all'organizzatore": "Esta inscripción tiene un reembolso: para volver a pagar, pregunta al organizador",
-  "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "La página de pago de Stripe abierta antes no se cierra: quizá el jugador acaba de pagar. Vuelve a intentarlo en un minuto"
+  "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "La página de pago de Stripe abierta antes no se cierra: quizá el jugador acaba de pagar. Vuelve a intentarlo en un minuto",
+  "Mai avviato: domani il sito lo chiude": "Nunca se inició: mañana el sitio lo cierra",
+  "Mai avviato: ora è fra i conclusi": "Nunca se inició: ahora está entre los finalizados",
+  "Le domande non si sono caricate: {errore}": "Las preguntas no se han cargado: {errore}",
+  "Le domande sono state cambiate da un'altra parte, e salvando così si perderebbero delle risposte già date: ricarica la pagina": "Las preguntas se han cambiado desde otro sitio, y guardando así se perderían respuestas ya dadas: recarga la página"
 }

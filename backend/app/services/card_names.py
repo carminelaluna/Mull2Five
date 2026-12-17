@@ -15,6 +15,9 @@ L'ordine conta: "Isola" è Island, ma assomiglia anche a "Isolate". Se le carte
 possibili sono due la riga resta com'è scritta: una carta sbagliata in una lista
 è peggio di un nome da correggere a mano. E se Scryfall non risponde la lista si
 salva lo stesso, con i nomi trovati fin lì.
+
+Chi salva una lista passa da services/deck_check.py, che chiama `english_deck`
+senza tenere occupato il database e finisce dopo i nomi per cui non c'è stato tempo.
 """
 import logging
 import re
@@ -43,7 +46,7 @@ logger = logging.getLogger(__name__)
 MAX_NAMES = 250             # oltre non è una lista: non si chiede niente a nessuno
 MAX_NAME_LENGTH = 150
 MAX_MISSPELLED = 8          # nomi italiani sbagliati da cercare in una lista
-TIME_LIMIT = 12.0           # secondi in tutto: chi carica la lista sta aspettando
+TIME_LIMIT = 5.0            # secondi per cominciare le ricerche: chi carica la lista sta aspettando
 SEARCH_PAUSE = 0.5          # /cards/search accetta due richieste al secondo
 # Scryfall tronca le ricerche oltre i mille caratteri, e risponde con un errore.
 MAX_QUERY = 900
@@ -72,34 +75,47 @@ class RenamedCard(NamedTuple):
     name: str
 
 
+class EnglishDeck(NamedTuple):
+    text: str
+    renamed: list[RenamedCard]
+    finished: bool    # falso: il tempo è finito con dei nomi ancora da cercare
+
+
+class OutOfTime(httpx.TimeoutException):
+    """Non è Scryfall che non risponde: ci sono troppe ricerche in fila prima di questa."""
+
+
 class Spelling(NamedTuple):
     key: str          # solo lettere e cifre, senza l'articolo iniziale
     spelled: str      # il nome da confrontare con quello scritto
     name: str         # il nome inglese da mettere nella lista
 
 
-def english_deck(raw_text: str, game: str = "mtg") -> tuple[str, list[RenamedCard]]:
+def english_deck(raw_text: str, game: str = "mtg", seconds: float | None = None) -> EnglishDeck:
     """Il testo della lista con i nomi inglesi, e le carte che hanno cambiato nome.
-    Maiuscole e punteggiatura si sistemano senza dirlo: la carta scritta era quella."""
+    Maiuscole e punteggiatura si sistemano senza dirlo: la carta scritta era quella.
+    `seconds`: quanto si può aspettare il proprio turno, TIME_LIMIT se non lo si dice."""
     to_english = TRANSLATORS.get(game)
     typed = list({entry.name.lower(): entry.name for entry in parse_decklist(raw_text)}.values())
     if not to_english or not typed or len(typed) > MAX_NAMES:
-        return raw_text, []
-    english = to_english([name for name in typed if len(name) <= MAX_NAME_LENGTH])
+        return EnglishDeck(raw_text, [], True)
+    english, finished = to_english([name for name in typed if len(name) <= MAX_NAME_LENGTH],
+                                   TIME_LIMIT if seconds is None else seconds)
     changed = {typed_name.lower(): name for typed_name, name in english.items() if name != typed_name}
     if not changed:
-        return raw_text, []
+        return EnglishDeck(raw_text, [], finished)
     renamed = [RenamedCard(typed_name, name) for typed_name, name in english.items()
                if card_key(typed_name) != card_key(name)]
-    return rename_cards(raw_text, changed), renamed
+    return EnglishDeck(rename_cards(raw_text, changed), renamed, finished)
 
 
 # ── Magic: The Gathering ─────────────────────────────────────────────────
 
 
-def _mtg_english(typed: list[str]) -> dict[str, str]:
+def _mtg_english(typed: list[str], seconds: float) -> tuple[dict[str, str], bool]:
     found: dict[str, str] = {}
-    stop_at = time.monotonic() + TIME_LIMIT
+    finished = True
+    stop_at = time.monotonic() + seconds
     try:
         for lowered, card in scryfall_cards(typed).items():
             if card:
@@ -118,9 +134,11 @@ def _mtg_english(typed: list[str]) -> dict[str, str]:
                 found[name.lower()] = english
                 _names_cache.set(card_key(name), english)
             left = [name for name in left if name.lower() not in found]
+    except OutOfTime:
+        finished = False
     except (httpx.HTTPError, ValueError) as exc:     # ValueError: una risposta che non è JSON
         logger.warning("Nomi delle carte non controllati fino in fondo: %s", type(exc).__name__)
-    return {name: found[name.lower()] for name in typed if name.lower() in found}
+    return {name: found[name.lower()] for name in typed if name.lower() in found}, finished
 
 
 # Ogni passo dà le coppie (nome scritto, nome inglese) man mano che le trova: se a
@@ -296,12 +314,12 @@ def _batches(terms: list[str]) -> Iterable[list[str]]:
 
 def _search(query: str, stop_at: float) -> tuple[list[dict], bool]:
     """Le carte trovate, e se sono tutte (Scryfall ne dà 175 per pagina).
-    Solleva httpx.HTTPError se Scryfall non risponde o se il tempo è finito."""
+    Solleva httpx.HTTPError se Scryfall non risponde, OutOfTime se il tempo è finito."""
     global _next_search
     with _turn:
         start = max(time.monotonic(), _next_search)
         if start > stop_at:
-            raise httpx.TimeoutException("Il tempo per controllare i nomi è finito")
+            raise OutOfTime("Il tempo per controllare i nomi è finito")
         _next_search = start + SEARCH_PAUSE
     time.sleep(max(0.0, start - time.monotonic()))
     response = httpx.get(f"{SCRYFALL}/cards/search", params={"q": query, "unique": "cards"},
@@ -313,4 +331,4 @@ def _search(query: str, stop_at: float) -> tuple[list[dict], bool]:
     return found.get("data", []), not found.get("has_more")
 
 
-TRANSLATORS: dict[str, Callable[[list[str]], dict[str, str]]] = {"mtg": _mtg_english}
+TRANSLATORS: dict[str, Callable[[list[str], float], tuple[dict[str, str], bool]]] = {"mtg": _mtg_english}
