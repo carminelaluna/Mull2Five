@@ -201,7 +201,7 @@ def test_when_paypal_refuses_nobody_is_registered(client, monkeypatch):
     monkeypatch.setattr(settings, "paypal_client_id", "id-di-prova")
     monkeypatch.setattr(settings, "paypal_client_secret", "segreto-di-prova")
 
-    async def rifiuta(registration, store=None):
+    def rifiuta(order):
         raise HTTPException(status_code=502, detail="PayPal ha rifiutato l'ordine: PAYEE_ACCOUNT_INVALID")
 
     monkeypatch.setattr(servizio, "create_paypal_checkout", rifiuta)

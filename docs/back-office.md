@@ -106,7 +106,12 @@ staging punta allo staging.
   PayPal del negozio, o rifiutato dal fornitore) compare con **Rimborso
   richiesto** e due pulsanti: **Rimborsa** fa partire il rimborso online dove
   si può, e al banco registra che i soldi glieli hai ridati tu; **Rifiuta**
-  lascia il pagamento incassato.
+  lascia il pagamento incassato. Se Stripe o PayPal dicono di no (per esempio non
+  ci sono abbastanza soldi sul conto), il messaggio dice il motivo, il pagamento
+  resta com'era e si può riprovare; se i soldi erano già tornati, diventa rimborsato.
+  **Segna pagato** su chi aveva cominciato a pagare online chiude la sua pagina
+  Stripe e registra un incasso al banco; se la pagina non si chiude, forse ha appena
+  pagato: si riprova dopo un minuto.
   Chi è già stato rimborsato e vuole tornare non si iscrive da solo: qui si
   preme **Reintegra** e poi **Segna pagato** (dal 16/12/2026 vale come un
   incasso nuovo al banco; il rimborso di prima resta scritto nel registro).

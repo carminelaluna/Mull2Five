@@ -100,7 +100,10 @@ Un torneo concluso al posto dell'iscrizione ha il link ai risultati.
 Un torneo gratuito non chiede niente, e in "Le mie iscrizioni" la riga del
 pagamento non c'è (lo stesso con un codice che copre tutta la quota); uno solo online, con una quota, rifiuta
 l'iscrizione senza un pagamento online. Se Stripe o PayPal rifiutano il
-pagamento, l'iscrizione non nasce.
+pagamento, o non rispondono entro una decina di secondi, l'iscrizione non nasce, il
+posto torna libero e la pagina dice perché. Chi preme **Paga** una seconda volta
+chiude la pagina Stripe di prima; chi ha già pagato, o ha un rimborso, non paga di
+nuovo.
 
 La quota scritta sul pulsante è quella di adesso: se il negozio ha messo una
 quota **early bird**, fino a quella data si paga meno, e la pagina lo dice con

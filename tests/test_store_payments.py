@@ -145,7 +145,7 @@ def test_without_a_connected_account_the_platform_collects_and_warns(client, fak
 
 
 def test_paypal_orders_pay_the_store_account(client, db_session):
-    from backend.app.services.payments import paypal_order_body
+    from backend.app.services.payments import paypal_order
 
     owner, slug = _store(client, "pay-owner4@example.com", "Mana Store")
     saved = client.put(f"/api/organizations/{slug}/paypal", headers=owner, json={"paypal_email": "cassa@negozio.it"})
@@ -156,10 +156,10 @@ def test_paypal_orders_pay_the_store_account(client, db_session):
 
     registration = db_session.query(Registration).filter_by(tournament_id=tid).one()
     store = db_session.query(Organization).filter_by(slug=slug).one()
-    unit = paypal_order_body(registration, store)["purchase_units"][0]
+    unit = paypal_order(registration, store).body["purchase_units"][0]
     assert unit["payee"] == {"email_address": "cassa@negozio.it"}
     assert unit["amount"] == {"currency_code": "EUR", "value": "20.00"}
-    assert "payee" not in paypal_order_body(registration, None)["purchase_units"][0]
+    assert "payee" not in paypal_order(registration, None).body["purchase_units"][0]
 
 
 @pytest.fixture
@@ -175,13 +175,13 @@ def paypal(monkeypatch):
     monkeypatch.setattr(settings, "paypal_webhook_id", "WH-PROVA")
     stato = {"firma_valida": True, "incassi": [], "ricevute": 0}
 
-    async def checkout(registration, store=None):
+    def checkout(order):
         return CheckoutSession(provider_checkout_id="ORDINE-1", checkout_url="https://paypal.test/approva")
 
-    async def verifica(headers, event):
+    def verifica(headers, event):
         return stato["firma_valida"]
 
-    async def incassa(order_id):
+    def incassa(order_id):
         stato["incassi"].append(order_id)
         if stato.get("errore"):
             raise stato["errore"]
@@ -357,8 +357,6 @@ def test_an_order_paypal_refuses_to_capture_says_so(client, paypal, db_session):
 def test_capture_rereads_an_order_already_captured(monkeypatch):
     """Il secondo che incassa (ritorno o notifica) trova ORDER_ALREADY_CAPTURED:
     rilegge l'ordine e ne prende l'incasso, invece di fallire."""
-    import asyncio
-
     import httpx
 
     from backend.app.services import payments as servizio
@@ -375,11 +373,11 @@ def test_capture_rereads_an_order_already_captured(monkeypatch):
             return httpx.Response(422, json={"details": [{"issue": "ORDER_ALREADY_CAPTURED"}]})
         return httpx.Response(200, json=ordine)
 
-    vero = httpx.AsyncClient
-    monkeypatch.setattr(servizio.httpx, "AsyncClient",
+    vero = httpx.Client
+    monkeypatch.setattr(servizio.httpx, "Client",
                         lambda **kw: vero(transport=httpx.MockTransport(paypal_finto), **kw))
 
-    assert asyncio.run(servizio.capture_paypal_order("ORDINE-9")) == "INCASSO-9"
+    assert servizio.capture_paypal_order("ORDINE-9") == "INCASSO-9"
 
 
 def test_a_refused_paypal_order_says_why(client, monkeypatch):
@@ -399,8 +397,8 @@ def test_a_refused_paypal_order_says_why(client, monkeypatch):
         return httpx.Response(422, json={"name": "UNPROCESSABLE_ENTITY",
                                          "details": [{"issue": "PAYEE_ACCOUNT_INVALID"}]})
 
-    vero = httpx.AsyncClient
-    monkeypatch.setattr(servizio.httpx, "AsyncClient",
+    vero = httpx.Client
+    monkeypatch.setattr(servizio.httpx, "Client",
                         lambda **kw: vero(transport=httpx.MockTransport(paypal_finto), **kw))
     owner, _ = _store(client, "owner-pp-rifiuto@example.com", "Tana del Drago")
     tid = _tournament(client, owner)
@@ -415,8 +413,6 @@ def test_a_refused_paypal_order_says_why(client, monkeypatch):
 
 def test_paypal_credentials_refused_say_so(monkeypatch):
     """Credenziali sbagliate: lo dice, invece di un 500."""
-    import asyncio
-
     import httpx
     from fastapi import HTTPException
 
@@ -426,11 +422,7 @@ def test_paypal_credentials_refused_say_so(monkeypatch):
     monkeypatch.setattr(settings, "paypal_client_id", "id-di-prova")
     monkeypatch.setattr(settings, "paypal_client_secret", "segreto-di-prova")
 
-    async def prova():
-        async with httpx.AsyncClient(transport=httpx.MockTransport(
-                lambda r: httpx.Response(401, json={"error": "invalid_client"}))) as client:
-            return await servizio.paypal_access_token(client)
-
-    with pytest.raises(HTTPException) as errore:
-        asyncio.run(prova())
+    rifiuta = httpx.MockTransport(lambda r: httpx.Response(401, json={"error": "invalid_client"}))
+    with httpx.Client(transport=rifiuta) as client, pytest.raises(HTTPException) as errore:
+        servizio.paypal_access_token(client)
     assert errore.value.status_code == 502 and "invalid_client" in errore.value.detail

@@ -1705,5 +1705,14 @@
   "Questa segnalazione non chiede un account organizzatore": "Esta incidencia no pide una cuenta de organizador",
   "Richiesta chiusa: riaprila per accettarla": "Solicitud cerrada: reábrela para aceptarla",
   "Questo account è stato eliminato": "Esta cuenta se ha eliminado",
-  "{nome} ora può organizzare. Gliel'abbiamo scritto per email.": "{nome} ya puede organizar. Se lo hemos escrito por correo."
+  "{nome} ora può organizzare. Gliel'abbiamo scritto per email.": "{nome} ya puede organizar. Se lo hemos escrito por correo.",
+  "{chi} non risponde: riprova fra qualche minuto": "{chi} no responde: vuelve a intentarlo en unos minutos",
+  "{chi} ha rifiutato il pagamento: {motivo}": "{chi} ha rechazado el pago: {motivo}",
+  "{chi} ha rifiutato le credenziali: {motivo}": "{chi} ha rechazado las credenciales: {motivo}",
+  "{chi} ha rifiutato il rimborso: {motivo}": "{chi} ha rechazado el reembolso: {motivo}",
+  "{chi} ha rifiutato il collegamento del conto: {motivo}": "{chi} ha rechazado la conexión de la cuenta: {motivo}",
+  "L'iscrizione è cambiata mentre si apriva il pagamento: ricarica la pagina": "La inscripción ha cambiado mientras se abría el pago: recarga la página",
+  "Questa iscrizione è già pagata": "Esta inscripción ya está pagada",
+  "Su questa iscrizione c'è un rimborso: per pagare di nuovo chiedi all'organizzatore": "Esta inscripción tiene un reembolso: para volver a pagar, pregunta al organizador",
+  "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "La página de pago de Stripe abierta antes no se cierra: quizá el jugador acaba de pagar. Vuelve a intentarlo en un minuto"
 }

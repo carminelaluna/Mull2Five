@@ -1702,5 +1702,14 @@
   "Questa segnalazione non chiede un account organizzatore": "This report is not asking for an organizer account",
   "Richiesta chiusa: riaprila per accettarla": "Request closed: reopen it to accept it",
   "Questo account è stato eliminato": "This account has been deleted",
-  "{nome} ora può organizzare. Gliel'abbiamo scritto per email.": "{nome} can organize now. We've told them by email."
+  "{nome} ora può organizzare. Gliel'abbiamo scritto per email.": "{nome} can organize now. We've told them by email.",
+  "{chi} non risponde: riprova fra qualche minuto": "{chi} isn't responding: try again in a few minutes",
+  "{chi} ha rifiutato il pagamento: {motivo}": "{chi} refused the payment: {motivo}",
+  "{chi} ha rifiutato le credenziali: {motivo}": "{chi} refused the credentials: {motivo}",
+  "{chi} ha rifiutato il rimborso: {motivo}": "{chi} refused the refund: {motivo}",
+  "{chi} ha rifiutato il collegamento del conto: {motivo}": "{chi} refused to connect the account: {motivo}",
+  "L'iscrizione è cambiata mentre si apriva il pagamento: ricarica la pagina": "Your registration changed while the payment was opening: reload the page",
+  "Questa iscrizione è già pagata": "This registration is already paid",
+  "Su questa iscrizione c'è un rimborso: per pagare di nuovo chiedi all'organizzatore": "This registration has a refund: to pay again, ask the organizer",
+  "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "The Stripe payment page opened earlier won't close: the player may have just paid. Try again in a minute"
 }

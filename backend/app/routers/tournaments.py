@@ -1177,7 +1177,7 @@ MONEY_MOVED = (PaymentStatus.PAID, PaymentStatus.REFUND_REQUESTED, PaymentStatus
 
 
 @router.delete("/{tournament_id}", status_code=204)
-async def delete_tournament(
+def delete_tournament(
     tournament_id: int,
     organizer: User = Depends(require_organizer),
     db: Session = Depends(get_db),
@@ -1212,7 +1212,7 @@ async def delete_tournament(
         .limit(1)
     )
     if money_moved:
-        return JSONResponse(await _cancel_with_refunds(tournament, db))
+        return JSONResponse(_cancel_with_refunds(tournament, db))
     # Sparisce, ma chi ci contava deve saperlo: i testi si preparano adesso, perché
     # dopo il torneo non c'è più, e partono solo a cancellazione riuscita.
     awaited = tournament.status in {TournamentStatus.PUBLISHED, TournamentStatus.RUNNING}
@@ -1240,8 +1240,8 @@ async def delete_tournament(
     return Response(status_code=204)
 
 
-async def _cancel_with_refunds(tournament: Tournament, db: Session,
-                               reason: str = "Torneo annullato dal negozio") -> dict:
+def _cancel_with_refunds(tournament: Tournament, db: Session,
+                         reason: str = "Torneo annullato dal negozio") -> dict:
     """Annulla il torneo, restituisce le quote e avvisa (vedi delete_tournament).
     `reason` finisce sul pagamento, dove l'admin legge perché si rimborsa."""
     outcome = {"status": TournamentStatus.CANCELLED.value, "refunded": 0, "refund_requested": 0}
@@ -1265,7 +1265,7 @@ async def _cancel_with_refunds(tournament: Tournament, db: Session,
     db.commit()
     refunded: set[int] = set()
     for payment in [] if started else to_refund:
-        if await refund_now(payment, db):
+        if refund_now(payment, db):
             refunded.add(payment.id)
     outcome["refunded"] = len(refunded)
     outcome["refund_requested"] = len(to_refund) - len(refunded)
@@ -1300,7 +1300,7 @@ def closed_store_tournaments(db: Session) -> list[Tournament]:
     ).all())
 
 
-async def cancel_closed_store_tournaments(db: Session, tournaments: list[Tournament] | None = None) -> int:
+def cancel_closed_store_tournaments(db: Session, tournaments: list[Tournament] | None = None) -> int:
     """Annulla i tornei che un negozio chiuso aveva in calendario, come
     "Elimina" del back-office quando sono passati dei soldi: quote restituite,
     o "Rimborso richiesto" da decidere all'admin, e un avviso a ogni iscritto.
@@ -1309,7 +1309,7 @@ async def cancel_closed_store_tournaments(db: Session, tournaments: list[Tournam
     in altro modo (la migrazione 0017). Ritorna quanti ne ha annullati."""
     found = closed_store_tournaments(db) if tournaments is None else tournaments
     for tournament in found:
-        await _cancel_with_refunds(tournament, db)
+        _cancel_with_refunds(tournament, db)
     return len(found)
 
 
@@ -1335,7 +1335,7 @@ def stale_tournaments(db: Session) -> list[Tournament]:
     ).all())
 
 
-async def cancel_stale_tournaments(db: Session, tournaments: list[Tournament] | None = None) -> int:
+def cancel_stale_tournaments(db: Session, tournaments: list[Tournament] | None = None) -> int:
     """Annulla i tornei mai avviati (`stale_tournaments`) come "Elimina" del
     back-office: quote restituite, o "Rimborso richiesto" se il fornitore non
     risponde, e l'avviso a ogni iscritto. Gira ogni dieci minuti (main.py).
@@ -1349,7 +1349,7 @@ async def cancel_stale_tournaments(db: Session, tournaments: list[Tournament] | 
             db.commit()
             cache_invalidate("tournaments:")
         else:
-            await _cancel_with_refunds(tournament, db, reason="Torneo mai iniziato")
+            _cancel_with_refunds(tournament, db, reason="Torneo mai iniziato")
     return len(found)
 
 
@@ -1551,7 +1551,7 @@ def update_tournament_controls(
 
 
 @router.post("/{tournament_id}/checkout", response_model=PaymentOut)
-async def checkout(
+def checkout(
     tournament_id: int,
     payload: CheckoutCreate,
     user: User = Depends(get_current_user),
@@ -1575,12 +1575,7 @@ async def checkout(
         raise HTTPException(status_code=409, detail="Pagamento con Stripe non disponibile per questo torneo")
     if payload.provider == "paypal" and not tournament.pay_paypal:
         raise HTTPException(status_code=409, detail="Pagamento con PayPal non disponibile per questo torneo")
-    try:
-        payment = await start_checkout(registration, payload.provider, db)
-    except Exception:
-        db.rollback()
-        raise
-    db.commit()
+    payment = start_checkout(registration, payload.provider, db)
     db.refresh(payment)
     return payment
 
@@ -1610,7 +1605,7 @@ def request_refund(
 
 
 @router.post("/{tournament_id}/payments/{payment_id}/refund", response_model=PaymentOut)
-async def decide_refund(
+def decide_refund(
     tournament_id: int,
     payment_id: int,
     payload: RefundDecisionIn,
@@ -1637,7 +1632,7 @@ async def decide_refund(
 
     # Al banco o sul PayPal del negozio i soldi li restituisce il negozio da sé:
     # qui l'organizzatore dice che l'ha fatto, e si registra.
-    await refund_at_provider(payment)
+    refund_at_provider(payment, db)
     payment.status = PaymentStatus.REFUNDED
     db.commit()
     db.refresh(payment)

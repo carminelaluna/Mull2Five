@@ -9,7 +9,6 @@ non possono stare ne in uno ne nell'altro.
 import logging
 from datetime import UTC, datetime, timedelta
 
-from anyio import from_thread
 from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
@@ -31,7 +30,7 @@ from backend.app.services.inbox import event_url, notify
 from backend.app.services.payments import (
     HOLD_GRACE_MINUTES,
     amount_due,
-    close_stripe_checkout,
+    close_open_page,
     payment_methods,
     refund_now,
 )
@@ -243,9 +242,13 @@ def delete_unpaid(registration: Registration, db: Session) -> bool:
     payment = registration.payment
     if payment and payment.status not in (PaymentStatus.PENDING, PaymentStatus.FAILED):
         return False
-    if payment and payment.provider == "stripe" and payment.provider_checkout_id.startswith("cs_"):
-        if not close_stripe_checkout(payment.provider_checkout_id):
+    if payment:
+        registration_id = registration.id
+        if not close_open_page(payment, db):
             return False
+        registration = db.get(Registration, registration_id)
+        if registration is None:
+            return True   # l'ha tolta il giro dei pagamenti scaduti, mentre si aspettava Stripe
     was_active = not registration.waitlisted and not registration.dropped
     tournament, player_id = registration.tournament, registration.player_id
     release_hold(registration, db)
@@ -261,7 +264,7 @@ def delete_unpaid(registration: Registration, db: Session) -> bool:
 def cancel_before_start(registration: Registration, db: Session) -> dict:
     """Annulla un'iscrizione a un torneo non ancora iniziato.
 
-    Si chiama da una funzione non `async`: il rimborso parla col fornitore.
+    Si chiama da una funzione non `async`: il rimborso aspetta il fornitore.
     """
     # Niente pagato (al banco, o online non completato): l'iscrizione sparisce
     # e può iscriversi di nuovo. Prima restava "ritirata": la vedeva ancora tra
@@ -288,7 +291,7 @@ def cancel_before_start(registration: Registration, db: Session) -> dict:
     db.commit()
     cache_invalidate(f"registrations:{tournament.id}")
     cache_invalidate(f"my-reg:{tournament.id}:{registration.player_id}")
-    refunded = to_refund and from_thread.run(refund_now, payment, db)
+    refunded = to_refund and refund_now(payment, db)
     if was_active:
         promote_from_waitlist(tournament, db)
     return {"status": "cancelled", "refunded": refunded, "refund_requested": to_refund and not refunded}

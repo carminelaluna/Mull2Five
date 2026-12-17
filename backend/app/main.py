@@ -48,6 +48,7 @@ from backend.app.routers import (
     tournaments,
 )
 from backend.app.services import site_watch
+from backend.app.services.payments import ProviderError
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -103,16 +104,15 @@ async def _waitlist_sweeper(interval: int) -> None:
                 if n:
                     logger.info("Waitlist sweeper: riaccodati %d giocatori", n)
                 # Anche i tornei di un negozio chiuso che sono ancora in calendario.
-                # Di solito non ce n'è nessuno: la ricerca gira su un thread, e
-                # solo se trova qualcosa si annulla (con i rimborsi, che sono async).
+                # Su un thread come il resto: i rimborsi aspettano Stripe e PayPal.
                 orphans = await asyncio.to_thread(closed_store_tournaments, db)
                 if orphans:
-                    n = await cancel_closed_store_tournaments(db, orphans)
+                    n = await asyncio.to_thread(cancel_closed_store_tournaments, db, orphans)
                     logger.info("Negozi chiusi: annullati %d tornei in calendario", n)
                 # E quelli pubblicati che nessuno ha mai avviato, giorni dopo la data.
                 stale = await asyncio.to_thread(stale_tournaments, db)
                 if stale:
-                    n = await cancel_stale_tournaments(db, stale)
+                    n = await asyncio.to_thread(cancel_stale_tournaments, db, stale)
                     logger.info("Tornei mai iniziati: annullati %d", n)
             finally:
                 db.close()
@@ -303,6 +303,13 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     errors = readable(exc.errors())
     detail = "; ".join(sentence(e) for e in errors) or "Dati non validi"
     return JSONResponse(status_code=422, content={"detail": detail, "errors": errors})
+
+
+@app.exception_handler(ProviderError)
+async def provider_error_handler(request: Request, exc: ProviderError):
+    """Stripe o PayPal dicono no: la frase intera, e a pezzi per il sito che la traduce."""
+    return JSONResponse(status_code=exc.status_code, content={
+        "detail": exc.detail, "errors": [{"label": "", "text": exc.text, "params": exc.params}]})
 
 
 if settings.app_env == "development":

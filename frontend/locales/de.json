@@ -1711,5 +1711,14 @@
   "Questa segnalazione non chiede un account organizzatore": "Diese Meldung beantragt kein Veranstalterkonto",
   "Richiesta chiusa: riaprila per accettarla": "Anfrage geschlossen: Öffne sie erneut, um sie anzunehmen",
   "Questo account è stato eliminato": "Dieses Konto wurde gelöscht",
-  "{nome} ora può organizzare. Gliel'abbiamo scritto per email.": "{nome} kann jetzt veranstalten. Wir haben es per E-Mail mitgeteilt."
+  "{nome} ora può organizzare. Gliel'abbiamo scritto per email.": "{nome} kann jetzt veranstalten. Wir haben es per E-Mail mitgeteilt.",
+  "{chi} non risponde: riprova fra qualche minuto": "{chi} antwortet nicht: Versuch es in ein paar Minuten noch einmal",
+  "{chi} ha rifiutato il pagamento: {motivo}": "{chi} hat die Zahlung abgelehnt: {motivo}",
+  "{chi} ha rifiutato le credenziali: {motivo}": "{chi} hat die Zugangsdaten abgelehnt: {motivo}",
+  "{chi} ha rifiutato il rimborso: {motivo}": "{chi} hat die Rückerstattung abgelehnt: {motivo}",
+  "{chi} ha rifiutato il collegamento del conto: {motivo}": "{chi} hat die Verbindung des Kontos abgelehnt: {motivo}",
+  "L'iscrizione è cambiata mentre si apriva il pagamento: ricarica la pagina": "Die Anmeldung hat sich geändert, während die Zahlung geöffnet wurde: Lade die Seite neu",
+  "Questa iscrizione è già pagata": "Diese Anmeldung ist bereits bezahlt",
+  "Su questa iscrizione c'è un rimborso: per pagare di nuovo chiedi all'organizzatore": "Für diese Anmeldung gibt es eine Rückerstattung: Um erneut zu zahlen, frag den Veranstalter",
+  "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "Die zuvor geöffnete Stripe-Zahlungsseite lässt sich nicht schließen: Vielleicht hat der Spieler gerade bezahlt. Versuch es in einer Minute noch einmal"
 }

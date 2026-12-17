@@ -4,7 +4,6 @@ test_tournament_day.py — Il giorno del torneo e le iscrizioni che ci arrivano.
 Chi gioca e chi resta fuori, come si contano i posti, la lista d'attesa, chi
 viene avvisato quando qualcosa cambia. Le persone e i tornei sono inventati.
 """
-import asyncio
 import hashlib
 import hmac
 import json
@@ -218,7 +217,7 @@ def test_a_registration_only_event_is_closed_not_cancelled(client, org, players,
     tournament.starts_on = local_today() - timedelta(days=10)
     tournament.created_at = datetime.now(UTC) - timedelta(days=20)
     db_session.commit()
-    asyncio.run(cancel_stale_tournaments(db_session))
+    cancel_stale_tournaments(db_session)
     db_session.refresh(tournament)
     assert tournament.status == TournamentStatus.COMPLETED
     assert "cancelled" not in _kinds(client, players[0])

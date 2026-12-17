@@ -10,7 +10,6 @@ dalla migrazione 0017.
 """
 from datetime import date, timedelta
 
-import anyio
 from sqlalchemy import select
 
 from backend.app.models import (
@@ -115,13 +114,13 @@ def test_the_sweep_cancels_what_a_closed_store_left_in_the_calendar(client, db_s
     store.closed_at = now_utc()
     db_session.commit()
 
-    assert anyio.run(cancel_closed_store_tournaments, db_session) == 1
+    assert cancel_closed_store_tournaments(db_session) == 1
     db_session.expire_all()
     assert db_session.get(Tournament, upcoming).status == TournamentStatus.CANCELLED
     # Un torneo già iniziato non lo annulla nessun giro: si chiude dal tavolo.
     assert db_session.get(Tournament, running).status == TournamentStatus.RUNNING
     # Il giro dopo non trova più niente.
-    assert anyio.run(cancel_closed_store_tournaments, db_session) == 0
+    assert cancel_closed_store_tournaments(db_session) == 0
 
 
 def test_a_cancelled_tournament_takes_no_payment(client, db_session):

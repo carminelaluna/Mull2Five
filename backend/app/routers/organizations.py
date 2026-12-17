@@ -49,6 +49,7 @@ from backend.app.schemas import (
 )
 from backend.app.security import get_current_user, require_admin, require_organizer
 from backend.app.services.api_keys import SHOWN_CHARS, hash_key, new_key
+from backend.app.services.payments import stripe_call
 from backend.app.services.slugs import slugify
 from backend.app.services.stores import (
     active_suspension,
@@ -377,11 +378,7 @@ def _payments_out(org: Organization) -> StorePaymentsOut:
     )
 
 
-def _stripe_client() -> None:
-    settings = get_settings()
-    if not settings.stripe_secret_key:
-        raise HTTPException(status_code=503, detail="Stripe non è configurato sul server")
-    stripe.api_key = settings.stripe_secret_key
+STRIPE_REFUSES_ACCOUNT = "{chi} ha rifiutato il collegamento del conto: {motivo}"
 
 
 @router.get("/{slug}/payments", response_model=StorePaymentsOut)
@@ -393,20 +390,21 @@ def store_payments(slug: str, user: User = Depends(require_organizer), db: Sessi
 def connect_stripe(slug: str, user: User = Depends(require_organizer), db: Session = Depends(get_db)) -> StripeLinkOut:
     """Il link per collegare (o finire di configurare) l'account Stripe del negozio."""
     org = _payments_owner_store(slug, user, db)
-    _stripe_client()
     if not org.stripe_account_id:
-        account = stripe.Account.create(
-            type="express", country="IT", email=user.email,
-            business_profile={"name": org.name},
-            capabilities={"card_payments": {"requested": True}, "transfers": {"requested": True}},
-            metadata={"organization_id": str(org.id)},
-        )
+        with stripe_call(STRIPE_REFUSES_ACCOUNT):
+            account = stripe.Account.create(
+                type="express", country="IT", email=user.email,
+                business_profile={"name": org.name},
+                capabilities={"card_payments": {"requested": True}, "transfers": {"requested": True}},
+                metadata={"organization_id": str(org.id)},
+            )
         org.stripe_account_id = account.id
         org.stripe_charges_enabled = False
         db.commit()
     back = f"{str(get_settings().frontend_url).rstrip('/')}/organizer.html?sezione=negozio"
-    link = stripe.AccountLink.create(account=org.stripe_account_id, refresh_url=f"{back}&stripe=refresh",
-                                     return_url=f"{back}&stripe=return", type="account_onboarding")
+    with stripe_call(STRIPE_REFUSES_ACCOUNT):
+        link = stripe.AccountLink.create(account=org.stripe_account_id, refresh_url=f"{back}&stripe=refresh",
+                                         return_url=f"{back}&stripe=return", type="account_onboarding")
     return StripeLinkOut(url=link.url)
 
 
@@ -415,8 +413,8 @@ def refresh_stripe(slug: str, user: User = Depends(require_organizer), db: Sessi
     """Al ritorno da Stripe: l'account può già incassare?"""
     org = _payments_owner_store(slug, user, db)
     if org.stripe_account_id:
-        _stripe_client()
-        org.stripe_charges_enabled = bool(stripe.Account.retrieve(org.stripe_account_id).charges_enabled)
+        with stripe_call(STRIPE_REFUSES_ACCOUNT):
+            org.stripe_charges_enabled = bool(stripe.Account.retrieve(org.stripe_account_id).charges_enabled)
         db.commit()
     return _payments_out(org)
 
@@ -427,8 +425,8 @@ def stripe_dashboard(slug: str, user: User = Depends(require_organizer), db: Ses
     org = _payments_owner_store(slug, user, db)
     if not org.stripe_account_id:
         raise HTTPException(status_code=409, detail="Stripe non è collegato")
-    _stripe_client()
-    return StripeLinkOut(url=stripe.Account.create_login_link(org.stripe_account_id).url)
+    with stripe_call(STRIPE_REFUSES_ACCOUNT):
+        return StripeLinkOut(url=stripe.Account.create_login_link(org.stripe_account_id).url)
 
 
 @router.delete("/{slug}/stripe", status_code=204)

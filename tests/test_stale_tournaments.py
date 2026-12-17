@@ -9,7 +9,6 @@ e nemmeno quelli inseriti a cose fatte: i tre giorni partono da quando nascono.
 """
 from datetime import UTC, date, datetime, timedelta
 
-import anyio
 from sqlalchemy import select
 
 from backend.app.models import (
@@ -62,7 +61,7 @@ def test_published_tournaments_never_started_are_cancelled_days_after_their_date
     for tid in (stale, recent, draft, running):
         _created_days_ago(db_session, tid, 60)
 
-    assert anyio.run(cancel_stale_tournaments, db_session) == 1
+    assert cancel_stale_tournaments(db_session) == 1
     db_session.expire_all()
     status = {tid: db_session.get(Tournament, tid).status for tid in (stale, recent, draft, running)}
     assert status == {
@@ -77,7 +76,7 @@ def test_published_tournaments_never_started_are_cancelled_days_after_their_date
     notices = db_session.scalars(select(Notification).where(Notification.user_id == player.id)).all()
     assert [(n.kind, n.detail) for n in notices if n.kind == "cancelled"] == [("cancelled", "requested")]
 
-    assert anyio.run(cancel_stale_tournaments, db_session) == 0     # una volta sola
+    assert cancel_stale_tournaments(db_session) == 0     # una volta sola
     # Annullato, esce dalla ricerca come gli altri tornei annullati.
     names = {t["name"] for t in client.get("/api/tournaments").json()}
     assert "Mai iniziato" not in names and "Di ieri" in names
@@ -95,7 +94,7 @@ def test_a_tournament_entered_after_its_date_can_be_played(client, db_session):
     tid = created["id"]
     assert (created["decklist_locks_at"], created["decklist_locked"]) == (None, False)
 
-    assert anyio.run(cancel_stale_tournaments, db_session) == 0
+    assert cancel_stale_tournaments(db_session) == 0
     added = client.post(f"/api/tournaments/{tid}/import", headers=org, json={
         "csv_text": "nome;email\nPrimo;primo@example.com\nSecondo;secondo@example.com", "mark_paid": True,
     })
@@ -116,7 +115,7 @@ def test_a_tournament_entered_after_its_date_can_be_played(client, db_session):
     # Lasciato lì, dopo tre giorni è un torneo mai avviato come gli altri.
     _created_days_ago(db_session, tid, STALE_AFTER_DAYS + 1)
     assert client.get(f"/api/tournaments/{tid}").json()["decklist_locked"] is False
-    assert anyio.run(cancel_stale_tournaments, db_session) == 1
+    assert cancel_stale_tournaments(db_session) == 1
 
 
 def test_a_tournament_entered_after_its_date_starts_and_closes_the_lists(client):

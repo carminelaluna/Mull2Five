@@ -10,7 +10,6 @@ import math
 import re
 from datetime import UTC, datetime, timedelta
 
-from anyio import from_thread
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -92,8 +91,11 @@ from backend.app.services.pairings import (
     team_matches,
 )
 from backend.app.services.payments import (
+    PAGE_STILL_OPEN,
     PAYMENT_HOLD_MINUTES,
+    UNPAID,
     amount_due,
+    close_open_page,
     is_settled,
     payment_methods,
     start_checkout,
@@ -454,11 +456,10 @@ def register_for_tournament(
     l'iscrizione vale quando il pagamento arriva, altrimenti sparisce. Prima,
     23/11/2026, si era iscritti comunque e il pagamento restava da fare altrove.
 
-    È `def` e non `async def`, come l'annullamento qui sotto: le query sono
-    sincrone, e dentro una funzione async avrebbero fermato il server intero
-    per tutta la loro durata — proprio quando un torneo atteso apre le
-    iscrizioni e arrivano tutti insieme. Così gira su un thread suo; Stripe e
-    PayPal, che sono async, li chiama con `from_thread.run`.
+    È `def` e non `async def`, come l'annullamento qui sotto: le query e Stripe
+    sono sincroni, e dentro una funzione async avrebbero fermato il server
+    intero per tutta la loro durata — proprio quando un torneo atteso apre le
+    iscrizioni e arrivano tutti insieme. Così gira su un thread suo.
     """
     tournament = db.get(Tournament, tournament_id)
     if not tournament or tournament.status not in {
@@ -517,11 +518,16 @@ def register_for_tournament(
     save_answers(registration.id, answers, db)
     checkout_url = ""
     if online:
-        # Niente commit prima: se Stripe o PayPal rifiutano, l'iscrizione non nasce.
+        # `start_checkout` scrive l'iscrizione prima di chiamare Stripe o PayPal: così,
+        # mentre rispondono, gli altri si iscrivono. Se rifiutano, l'iscrizione si toglie.
+        registration_id = registration.id
         try:
-            checkout_url = from_thread.run(start_checkout, registration, online, db).checkout_url
+            checkout_url = start_checkout(registration, online, db).checkout_url
         except Exception:
             db.rollback()
+            held = db.get(Registration, registration_id)
+            if held:
+                delete_unpaid(held, db)
             raise
     db.commit()
     db.refresh(registration)
@@ -1338,8 +1344,19 @@ def mark_registration_paid(
     if payment.status == PaymentStatus.REFUND_REQUESTED:
         raise HTTPException(status_code=409, detail="C'è un rimborso da decidere: prima rimborsa o rifiuta")
     if payment.status == PaymentStatus.REFUNDED:
-        _collect_again(payment, registration, tournament, organizer, db)
-    payment.provider = payment.provider or "cash"
+        write_audit(
+            db, tournament.id, organizer.id, "paid_after_refund",
+            f"{registration.player.display_name}: {payment.amount_cents / 100:.2f} {payment.currency} rimborsati "
+            f"({payment.provider} {payment.provider_payment_id}".rstrip() + "), poi pagato al banco",
+        )
+        _collect_at_the_desk(payment, registration, tournament)
+    elif payment.status != PaymentStatus.PAID and payment.provider != "cash":
+        # Aveva cominciato a pagare online: la pagina si chiude, o pagherebbe due volte.
+        if not close_open_page(payment, db):
+            raise HTTPException(status_code=409, detail=PAGE_STILL_OPEN)
+        db.refresh(payment)
+        if payment.status in UNPAID:
+            _collect_at_the_desk(payment, registration, tournament)
     payment.status = PaymentStatus.PAID
     payment.paid_at = datetime.now(UTC)
     db.add(payment)
@@ -1351,16 +1368,10 @@ def mark_registration_paid(
     )
 
 
-def _collect_again(payment: Payment, registration: Registration, tournament: Tournament,
-                   organizer: User, db: Session) -> None:
-    """Chi era stato rimborsato torna e paga al banco. La riga del pagamento è
-    una sola per iscrizione: con i riferimenti di prima, il prossimo rimborso
-    sarebbe ripartito verso un incasso già restituito. Quelli vanno nel registro."""
-    write_audit(
-        db, tournament.id, organizer.id, "paid_after_refund",
-        f"{registration.player.display_name}: {payment.amount_cents / 100:.2f} {payment.currency} rimborsati "
-        f"({payment.provider} {payment.provider_payment_id}".rstrip() + "), poi pagato al banco",
-    )
+def _collect_at_the_desk(payment: Payment, registration: Registration, tournament: Tournament) -> None:
+    """I soldi li prende il banco, e dell'incasso online non resta niente. La riga
+    del pagamento è una sola per iscrizione: con i riferimenti di prima, il
+    prossimo rimborso partirebbe verso un incasso già restituito, o mai avvenuto."""
     payment.provider = "cash"
     payment.amount_cents = amount_due(registration, tournament)
     payment.currency = tournament.currency

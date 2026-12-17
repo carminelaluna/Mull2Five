@@ -162,13 +162,13 @@ def test_signing_up_records_the_accepted_terms(client, db_session):
 
 
 def test_paying_online_comes_back_to_the_thank_you_page(client, db_session):
-    from backend.app.services.payments import paypal_order_body
+    from backend.app.services.payments import paypal_order
 
     owner, _, ids = _store_with_tournaments(client)
     player = _register_user(client, "site-payer@example.com")
     client.post(f"/api/tournaments/{ids['published']}/registrations", headers=player, json={})
     registration = db_session.query(Registration).filter_by(tournament_id=ids["published"]).one()
-    context = paypal_order_body(registration, None)["application_context"]
+    context = paypal_order(registration, None).body["application_context"]
     code = registration.tournament.public_id
     assert context["return_url"].endswith(f"/grazie.html?t={code}&pagamento=ok")
     # Chi annulla torna al torneo, che gli libera il posto e gli dice che non è iscritto.

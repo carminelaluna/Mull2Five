@@ -1,9 +1,11 @@
+import json
+import logging
 from datetime import UTC, datetime
 
 import httpx
 import stripe
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.core.cache import cache_invalidate
@@ -16,9 +18,41 @@ from backend.app.services.notifications import (
     notify_payment_confirmed,
     notify_registration_confirmed,
 )
-from backend.app.services.payments import capture_paypal_order, paypal_webhook_is_authentic
+from backend.app.services.payments import UNPAID, capture_paypal_order, paypal_webhook_is_authentic
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/payments", tags=["payments"])
+
+
+async def raw_body(request: Request) -> bytes:
+    """Il corpo così com'è, per le notifiche firmate. Leggerlo è l'unica cosa che
+    vuole `async`: le notifiche sono `def`, perché aspettano database e fornitori."""
+    return await request.body()
+
+
+def _mark_paid(db: Session, payment: Payment, provider_payment_id: str) -> bool:
+    """Segna pagato, una volta sola. Vero se lo ha fatto questa chiamata.
+
+    È l'unico posto che lo fa per i pagamenti online. Stripe e PayPal ripetono le
+    notifiche, anche giorni dopo, e il ritorno del giocatore può arrivare insieme
+    a una di loro: la condizione sta nell'UPDATE, così la seconda non rimanda la
+    ricevuta e un rimborso non torna "pagato" (17/12/2026).
+    """
+    changed = db.execute(
+        update(Payment)
+        .where(Payment.id == payment.id, Payment.status.in_(UNPAID))
+        .values(status=PaymentStatus.PAID, provider_payment_id=provider_payment_id, paid_at=datetime.now(UTC))
+        .execution_options(synchronize_session=False)
+    ).rowcount
+    db.commit()
+    db.refresh(payment)
+    if changed:
+        _on_payment_paid(db, payment)
+    elif provider_payment_id and payment.provider_payment_id != provider_payment_id:
+        logger.error("Pagamento %s: arrivato l'incasso %s, ma era già %s con %s",
+                     payment.id, provider_payment_id, payment.status, payment.provider_payment_id or "niente")
+    return bool(changed)
 
 
 def _on_payment_paid(db: Session, payment: Payment) -> None:
@@ -59,12 +93,7 @@ def complete_sandbox_payment(payment_id: int, db: Session = Depends(get_db)) -> 
     payment = db.get(Payment, payment_id)
     if not payment or not payment.provider_checkout_id.startswith("sandbox-"):
         raise HTTPException(status_code=404, detail="Pagamento di prova non trovato")
-    payment.status = PaymentStatus.PAID
-    payment.provider_payment_id = f"{payment.provider_checkout_id}-paid"
-    payment.paid_at = datetime.now(UTC)
-    db.commit()
-    db.refresh(payment)
-    _on_payment_paid(db, payment)
+    _mark_paid(db, payment, f"{payment.provider_checkout_id}-paid")
     return SandboxPaymentOut(id=payment.id, status=payment.status)
 
 
@@ -82,15 +111,14 @@ STRIPE_PAID_EVENTS = ("checkout.session.completed", "checkout.session.async_paym
 
 
 @router.post("/stripe/webhook")
-async def stripe_webhook(
-    request: Request,
+def stripe_webhook(
+    payload: bytes = Depends(raw_body),
     stripe_signature: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     settings = get_settings()
     if not settings.stripe_webhook_secret:
         raise HTTPException(status_code=503, detail="La notifica Stripe non è configurata")
-    payload = await request.body()
     try:
         event = stripe.Webhook.construct_event(payload, stripe_signature, settings.stripe_webhook_secret)
     except Exception as exc:
@@ -113,14 +141,8 @@ async def stripe_webhook(
         payment = db.scalar(
             select(Payment).where(Payment.provider_checkout_id == session["id"], Payment.provider == "stripe")
         )
-        # Stripe rimanda la stessa notifica: la seconda non rimanda la ricevuta, e non
-        # fa tornare pagato quello che intanto è stato rimborsato.
-        if payment and payment.status in (PaymentStatus.PENDING, PaymentStatus.FAILED):
-            payment.status = PaymentStatus.PAID
-            payment.provider_payment_id = _field(session, "payment_intent") or ""
-            payment.paid_at = datetime.now(UTC)
-            db.commit()
-            _on_payment_paid(db, payment)
+        if payment:
+            _mark_paid(db, payment, _field(session, "payment_intent") or "")
     return {"status": "ok"}
 
 
@@ -133,7 +155,7 @@ def _paypal_payment(db: Session, order_id: str) -> Payment | None:
 
 
 @router.post("/paypal/webhook")
-async def paypal_webhook(request: Request, db: Session = Depends(get_db)) -> dict[str, str]:
+def paypal_webhook(request: Request, payload: bytes = Depends(raw_body), db: Session = Depends(get_db)) -> dict[str, str]:
     """Le notifiche di PayPal, verificate prima di dar loro retta.
 
     Due cose mancavano, e insieme facevano entrare i giocatori senza pagare. La
@@ -146,8 +168,12 @@ async def paypal_webhook(request: Request, db: Session = Depends(get_db)) -> dic
     settings = get_settings()
     if not settings.paypal_webhook_id:
         raise HTTPException(status_code=503, detail="La notifica PayPal non è configurata")
-    event = await request.json()
-    if not await paypal_webhook_is_authentic(request.headers, event):
+    try:
+        event = json.loads(payload)
+        genuine = isinstance(event, dict) and paypal_webhook_is_authentic(request.headers, event)
+    except ValueError:
+        genuine = False
+    if not genuine:
         raise HTTPException(status_code=400, detail="Notifica PayPal non valida")
 
     tipo = event.get("event_type", "")
@@ -155,31 +181,34 @@ async def paypal_webhook(request: Request, db: Session = Depends(get_db)) -> dic
 
     if tipo == "CHECKOUT.ORDER.APPROVED":
         # Approvato, non incassato: qui si prendono i soldi. Nessun "pagato"
-        # ancora — lo dirà la notifica dell'incasso.
+        # ancora — lo dirà la notifica dell'incasso. Se il pagamento è già stato
+        # rimborsato la notifica è vecchia, e non si incassa di nuovo.
         ordine = resource.get("id", "")
         pagamento = _paypal_payment(db, ordine)
-        if pagamento and pagamento.status != PaymentStatus.PAID:
-            await capture_paypal_order(ordine)
+        due = pagamento is not None and pagamento.status in UNPAID
+        db.commit()   # niente connessione ferma mentre PayPal risponde
+        if due:
+            try:
+                capture_paypal_order(ordine)
+            except httpx.HTTPStatusError as exc:
+                # Un errore fa riprovare PayPal più tardi; non è un guasto del sito.
+                logger.error("PayPal non ha incassato l'ordine %s: HTTP %s %s",
+                             ordine, exc.response.status_code, exc.response.text[:500])
+                raise HTTPException(status_code=502, detail="PayPal non ha incassato l'ordine") from exc
         return {"status": "ok"}
 
     if tipo == "PAYMENT.CAPTURE.COMPLETED":
         ordine = resource.get("supplementary_data", {}).get("related_ids", {}).get("order_id", "")
         pagamento = _paypal_payment(db, ordine)
-        # La stessa notifica può arrivare due volte: senza questo controllo il
-        # giocatore riceverebbe due ricevute.
-        if pagamento and pagamento.status != PaymentStatus.PAID:
-            pagamento.status = PaymentStatus.PAID
+        if pagamento:
             # L'identificativo dell'incasso, non quello dell'ordine: è questo
             # che serve per rimborsare.
-            pagamento.provider_payment_id = resource.get("id", "")
-            pagamento.paid_at = datetime.now(UTC)
-            db.commit()
-            _on_payment_paid(db, pagamento)
+            _mark_paid(db, pagamento, resource.get("id", ""))
     return {"status": "ok"}
 
 
 @router.post("/paypal/capture")
-async def paypal_capture(
+def paypal_capture(
     payload: PaypalCaptureIn,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -203,17 +232,13 @@ async def paypal_capture(
     )
     if not payment:
         raise HTTPException(status_code=404, detail="Pagamento non trovato")
-    if payment.status != PaymentStatus.PAID:
+    if payment.status in UNPAID:
+        db.commit()   # niente connessione ferma mentre PayPal risponde
         try:
-            capture_id = await capture_paypal_order(payload.order_id)
+            capture_id = capture_paypal_order(payload.order_id)
         except httpx.HTTPStatusError as exc:
             # Di solito un ordine non approvato: il giocatore ha chiuso PayPal prima di pagare.
             raise HTTPException(status_code=409, detail="PayPal non ha confermato il pagamento") from exc
-        db.refresh(payment)
-        if capture_id and payment.status != PaymentStatus.PAID:
-            payment.status = PaymentStatus.PAID
-            payment.provider_payment_id = capture_id
-            payment.paid_at = datetime.now(UTC)
-            db.commit()
-            _on_payment_paid(db, payment)
+        if capture_id:
+            _mark_paid(db, payment, capture_id)
     return {"status": payment.status}

@@ -97,7 +97,7 @@ def stripe_rimborsi(monkeypatch):
 
     def crea(**kwargs):
         if chiesti and chiesti[0] == "rifiuta":
-            raise stripe.InvalidRequestError("Charge already refunded", None)
+            raise stripe.InvalidRequestError("Insufficient funds in Stripe account", None, code="balance_insufficient")
         chiesti.append(kwargs)
         return {"id": "re_test_1", "status": "succeeded"}
 
@@ -139,7 +139,7 @@ def test_cancelling_a_paypal_payment_in_time_refunds_the_capture(client, db_sess
     monkeypatch.setattr(settings, "paypal_client_secret", "segreto-di-prova")
     rimborsati: list[str] = []
 
-    async def rimborsa(capture_id):
+    def rimborsa(capture_id):
         rimborsati.append(capture_id)
 
     monkeypatch.setattr(payments_service, "refund_paypal_capture", rimborsa)

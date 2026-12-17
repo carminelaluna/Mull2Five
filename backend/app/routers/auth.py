@@ -1,7 +1,6 @@
 import logging
 from datetime import UTC, datetime
 
-from anyio import from_thread
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -468,7 +467,7 @@ def delete_my_account(
     # è già eliminato, e ci riprova il giro dei dieci minuti (main.py).
     from backend.app.routers.tournaments import cancel_closed_store_tournaments
     try:
-        from_thread.run(cancel_closed_store_tournaments, db)
+        cancel_closed_store_tournaments(db)
     except Exception:  # noqa: BLE001
         db.rollback()
         logger.exception("Tornei del negozio chiuso non annullati: ci riprova il giro dei dieci minuti")

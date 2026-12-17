@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1043 backend (SQLite e
-PostgreSQL), 165 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 1061 backend (SQLite e
+PostgreSQL), 172 frontend, 42 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -209,9 +209,15 @@ Sempre il 24 novembre, una passata per l'uso di tutti i giorni:
   PostgreSQL.
 - **Un doppio clic è un 409, non un 500**: un vincolo di unicità violato passa
   da `integrity_error_handler` in `main.py`, senza avviso su Telegram.
-- **Iscrizione e annullamento sono `def`**: Stripe e PayPal si chiamano in modo
-  sincrono, e in una funzione `async` fermavano tutto il server. Il codice
-  asincrono dei pagamenti ci arriva con `anyio.from_thread.run`.
+- **Tutto quello che chiama Stripe o PayPal è `def`, mai `async def`** (chiuso
+  davvero il 17/12/2026: prima le chiamate giravano ancora nel ciclo del server, e
+  con Stripe lento il sito si bloccava del tutto). Prima di chiamare si fa
+  `db.commit()`, così non restano fermi né il lock dei posti né una connessione;
+  un'iscrizione pagata online si scrive prima, e se il fornitore rifiuta si toglie.
+  Si passa da `stripe_call` e `paypal_client` (`services/payments.py`): dieci
+  secondi al massimo, e un rifiuto è un `ProviderError` (502) col motivo, non un 500.
+  "Pagato" online lo scrive solo `_mark_paid` (`routers/payments.py`): una notifica
+  ripetuta non annulla un rimborso. Test in `tests/test_slow_providers.py`.
 - `/metrics` fuori dallo sviluppo vuole `METRICS_TOKEN`, sennò è un 404; il sito
   non parte con la `SECRET_KEY` scritta nel repository (`secret_key_problem` in
   `core/config.py`, controllata anche da `prepara_database.py`).
