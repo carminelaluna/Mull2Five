@@ -201,7 +201,7 @@ export function placeLabel(t) {
 
 export function eventTile(t) {
   const seats = Math.max((t.capacity || 0) - (t.registered_players || 0), 0);
-  return `<a class="tile" href="event.html?id=${tournamentRef(t)}" data-vt="t-${esc(tournamentRef(t))}">
+  return `<a class="tile" href="event.html?id=${tournamentRef(t)}" data-vt="t-${esc(tournamentRef(t))}" data-dot="${esc(t.name)}">
     <div class="tile-meta">
       <span class="type-badge type-${esc(t.event_type || 'other')}">${esc(typeLabel(t.event_type))}</span>
       <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span>
@@ -223,7 +223,7 @@ export function eventTile(t) {
 }
 
 export function storeTile(o) {
-  return `<a class="tile" href="store.html?s=${encodeURIComponent(o.slug)}" data-vt="s-${esc(o.slug)}">
+  return `<a class="tile" href="store.html?s=${encodeURIComponent(o.slug)}" data-vt="s-${esc(o.slug)}" data-dot="${esc(o.name)}">
     <div class="tile-meta">
       ${o.is_premium ? '<span class="type-badge type-rcq">Premium</span>' : ''}
       ${o.distance_km != null ? `<span class="dist-badge">${o.distance_km} km</span>` : ''}
@@ -245,7 +245,7 @@ export function seriesTile(s) {
   const period = s.starts_on || s.ends_on
     ? `${fmtDate(s.starts_on)} → ${fmtDate(s.ends_on)}`
     : tr('Periodo non definito');
-  return `<a class="tile" href="series.html?c=${encodeURIComponent(s.slug)}">
+  return `<a class="tile" href="series.html?c=${encodeURIComponent(s.slug)}" data-dot="${esc(s.name)}">
     <div class="tile-meta">
       <span class="type-badge ${s.is_active ? 'type-locals' : 'type-other'}">
         ${s.is_active ? 'In corso' : 'Concluso'}

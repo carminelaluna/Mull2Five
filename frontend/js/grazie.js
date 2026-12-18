@@ -8,6 +8,7 @@ import { onReady } from './lang.js';
 import { esc, feeNow, fmtDate, fmtMoney, getSession, updateAuthNav } from './catalog.js';
 import { apiRequest } from './session.js';
 import { t as tr } from './i18n.js';
+import { celebrate } from './motion.js';
 import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
 const $ = (s) => document.querySelector(s);
@@ -70,9 +71,10 @@ function steps(t, reg) {
 function render(t, reg) {
   const box = $('#thanks');
   box.removeAttribute('aria-busy');
+  const missing = reg.payment_due_by && reg.payment_status !== 'paid' && !(PAID_ONLINE && !paymentError);
   const heading = reg.waitlisted ? tr("Sei in lista d'attesa")
     : PAID_ONLINE && !paymentError ? tr('Pagamento ricevuto!')
-    : reg.payment_due_by && reg.payment_status !== 'paid' ? tr('Non sei ancora iscritto')
+    : missing ? tr('Non sei ancora iscritto')
     : tr('Sei iscritto!');
   const when = [fmtDate(t.starts_on), t.start_time, t.is_online ? tr('Online') : t.venue].filter(Boolean).join(' · ');
   const list = steps(t, reg).map(([mark, text, href, label]) => `<li>
@@ -92,6 +94,8 @@ function render(t, reg) {
     </div>`;
   $('#icsLink').href = URL.createObjectURL(new Blob([icsFile(t)], { type: 'text/calendar;charset=utf-8' }));
   document.title = `${heading} — Mull2Five`;
+  // Si festeggia solo chi il posto ce l'ha davvero.
+  if (!reg.waitlisted && !missing && !paymentError) celebrate(box.querySelector('.thanks-icon'));
 }
 
 function renderMessage(title, text, href, label) {

@@ -198,7 +198,7 @@ onReady(() => {
   hideOrganizerLinks();
   mountInbox();       // prima di fitHeader: la campanella occupa posto nell'header
   bottomBar();
-  mountMotion();      // schede che si allargano, luce sotto il puntatore
+  mountMotion();      // luce sotto il puntatore, fogli che si trascinano
   fitHeader();
   countVisit();
   privacyNotice();

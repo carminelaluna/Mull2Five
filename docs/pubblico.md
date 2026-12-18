@@ -16,13 +16,18 @@ tutti i giorni.
   eventi senza risultati: allargare il periodo, togliere distanza o filtri, i
   conclusi, i negozi vicini.
 - **Il movimento** (stesso ramo): cambiando pagina restano ferme intestazione e
-  barra in basso e il pallino della barra scivola sulla voce nuova; una scheda o
-  una riga di torneo si allarga nella pagina del torneo; cambiando un filtro le
-  schede scivolano al posto nuovo invece di ricaricarsi (`js/motion.js`).
-  Intestazione, filo d'avanzamento, apertura della home, file e carosello seguono
-  lo scorrimento; menu e finestre hanno entrata e uscita, e sul telefono le
-  finestre salgono dal basso come fogli. Le regole sono in fondo a `app.css`;
-  "riduci movimento" del sistema spegne tutto.
+  barra in basso e il pallino della barra scivola sulla voce nuova; cambiando un
+  filtro le schede scivolano al posto nuovo invece di ricaricarsi (`js/motion.js`).
+  I menu si aprono di colpo, nitidi: **niente sfocature, niente testo ingrandito,
+  rimpicciolito o inclinato mentre si muove**. Il segno della voce scelta (chip,
+  schede del back-office) scivola da una all'altra; i caroselli della home hanno
+  le frecce col mouse e i puntini sul telefono; le file entrano una volta, quando
+  arrivano sullo schermo. Le finestre hanno entrata e uscita, e sul telefono sono
+  fogli che salgono dal basso e si chiudono anche trascinandoli giù dalla
+  maniglia. Le carte di una lista si sollevano sotto il mouse, e a iscrizione
+  riuscita partono cinque colori di scintille (`grazie.html`). Frecce, puntini e
+  segno che scivola li disegna il browser: dove non li conosce resta il sito di
+  prima. Le regole sono in fondo a `app.css`; "riduci movimento" spegne tutto.
 - **Eventi** (`events.html`) — la ricerca vera: nome, stato (in programma o
   conclusi), dove si gioca (ovunque, nei negozi, online), tipo di evento,
   formato, REL, periodo, distanza. Lo stato della ricerca sta nell'indirizzo:

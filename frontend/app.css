@@ -1798,16 +1798,16 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
 .next-up-live { flex: none; display: inline-flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 800; }
 .live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 .next-up-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.step { display: flex; align-items: center; gap: 10px; min-height: 36px; }
-.step-text { flex: 1; min-width: 0; }
-.step.warn .step-text { color: var(--muted); }
-.step-mark { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+.next-up-steps .step { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.next-up-steps .step-text { flex: 1; min-width: 0; }
+.next-up-steps .step.warn .step-text { color: var(--muted); }
+.next-up-steps .step-mark { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
   border: 2px solid var(--warn); color: var(--warn); font-size: .8rem; font-weight: 800; }
-.step-mark.warn { border-color: var(--soft); color: var(--muted); }
-.step-mark.done { border: 0; background: var(--green); color: var(--accent-ink); }
-.step-mark svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3.2;
+.next-up-steps .step-mark.warn { border-color: var(--soft); color: var(--muted); }
+.next-up-steps .step-mark.done { border: 0; background: var(--green); color: var(--accent-ink); }
+.next-up-steps .step-mark svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3.2;
   stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; }
-.step-action { flex: none; min-height: 40px; padding: 8px 14px; text-decoration: none; }
+.next-up-steps .step-action { flex: none; min-height: 40px; padding: 8px 14px; text-decoration: none; }
 .next-up-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .next-up-actions .primary { min-height: 46px; padding: 12px 22px; text-decoration: none; }
 @media (max-width: 640px) {
@@ -1869,11 +1869,14 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
    - si muovono transform, scale, translate e opacity; il resto solo se costa poco;
    - cambiando pagina restano ferme intestazione e barra in basso, e il pallino
      della barra scivola sulla voce nuova (View Transitions fra documenti);
-   - una scheda di torneo cliccata si allarga nella pagina del torneo;
+   - niente sfocature, niente testo ingrandito o rimpicciolito mentre si muove e
+     niente dissolvenze fra due intestazioni: si vedeva sfocato (tolti il
+     18/12/2026, insieme alle animazioni dei menu). Solo i pulsanti si schiacciano;
+   - il segno della voce scelta (chip, schede) scivola da una all'altra;
    - cambiando un filtro le schede scivolano al posto nuovo (motion.js, morph);
    - alcune cose seguono lo scorrimento: l'intestazione, la barra di avanzamento,
      l'apertura della home, le file che entrano, le schede del carosello;
-   - menu, finestre e avvisi hanno un'entrata e un'uscita; sul telefono le
+   - finestre e avvisi hanno un'entrata e un'uscita; sul telefono le
      finestre salgono dal basso come fogli;
    - chi chiede al sistema meno movimento non vede niente di tutto questo.
    Dove il browser non conosce una funzione (View Transitions, animazioni legate
@@ -1896,23 +1899,22 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
 .testing-banner { view-transition-name: testing-banner; }
 .public-header { view-transition-name: site-header; }
 .bottom-bar { view-transition-name: bottom-bar; }
-#eventDetail { view-transition-name: event-card; }   /* la scheda cliccata diventa la pagina del torneo */
 
-@keyframes m2f-page-out { to { opacity: 0; transform: translateY(-8px) scale(.985); } }
-@keyframes m2f-page-in { from { opacity: 0; transform: translateY(18px); } }
-@keyframes m2f-fade-out { to { opacity: 0; } }
-@keyframes m2f-fade-in { from { opacity: 0; } }
-@keyframes m2f-item-out { to { opacity: 0; transform: scale(.9); filter: blur(4px); } }
-@keyframes m2f-item-in { from { opacity: 0; transform: translateY(10px) scale(.92); filter: blur(4px); } }
+/* La pagina nuova sostituisce la vecchia di colpo, nitida. La vecchia si nasconde:
+   in dissolvenza le voci del menu si vedevano doppie, perché l'intestazione
+   appena arrivata non ha ancora account e lingua. Scivola solo il pallino. */
+::view-transition-group(root), ::view-transition-group(site-header),
+::view-transition-group(testing-banner), ::view-transition-group(bottom-bar) { animation: none; }
+::view-transition-old(root), ::view-transition-old(site-header),
+::view-transition-old(testing-banner), ::view-transition-old(bottom-bar) { display: none; }
+::view-transition-new(root), ::view-transition-new(site-header),
+::view-transition-new(testing-banner), ::view-transition-new(bottom-bar) { animation: none; }
+
+@keyframes m2f-item-out { to { opacity: 0; } }
+@keyframes m2f-item-in { from { opacity: 0; transform: translateY(10px); } }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:active-view-transition-type(page)::view-transition-old(root) { animation: 160ms var(--ease-out) both m2f-page-out; }
-  html:active-view-transition-type(page)::view-transition-new(root) { animation: 460ms var(--spring) 40ms both m2f-page-in; }
   ::view-transition-group(bar-dot) { animation-duration: 520ms; animation-timing-function: var(--spring-bounce); }
-  ::view-transition-group(event-card) { animation-duration: 520ms; animation-timing-function: var(--spring);
-    overflow: clip; border-radius: 14px; }
-  ::view-transition-old(event-card) { animation: 200ms var(--ease-out) both m2f-fade-out; }
-  ::view-transition-new(event-card) { animation: 360ms var(--ease-out) 120ms both m2f-fade-in; }
 
   /* Le schede di una fila o di un elenco che cambia (motion.js, morph). */
   ::view-transition-group(*.item) { animation-duration: 480ms; animation-timing-function: var(--spring); }
@@ -1929,22 +1931,20 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
 
 /* ── Entrate ── */
 @keyframes m2f-up { from { opacity: 0; transform: translateY(14px); } }
-@keyframes m2f-menu { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
 @keyframes m2f-pop { from { opacity: 0; transform: scale(.4); } }
 @keyframes m2f-draw { from { stroke-dashoffset: 24; } }
 @keyframes m2f-grow { from { transform: scaleX(0); } }
-@keyframes m2f-blur-in { from { opacity: 0; filter: blur(12px); transform: translateY(16px); } }
+@keyframes m2f-title { from { opacity: 0; transform: translateY(16px); } }
 @keyframes m2f-ring { 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); }
   60% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
 @keyframes m2f-beat { 50% { transform: scale(1.06); } }
 @keyframes m2f-live { from { box-shadow: 0 0 0 0 rgba(198, 255, 61, .6); } to { box-shadow: 0 0 0 12px rgba(198, 255, 61, 0); } }
-@keyframes m2f-tick { from { opacity: 0; transform: translateY(45%); filter: blur(3px); } }
-@keyframes m2f-chip { from { scale: .88; } }
+@keyframes m2f-tick { from { opacity: 0; transform: translateY(45%); } }
 @keyframes m2f-icon { from { scale: .6; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* L'apertura della home: il titolo si mette a fuoco, il resto segue. */
-  .public-hero h1 { animation: m2f-blur-in 800ms var(--ease-out) both; }
+  /* L'apertura della home: prima il titolo, poi il resto. */
+  .public-hero h1 { animation: m2f-title 800ms var(--ease-out) both; }
   .public-hero > :not(h1) { animation: m2f-up 600ms var(--spring) 160ms backwards; }
 
   /* Le schede entrano una dopo l'altra (la prima volta: dopo, ci pensa morph). */
@@ -1957,8 +1957,8 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
 
   .next-up { animation: m2f-up 520ms var(--spring) backwards; }
   .next-up-steps .step { animation: m2f-up 460ms var(--spring) backwards; animation-delay: calc(140ms + var(--i, 1) * 70ms); }
-  .step-mark.done { animation: m2f-pop 480ms var(--spring-bounce) both; animation-delay: calc(220ms + var(--i, 1) * 70ms); }
-  .step-mark.done svg path { animation: m2f-draw 320ms var(--ease-out) both; animation-delay: calc(380ms + var(--i, 1) * 70ms); }
+  .next-up-steps .step-mark.done { animation: m2f-pop 480ms var(--spring-bounce) both; animation-delay: calc(220ms + var(--i, 1) * 70ms); }
+  .next-up-steps .step-mark.done svg path { animation: m2f-draw 320ms var(--ease-out) both; animation-delay: calc(380ms + var(--i, 1) * 70ms); }
   .ticked { display: inline-block; animation: m2f-tick 480ms var(--spring); }
   .live-dot { animation: m2f-live 1.6s ease-out infinite; }
 
@@ -1969,15 +1969,14 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
   #toast.ok::before { animation: m2f-pop 480ms var(--spring-bounce) both; }
 
   .bottom-bar a[aria-current="page"] svg { animation: m2f-icon 600ms var(--spring-bounce) 100ms backwards; }
-  .chip[aria-pressed="true"] { animation: m2f-chip 520ms var(--spring-bounce); }
 }
 
 /* ── Allo scorrimento ── */
 @keyframes m2f-header { to { box-shadow: 0 12px 32px -14px rgba(0, 0, 0, .9); border-bottom-color: rgba(198, 255, 61, .16); } }
 @keyframes m2f-progress { to { transform: scaleX(1); } }
-@keyframes m2f-hero-out { to { opacity: .1; translate: 0 -48px; scale: .97; } }
-@keyframes m2f-reveal { from { opacity: 0; translate: 0 40px; scale: .98; } }
-@keyframes m2f-carousel { 0% { scale: .88; opacity: .35; } 20%, 80% { scale: 1; opacity: 1; } 100% { scale: .88; opacity: .35; } }
+@keyframes m2f-hero-out { to { opacity: .1; translate: 0 -48px; } }
+@keyframes m2f-reveal { from { opacity: 0; translate: 0 40px; } }
+@keyframes m2f-carousel { 0%, 100% { opacity: .35; } 20%, 80% { opacity: 1; } }
 
 .public-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
   background: linear-gradient(90deg, var(--teal), var(--accent)); transform: scaleX(0); transform-origin: left;
@@ -1992,7 +1991,7 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
     .public-hero { animation: m2f-hero-out linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
     /* Le file della home salgono quando arrivano sullo schermo. */
     .public-main > .rail { animation: m2f-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
-    /* Nel carosello le schede ai bordi si rimpiccioliscono: si capisce che scorre. */
+    /* Nel carosello le schede ai bordi sbiadiscono: si capisce che scorre. */
     .rail-scroll > .tile:not(.skeleton) { animation: m2f-carousel linear both; animation-timeline: view(inline); animation-range: cover; }
     .rail-scroll:not(.morphed) > .tile:not(.skeleton) {
       animation: m2f-carousel linear both, m2f-up 460ms var(--spring) backwards;
@@ -2004,30 +2003,21 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
   }
 }
 
-/* ── Menu, finestre e avvisi: entrata e uscita ── */
+/* ── Finestre e avvisi: entrata e uscita ── */
 @media (prefers-reduced-motion: no-preference) {
-  .account-menu-list, .inbox-panel {
-    transition: opacity 180ms var(--ease-out), translate 420ms var(--spring), scale 420ms var(--spring),
-      display 420ms allow-discrete; }
-  .account-menu-list { transform-origin: top right; }
-  .inbox-panel { transform-origin: top center; }
-  .account-menu-list[hidden], .inbox-panel[hidden] { opacity: 0; translate: 0 -8px; scale: .95; }
-  @starting-style {
-    .account-menu-list:not([hidden]), .inbox-panel:not([hidden]) { opacity: 0; translate: 0 -8px; scale: .95; }
-  }
-  .row-menu[open] > .row-menu-list { animation: m2f-menu 380ms var(--spring); }
+  /* I menu (account, campanella, ⋯) si aprono e si chiudono di colpo: ingranditi
+     durante l'animazione sembravano sfocati (18/12/2026). */
 
   dialog {
-    transition: opacity 220ms var(--ease-out), translate 480ms var(--spring), scale 480ms var(--spring),
+    transition: opacity 220ms var(--ease-out), translate 480ms var(--spring),
       overlay 480ms allow-discrete, display 480ms allow-discrete; }
-  dialog:not([open]) { opacity: 0; translate: 0 18px; scale: .96; }
-  @starting-style { dialog[open] { opacity: 0; translate: 0 18px; scale: .96; } }
-  dialog::backdrop { transition: background-color 300ms, backdrop-filter 300ms, overlay 300ms allow-discrete, display 300ms allow-discrete; }
-  dialog[open]::backdrop { backdrop-filter: blur(6px); }
-  dialog:not([open])::backdrop { background-color: transparent; backdrop-filter: blur(0); }
-  @starting-style { dialog[open]::backdrop { background-color: transparent; backdrop-filter: blur(0); } }
+  dialog:not([open]) { opacity: 0; translate: 0 18px; }
+  @starting-style { dialog[open] { opacity: 0; translate: 0 18px; } }
+  dialog::backdrop { transition: background-color 300ms, overlay 300ms allow-discrete, display 300ms allow-discrete; }
+  dialog:not([open])::backdrop { background-color: transparent; }
+  @starting-style { dialog[open]::backdrop { background-color: transparent; } }
 
-  #toast { transform: translateY(16px) scale(.94);
+  #toast { transform: translateY(16px);
     transition: opacity 200ms var(--ease-out), transform 520ms var(--spring-bounce); }
   #toast.show { transform: none; }
 
@@ -2049,20 +2039,19 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
     border-radius: 2px; background: var(--line); }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
-  dialog:not([open]) { translate: 0 100%; scale: 1; opacity: 1; }
-  @starting-style { dialog[open] { translate: 0 100%; scale: 1; opacity: 1; } }
+  dialog:not([open]) { translate: 0 100%; opacity: 1; }
+  @starting-style { dialog[open] { translate: 0 100%; opacity: 1; } }
 }
 
 /* ── Al tocco e sotto il puntatore ── */
 @media (prefers-reduced-motion: no-preference) {
   .primary, .secondary, .chip, .mini-button, .account-button, .icon-button {
     transition: scale 420ms var(--spring-bounce), background-color 180ms, border-color 180ms, color 180ms, box-shadow 250ms; }
-  .primary:active, .secondary:active, .mini-button:active, .account-button:active, .icon-button:active { scale: .95; }
+  .primary:active, .secondary:active, .mini-button:active, .icon-button:active { scale: .95; }
   .chip:active { scale: .92; }
   .bottom-bar svg { transition: scale 420ms var(--spring-bounce); }
   .bottom-bar a:active svg { scale: .82; }
-  .tile { transition: background-color .18s, border-color .18s, --glow .35s, scale 420ms var(--spring); }
-  .tile:active { scale: .985; }
+  .tile { transition: background-color .18s, border-color .18s, --glow .35s; }
 }
 
 /* La luce che segue il puntatore (motion.js scrive --mx e --my). Il secondo :is
@@ -2075,3 +2064,93 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
   .next-up, .meta-bars, .bo-event { transition: --glow .35s; }
   .primary:hover { box-shadow: 0 8px 28px -10px rgba(198, 255, 61, .6); }
 }
+
+/* ── Il segno della voce scelta scivola (anchor positioning) ──
+   Un riquadro solo per gruppo, agganciato alla voce scelta: cambiandola si sposta
+   invece di spegnersi qui e accendersi là. Dove il browser non sa agganciarlo
+   resta la voce colorata di prima. Sta sopra ai chip (ha il fondo trasparente) e
+   sotto alle schede del torneo, che sono piene. */
+@supports (anchor-scope: all) {
+  .chips:has(> .chip[aria-pressed="true"]), .bo-tabs, .bo-nav { position: relative; isolation: isolate; anchor-scope: --on; }
+  .chips > .chip[aria-pressed="true"], .bo-tabs > .bo-tab.active, .bo-nav > .bo-nav-item.active { anchor-name: --on; }
+  .chips:has(> .chip[aria-pressed="true"])::before, .bo-tabs::before, .bo-nav::before {
+    content: ""; position: absolute; position-anchor: --on; pointer-events: none;
+    top: anchor(top); right: anchor(right); bottom: anchor(bottom); left: anchor(left); }
+  .chips::before { z-index: 1; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-dim); }
+  .chips > .chip[aria-pressed="true"] { background: var(--panel); border-color: transparent; }
+  .bo-tabs::before { z-index: -1; border-radius: 8px; background: var(--teal); }
+  .bo-tabs > .bo-tab.active { background: transparent; border-color: transparent; }
+  .bo-nav::before { top: auto; height: 2px; background: var(--accent); }
+  .bo-nav > .bo-nav-item.active { border-bottom-color: transparent; }
+  @media (prefers-reduced-motion: no-preference) {
+    .chips::before, .bo-tabs::before, .bo-nav::before {
+      transition: top 420ms var(--spring), right 420ms var(--spring), bottom 420ms var(--spring), left 420ms var(--spring); }
+  }
+  @media (forced-colors: active) {
+    .bo-nav::before { background: CanvasText; }
+  }
+}
+
+/* ── Caroselli della home: frecce col mouse, puntini sul telefono ──
+   Li crea il browser (::scroll-button, ::scroll-marker): funzionano con la
+   tastiera, e la freccia si spegne da sola in fondo alla fila. I nomi per chi usa
+   un lettore di schermo li mette app.js, già tradotti. */
+@supports selector(::scroll-button(left)) {
+  @media (hover: hover) and (pointer: fine) {
+    .rail:has(> .rail-scroll[data-prev]) { position: relative; anchor-scope: --rail; }
+    .rail-scroll[data-prev] { anchor-name: --rail; }
+    .rail-scroll[data-prev]::scroll-button(*) {
+      position: absolute; position-anchor: --rail; top: calc(anchor(center) - 22px); z-index: 2;
+      width: 40px; height: 40px; padding: 0 0 3px; border: 1px solid var(--line); border-radius: 50%;
+      background: var(--panel-2); color: var(--ink); font-size: 1.4rem; line-height: 1; cursor: pointer;
+      box-shadow: var(--shadow); transition: opacity .2s, border-color .18s, scale 420ms var(--spring-bounce); }
+    .rail-scroll[data-prev]::scroll-button(left) { content: "‹" / attr(data-prev); left: calc(anchor(left) - 14px); }
+    .rail-scroll[data-prev]::scroll-button(right) { content: "›" / attr(data-next); right: calc(anchor(right) - 14px); }
+    .rail-scroll[data-prev]::scroll-button(*):hover { border-color: var(--accent); }
+    .rail-scroll[data-prev]::scroll-button(*):active { scale: .92; }
+    .rail-scroll[data-prev]::scroll-button(*):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .rail-scroll[data-prev]::scroll-button(*):disabled { opacity: 0; pointer-events: none; }
+  }
+  @media (max-width: 760px) {
+    .rail-scroll[data-prev] { scroll-marker-group: after; scrollbar-width: none; }
+    .rail-scroll[data-prev]::scroll-marker-group { display: flex; justify-content: center; gap: 6px; padding-top: 10px; }
+    .rail-scroll[data-prev] > [data-dot]::scroll-marker {
+      content: "" / attr(data-dot); width: 7px; height: 7px; border-radius: 4px; background: var(--soft);
+      transition: width 420ms var(--spring), background-color .2s; }
+    .rail-scroll[data-prev] > [data-dot]::scroll-marker:target-current { width: 20px; background: var(--accent); }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rail-scroll { scroll-behavior: smooth; }
+}
+
+/* ── Le file della home entrano una volta, quando arrivano sullo schermo ──
+   Con le animazioni agganciate allo scorrimento una fila restava a metà, mezza
+   trasparente, se ci si fermava lì. Dove c'è animation-trigger parte e finisce. */
+@supports (animation-trigger: --t play-forwards) {
+  @media (prefers-reduced-motion: no-preference) {
+    .public-main > .rail {
+      animation: m2f-reveal 600ms var(--spring) both; animation-timeline: auto; animation-range: normal;
+      timeline-trigger: --rail-in view() entry 15% exit 100%; trigger-scope: --rail-in;
+      animation-trigger: --rail-in play-forwards; }
+  }
+}
+
+/* ── Le carte si sollevano sotto il puntatore, col riflesso di una foil ──
+   Di pixel interi e senza inclinarle in 3D: in prospettiva il testo della carta
+   si vedeva sfocato. motion.js scrive il punto del riflesso (--mx, --my). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card-tile:not(.fallback-card) { transition: translate 420ms var(--spring), box-shadow .25s; }
+  .card-tile:not(.fallback-card):hover { z-index: 3; translate: 0 -6px; box-shadow: 0 14px 28px -10px rgba(0, 0, 0, .9); }
+  .card-tile:not(.fallback-card)::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .22), transparent);
+    transition: opacity .25s; }
+  .card-tile:not(.fallback-card):hover::after { opacity: 1; }
+}
+
+/* ── "Sei iscritto!" (grazie.js) ── */
+@media (prefers-reduced-motion: no-preference) {
+  .thanks-card:not([aria-busy]) .thanks-icon { animation: m2f-pop 620ms var(--spring-bounce) both; }
+  .thanks-card:not([aria-busy]) > :not(.thanks-icon) { animation: m2f-up 460ms var(--spring) 120ms backwards; }
+}
+.spark { position: fixed; z-index: 60; width: 9px; height: 9px; border-radius: 50%; pointer-events: none; }

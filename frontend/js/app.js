@@ -208,6 +208,11 @@ function renderGeo() {
 
 onReady(() => {
   updateAuthNav();
+  // I nomi delle frecce dei caroselli, che disegna il CSS (::scroll-button).
+  document.querySelectorAll('.rail-scroll').forEach((rail) => {
+    rail.dataset.prev = tr('Scorri indietro');
+    rail.dataset.next = tr('Scorri avanti');
+  });
   loadNextUp($('#nextUp'));
   loadMeta();
   renderGeo();
