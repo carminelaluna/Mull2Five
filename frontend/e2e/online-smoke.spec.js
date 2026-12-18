@@ -120,15 +120,18 @@ test('login con credenziali appena registrate', async ({ page }) => {
   await register(page, { name: 'E2E Login', email });
   await page.waitForURL('**/my-registrations.html', { timeout: 15_000 });
 
-  // Esci chiede conferma: chi annulla resta dentro, chi conferma torna alla home
+  // Esci sta nel menu sul nome, e chiede conferma: chi annulla resta dentro
+  // (col menu ancora aperto), chi conferma torna alla home.
+  await page.click('.account-button');
+  const logout = page.getByRole('menuitem', { name: 'Esci' });
   page.once('dialog', (dialog) => dialog.dismiss());
-  await page.click('#logoutBtn');
+  await logout.click();
   expect(await page.evaluate((k) => localStorage.getItem(k), TOKEN_KEY)).toBeTruthy();
   page.once('dialog', (dialog) => {
     expect(dialog.message()).toBe('Uscire dal tuo account?');
     dialog.accept();
   });
-  await page.click('#logoutBtn');
+  await logout.click();
   await page.waitForURL('**/index.html');
   expect(await page.evaluate((k) => localStorage.getItem(k), TOKEN_KEY)).toBeNull();
   await page.goto('/login.html');
