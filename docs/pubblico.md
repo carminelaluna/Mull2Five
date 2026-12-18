@@ -15,6 +15,14 @@ tutti i giorni.
   mese, la ricerca su tre mesi, i tornei conclusi. Lo stesso fa la ricerca degli
   eventi senza risultati: allargare il periodo, togliere distanza o filtri, i
   conclusi, i negozi vicini.
+- **Il movimento** (stesso ramo): cambiando pagina restano ferme intestazione e
+  barra in basso e il pallino della barra scivola sulla voce nuova; una scheda o
+  una riga di torneo si allarga nella pagina del torneo; cambiando un filtro le
+  schede scivolano al posto nuovo invece di ricaricarsi (`js/motion.js`).
+  Intestazione, filo d'avanzamento, apertura della home, file e carosello seguono
+  lo scorrimento; menu e finestre hanno entrata e uscita, e sul telefono le
+  finestre salgono dal basso come fogli. Le regole sono in fondo a `app.css`;
+  "riduci movimento" del sistema spegne tutto.
 - **Eventi** (`events.html`) — la ricerca vera: nome, stato (in programma o
   conclusi), dove si gioca (ovunque, nei negozi, online), tipo di evento,
   formato, REL, periodo, distanza. Lo stato della ricerca sta nell'indirizzo:

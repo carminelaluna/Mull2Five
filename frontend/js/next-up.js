@@ -89,7 +89,7 @@ function renderStep(step, number) {
     : `<span class="step-mark ${step.state}">${number}</span>`;
   const action = step.action
     ? `<a class="secondary step-action" href="${esc(step.action.href)}">${esc(step.action.label)}</a>` : '';
-  return `<li class="step ${step.state}">${mark}<span class="step-text">${esc(step.text)}</span>${action}</li>`;
+  return `<li class="step ${step.state}" style="--i:${number}">${mark}<span class="step-text">${esc(step.text)}</span>${action}</li>`;
 }
 
 export function renderNextUp(host, row) {
@@ -106,7 +106,7 @@ export function renderNextUp(host, row) {
       </div>
       ${live
         ? `<span class="next-up-live"><span class="live-dot" aria-hidden="true"></span>${esc(tr('In corso'))}</span>`
-        : `<div class="next-up-count"><strong>${esc(countdown(t))}</strong><span>${esc(tr("all'inizio"))}</span></div>`}
+        : `<div class="next-up-count"><strong data-countdown>${esc(countdown(t))}</strong><span>${esc(tr("all'inizio"))}</span></div>`}
     </div>
     ${live ? '' : `<ol class="next-up-steps">${steps(t, r).map((step, i) => renderStep(step, i + 1)).join('')}</ol>`}
     <div class="next-up-actions">
@@ -116,6 +116,24 @@ export function renderNextUp(host, row) {
       <a class="secondary-link" href="my-registrations.html">${esc(tr('Tutte le mie iscrizioni'))}</a>
     </div>`;
   host.hidden = false;
+  tick(host, t);
+}
+
+/* Il conto alla rovescia va avanti da solo, e la cifra che cambia sale al suo
+   posto (app.css, .ticked). */
+let _timer = null;
+function tick(host, t) {
+  clearInterval(_timer);
+  const el = host.querySelector('[data-countdown]');
+  if (!el) return;
+  _timer = setInterval(() => {
+    const text = countdown(t);
+    if (text === el.textContent) return;
+    el.textContent = text;
+    el.classList.remove('ticked');
+    void el.offsetWidth;   // riparte l'animazione
+    el.classList.add('ticked');
+  }, 20000);
 }
 
 /** In home: la scheda c'è solo per chi è collegato e ha un torneo davanti. */

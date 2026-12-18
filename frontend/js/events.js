@@ -8,6 +8,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { gameLabel, loadGames } from './games.js';
 import { t as tr } from './i18n.js';
+import { morph } from './motion.js';
 import {
   DATE_RANGES, DISTANCES, EVENT_TYPES, FORMATS, RELS,
   apiGet, askPosition, earlyBirdOn, esc, feeNow, fmtDate, fmtMoney, savedPosition, typeLabel,
@@ -272,7 +273,7 @@ function renderRows(events, state) {
   const start = (_page - 1) * PER_PAGE;
   const page = events.slice(start, start + PER_PAGE);
   body.innerHTML = page.map((t) => `
-    <tr data-ref="${tournamentRef(t)}">
+    <tr data-ref="${tournamentRef(t)}" data-vt="r-${esc(tournamentRef(t))}">
       <td class="col-name">
         ${esc(t.name)}
         <span class="col-sub">
@@ -343,7 +344,11 @@ async function run({ keepFocus = false } = {}) {
   const mese = state.vista === 'mese';
   const body = $('#resultsBody');
   showView(state);
-  if (!mese) {
+  // Con dei risultati già lì si resta su quelli, velati, e poi le righe si
+  // trasformano (motion.js); solo un elenco vuoto mostra le righe finte.
+  const settle = !mese && !!body.querySelector('[data-vt]');
+  if (settle) body.setAttribute('aria-busy', 'true');
+  else if (!mese) {
     // Righe finte finché arrivano i risultati: la tabella non cambia altezza di colpo.
     body.innerHTML = Array.from({ length: 4 }, () => `<tr class="skeleton" aria-hidden="true"><td colspan="5">
       <span class="skeleton-line wide"></span><span class="skeleton-line short"></span></td></tr>`).join('');
@@ -358,12 +363,17 @@ async function run({ keepFocus = false } = {}) {
       });
     } else {
       summarize(state, events.length);
-      renderRows(events, state);
+      const draw = () => { body.removeAttribute('aria-busy'); renderRows(events, state); };
+      if (settle) await morph(body, draw);
+      else draw();
     }
   } catch (err) {
     const text = esc(tr('Errore: {msg}', { msg: err.message }));
     if (mese) $('#calendarPanel').innerHTML = `<p class="muted">${text}</p>`;
-    else body.innerHTML = `<tr><td colspan="5" class="muted">${text}</td></tr>`;
+    else {
+      body.removeAttribute('aria-busy');
+      body.innerHTML = `<tr><td colspan="5" class="muted">${text}</td></tr>`;
+    }
   }
 }
 

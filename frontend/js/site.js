@@ -13,6 +13,7 @@
  *   lingua in fondo alla pagina.
  */
 import { onReady } from './lang.js';
+import { mountMotion } from './motion.js';
 import { languageSelect } from './i18n.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
@@ -108,7 +109,9 @@ function bottomBar() {
   bar.setAttribute('aria-label', tr('Navigazione'));
   bar.innerHTML = items.map(([icon, href, label, pages]) => {
     const here = pages.includes(page) || (icon === 'profile' && ownProfile);
-    return `<a href="${esc(href)}"${here ? ' aria-current="page"' : ''}>
+    // Il pallino sopra la voce accesa ha un nome per le transizioni: cambiando
+    // pagina scivola dalla voce di prima a quella nuova (app.css, bar-dot).
+    return `<a href="${esc(href)}"${here ? ' aria-current="page"' : ''}>${here ? '<span class="bar-dot" aria-hidden="true"></span>' : ''}
       <svg viewBox="0 0 24 24" aria-hidden="true">${BAR_ICONS[icon]}</svg><span>${esc(tr(label))}</span></a>`;
   }).join('');
   document.body.append(bar);
@@ -195,6 +198,7 @@ onReady(() => {
   hideOrganizerLinks();
   mountInbox();       // prima di fitHeader: la campanella occupa posto nell'header
   bottomBar();
+  mountMotion();      // schede che si allargano, luce sotto il puntatore
   fitHeader();
   countVisit();
   privacyNotice();

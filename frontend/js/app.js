@@ -11,6 +11,7 @@ import {
   savedPosition, seriesTile, storeTile, updateAuthNav,
 } from './catalog.js';
 import { t as tr } from './i18n.js';
+import { countUp, morph } from './motion.js';
 import { loadNextUp } from './next-up.js';
 
 const $ = (s) => document.querySelector(s);
@@ -50,16 +51,34 @@ function renderChips(host, rails, active, onPick) {
     btn.addEventListener('click', () => onPick(+btn.dataset.i)));
 }
 
+/* La prima volta una fila mostra le schede finte; cambiando chip invece restano
+   quelle di prima, velate, finché arrivano le nuove: allora quelle che ci sono
+   ancora scivolano al posto nuovo e le altre entrano o escono (motion.js). */
+function waitOn(host) {
+  if (host.querySelector('[data-vt]')) host.setAttribute('aria-busy', 'true');
+  else loadingTiles(host);
+}
+
+function swap(host, update) {
+  const animate = host.getAttribute('aria-busy') === 'true';
+  // "morphed": da qui le schede le muove morph, non più l'entrata a cascata (app.css).
+  const done = () => { host.removeAttribute('aria-busy'); if (animate) host.classList.add('morphed'); update(); };
+  return animate ? morph(host, done) : done();
+}
+
 async function loadEvents(index = 0) {
   const host = $('#eventsRail');
   renderChips($('#eventsChips'), EVENT_RAILS, index, loadEvents);
-  loadingTiles(host);
+  waitOn(host);
   const rail = EVENT_RAILS[index];
   try {
     const events = await apiGet('/tournaments?' + query(rail.params));
-    if (!events.length) { emptyEvents(host, index); return; }
-    host.innerHTML = events.slice(0, 12).map(eventTile).join('');
+    await swap(host, () => {
+      if (!events.length) emptyEvents(host, index);
+      else host.innerHTML = events.slice(0, 12).map(eventTile).join('');
+    });
   } catch (err) {
+    host.removeAttribute('aria-busy');
     placeholder(host, `Impossibile caricare gli eventi: ${err.message}`);
   }
   const q = new URLSearchParams(rail.params);
@@ -104,18 +123,23 @@ async function loadMeta() {
     $('#metaAll').href = `decklists.html?format=${encodeURIComponent(format)}`;
     $('#metaBars').innerHTML = top.map((a, i) => `
       <div class="home-meta" style="--i:${i}">
-        <div class="home-meta-line"><span>${esc(a.archetype)}</span><span class="home-meta-share">${esc(String(a.share).replace('.', ','))}%</span></div>
+        <div class="home-meta-line"><span>${esc(a.archetype)}</span><span class="home-meta-share" data-share="${a.share}">0%</span></div>
         <div class="home-meta-track"><div class="home-meta-fill${i ? '' : ' first'}" style="width:${Math.max(4, Math.round(100 * a.share / widest))}%"></div></div>
       </div>`).join('');
     $('#metaNote').textContent = tr('Ultimi {n} giorni · {liste} liste', { n: days, liste: meta.total_lists });
     section.hidden = false;
+    const decimals = (n) => (Number.isInteger(n) ? 0 : 1);
+    section.querySelectorAll('[data-share]').forEach((el) => {
+      const share = Number(el.dataset.share);
+      countUp(el, share, { format: (n) => `${n.toFixed(decimals(share)).replace('.', ',')}%` });
+    });
   } catch { /* la home senza metagame resta utile */ }
 }
 
 async function loadStores(index = 0) {
   const host = $('#storesRail');
   renderChips($('#storesChips'), STORE_RAILS, index, loadStores);
-  loadingTiles(host);
+  waitOn(host);
   const params = { ...STORE_RAILS[index].params };
   const q = new URLSearchParams();
   if (params.premium_only) q.set('premium_only', 'true');
@@ -124,14 +148,16 @@ async function loadStores(index = 0) {
   }
   try {
     const stores = await apiGet('/organizations?' + q.toString());
-    if (!stores.length) {
-      placeholder(host, params.near && !_position
-        ? 'Concedi la posizione per vedere i negozi vicini.'
-        : 'Nessun negozio in questa selezione.');
-      return;
-    }
-    host.innerHTML = stores.slice(0, 12).map(storeTile).join('');
+    await swap(host, () => {
+      if (stores.length) host.innerHTML = stores.slice(0, 12).map(storeTile).join('');
+      else {
+        placeholder(host, params.near && !_position
+          ? 'Concedi la posizione per vedere i negozi vicini.'
+          : 'Nessun negozio in questa selezione.');
+      }
+    });
   } catch (err) {
+    host.removeAttribute('aria-busy');
     placeholder(host, `Impossibile caricare i negozi: ${err.message}`);
   }
 }
