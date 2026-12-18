@@ -1948,7 +1948,7 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
   .public-hero > :not(h1) { animation: m2f-up 600ms var(--spring) 160ms backwards; }
 
   /* Le schede entrano una dopo l'altra (la prima volta: dopo, ci pensa morph). */
-  .rail-scroll:not(.morphed) > .tile:not(.skeleton), .bo-event, .empty-guide {
+  .rail-scroll:not(.morphed) > .tile:not(.skeleton), .bo-event {
     animation: m2f-up 460ms var(--spring) backwards; }
   .rail-scroll > .tile:nth-child(2), .bo-event:nth-child(2) { animation-delay: 50ms; }
   .rail-scroll > .tile:nth-child(3), .bo-event:nth-child(3) { animation-delay: 100ms; }

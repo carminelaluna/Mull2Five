@@ -443,8 +443,14 @@ onReady(async () => {
   // I due pulsanti della vista non vengono ridisegnati: si ascoltano una volta.
   $('#viewList').addEventListener('click', () => switchView('elenco'));
   $('#viewCalendar').addEventListener('click', () => switchView('mese'));
-  _games = await loadGames();
+  // Filtri e tornei partono subito: aspettando prima i giochi la pagina restava
+  // vuota per una richiesta in più (18/12/2026). Con solo Magic acceso i filtri
+  // sono già quelli giusti; altrimenti si ridisegnano quando arrivano i giochi.
   run();
+  const before = formatChoices(readState()).join();
+  _games = await loadGames();
+  const state = readState();
+  if (_games.length > 1 || formatChoices(state).join() !== before) renderFacets(state);
 });
 
 function switchView(vista) {

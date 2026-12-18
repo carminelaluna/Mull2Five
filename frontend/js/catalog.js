@@ -25,9 +25,11 @@ export const EVENT_TYPES = [
   { value: 'other',              label: 'Altro' },
 ];
 
+// I formati di Magic, uguali a quelli di backend/app/games.py (lo controlla
+// tests/test_page_head.py): la ricerca eventi li mostra subito, senza aspettarli.
 export const FORMATS = [
-  'Modern', 'Standard', 'Pioneer', 'Legacy', 'Vintage',
-  'Commander', 'Pauper', 'Sealed', 'Draft',
+  'Standard', 'Pioneer', 'Modern', 'Legacy', 'Vintage', 'Pauper',
+  'Premodern', 'Commander', 'Sealed', 'Draft',
 ];
 
 export const RELS = ['Regular', 'Competitive', 'Professional'];

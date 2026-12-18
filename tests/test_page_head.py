@@ -153,3 +153,12 @@ def test_head_requests_and_no_build(client, dist):
     assert client.head("/store.html?s=x").status_code == 200
     get_settings().frontend_dist = None
     assert client.get("/event.html?id=1").status_code == 404   # in sviluppo le pagine le serve Vite
+
+
+def test_i_formati_della_ricerca_sono_quelli_del_server():
+    """La ricerca eventi disegna i filtri con i formati scritti nel frontend, senza
+    aspettare il server: se i due elenchi cambiano, i filtri saltano sotto gli occhi."""
+    from backend.app.games import get_game
+    source = (FRONTEND / "js" / "catalog.js").read_text(encoding="utf-8")
+    written = re.search(r"export const FORMATS = \[(.*?)\];", source, re.S).group(1)
+    assert re.findall(r"'([^']+)'", written) == list(get_game("mtg").formats)

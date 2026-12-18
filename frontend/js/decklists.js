@@ -463,7 +463,8 @@ async function init() {
   const { deck } = readState();
   if (deck !== null) showDeckHeading(deck);
   $('#deckPick').addEventListener('change', (e) => update({ deck: e.target.value }));
-  const games = await loadGames();
+  // Insieme, non una dopo l'altra: la pagina le aspetta tutte e due.
+  const [games, mostPlayed] = await Promise.all([loadGames(), deck === null ? mostPlayedFormat() : '']);
   // Sealed e Draft no: le loro liste non entrano in archivio (routers/archive.py).
   const mtg = games.find((g) => g.code === 'mtg');
   _formats = (mtg?.formats || []).filter((f) => !(mtg.limited_formats || []).includes(f));
@@ -476,7 +477,7 @@ async function init() {
   $('#deckSave').addEventListener('click', saveOpenDeck);
   bindCardPreview('.meta-card');   // l'immagine della carta sotto il puntatore
   window.addEventListener('popstate', () => run());
-  if (deck === null) _defaultFormat = await mostPlayedFormat();
+  if (deck === null) _defaultFormat = mostPlayed;
   run();
 }
 
