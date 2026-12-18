@@ -7,9 +7,10 @@
  * trova la stessa console dentro la pagina dell'evento.
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
+import { updateAuthNav } from './catalog.js';
 import { mountConsole } from './console.js';
 import { esc } from './escape.js';
-import { apiRequest, askLogout, requireSession } from './session.js';
+import { apiRequest, requireSession } from './session.js';
 import { t as tr } from './i18n.js';
 import { isTournament, tournamentRef } from './tournament-link.js';
 
@@ -25,10 +26,7 @@ function open(tid) {
 }
 
 async function init() {
-  $('#publicAuth').innerHTML =
-    `<a class="secondary-link" href="player.html?p=${encodeURIComponent(session.pid || '')}">Profilo</a>
-     <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`;
-  $('#logoutBtn').addEventListener('click', () => askLogout('index.html'));
+  updateAuthNav();   // il menu sul nome, come nel resto del sito
 
   let mine = [];
   try {

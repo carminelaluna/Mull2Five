@@ -22,6 +22,10 @@
       .round-label { font-size:clamp(18px,2vw,28px); color:var(--muted); }
       #timer { font-size:clamp(40px,6vw,96px); font-variant-numeric:tabular-nums; color:var(--accent); font-weight:bold; line-height:1; }
       #timer.expired { color:#ef6a5e; animation:blink 1s step-end infinite; }
+      /* Nell'ultimo minuto il tempo diventa rosso e batte una volta al secondo. */
+      #timer.last-minute { color:#ef6a5e; animation:beat 1s ease-in-out infinite; }
+      @keyframes beat { 50% { transform:scale(1.05); } }
+      @media (prefers-reduced-motion: reduce) { #timer.last-minute, #timer.expired { animation:none; } }
       @keyframes blink { 50% { opacity:.25; } }
       main { flex:1; overflow:hidden; padding:24px 48px; }
       h2 { font-size:clamp(20px,2.5vw,36px); color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:16px; }
@@ -138,6 +142,7 @@
         const remaining = Math.floor((new Date(data.round_ends_at) - Date.now()) / 1000);
         // Dopo lo zero il clock prosegue in negativo (turni supplementari)
         el.classList.toggle('expired', remaining <= 0);
+        el.classList.toggle('last-minute', remaining > 0 && remaining <= 60);
         const neg = remaining < 0;
         const abs = Math.abs(remaining);
         const m = Math.floor(abs / 60), s = abs % 60;

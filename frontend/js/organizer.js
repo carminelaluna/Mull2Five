@@ -6,7 +6,7 @@
  * ogni postazione vede gli stessi dati in tempo reale (refresh su ogni azione).
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { EVENT_TYPES, RELS, stagesText, toast, typeLabel } from './catalog.js';
+import { EVENT_TYPES, RELS, stagesText, toast, typeLabel, updateAuthNav } from './catalog.js';
 import { mountConsole } from './console.js';
 import { renderDeck } from './deck-view.js';
 import { cityInput } from './city-input.js';
@@ -20,7 +20,7 @@ import { $, apiFetch, fmtDate, money, session } from './organizer-common.js';
 import { myLocations, myStore, renderNegozio, setStoreReload } from './organizer-store.js';
 import { renderFieldsEditor } from './organizer-fields.js';
 import { leaveCircuits, renderCircuiti, setCircuitSource } from './organizer-circuits.js';
-import { apiDownload, askLogout, syncRole } from './session.js';
+import { apiDownload, syncRole } from './session.js';
 import { withRenamed } from './saved-decks.js';
 import { confirmStart } from './start-check.js';
 import { isTournament, tournamentRef } from './tournament-link.js';
@@ -74,10 +74,7 @@ function organizerOnly() {
 async function init() {
   if (session.role === 'player' && await syncRole()) { location.reload(); return; }   // abilitato da poco
   if (!organizerOnly()) return;
-  $('#publicAuth').innerHTML =
-    `<a class="secondary-link" href="player.html?p=${encodeURIComponent(session.pid || '')}">Profilo</a>
-     <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`;
-  $('#logoutBtn').addEventListener('click', () => askLogout('index.html'));
+  updateAuthNav();   // il menu sul nome, come nel resto del sito
 
   // La sezione accesa si vede in due posti: la barra, e da telefono il menu a tendina.
   const navSelect = $('#boNavSelect');
@@ -180,11 +177,19 @@ function closeEvent() {
 
 /* Avviare si può dalla lista degli eventi e da dentro il torneo, in ogni scheda. */
 function startButtons(t) {
-  if (t.status !== 'published' || registrationOnly(t) || !t.can_manage) return '';
-  const byHand = (t.team_size || 1) <= 1
-    ? `<button class="mini-button" data-act="start-hand" data-id="${t.id}" type="button" title="${esc(tr('Il primo round lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>`
+  if (!canStart(t)) return '';
+  return `<button class="mini-button active" data-act="start" data-id="${t.id}" type="button">${esc(tr('▶ Avvia'))}</button>${startByHand(t)}`;
+}
+
+function canStart(t) {
+  return t.status === 'published' && !registrationOnly(t) && t.can_manage;
+}
+
+function startByHand(t, cls = 'mini-button') {
+  const role = cls === 'row-menu-item' ? ' role="menuitem"' : '';
+  return (t.team_size || 1) <= 1
+    ? `<button class="${cls}"${role} data-act="start-hand" data-id="${t.id}" type="button" title="${esc(tr('Il primo round lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>`
     : '';
-  return `<button class="mini-button active" data-act="start" data-id="${t.id}" type="button">${esc(tr('▶ Avvia'))}</button>${byHand}`;
 }
 
 function renderCrumb() {
@@ -374,15 +379,40 @@ function eventCard(t) {
         </div>
       </div>
       <div class="bo-event-actions row-actions">
-        ${startButtons(t)}
-        <button class="mini-button" data-act="edit" data-id="${t.id}" type="button">✏ ${esc(tr('Modifica'))}</button>
-        ${canCopy(t) ? `<button class="mini-button" data-act="dup" data-id="${t.id}" type="button">${esc(tr('Duplica'))}</button>
-        <button class="mini-button" data-act="repeat" data-id="${t.id}" type="button">${esc(tr('Ripeti…'))}</button>
-        <button class="mini-button" data-act="tpl" data-id="${t.id}" type="button">${esc(tr('★ Modello'))}</button>` : ''}
-        ${isClosed(t) ? '' : `<button class="mini-button" data-act="close" data-id="${t.id}" type="button">${esc(tr('Chiudi'))}</button>`}
-        ${isClosed(t) ? '' : `<button class="mini-button" data-act="del" data-id="${t.id}" type="button" style="color:var(--danger)">${esc(tr('Elimina'))}</button>`}
+        ${mainAction(t)}
+        ${moreMenu(t)}
       </div>
     </article>`;
+}
+
+/* Ogni riga ha un pulsante solo, quello che serve adesso: prima della data si
+   avvia, durante si va in Regia, dopo si guardano i risultati. Il resto sta nel
+   menu "⋯", con Elimina in fondo: otto pulsanti uguali andavano letti tutti per
+   trovare quello giusto (feedback dei primi negozi, 18/12/2026). */
+function mainAction(t) {
+  const button = (act, label, cls = 'primary') =>
+    `<button class="${cls} row-main" data-act="${act}" data-id="${t.id}" type="button">${esc(label)}</button>`;
+  if (canStart(t)) return button('start', tr('▶ Avvia'));
+  if (t.status === 'running') return button('open-regia', registrationOnly(t) ? tr('Apri il torneo') : tr('Apri la Regia'));
+  if (t.status === 'completed') return button('open-risultati', tr('Vedi risultati'), 'secondary');
+  if (t.status === 'cancelled') return '';
+  return button('edit', tr('Modifica'), 'secondary');
+}
+
+function moreMenu(t) {
+  const item = (act, label, danger = false) =>
+    `<button class="row-menu-item${danger ? ' danger' : ''}" role="menuitem" data-act="${act}" data-id="${t.id}" type="button">${esc(label)}</button>`;
+  const items = [];
+  if (canStart(t)) items.push(startByHand(t, 'row-menu-item'));
+  if (canStart(t) || t.status !== 'draft') items.push(item('edit', tr('Modifica')));
+  if (canCopy(t)) items.push(item('dup', tr('Duplica')), item('repeat', tr('Ripeti…')), item('tpl', tr('★ Modello')));
+  if (!isClosed(t)) items.push('<hr>', item('close', tr('Chiudi')), item('del', tr('Elimina'), true));
+  const shown = items.filter(Boolean);
+  if (!shown.length || (shown.length === 1 && shown[0] === '<hr>')) return '';
+  return `<details class="row-menu">
+      <summary class="mini-button" aria-label="${esc(tr('Altre azioni'))}" title="${esc(tr('Altre azioni'))}">⋯</summary>
+      <div class="row-menu-list" role="menu">${shown.join('')}</div>
+    </details>`;
 }
 
 function renderEventList() {
@@ -423,14 +453,34 @@ function renderEventList() {
   $('#panel').querySelectorAll('[data-open]').forEach(card =>
     card.addEventListener('click', (e) => {
       // I pulsanti dentro la scheda hanno la precedenza sull'apertura.
-      if (e.target.closest('[data-act], a')) return;
+      if (e.target.closest('[data-act], a, .row-menu')) return;
       openEvent(card.dataset.open);
     }));
   $('#panel').querySelectorAll('[data-act]').forEach(b =>
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      tournamentAction(b.dataset.act, b.dataset.id);
+      b.closest('details')?.removeAttribute('open');
+      const tab = b.dataset.act.startsWith('open-') ? b.dataset.act.slice(5) : '';
+      if (tab) openEvent(b.dataset.id, tab);
+      else tournamentAction(b.dataset.act, b.dataset.id);
     }));
+  closeRowMenusOutside($('#panel'));
+}
+
+/* Un menu "⋯" alla volta, e si chiude con un clic fuori o con Esc. */
+function closeRowMenusOutside(root) {
+  const menus = [...root.querySelectorAll('.row-menu')];
+  menus.forEach((menu) => menu.addEventListener('toggle', () => {
+    if (menu.open) menus.forEach((other) => { if (other !== menu) other.removeAttribute('open'); });
+  }));
+  if (closeRowMenusOutside.bound) return;
+  closeRowMenusOutside.bound = true;
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('.row-menu[open]').forEach((menu) => { if (!menu.contains(e.target)) menu.removeAttribute('open'); });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('.row-menu[open]').forEach((menu) => menu.removeAttribute('open'));
+  });
 }
 
 function openNewEventDialog() {

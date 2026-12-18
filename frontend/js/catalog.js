@@ -88,7 +88,10 @@ export function toast(message, ms = 3200) {
     el.showPopover();
   }
   // Il messaggio del server arriva già tradotto: resta da tradurre chi lo introduce.
-  el.textContent = String(message).replace(/^Errore(?=: )/, tr('Errore'));
+  const text = String(message);
+  const done = /✓\s*$/.test(text);
+  el.classList.toggle('ok', done);
+  el.textContent = (done ? text.replace(/\s*✓\s*$/, '') : text).replace(/^Errore(?=: )/, tr('Errore'));
   el.classList.add('show');
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('show'), ms);
@@ -100,18 +103,65 @@ export function updateAuthNav() {
   const el = document.querySelector('#publicAuth');
   if (!el) return;
   const s = getSession();
-  el.innerHTML = s
-    // Iscrizioni, liste e account sono schede del profilo (profile-tabs.js).
-    ? `<a class="secondary-link" href="player.html?p=${encodeURIComponent(s.pid || '')}">${esc(tr('Profilo'))}</a>
-       <a class="secondary-link" href="tickets.html">${esc(tr('Segnalazioni'))}</a>
-       <button class="secondary-link" id="logoutBtn" type="button">${esc(tr('Esci'))}</button>`
-    : `<a class="secondary-link" href="login.html">Accedi</a>
+  if (!s) {
+    el.innerHTML = `<a class="secondary-link" href="login.html">Accedi</a>
        <a class="primary-btn" href="login.html">Registrati</a>`;
-  el.querySelector('#logoutBtn')?.addEventListener('click', () => askLogout(leavesOnLogout() ? 'index.html' : null));
+    return;
+  }
+  el.innerHTML = accountMenu(s);
+  mountAccountMenu(el.querySelector('.account-menu'));
+}
+
+/* Il menu sul nome: tutto quello che è del giocatore in un posto solo. Prima
+   Profilo, Segnalazioni ed Esci stavano sciolti nell'header, e iscrizioni,
+   liste e account si trovavano solo dentro il profilo (18/12/2026). */
+function accountMenu(s) {
+  const staff = s.role === 'organizer' || s.role === 'admin';
+  const item = (href, label) => `<a role="menuitem" href="${href}">${esc(tr(label))}</a>`;
+  const initial = (s.email || '?').trim().charAt(0).toUpperCase();
+  return `<div class="account-menu">
+      <button class="account-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenuList">
+        <span class="account-avatar" aria-hidden="true">${esc(initial)}</span>
+        <span class="account-label">${esc(tr('Il mio account'))}</span>
+      </button>
+      <div class="account-menu-list" id="accountMenuList" role="menu" hidden>
+        <p class="account-menu-who">${esc(s.email || '')}</p>
+        ${item(`player.html?p=${encodeURIComponent(s.pid || '')}`, 'Profilo e statistiche')}
+        ${item('my-registrations.html', 'Le mie iscrizioni')}
+        ${item('decks.html', 'Le mie liste')}
+        ${item('account.html', 'Account e lingua')}
+        ${item('tickets.html', 'Segnalazioni')}
+        ${staff ? item('organizer.html', 'Organizza') : ''}
+        <hr>
+        <button role="menuitem" type="button" data-logout>${esc(tr('Esci'))}</button>
+      </div>
+    </div>`;
+}
+
+function mountAccountMenu(menu) {
+  const button = menu.querySelector('.account-button');
+  const list = menu.querySelector('.account-menu-list');
+  const setOpen = (open) => {
+    list.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    if (open) list.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+  };
+  button.addEventListener('click', () => setOpen(list.hidden));
+  document.addEventListener('click', (e) => { if (!menu.contains(e.target)) setOpen(false); });
+  menu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !list.hidden) { setOpen(false); button.focus(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = [...list.querySelectorAll('[role="menuitem"]')];
+    const at = items.indexOf(document.activeElement);
+    if (at < 0) return;
+    e.preventDefault();
+    items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+  });
+  list.querySelector('[data-logout]').addEventListener('click', () => askLogout(leavesOnLogout() ? 'index.html' : null));
 }
 
 // Le pagine che senza account non hanno niente da mostrare.
-const PERSONAL_PAGES = ['my-registrations.html', 'decks.html', 'account.html', 'tickets.html'];
+const PERSONAL_PAGES = ['my-registrations.html', 'decks.html', 'account.html', 'tickets.html', 'organizer.html', 'control.html'];
 
 /** Uscendo dal proprio profilo o da una pagina riservata si torna alla home;
  *  da una pagina pubblica (un torneo, un negozio) si resta dove si è. */

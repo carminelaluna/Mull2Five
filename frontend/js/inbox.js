@@ -135,6 +135,7 @@ export function mountInbox(header = document.querySelector('.public-header')) {
   header.insertBefore(wrap, header.querySelector('.lang-select'));
   const bell = wrap.querySelector('.inbox-bell');
   const count = wrap.querySelector('.inbox-count');
+  bell.addEventListener('animationend', () => bell.classList.remove('ring'));
 
   // Il pannello sta nel body: l'header ha backdrop-filter, e dentro di lui
   // position: fixed si misurerebbe dall'header invece che dalla finestra.
@@ -153,7 +154,16 @@ export function mountInbox(header = document.querySelector('.public-header')) {
   const paintPush = mountPushRow(panel.querySelector('[data-push]'));
   let loaded = 0;
 
+  // La campanella oscilla una volta quando arriva qualcosa di nuovo, mai al
+  // caricamento della pagina e mai di continuo (app.css, .ring).
+  let lastUnread = null;
   const showCount = (unread) => {
+    if (lastUnread !== null && unread > lastUnread) {
+      bell.classList.remove('ring');
+      void bell.offsetWidth;   // riparte anche se stava già oscillando
+      bell.classList.add('ring');
+    }
+    lastUnread = unread;
     count.hidden = !unread;
     count.textContent = unread > 99 ? '99+' : String(unread);
     bell.setAttribute('aria-label', unread

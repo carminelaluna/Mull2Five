@@ -31,6 +31,10 @@
       #clock.warning { color:var(--warn); }
       #clock.over    { color:var(--over); animation:pulse 1s steps(2,end) infinite; }
       @keyframes pulse { 50% { opacity:.35; } }
+      /* Nell'ultimo minuto il tempo batte una volta al secondo: si vede da lontano. */
+      #clock.last-minute { animation:beat 1s ease-in-out infinite; }
+      @keyframes beat { 50% { transform:scale(1.04); } }
+      @media (prefers-reduced-motion: reduce) { #clock.last-minute, #clock.over { animation:none; } }
       #tablesLeft { font-size:clamp(18px,4vw,40px); margin-top:3vh; text-align:center; min-height:1.2em; }
       #hint { position:fixed; bottom:12px; font-size:12px; color:#6b6456; }
     </style>
@@ -67,7 +71,7 @@
 
       function paint(sec) {
         clock.textContent = formatTime(sec);
-        clock.className = sec <= 0 ? 'over' : sec <= 300 ? 'warning' : '';
+        clock.className = sec <= 0 ? 'over' : sec <= 60 ? 'warning last-minute' : sec <= 300 ? 'warning' : '';
       }
 
       async function refresh() {

@@ -5,7 +5,16 @@ tutti i giorni.
 
 ## Trovare un torneo
 
-- **Home** — eventi, negozi e circuiti della zona, con i filtri rapidi.
+- **Home** — in quest'ordine (dal 18/12/2026, ramo `frontend-fase-1`): per chi
+  è collegato **il tuo prossimo torneo**, cioè quello in corso o il primo in
+  calendario, con quanto manca e i passi dell'iscrizione (iscritto, quota, lista,
+  check-in), ognuno col pulsante che porta dove si fa (`js/next-up.js`); poi il
+  **metagame** del formato più giocato, i cinque archetipi principali degli
+  ultimi 30 giorni (90 o un anno se il mese è vuoto); poi eventi e circuiti della
+  zona; **i negozi per ultimi**. Una fila vuota propone dove guardare: tutto il
+  mese, la ricerca su tre mesi, i tornei conclusi. Lo stesso fa la ricerca degli
+  eventi senza risultati: allargare il periodo, togliere distanza o filtri, i
+  conclusi, i negozi vicini.
 - **Eventi** (`events.html`) — la ricerca vera: nome, stato (in programma o
   conclusi), dove si gioca (ovunque, nei negozi, online), tipo di evento,
   formato, REL, periodo, distanza. Lo stato della ricerca sta nell'indirizzo:
@@ -138,6 +147,16 @@ il QR contiene solo l'indirizzo della pagina. Chi lo inquadra arriva su
 senza accesso passa dal login e torna lì.
 
 ## Il profilo e le sue schede
+
+**Dal 18/12/2026 (ramo `frontend-fase-1`)** in alto ci sono Eventi, Iscrizioni,
+Metagame, Circuiti, Organizza (solo per lo staff) e Negozi, in quest'ordine, e
+dopo l'accesso un pulsante col proprio nome apre il **menu dell'account**:
+Profilo e statistiche, Le mie iscrizioni, Le mie liste, Account e lingua,
+Segnalazioni, Organizza (solo staff) ed Esci (`accountMenu` in `js/catalog.js`).
+**Sul telefono** il menu in alto lascia il posto a una **barra in basso** con
+Eventi, Iscrizioni, Metagame e Profilo (Accedi, per chi non è entrato), e la
+lingua si sceglie in fondo alla pagina (`bottomBar` in `js/site.js`). Quello che
+segue descrive com'era prima, e vale ancora sul sito pubblicato.
 
 Dal 01/12/2026 in alto, dopo l'accesso, ci sono solo **Profilo**,
 **Segnalazioni** ed **Esci**. Iscrizioni, liste e account sono **schede del

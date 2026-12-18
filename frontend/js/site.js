@@ -9,8 +9,11 @@
  * - La CTA fissa in basso sul telefono (stickyCta), quando quella della pagina
  *   esce dallo schermo.
  * - La campanella delle notifiche, a chi è collegato (inbox.js).
+ * - Sul telefono la barra in basso (bottomBar) al posto del menu in alto, e la
+ *   lingua in fondo alla pagina.
  */
 import { onReady } from './lang.js';
+import { languageSelect } from './i18n.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { mountInbox } from './inbox.js';
@@ -73,6 +76,51 @@ function hideOrganizerLinks() {
   const s = getSession();
   if (!s || s.role === 'organizer' || s.role === 'admin') return;
   document.querySelectorAll('a[href="organizer.html"], a[href="/organizer.html"]').forEach((a) => a.remove());
+}
+
+/* Sul telefono il menu in alto non ci stava ("Organizza" finiva fuori dallo
+   schermo) e con la striscia del testing si mangiava un quarto della pagina. Le
+   quattro cose di chi gioca vanno in una barra in basso, sotto il pollice; il
+   resto (Circuiti, Negozi, Organizza) resta nel menu in alto dei computer e nei
+   link delle pagine. La barra la mostra app.css solo sotto i 760 px. */
+const BAR_ICONS = {
+  events: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  registrations: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  meta: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+};
+
+function bottomBar() {
+  const nav = document.querySelector('.public-header .public-nav');
+  if (!nav || !nav.querySelector('a')) return;   // back-office e pagine senza menu
+  const s = getSession();
+  const page = location.pathname.split('/').pop() || 'index.html';
+  const ownProfile = page === 'player.html' && !!s?.pid && new URLSearchParams(location.search).get('p') === s.pid;
+  const items = [
+    ['events', 'events.html', 'Eventi', ['events.html', 'event.html', 'event-page.html']],
+    ['registrations', 'my-registrations.html', 'Iscrizioni', ['my-registrations.html']],
+    ['meta', 'decklists.html', 'Metagame', ['decklists.html']],
+    s ? ['profile', `player.html?p=${encodeURIComponent(s.pid || '')}`, 'Profilo', ['decks.html', 'account.html', 'tickets.html']]
+      : ['profile', 'login.html', 'Accedi', ['login.html']],
+  ];
+  const bar = document.createElement('nav');
+  bar.className = 'bottom-bar';
+  bar.setAttribute('aria-label', tr('Navigazione'));
+  bar.innerHTML = items.map(([icon, href, label, pages]) => {
+    const here = pages.includes(page) || (icon === 'profile' && ownProfile);
+    return `<a href="${esc(href)}"${here ? ' aria-current="page"' : ''}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">${BAR_ICONS[icon]}</svg><span>${esc(tr(label))}</span></a>`;
+  }).join('');
+  document.body.append(bar);
+  document.body.classList.add('has-bottom-bar');
+
+  // La lingua scende in fondo alla pagina: in alto, sul telefono, non c'è posto.
+  const footer = document.querySelector('.public-footer');
+  if (footer && !footer.querySelector('.lang-select')) {
+    const select = languageSelect();
+    select.classList.add('footer-lang');
+    footer.prepend(select);
+  }
 }
 
 function countVisit() {
@@ -146,12 +194,15 @@ onReady(() => {
   testingBanner();
   hideOrganizerLinks();
   mountInbox();       // prima di fitHeader: la campanella occupa posto nell'header
+  bottomBar();
   fitHeader();
   countVisit();
   privacyNotice();
   refreshSession();   // il token si rinnova da solo finché si usa il sito
   syncPush();         // e il server sa in che lingua e a chi mandare le notifiche
-  // Le pagine con una CTA fissa nell'HTML la segnano con data-sticky-cta.
+  // Le pagine con una CTA fissa nell'HTML la segnano con data-sticky-cta. Con la
+  // barra in basso no: in home è "Trova un torneo", che la barra ha già (Eventi).
+  // L'"Iscriviti" del torneo invece resta (event.js), appena sopra la barra.
   const marked = document.querySelector('[data-sticky-cta]');
-  if (marked) stickyCta(marked);
+  if (marked && !document.body.classList.contains('has-bottom-bar')) stickyCta(marked);
 });

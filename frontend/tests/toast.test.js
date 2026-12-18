@@ -11,7 +11,12 @@ function fakeToast({ popovers = true } = {}) {
   const calls = [];
   let open = false;
   const el = {
-    classList: { add: (c) => calls.push(`+${c}`), remove: (c) => calls.push(`-${c}`) },
+    classList: {
+      add: (c) => calls.push(`+${c}`), remove: (c) => calls.push(`-${c}`),
+      // "ok" (la conferma col segno verde) si segna a parte, per non cambiare l'ordine.
+      toggle: (c, on) => { el.flags[c] = on; },
+    },
+    flags: {},
     set textContent(text) { calls.push(text); },
   };
   if (popovers) {
@@ -50,5 +55,15 @@ describe('avviso in basso', () => {
     const { calls } = fakeToast({ popovers: false });
     toast('ciao');
     expect(calls).toEqual(['ciao', '+show']);
+  });
+
+  it('una conferma col ✓ in fondo ha il segno verde, e il ✓ non si ripete nel testo', () => {
+    vi.useFakeTimers();
+    const { el, calls } = fakeToast();
+    toast('Aggiornato ✓');
+    expect(el.flags.ok).toBe(true);
+    expect(calls).toContain('Aggiornato');
+    toast('Nome e data obbligatori.');
+    expect(el.flags.ok).toBe(false);
   });
 });

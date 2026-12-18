@@ -233,10 +233,39 @@ function seatsLeft(t) {
   return n === 1 ? tr('1 posto') : tr('{n} posti', { n });
 }
 
-function renderRows(events) {
+/* Una ricerca vuota propone cosa fare invece di fermarsi a "Nessun evento":
+   allargare il periodo, togliere distanza e filtri, guardare i conclusi o
+   seguire un negozio. Ogni proposta è la stessa ricerca con un pezzo cambiato. */
+function emptySuggestions(state) {
+  const out = [];
+  const finished = state.stato === 'conclusi';
+  if (!finished && state.days < 30) out.push([tr('Allarga a un mese'), { ...state, days: 30 }]);
+  else if (!finished && state.days < 90) out.push([tr('Allarga a tre mesi'), { ...state, days: 90 }]);
+  if (state.radius_km) out.push([tr('Togli la distanza'), { ...state, radius_km: null }]);
+  const filtered = ['games', 'formats', 'event_types', 'rel'].some((key) => state[key].length) || state.name || state.luogo;
+  if (filtered) out.push([tr('Togli i filtri'), { ...state, games: [], formats: [], event_types: [], rel: [], name: '', luogo: '' }]);
+  if (!finished) out.push([tr('Vedi i tornei conclusi'), { ...state, stato: 'conclusi' }]);
+  return out;
+}
+
+function renderEmpty(body, state) {
+  const suggestions = emptySuggestions(state);
+  body.innerHTML = `<tr><td colspan="5"><div class="empty-guide">
+      <p class="empty-guide-title">${esc(tr('Nessun evento con questi filtri.'))}</p>
+      <div class="empty-guide-actions">
+        ${suggestions.map(([label], i) => `<button class="${i ? 'secondary' : 'primary'}" type="button" data-suggest="${i}">${esc(label)}</button>`).join('')}
+        <a class="secondary" href="stores.html">${esc(tr('Guarda i negozi vicini'))}</a>
+      </div></div></td></tr>`;
+  body.querySelectorAll('[data-suggest]').forEach((button) => button.addEventListener('click', () => {
+    writeState(suggestions[+button.dataset.suggest][1]);
+    run();
+  }));
+}
+
+function renderRows(events, state) {
   const body = $('#resultsBody');
   if (!events.length) {
-    body.innerHTML = '<tr><td colspan="5" class="muted">Nessun evento con questi filtri.</td></tr>';
+    renderEmpty(body, state);
     $('#resultsPagination').innerHTML = '';
     return;
   }
@@ -329,7 +358,7 @@ async function run({ keepFocus = false } = {}) {
       });
     } else {
       summarize(state, events.length);
-      renderRows(events);
+      renderRows(events, state);
     }
   } catch (err) {
     const text = esc(tr('Errore: {msg}', { msg: err.message }));

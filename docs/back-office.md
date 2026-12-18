@@ -37,9 +37,15 @@ tutte se il torneo era già iniziato. Il messaggio dice quanti rimborsi sono
 partiti e quanti restano. Iscritti, lista d'attesa e chi ha una quota di mezzo
 ricevono un'email, anche con le email del torneo spente.
 
-Su ogni scheda: un contatore di avvisi (solo quelli veri, non le note) e le
-azioni rapide — Avvia, Avvia a mano, Modifica, Duplica, Ripeti, ★ Modello,
-Chiudi. **Avvia** e **Avvia a mano** ci sono anche dentro il torneo, in alto, da
+Su ogni scheda: un contatore di avvisi (solo quelli veri, non le note), **un
+pulsante solo**, quello che serve adesso, e il menu **⋯** con il resto (dal
+18/12/2026, ramo `frontend-fase-1`; prima c'erano otto pulsanti per riga). Il
+pulsante dipende dallo stato: **▶ Avvia** se il torneo si può avviare, **Apri la
+Regia** se è in corso (**Apri il torneo** per uno "solo iscrizioni"), **Vedi
+risultati** se è concluso, **Modifica** altrimenti; un annullato non ne ha. Nel
+⋯: Avvia a mano, Modifica, Duplica, Ripeti, ★ Modello e, separati, Chiudi ed
+Elimina. Si apre un menu alla volta, e si chiude cliccando fuori o con Esc
+(`mainAction`, `moreMenu` e `closeRowMenusOutside` in `js/organizer.js`). **Avvia** e **Avvia a mano** ci sono anche dentro il torneo, in alto, da
 qualunque scheda: dopo l'avvio si apre la Regia. Se qualcuno resterebbe fuori
 (non ha pagato, senza check-in, senza una lista valida) l'avvio dice chi e perché,
 e chiede conferma; anche **Chiudi** la chiede. In un torneo gratuito nessuno va

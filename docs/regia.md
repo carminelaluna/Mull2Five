@@ -13,6 +13,10 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
   giocatori sugli schermi in sala è lo stesso. Un turno nuovo nasce col timer
   fermo, e ferma quello del turno di prima; i pulsanti valgono per l'ultimo
   turno, e aprendo la scheda di uno vecchio sono spenti (dal 15/12/2026).
+  Negli ultimi cinque minuti il tempo è arancione; **nell'ultimo minuto batte**
+  una volta al secondo, in Regia, sullo schermo del timer e sugli schermi in sala
+  (dal 18/12/2026, ramo `frontend-fase-1`; spento per chi chiede al sistema meno
+  movimento).
 - **Gli schermi** — i link alle pagine da proiettare: abbinamenti e classifica
   (`display.html`) e il solo timer (`timer.html`). Non chiedono accesso. Nel
   link c'è il codice del torneo (`display.html?t=k7m2qx9dfa`), non il numero.

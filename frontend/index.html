@@ -33,10 +33,11 @@
       </a>
       <nav class="public-nav" aria-label="Navigazione">
         <a href="events.html">Eventi</a>
-        <a href="stores.html">Negozi</a>
-        <a href="circuits.html">Circuiti</a>
+        <a href="my-registrations.html">Iscrizioni</a>
         <a href="decklists.html">Metagame</a>
+        <a href="circuits.html">Circuiti</a>
         <a href="organizer.html">Organizza</a>
+        <a href="stores.html">Negozi</a>
       </nav>
       <div class="public-auth" id="publicAuth">
         <a class="secondary-link" href="login.html">Accedi</a>
@@ -45,6 +46,9 @@
     </header>
 
     <main class="public-main">
+      <!-- Il prossimo torneo di chi è collegato (next-up.js): cosa manca e quanto manca. -->
+      <section class="next-up" id="nextUp" hidden></section>
+
       <section class="public-hero">
         <div class="public-hero-copy">
           <span class="eyebrow">Mull2Five</span>
@@ -58,6 +62,16 @@
         </div>
       </section>
 
+      <!-- Il metagame: dopo le iscrizioni è quello che chi gioca cerca di più. -->
+      <section class="rail" id="metaSection" hidden>
+        <div class="rail-head">
+          <h2 id="metaTitle">Metagame</h2>
+          <a class="rail-all" id="metaAll" href="decklists.html">Tutto il metagame →</a>
+        </div>
+        <div class="meta-bars" id="metaBars"></div>
+        <p class="meta-note" id="metaNote"></p>
+      </section>
+
       <section class="rail">
         <div class="rail-head">
           <h2>Eventi</h2>
@@ -67,6 +81,14 @@
         <div class="rail-scroll" id="eventsRail"></div>
       </section>
 
+      <section class="rail" id="seriesSection">
+        <div class="rail-head">
+          <h2>Circuiti</h2>
+          <a class="rail-all" href="circuits.html">Tutti i circuiti →</a>
+        </div>
+        <div class="rail-scroll" id="seriesRail"></div>
+      </section>
+
       <section class="rail">
         <div class="rail-head">
           <h2>Negozi</h2>
@@ -74,14 +96,6 @@
         </div>
         <div class="chips" id="storesChips"></div>
         <div class="rail-scroll" id="storesRail"></div>
-      </section>
-
-      <section class="rail" id="seriesSection">
-        <div class="rail-head">
-          <h2>Circuiti</h2>
-          <a class="rail-all" href="circuits.html">Tutti i circuiti →</a>
-        </div>
-        <div class="rail-scroll" id="seriesRail"></div>
       </section>
     </main>
 

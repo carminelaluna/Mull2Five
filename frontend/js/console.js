@@ -803,7 +803,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     if (round?.ends_at) {
       const rem = (new Date(round.ends_at) - Date.now()) / 1000;
       clock.textContent = fmt(rem);
-      clock.className = 'ctl-clock ' + (rem <= 0 ? 'over' : rem <= 300 ? 'warning' : '');
+      clock.className = 'ctl-clock ' + (rem <= 0 ? 'over' : rem <= 60 ? 'warning last-minute' : rem <= 300 ? 'warning' : '');
     } else {
       clock.textContent = '--:--';
       clock.className = 'ctl-clock';

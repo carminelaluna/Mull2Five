@@ -1729,3 +1729,180 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
   .qr-code { width: 120mm; margin: 12mm auto 6mm; }
   .qr-scan { font-size: 14pt; }
 }
+
+/* ══ Fase 1 della semplificazione (18/12/2026) ════════════════════════════
+   Primo feedback dei tester: "il sito è un po' macchinoso". Qui sotto il menu
+   sul nome, la barra in basso del telefono, il prossimo torneo in home, il
+   metagame, le pagine vuote che propongono cosa fare, le righe del back-office
+   con un pulsante solo, e le animazioni. Le animazioni durano al massimo un
+   quinto di secondo (il timer e la campanella a parte), muovono solo
+   transform e opacity, e chi chiede meno movimento al sistema non le vede. */
+
+/* ── Menu sul nome (catalog.js, accountMenu) ── */
+.account-menu { position: relative; }
+.account-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 2px 12px 2px 2px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font-weight: 700; cursor: pointer; }
+.account-button:hover, .account-button[aria-expanded="true"] { border-color: var(--accent); }
+.account-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--panel-2); color: var(--accent); font-family: var(--font-display); font-weight: 850; }
+.account-menu-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 260px; padding: 6px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  transform-origin: top right; }
+.account-menu-list[hidden] { display: none; }
+.account-menu-who { margin: 0 0 4px; padding: 8px 10px 10px; border-bottom: 1px solid var(--line);
+  color: var(--muted); font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-list [role="menuitem"] { display: block; width: 100%; padding: 10px 10px; border: 0; border-radius: 8px;
+  background: none; color: var(--ink); font: inherit; font-size: .92rem; text-align: left; text-decoration: none; cursor: pointer; }
+.account-menu-list [role="menuitem"]:hover, .account-menu-list [role="menuitem"]:focus-visible { background: var(--line); }
+.account-menu-list [data-logout] { color: var(--muted); }
+.account-menu-list hr { margin: 6px 0; border: 0; border-top: 1px solid var(--line); }
+
+/* ── Barra in basso del telefono (site.js, bottomBar) ── */
+.bottom-bar { display: none; }
+.footer-lang { display: none; }
+@media (max-width: 760px) {
+  body.has-bottom-bar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body.has-bottom-bar .public-header .public-nav,
+  body.has-bottom-bar .public-header .lang-select { display: none; }
+  body.has-bottom-bar .public-header .public-auth { margin-left: auto; }   /* senza menu in mezzo, a destra */
+  .account-label { display: none; }
+  .account-button { padding: 2px; }
+  .bottom-bar {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(22, 22, 26, .97); backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+  }
+  .bottom-bar a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; min-height: 60px; color: var(--muted); font-size: .72rem; font-weight: 700; text-decoration: none; }
+  .bottom-bar a[aria-current="page"] { color: var(--accent); }
+  .bottom-bar a[aria-current="page"]::before { content: ""; position: absolute; top: 0; width: 32px; height: 3px;
+    border-radius: 0 0 3px 3px; background: var(--accent); }
+  .bottom-bar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .footer-lang { display: block; width: auto; margin: 0 auto 12px; }
+  body.has-bottom-bar .sticky-cta { bottom: calc(var(--notice-h, 0px) + 60px + env(safe-area-inset-bottom)); }
+  body.has-bottom-bar .privacy-notice { bottom: calc(68px + env(safe-area-inset-bottom)); }
+  body.has-bottom-bar #toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+
+/* ── Il tuo prossimo torneo (next-up.js) ── */
+.next-up { display: grid; gap: 16px; margin-bottom: 28px; padding: 20px 22px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; max-width: 760px; }
+.next-up[hidden] { display: none; }
+.next-up-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.next-up h2 { margin: 4px 0 2px; font-family: var(--font-display); font-size: 1.5rem; font-weight: 850; letter-spacing: -0.02em; }
+.next-up .muted { margin: 0; }
+.next-up-count { flex: none; text-align: right; }
+.next-up-count strong { display: block; font-family: var(--font-display); font-size: 1.4rem; font-weight: 850; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.next-up-count span { color: var(--muted); font-size: .78rem; }
+.next-up-live { flex: none; display: inline-flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 800; }
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.next-up-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.step { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.step-text { flex: 1; min-width: 0; }
+.step.warn .step-text { color: var(--muted); }
+.step-mark { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid var(--warn); color: var(--warn); font-size: .8rem; font-weight: 800; }
+.step-mark.warn { border-color: var(--soft); color: var(--muted); }
+.step-mark.done { border: 0; background: var(--green); color: var(--accent-ink); }
+.step-mark svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3.2;
+  stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; }
+.step-action { flex: none; min-height: 40px; padding: 8px 14px; text-decoration: none; }
+.next-up-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.next-up-actions .primary { min-height: 46px; padding: 12px 22px; text-decoration: none; }
+@media (max-width: 640px) {
+  .next-up { padding: 16px; }
+  .next-up h2 { font-size: 1.25rem; }
+  .next-up-actions .primary { flex: 1 1 100%; }
+}
+
+/* ── Metagame in home (app.js, loadMeta) ── */
+#metaSection[hidden] { display: none; }
+.meta-bars { display: grid; gap: 10px; padding: 16px 18px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.home-meta { display: grid; gap: 4px; }
+.home-meta-line { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; }
+.home-meta-share { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.home-meta-track { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+.home-meta-fill { height: 100%; border-radius: 3px; background: var(--teal); transform-origin: left; }
+.home-meta-fill.first { background: var(--accent); }
+.meta-note { margin: 8px 0 0; color: var(--muted); font-size: .82rem; }
+
+/* ── Le pagine vuote propongono cosa fare (app.js, events.js) ── */
+.empty-guide { display: grid; justify-items: start; gap: 12px; padding: 18px 0; }
+.empty-guide-title { margin: 0; font-weight: 800; }
+.empty-guide-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.empty-guide-actions > * { min-height: 44px; text-decoration: none; }
+.rail-scroll:has(> .empty-guide) { display: block; }   /* la fila ha colonne da 288 px: la proposta si stringeva */
+
+/* ── Back-office: un pulsante per riga e il menu "⋯" (organizer.js) ── */
+.bo-event-actions { align-items: center; }
+.bo-event-actions .row-main { min-height: 40px; padding: 8px 16px; white-space: nowrap; }
+.row-menu { position: relative; }
+.bo-event:has(.row-menu[open]) { position: relative; z-index: 5; }   /* il menu sopra le righe dopo */
+.row-menu > summary { list-style: none; display: grid; place-items: center; min-width: 40px; min-height: 40px;
+  font-size: 1.1rem; font-weight: 800; cursor: pointer; }
+.row-menu > summary::-webkit-details-marker { display: none; }
+.row-menu[open] > summary { border-color: var(--accent); }
+.row-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: max-content; min-width: 220px;
+  padding: 6px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+  transform-origin: top right; }
+.row-menu-item { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none;
+  color: var(--ink); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+.row-menu-item:hover, .row-menu-item:focus-visible { background: var(--line); }
+.row-menu-item.danger { color: var(--danger); }
+.row-menu-list hr { margin: 6px 0; border: 0; border-top: 1px solid var(--line); }
+
+/* ── Conferme: il messaggio con il ✓ ha il segno verde disegnato (catalog.js, toast) ── */
+#toast.ok { display: flex; align-items: center; gap: 10px; }
+#toast.ok::before { content: ""; flex: none; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 6 9 17l-5-5' fill='none' stroke='%230d0d0f' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+
+/* ── Regia: l'ultimo minuto (console.js) ── */
+.ctl-clock.last-minute { color: var(--danger); display: inline-block; }
+
+/* ── Animazioni ── */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+
+@keyframes m2f-up { from { opacity: 0; transform: translateY(10px); } }
+@keyframes m2f-menu { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+@keyframes m2f-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes m2f-draw { from { stroke-dashoffset: 24; } }
+@keyframes m2f-grow { from { transform: scaleX(0); } }
+@keyframes m2f-ring { 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
+@keyframes m2f-beat { 50% { transform: scale(1.06); } }
+@keyframes m2f-live { from { box-shadow: 0 0 0 0 rgba(198, 255, 61, .6); } to { box-shadow: 0 0 0 10px rgba(198, 255, 61, 0); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Le schede entrano una dopo l'altra, 40 ms di scarto: la pagina sembra pronta prima. */
+  .rail-scroll > .tile:not(.skeleton), .next-up, #metaSection:not([hidden]) .meta-bars, .bo-event, .empty-guide {
+    animation: m2f-up 180ms ease-out backwards; }   /* backwards: finita l'entrata la scheda non tiene un livello suo, e i menu passano sopra */
+  .rail-scroll > .tile:nth-child(2), .bo-event:nth-child(2) { animation-delay: 40ms; }
+  .rail-scroll > .tile:nth-child(3), .bo-event:nth-child(3) { animation-delay: 80ms; }
+  .rail-scroll > .tile:nth-child(4), .bo-event:nth-child(4) { animation-delay: 120ms; }
+  .rail-scroll > .tile:nth-child(n+5), .bo-event:nth-child(n+5) { animation-delay: 160ms; }
+  .home-meta-fill { animation: m2f-grow 200ms ease-out both; animation-delay: calc(120ms + var(--i, 0) * 40ms); }
+  /* I menu scendono dal pulsante che li apre. */
+  .account-menu-list:not([hidden]), .row-menu[open] > .row-menu-list, .inbox-panel:not([hidden]) {
+    animation: m2f-menu 150ms ease-out; }
+  /* Il segno di "fatto" si disegna. */
+  .step-mark.done { animation: m2f-pop 160ms ease-out both; }
+  .step-mark.done svg path { animation: m2f-draw 220ms ease-out 120ms both; }
+  #toast.ok::before { animation: m2f-pop 160ms ease-out both; }
+  /* La campanella oscilla una volta quando arriva qualcosa (inbox.js). */
+  .inbox-bell.ring svg { transform-origin: 50% 10%; animation: m2f-ring 500ms ease-in-out; }
+  .live-dot { animation: m2f-live 1.6s ease-out infinite; }
+  /* Il tempo dell'ultimo minuto batte una volta al secondo. */
+  .ctl-clock.last-minute { animation: m2f-beat 1s ease-in-out infinite; }
+  /* Il pulsante si abbassa appena sotto il dito. */
+  .primary, .secondary, .chip, .mini-button, .account-button, .bottom-bar a {
+    transition: transform 100ms ease-out, background-color 150ms, border-color 150ms, color 150ms; }
+  .primary:active, .secondary:active, .chip:active, .mini-button:active, .account-button:active { transform: scale(.97); }
+  .bottom-bar a:active svg { transform: scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

@@ -11,6 +11,7 @@ import {
   savedPosition, seriesTile, storeTile, updateAuthNav,
 } from './catalog.js';
 import { t as tr } from './i18n.js';
+import { loadNextUp } from './next-up.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -56,13 +57,59 @@ async function loadEvents(index = 0) {
   const rail = EVENT_RAILS[index];
   try {
     const events = await apiGet('/tournaments?' + query(rail.params));
-    if (!events.length) { placeholder(host, 'Nessun evento in questa selezione.'); return; }
+    if (!events.length) { emptyEvents(host, index); return; }
     host.innerHTML = events.slice(0, 12).map(eventTile).join('');
   } catch (err) {
     placeholder(host, `Impossibile caricare gli eventi: ${err.message}`);
   }
   const q = new URLSearchParams(rail.params);
   $('#eventsAll').href = 'events.html?' + q.toString();
+}
+
+/* Una fila vuota propone dove guardare: tutti gli eventi del mese, la ricerca
+   su tre mesi, i risultati dei tornei già giocati. */
+function emptyEvents(host, index) {
+  const actions = [];
+  if (index) actions.push(`<button class="primary" type="button" data-all>${esc(tr('Mostra tutti gli eventi del mese'))}</button>`);
+  actions.push(`<a class="${index ? 'secondary' : 'primary'}" href="events.html?days=90">${esc(tr('Cerca nei prossimi tre mesi'))}</a>`);
+  actions.push(`<a class="secondary" href="events.html?stato=conclusi">${esc(tr('Vedi i tornei conclusi'))}</a>`);
+  host.innerHTML = `<div class="empty-guide">
+      <p class="empty-guide-title">${esc(tr('Nessun evento in questa selezione.'))}</p>
+      <div class="empty-guide-actions">${actions.join('')}</div></div>`;
+  host.querySelector('[data-all]')?.addEventListener('click', () => loadEvents(0));
+}
+
+/* Il metagame del formato più giocato, con le quote degli archetipi: dopo le
+   iscrizioni è la cosa che chi gioca cerca di più. Si guarda l'ultimo mese; con
+   pochi tornei il mese può essere vuoto, e allora tre mesi o un anno. Senza
+   liste in archivio la sezione non c'è. */
+const META_WINDOWS = [30, 90, 365];
+
+async function loadMeta() {
+  const section = $('#metaSection');
+  try {
+    let days = 0;
+    let format = '';
+    for (const window of META_WINDOWS) {
+      const all = await apiGet(`/decklists/meta?days=${window}`);
+      format = all.formats?.[0]?.format || '';
+      if (format) { days = window; break; }
+    }
+    if (!format) return;
+    const meta = await apiGet(`/decklists/meta?days=${days}&format=${encodeURIComponent(format)}`);
+    const top = meta.archetypes.filter((a) => a.archetype !== 'Non indicato').slice(0, 5);
+    if (!top.length) return;
+    const widest = Math.max(...top.map((a) => a.share));
+    $('#metaTitle').textContent = tr('Metagame {formato}', { formato: format });
+    $('#metaAll').href = `decklists.html?format=${encodeURIComponent(format)}`;
+    $('#metaBars').innerHTML = top.map((a, i) => `
+      <div class="home-meta" style="--i:${i}">
+        <div class="home-meta-line"><span>${esc(a.archetype)}</span><span class="home-meta-share">${esc(String(a.share).replace('.', ','))}%</span></div>
+        <div class="home-meta-track"><div class="home-meta-fill${i ? '' : ' first'}" style="width:${Math.max(4, Math.round(100 * a.share / widest))}%"></div></div>
+      </div>`).join('');
+    $('#metaNote').textContent = tr('Ultimi {n} giorni · {liste} liste', { n: days, liste: meta.total_lists });
+    section.hidden = false;
+  } catch { /* la home senza metagame resta utile */ }
 }
 
 async function loadStores(index = 0) {
@@ -135,6 +182,8 @@ function renderGeo() {
 
 onReady(() => {
   updateAuthNav();
+  loadNextUp($('#nextUp'));
+  loadMeta();
   renderGeo();
   loadEvents(0);
   loadStores(_position ? 1 : 0);
