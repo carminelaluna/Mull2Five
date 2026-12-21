@@ -11,6 +11,7 @@ import {
   TOKEN_KEY,
 } from '../js/session.js';
 import { actingAs, setActing } from '../js/acting.js';
+import { ready } from '../js/i18n.js';
 
 /* Un token con le rivendicazioni date: intestazione finta, firma finta. */
 function fakeToken(claims) {
@@ -62,6 +63,15 @@ describe('gli errori del server', () => {
     expect(errorText([{ msg: 'campo obbligatorio' }, { msg: 'troppo lungo' }]))
       .toBe('campo obbligatorio · troppo lungo');
     expect(errorText(undefined, 'Errore')).toBe('Errore');
+  });
+
+  it('con un nome o un numero dentro si traducono, nomi delle caselle compresi', async () => {
+    await ready('en');
+    expect(errorText('…', '', [{ label: '', text: 'A torneo avviato non si cambiano: {campi}', params: { campi: 'Capienza, Gioco' } }]))
+      .toBe("Once the tournament has started these can't change: Capacity, Game");
+    expect(errorText('…', '', [{ label: '', text: 'Al massimo {n} profili per account', params: { n: '5' } }]))
+      .toBe('At most 5 profiles per account');
+    await ready('it');
   });
 });
 

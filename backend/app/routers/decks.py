@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.app.core.limiter import limiter
+from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.games import GAMES, is_enabled
 from backend.app.models import SavedDeck, User, now_utc
@@ -90,7 +91,7 @@ def create_deck(
     _check_game(payload.game)
     count = db.scalar(select(func.count(SavedDeck.id)).where(SavedDeck.owner_id == user.id)) or 0
     if count >= MAX_SAVED_DECKS:
-        raise HTTPException(status_code=409, detail=f"Puoi salvare al massimo {MAX_SAVED_DECKS} liste.")
+        raise Problem(409, "Puoi salvare al massimo {n} liste.", n=MAX_SAVED_DECKS)
     owner_id = user.id
     db.commit()      # la connessione non aspetta Scryfall
     check = read_deck(payload.raw_text, payload.format, payload.game)

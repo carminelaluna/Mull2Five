@@ -74,7 +74,9 @@ def test_after_the_start_some_settings_are_locked(client):
 
     locked = _patch(client, org, tid, capacity=32, game="pokemon")
     assert locked.status_code == 409
-    assert "capacity" in locked.json()["detail"] and "game" in locked.json()["detail"]
+    # Coi nomi che le caselle hanno sulla pagina, non con quelli delle colonne.
+    assert locked.json()["detail"] == "A torneo avviato non si cambiano: Capienza, Gioco"
+    assert locked.json()["errors"][0]["params"] == {"campi": "Capienza, Gioco"}
     # Il nome e il timer invece si sistemano anche a torneo in corso.
     assert _patch(client, org, tid, name="Serata (rinviata)", round_timer_minutes=40).status_code == 200
 

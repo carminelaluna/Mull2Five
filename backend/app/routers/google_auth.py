@@ -66,6 +66,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.config import get_settings
 from backend.app.core.limiter import ACCESS_LIMIT, SIGNUP_LIMIT, limiter
+from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.models import Organization, User, UserIdentity
 from backend.app.schemas import (
@@ -510,10 +511,10 @@ def complete_signup_in_app(
 
 def _create_from_google(claims: dict, payload: GoogleSignupIn, db: Session) -> User:
     if payload.age_confirmed is not True:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Per aprire un account servono almeno {get_settings().min_account_age} anni: "
-                   "un genitore può aggiungerti come profilo dal suo account.",
+        raise Problem(
+            422,
+            "Per aprire un account servono almeno {n} anni: un genitore può aggiungerti come profilo dal suo account.",
+            n=get_settings().min_account_age,
         )
     if payload.terms_accepted is not True:
         raise HTTPException(status_code=422, detail="Per aprire un account accetta i termini e l'informativa privacy")

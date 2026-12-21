@@ -10,6 +10,7 @@ from backend.app.core.config import get_settings
 from backend.app.core.limiter import ACCESS_LIMIT, EMAIL_LINK_LIMIT, SIGNUP_LIMIT, limiter
 from backend.app.core.lockout import is_locked, record_failed
 from backend.app.core.lockout import reset as lockout_reset
+from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.models import (
     DeviceToken,
@@ -66,10 +67,10 @@ def register(request: Request, payload: UserCreate, db: Session = Depends(get_db
     if existing:
         raise HTTPException(status_code=409, detail="Questa email ha già un account")
     if payload.age_confirmed is False:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Per aprire un account servono almeno {get_settings().min_account_age} anni: "
-                   "un genitore può aggiungerti come profilo dal suo account.",
+        raise Problem(
+            422,
+            "Per aprire un account servono almeno {n} anni: un genitore può aggiungerti come profilo dal suo account.",
+            n=get_settings().min_account_age,
         )
     if payload.terms_accepted is False:
         raise HTTPException(status_code=422, detail="Per aprire un account accetta i termini e l'informativa privacy")

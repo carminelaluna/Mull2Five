@@ -269,7 +269,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       // Oltre i turni svizzeri previsti il backend chiede conferma: 409 EXTRA_SWISS_ROUND.
       if (!force && String(e.message).includes('EXTRA_SWISS_ROUND')) {
         const msg = e.message.replace(/^EXTRA_SWISS_ROUND:\s*/, '');
-        if (window.confirm(`⚠️ ${msg}\n\nVuoi comunque generare un turno aggiuntivo?`)) return genRound(true);
+        if (window.confirm(`${msg}\n\n${tr('Creare comunque un turno in più?')}`)) return genRound(true);
         return;
       }
       toast('Errore: ' + e.message);
@@ -431,7 +431,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
         // Oltre i turni svizzeri previsti il backend chiede conferma, come per "Genera".
         if (round || force || !String(e.message).includes('EXTRA_SWISS_ROUND')) throw e;
         const msg = e.message.replace(/^EXTRA_SWISS_ROUND:\s*/, '');
-        return window.confirm(`⚠️ ${msg}\n\n${tr('Creare comunque un turno in più?')}`) ? save(pairings, true) : false;
+        return window.confirm(`${msg}\n\n${tr('Creare comunque un turno in più?')}`) ? save(pairings, true) : false;
       }
       toast(tr('Abbinamenti salvati.'));
       await refresh();

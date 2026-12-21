@@ -23,6 +23,7 @@ from backend.app.core.body_limit import BodyLimitMiddleware
 from backend.app.core.config import LOCAL_ENVS, get_settings
 from backend.app.core.limiter import limiter
 from backend.app.core.monitoring import metrics_middleware, metrics_response
+from backend.app.core.problems import Problem
 from backend.app.core.redis import redis_is_real
 from backend.app.core.validation import readable, sentence
 from backend.app.db import create_all, engine
@@ -48,7 +49,6 @@ from backend.app.routers import (
     tournaments,
 )
 from backend.app.services import site_watch
-from backend.app.services.payments import ProviderError
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -323,9 +323,9 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     return JSONResponse(status_code=422, content={"detail": detail, "errors": errors})
 
 
-@app.exception_handler(ProviderError)
-async def provider_error_handler(request: Request, exc: ProviderError):
-    """Stripe o PayPal dicono no: la frase intera, e a pezzi per il sito che la traduce."""
+@app.exception_handler(Problem)
+async def problem_handler(request: Request, exc: Problem):
+    """La frase intera, e a pezzi per il sito che la traduce."""
     return JSONResponse(status_code=exc.status_code, content={
         "detail": exc.detail, "errors": [{"label": "", "text": exc.text, "params": exc.params}]})
 

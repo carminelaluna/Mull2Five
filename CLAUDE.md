@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1082 backend (SQLite e
-PostgreSQL), 210 frontend, 45 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 1088 backend (SQLite e
+PostgreSQL), 211 frontend, 45 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -396,7 +396,9 @@ Il 16 dicembre, dopo una simulazione di tornei veri, le regole nuove:
 - **Gli avvisi e gli errori dei moduli il sito li traduce a pezzi**: il server manda
   `text` e `params` (`services/warnings.py`, `core/validation.py`) oltre alla frase
   italiana intera, che è quella dell'app. Una frase nuova va nei quattro dizionari:
-  lo controlla `tests/test_judges_and_copies.py`.
+  lo controlla `tests/test_judges_and_copies.py`. Un errore con dentro un numero o un
+  nome si alza con `Problem` (`core/problems.py`; `FieldProblem` nei validatori), mai
+  con una f-string in `detail`: `tests/test_error_translations.py` le trova tutte.
 - **I pagamenti li segna solo chi gestisce il torneo** (`mark-paid`), non i judge. Chi
   torna dopo un rimborso: "Reintegra", poi "Segna pagato", che riparte da un incasso al
   banco (`_collect_again`) e lascia nel registro quello vecchio.

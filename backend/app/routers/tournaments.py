@@ -24,7 +24,9 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from backend.app.core.cache import cache_invalidate
 from backend.app.core.clock import local_today, local_zone
 from backend.app.core.config import get_settings
+from backend.app.core.problems import Problem
 from backend.app.core.tenant import requested_org
+from backend.app.core.validation import LABELS
 from backend.app.db import get_db
 from backend.app.games import get_game, is_enabled, online_platform
 from backend.app.models import (
@@ -781,7 +783,7 @@ def import_schedule(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if len(parsed) > SCHEDULE_LIMIT:
-        raise HTTPException(status_code=422, detail=f"Al massimo {SCHEDULE_LIMIT} righe per volta")
+        raise Problem(422, "Al massimo {n} righe per volta", n=SCHEDULE_LIMIT)
 
     # Senza negozio contano i propri: il negozio di default è di tutti.
     store_id = own_store(organizer, db)
@@ -1014,7 +1016,8 @@ def _apply_settings(tournament: Tournament, requested: dict, organizer: User, db
     if tournament.status not in {TournamentStatus.DRAFT, TournamentStatus.PUBLISHED}:
         locked = sorted(set(changes) & LOCKED_AFTER_START)
         if locked:
-            raise HTTPException(status_code=409, detail=f"A torneo avviato non si cambiano: {', '.join(locked)}")
+            raise Problem(409, "A torneo avviato non si cambiano: {campi}",
+                          campi=", ".join(dict.fromkeys(LABELS.get(key, key) for key in locked)))
 
     if "location_id" in changes:
         if changes["location_id"] == 0:
@@ -1026,7 +1029,7 @@ def _apply_settings(tournament: Tournament, requested: dict, organizer: User, db
 
     if "game" in changes:
         if not is_enabled(changes["game"]):
-            raise HTTPException(status_code=422, detail=f"Gioco non disponibile: {changes['game']}")
+            raise Problem(422, "Gioco non disponibile: {gioco}", gioco=changes["game"])
         # Cambiando gioco si riparte dal suo formato dei match, se non se ne sceglie un altro.
         changes.setdefault("best_of", GAMES[changes["game"]].default_best_of)
 
@@ -1049,7 +1052,7 @@ def _apply_settings(tournament: Tournament, requested: dict, organizer: User, db
     if "capacity" in changes:
         active = taken_seats(tournament.id, db)
         if changes["capacity"] < active:
-            raise HTTPException(status_code=409, detail=f"Ci sono già {active} iscritti: la capienza non può scendere sotto")
+            raise Problem(409, "Ci sono già {n} iscritti: la capienza non può scendere sotto", n=active)
 
     # Anche quota e data: abbassando la quota sotto quella ridotta, chi si iscriveva
     # presto pagava di più.

@@ -121,7 +121,12 @@ export function askLogout(to = null) {
 export function errorText(detail, fallback = '', errors = []) {
   // I campi di un modulo arrivano anche a pezzi (core/validation.py): così si traducono.
   if (errors?.length) {
-    return errors.map((e) => `${e.label ? `${tr(e.label)}: ` : ''}${tr(e.text, e.params)}`).join(' · ');
+    return errors.map((e) => {
+      // `campi` è un elenco di nomi di caselle: si traducono anche loro.
+      const params = e.params?.campi
+        ? { ...e.params, campi: e.params.campi.split(', ').map((c) => tr(c)).join(', ') } : e.params;
+      return `${e.label ? `${tr(e.label)}: ` : ''}${tr(e.text, params)}`;
+    }).join(' · ');
   }
   if (Array.isArray(detail)) return detail.map((d) => d.msg).join(' · ') || fallback;
   return detail ? tr(String(detail)) : fallback;

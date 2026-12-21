@@ -7,6 +7,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import get_settings
+from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.models import Organization, Payment, Registration, Tournament, User, UserRole
 from backend.app.schemas import (
@@ -238,7 +239,7 @@ def create_managed_profile(
         select(func.count(User.id)).where(User.guardian_id == guardian.id, User.is_active.is_(True))
     ) or 0
     if quanti >= MAX_PROFILES:
-        raise HTTPException(status_code=409, detail=f"Al massimo {MAX_PROFILES} profili per account")
+        raise Problem(409, "Al massimo {n} profili per account", n=MAX_PROFILES)
 
     profile = User(
         email=f"profile-{uuid4().hex}@profiles.mull2five.invalid",

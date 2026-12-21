@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
+from backend.app.core.problems import Problem
 from backend.app.models import Organization, Payment, PaymentStatus, Registration, Tournament
 
 logger = logging.getLogger(__name__)
@@ -47,13 +48,11 @@ stripe.max_network_retries = 1
 UNPAID = (PaymentStatus.PENDING, PaymentStatus.FAILED)
 
 
-class ProviderError(HTTPException):
-    """Stripe o PayPal hanno detto no, o non rispondono. `detail` è la frase intera
-    in italiano, `text` e `params` la stessa a pezzi, per il sito che la traduce."""
+class ProviderError(Problem):
+    """Stripe o PayPal hanno detto no, o non rispondono."""
 
     def __init__(self, text: str, **params: str):
-        self.text, self.params = text, params
-        super().__init__(status_code=502, detail=text.format(**params))
+        super().__init__(502, text, **params)
 
 
 @contextmanager

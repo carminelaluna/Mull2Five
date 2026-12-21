@@ -14,6 +14,7 @@ from pydantic import (
     model_validator,
 )
 
+from backend.app.core.problems import FieldProblem
 from backend.app.core.webpush import is_push_service
 
 
@@ -256,7 +257,7 @@ class TournamentCreate(BaseModel):
         from backend.app.games import GAMES, is_enabled
 
         if not is_enabled(self.game):
-            raise ValueError(f"Gioco non disponibile: {self.game}")
+            raise FieldProblem("Gioco non disponibile: {gioco}", gioco=self.game)
         if self.best_of is None:
             self.best_of = GAMES[self.game].default_best_of
         return self
@@ -663,7 +664,7 @@ class RegistrationFieldIn(BaseModel):
     def _choices(self) -> RegistrationFieldIn:
         self.options = [o.strip() for o in self.options if o.strip()]
         if self.kind == "choice" and len(self.options) < 2:
-            raise ValueError(f"«{self.label}»: servono almeno due scelte")
+            raise FieldProblem("«{domanda}»: servono almeno due scelte", domanda=self.label)
         return self
 
 

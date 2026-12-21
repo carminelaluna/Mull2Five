@@ -14,6 +14,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from backend.app.core.problems import Problem
 from backend.app.games import ALLOWED_SCORES, get_game
 from backend.app.models import (
     DecklistStatus,
@@ -272,7 +273,7 @@ def seats_by_hand(payload: list[ManualPairingIn], players: list[Registration]) -
         raise HTTPException(status_code=422, detail="Un giocatore non fa parte di questo turno: riapri gli abbinamenti")
     missing = [r.player.display_name for r in players if r.id not in set(seated)]
     if missing:
-        raise HTTPException(status_code=422, detail=f"Mancano dal turno: {', '.join(missing)}")
+        raise Problem(422, "Mancano dal turno: {nomi}", nomi=", ".join(missing))
     return [(item.table_number, by_id[item.player_a_registration_id],
              by_id[item.player_b_registration_id] if item.player_b_registration_id is not None else None)
             for item in payload]

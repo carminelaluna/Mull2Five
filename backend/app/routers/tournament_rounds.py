@@ -14,6 +14,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_get, cache_invalidate, cache_set
+from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.models import (
     AuditLog,
@@ -213,13 +214,11 @@ def _confirm_extra_round(tournament: Tournament, force: bool, db: Session) -> No
         planned = planned_swiss_rounds(tournament, field_size)
         next_number = len(tournament.rounds) + 1
         if next_number > planned:
-            raise HTTPException(
-                status_code=409,
-                detail=(
-                    f"EXTRA_SWISS_ROUND: i {planned} turni svizzeri previsti per "
-                    f"{field_size} giocatori sono completati. Un turno aggiuntivo "
-                    "può ripetere gli abbinamenti: è sconsigliato."
-                ),
+            raise Problem(
+                409,
+                "EXTRA_SWISS_ROUND: i {turni} turni svizzeri previsti per {n} giocatori sono completati. "
+                "Un turno aggiuntivo può ripetere gli abbinamenti: è sconsigliato.",
+                turni=planned, n=field_size,
             )
 
 
@@ -1318,10 +1317,8 @@ def set_day2(
     wanted = set(payload.registration_ids)
     unknown = wanted - {r.id for r in registrations}
     if unknown:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Iscrizioni non di questo torneo: {sorted(unknown)[:5]}",
-        )
+        raise Problem(422, "Iscrizioni non di questo torneo: {elenco}",
+                      elenco=", ".join(str(n) for n in sorted(unknown)[:5]))
     for reg in registrations:
         reg.day2 = reg.id in wanted
     db.commit()

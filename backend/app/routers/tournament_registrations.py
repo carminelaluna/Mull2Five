@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from backend.app.core.cache import cache_get, cache_invalidate, cache_set
 from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
+from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.games import online_platform
 from backend.app.models import (
@@ -191,12 +192,10 @@ def check_game_handle(tournament: Tournament, handle: str) -> str:
     if not platform:
         return handle
     if not handle:
-        raise HTTPException(status_code=422, detail=f"Per giocare online serve il tuo {platform.handle_label}.")
+        raise Problem(422, "Per giocare online serve il tuo {nome}.", nome=platform.handle_label)
     if platform.handle_pattern and not re.fullmatch(platform.handle_pattern, handle):
-        raise HTTPException(
-            status_code=422,
-            detail=f"{platform.handle_label} non valido: si scrive come {platform.handle_hint}.",
-        )
+        raise Problem(422, "{nome} non valido: si scrive come {esempio}.",
+                      nome=platform.handle_label, esempio=platform.handle_hint)
     return handle
 
 
@@ -206,15 +205,19 @@ def check_not_suspended(player: User, tournament: Tournament, db: Session, at_de
     suspension = active_suspension(player.id, tournament.organization_id, db)
     if not suspension:
         return
-    until = f" fino al {suspension.ends_on:%d/%m/%Y}" if suspension.ends_on else ""
+    until = {"data": f"{suspension.ends_on:%d/%m/%Y}"} if suspension.ends_on else {}
     if at_desk:
-        raise HTTPException(
-            status_code=409,
-            detail=f"{player.display_name} è sospeso dagli eventi del negozio{until}: {suspension.reason}",
+        raise Problem(
+            409,
+            "{nome} è sospeso dagli eventi del negozio fino al {data}: {motivo}" if until
+            else "{nome} è sospeso dagli eventi del negozio: {motivo}",
+            nome=player.display_name, motivo=suspension.reason, **until,
         )
-    raise HTTPException(
-        status_code=403,
-        detail=f"Sei sospeso dagli eventi di questo negozio{until}. Per chiarimenti rivolgiti al negozio.",
+    raise Problem(
+        403,
+        "Sei sospeso dagli eventi di questo negozio fino al {data}. Per chiarimenti rivolgiti al negozio." if until
+        else "Sei sospeso dagli eventi di questo negozio. Per chiarimenti rivolgiti al negozio.",
+        **until,
     )
 
 
@@ -248,9 +251,9 @@ def validate_answers(
         else:
             text = str(value).strip() if value not in (None, False) else ""
         if field.kind == "choice" and text and text not in field.option_list:
-            raise HTTPException(status_code=422, detail=f"«{field.label}»: scegli una delle opzioni")
+            raise Problem(422, "«{domanda}»: scegli una delle opzioni", domanda=field.label)
         if enforce_required and field.required and not text:
-            raise HTTPException(status_code=422, detail=f"Rispondi a «{field.label}»")
+            raise Problem(422, "Rispondi a «{domanda}»", domanda=field.label)
         if text:
             answers[field.id] = text[:1000]
     return answers
@@ -281,7 +284,7 @@ def replace_fields(
     for position, item in enumerate(payload):
         field = existing.get(item.id) if item.id else None
         if item.id and not field:
-            raise HTTPException(status_code=404, detail=f"Domanda {item.id} non trovata")
+            raise Problem(404, "Domanda {n} non trovata", n=item.id)
         if field is None:
             field = RegistrationField(tournament_id=tournament.id)
             db.add(field)
@@ -1505,7 +1508,7 @@ def import_registrations(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if len(players) > IMPORT_LIMIT:
-        raise HTTPException(status_code=422, detail=f"Al massimo {IMPORT_LIMIT} righe per volta")
+        raise Problem(422, "Al massimo {n} righe per volta", n=IMPORT_LIMIT)
 
     lock_seats(tournament.id, db)
     active = taken_seats(tournament.id, db)

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.cache import cache_invalidate
 from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
+from backend.app.core.problems import Problem
 from backend.app.core.tenant import resolve_org
 from backend.app.db import get_db
 from backend.app.models import (
@@ -483,7 +484,7 @@ def create_api_key(
     org = _key_owner_store(slug, user, db)
     active = db.scalars(select(ApiKey.id).where(ApiKey.organization_id == org.id, ApiKey.revoked_at.is_(None))).all()
     if len(active) >= MAX_API_KEYS:
-        raise HTTPException(status_code=409, detail=f"Al massimo {MAX_API_KEYS} chiavi attive: revocane una")
+        raise Problem(409, "Al massimo {n} chiavi attive: revocane una", n=MAX_API_KEYS)
     raw = new_key()
     key = ApiKey(organization_id=org.id, created_by_id=user.id, name=payload.name.strip(),
                  prefix=raw[:SHOWN_CHARS], key_hash=hash_key(raw))
