@@ -31,6 +31,10 @@
   font-family: var(--font-ui);
 }
 
+/* `hidden` vince su qualunque display dato da una classe: senza, un'etichetta o un
+   pulsante nascosti restavano in vista. */
+[hidden] { display: none !important; }
+
 h1,
 h2,
 h3,

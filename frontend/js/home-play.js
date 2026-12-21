@@ -6,7 +6,7 @@
  * me" torna dal server, perché le distanze le calcola lui.
  */
 import {
-  FORMATS, apiGet, askPosition, earlyBirdOn, esc, feeNow, fmtMoney, forgetPosition, savedPosition, typeLabel,
+  FORMATS, apiGet, askPosition, earlyBirdOn, esc, feeNow, fmtMoney, forgetPosition, savedPosition, seatsText, typeLabel,
 } from './catalog.js';
 import { matching, dayText, firstWindow, sentence, whenText, whereText, word } from './home-text.js';
 import { t as tr } from './i18n.js';
@@ -57,13 +57,6 @@ function drawSentence() {
       ['', tr('ovunque')], ['near', tr('vicino a me')], ...cities().map((c) => [c, tr('a {citta}', { citta: c })]),
     ], choice.place),
   });
-}
-
-function seatsText(t) {
-  if (t.source === 'wizards') return tr('Iscrizione in negozio');
-  const free = Math.max((t.capacity || 0) - (t.registered_players || 0), 0);
-  if (!free) return tr("Lista d'attesa");
-  return free === 1 ? tr('1 posto') : tr('{n} posti', { n: free });
 }
 
 function row(t) {

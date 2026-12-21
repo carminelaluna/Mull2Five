@@ -12,13 +12,14 @@
  * ricerca è un link da condividere.
  */
 import './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { apiGet, esc, fmtDate, getSession, toast, updateAuthNav } from './catalog.js';
+import { apiGet, esc, fmtDate, fmtPercent, getSession, toast, updateAuthNav } from './catalog.js';
 import { apiRequest } from './session.js';
 import { bindCardPreview } from './card-preview.js';
 import { renderDeck } from './deck-view.js';
 import { ALL_DECKS, deckListsHref, mosaicLayout } from './mosaic.js';
 import { loadGames } from './games.js';
-import { t as tr } from './i18n.js';
+import { getLang, t as tr } from './i18n.js';
+import { dayText } from './when.js';
 
 const $ = (selector) => document.querySelector(selector);
 const PER_PAGE = 25;
@@ -149,7 +150,7 @@ async function renderMeta(state) {
       <tbody>${list.map((c) => `
         <tr>
           <td><button class="link-button meta-card" data-card="${esc(c.name)}" type="button">${esc(c.name)}</button></td>
-          <td class="num">${c.share}%</td>
+          <td class="num">${fmtPercent(c.share)}</td>
           <td class="num">${c.copies}</td>
         </tr>`).join('')}</tbody>
     </table>`;
@@ -236,7 +237,7 @@ function mosaicTiles(meta, state) {
     ].join(' · ');
     return `<a class="mosaic-tile tile--${size}" target="_blank" rel="noopener" data-pattern="${i % 10}"
         href="${esc(deckListsHref({ deck: deckOf(row), format: state.format, days: state.days }))}"
-        aria-label="${esc(tr('Apri le liste di {a} in una nuova scheda: {s}% del meta', { a: row.archetype, s: row.share }))}"
+        aria-label="${esc(tr('Apri le liste di {a} in una nuova scheda: {s}% del meta', { a: row.archetype, s: row.share.toLocaleString(getLang()) }))}"
         style="--span:${cols};--rows:${rowsSpan};--tone:${tone};--tone-a:${rgba(tone, 0.3)};--tone-b:${rgba(tone, 0.12)}">
       <span class="tile-art" aria-hidden="true"></span>
       <span class="tile-watermark" aria-hidden="true">${rank}</span>
@@ -249,7 +250,7 @@ function mosaicTiles(meta, state) {
         <span class="tile-name">${esc(row.archetype)}</span>
       </span>
       <span class="tile-bottom">
-        <span class="tile-share"><b>${row.share}%</b><small>${esc(tr('del meta'))}</small></span>
+        <span class="tile-share"><b>${fmtPercent(row.share)}</b><small>${esc(tr('del meta'))}</small></span>
         <span class="tile-meta">${esc(facts)}</span>
         ${sparkBars(row, stages, highest)}
       </span>
@@ -336,20 +337,21 @@ function summarize(state, total) {
 function renderRows(data, state) {
   const body = $('#resultsBody');
   if (!data.items.length) {
-    body.innerHTML = `<tr><td colspan="5" class="muted">${esc(tr('Nessuna lista con questi filtri. In archivio finiscono le liste dei tornei conclusi con classifica e liste pubbliche.'))}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="6" class="muted">${esc(tr('Nessuna lista con questi filtri. In archivio finiscono le liste dei tornei conclusi con classifica e liste pubbliche.'))}</td></tr>`;
     $('#resultsPagination').innerHTML = '';
     return;
   }
   body.innerHTML = data.items.map((d) => `
     <tr data-deck="${d.decklist_id}">
-      <td><span class="pos-badge${d.position === 1 ? ' first' : ''}">${d.position}°</span></td>
+      <td class="col-pos"><span class="pos-badge${d.position === 1 ? ' first' : ''}">${d.position}°</span></td>
       <td class="col-name">${d.player_public_id
     ? `<a class="player-link" href="player.html?p=${encodeURIComponent(d.player_public_id)}" title="${esc(tr('Profilo del giocatore'))}">${esc(d.player_name)}</a>`
     : esc(d.player_name)}</td>
-      <td>${esc(d.archetype || '—')}<span class="col-sub">${d.main_count}/${d.side_count}</span></td>
-      <td>${esc(d.tournament_name)}
-        <span class="col-sub">${esc(d.format)} · ${fmtDate(d.starts_on)}${d.store_name ? ` · ${esc(d.store_name)}` : ''} · ${esc(tr('{n} giocatori', { n: d.players }))}</span></td>
-      <td>${esc(d.record)}<span class="col-sub">${esc(tr('{n} punti', { n: d.points }))}</span></td>
+      <td class="col-deck">${esc(d.archetype || '—')}${d.main_count ? `<span class="col-sub">${esc(tr('{n} carte', { n: d.main_count }))}${d.side_count ? ` + ${d.side_count}` : ''}</span>` : ''}</td>
+      <td class="col-event">${esc(d.tournament_name)}
+        <span class="col-sub">${esc(d.format)} · ${esc(dayText(d.starts_on))}${d.store_name ? ` · ${esc(d.store_name)}` : ''} · ${esc(tr('{n} giocatori', { n: d.players }))}</span></td>
+      <td class="col-score">${esc(d.record)}<span class="col-sub">${esc(tr('{n} punti', { n: d.points }))}</span></td>
+      <td class="col-open"><button class="secondary" type="button">${esc(tr('Vedi lista'))}</button></td>
     </tr>`).join('');
   // Il nome del giocatore porta al suo profilo; il resto della riga apre la lista.
   body.querySelectorAll('[data-deck]').forEach((row) => row.addEventListener('click', (event) => {
@@ -381,13 +383,13 @@ async function run({ keepFacets = false } = {}) {
   if (state.deck !== null && state.deck !== ALL_DECKS) q.set('deck', state.deck);
   for (const key of ['format', 'archetype', 'card']) if (state[key]) q.set(key, state[key]);
   if (state.top) q.set('top', state.top);
-  $('#resultsBody').innerHTML = `<tr><td colspan="5" class="muted">${esc(tr('Caricamento…'))}</td></tr>`;
+  $('#resultsBody').innerHTML = `<tr><td colspan="6" class="muted">${esc(tr('Caricamento…'))}</td></tr>`;
   try {
     const data = await apiGet(`/decklists?${q}`);
     summarize(state, data.total);
     renderRows(data, state);
   } catch (err) {
-    $('#resultsBody').innerHTML = `<tr><td colspan="5" class="muted">${esc(err.message)}</td></tr>`;
+    $('#resultsBody').innerHTML = `<tr><td colspan="6" class="muted">${esc(err.message)}</td></tr>`;
   }
 }
 

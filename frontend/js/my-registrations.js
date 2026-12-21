@@ -4,10 +4,13 @@ import { decksFor, deckOptions, withRenamed } from './saved-decks.js';
 import { bindDeckName, deckNamePicker, deckNameValue, fillDeckNames, focusDeckName, setDeckName } from './deck-name.js';
 import { esc } from './escape.js';
 import { gameInfo, gameLabel, scoresFor } from './games.js';
-import { t as tr } from './i18n.js';
+import { getLang, t as tr } from './i18n.js';
+import { capital, dayText, whenText } from './when.js';
 import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js';
-import { feeNow, fmtDate, fmtMoney, toast, updateAuthNav } from './catalog.js';
+import { feeNow, fmtMoney, toast, updateAuthNav } from './catalog.js';
 import { renderProfileTabs } from './profile-tabs.js';
+import { whereText } from './home-text.js';
+import { checkInRow, upcomingFirst } from './registration-state.js';
 import { apiRequest, requireSession } from './session.js';
 import { tablesLeftText } from './tables-left.js';
 import { tournamentRef } from './tournament-link.js';
@@ -28,16 +31,17 @@ let _activePairingId    = null;
 let _activeIsA          = true;   // sono il giocatore A del pairing?
 
 /* ── Load registrations ──────────────────────────────── */
+
 async function loadRegistrations() {
   const container = document.querySelector('#registrationsList');
   try {
     /* Iscrizioni e tornei in una richiesta sola (prima ne partiva una per torneo). */
     const rows = await apiFetch('/tournaments/me/registrations');
-    const myRegs = (rows || []).map(({ tournament, registration }) => ({ tournament, reg: registration }));
+    const myRegs = upcomingFirst((rows || []).map(({ tournament, registration }) => ({ tournament, reg: registration })));
 
     if (!myRegs.length) {
-      container.innerHTML = `<p class="empty">Non sei iscritto a nessun torneo.
-        <a href="index.html" style="color:var(--teal)">Sfoglia i tornei →</a></p>`;
+      container.innerHTML = `<div class="empty-guide"><p class="empty-guide-title">${esc(tr('Non hai tornei in calendario.'))}</p>
+        <div class="empty-guide-actions"><a class="primary" href="events.html">${esc(tr('Cerca un torneo'))}</a></div></div>`;
       return;
     }
 
@@ -93,6 +97,7 @@ async function loadRegistrations() {
     container.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', () => {
       navigator.clipboard.writeText(btn.dataset.copy).then(() => toast(tr('Copiato: {x}', { x: btn.dataset.copy })));
     }));
+    container.querySelectorAll('[data-action="check-in"]').forEach((btn) => btn.addEventListener('click', () => checkIn(btn)));
     container.querySelectorAll('[data-action="self-drop"]').forEach(btn => {
       btn.addEventListener('click', () => selfDrop(btn.dataset.tournamentId, btn.dataset.name));
     });
@@ -140,7 +145,9 @@ async function buildCard(t, reg) {
   const free = due === 0 && !['refund_requested', 'refunded'].includes(reg.payment_status);
   const payBadge = {
     paid:      '<span class="badge ok">Pagato ✓</span>',
-    pending:   '<span class="badge warn">In attesa di pagamento</span>',
+    pending:   t.pay_at_event && !t.pay_stripe && !t.pay_paypal
+      ? '<span class="badge">Si paga al banco, il giorno del torneo</span>'
+      : '<span class="badge warn">In attesa di pagamento</span>',
     confirmed: '<span class="badge ok">Confermato ✓</span>',
   }[reg.payment_status] || '<span class="badge warn">Non pagato</span>';
 
@@ -159,7 +166,7 @@ async function buildCard(t, reg) {
       `<button class="primary" data-action="pay" data-tournament-id="${t.id}" data-provider="stripe" type="button">${esc(tr('Paga con Stripe'))}</button>`);
     if (t.pay_paypal) buttons.push(
       `<button class="primary" data-action="pay" data-tournament-id="${t.id}" data-provider="paypal" type="button">${esc(tr('Paga con PayPal'))}</button>`);
-    if (t.pay_at_event && !heldUntil) buttons.push(
+    if (t.pay_at_event && !heldUntil && (t.pay_stripe || t.pay_paypal)) buttons.push(
       '<span class="badge">Puoi pagare anche all\'evento</span>');
     if (!t.pay_stripe && !t.pay_paypal && !t.pay_at_event) buttons.push(
       '<span class="badge warn">Nessun metodo di pagamento configurato — contatta l\'organizzatore</span>');
@@ -209,23 +216,25 @@ async function buildCard(t, reg) {
 
   /* Pairings round corrente */
   let pairingsHtml = '';
-  try {
-    const rounds = await apiFetch(`/tournaments/${t.id}/my-pairings`);
-    const lastRound = Array.isArray(rounds) ? rounds.at(-1) : null;
-    if (lastRound) pairingsHtml = renderMyPairing(t, lastRound, reg);
-  } catch { /* pezzo in piu: senza, la pagina resta quella che e */ }
+  if (t.status === 'running') {
+    try {
+      const rounds = await apiFetch(`/tournaments/${t.id}/my-pairings`);
+      const lastRound = Array.isArray(rounds) ? rounds.at(-1) : null;
+      if (lastRound) pairingsHtml = renderMyPairing(t, lastRound, reg);
+    } catch { /* pezzo in piu: senza, la pagina resta quella che e */ }
+  }
 
   /* La classifica: la propria riga sempre in vista, la tabella intera a
      richiesta. Prima si vedeva solo la propria posizione, e per sapere come
      stavano gli altri bisognava cercare lo schermo in sala. */
   let standingsHtml = '';
-  if (t.status === 'running' || t.status === 'completed') {
+  if (t.status === 'running') {
     try {
       const standings = await apiFetch(`/tournaments/${t.id}/standings`);
       const me = standings?.find(s => s.registration_id === reg.id);
       if (me) {
         standingsHtml = `<div class="my-standing">
-          ${esc(tr('Classifica'))}: <strong>#${me.position ?? '—'}</strong>
+          ${esc(tr('Classifica'))}: <strong>${me.position ? `${me.position}°` : '—'}</strong>
           · ${esc(tr('{n} punti', { n: me.points ?? 0 }))}
           · ${esc(me.record ?? '')}</div>`;
       }
@@ -235,26 +244,28 @@ async function buildCard(t, reg) {
 
   /* Tutti gli abbinamenti del turno, non solo il proprio. */
   let allPairingsHtml = '';
-  if (t.status === 'running' || t.status === 'completed') {
+  if (t.status === 'running') {
     try {
       const rounds = await apiFetch(`/tournaments/${t.id}/rounds`);
       const last = Array.isArray(rounds) ? rounds.at(-1) : null;
       if (last?.pairings?.length) {
-        const left = t.status === 'running' ? tablesLeftText(last.pairings) : '';
+        const left = tablesLeftText(last.pairings);
         allPairingsHtml = `${left ? `<div class="my-standing">${esc(left)}</div>` : ''}${allPairings(last, reg.id)}`;
       }
     } catch { /* gli abbinamenti possono essere nascosti */ }
   }
 
-  const statusLabel = { published:'Aperto', running:'In corso', completed:'Concluso', cancelled:'Annullato' }[t.status] || t.status;
-  const statusCls   = { running:'ok', completed:'', published:'warn' }[t.status] || '';
+  /* Un distintivo solo, che dice come sta messo chi guarda: "Aperto" è lo stato che
+     interessa a chi organizza. */
+  const [stateText, stateCls] = t.status === 'cancelled' ? ['Annullato', 'bad']
+    : reg.dropped ? ['Ritirato', '']
+    : reg.waitlisted ? ["In lista d'attesa", 'warn']
+    : t.status === 'running' ? ['In corso', 'ok']
+    : heldUntil ? ['Da pagare', 'warn'] : ['✓ Iscritto', 'ok'];
 
-  /* Waitlist e drop */
-  const waitlistBadge = reg.waitlisted
-    ? '<span class="badge warn">In lista d\'attesa</span>' : '';
-  const droppedBadge = reg.dropped
-    ? '<span class="badge">Ritirato</span>' : '';
-  const canDrop = !reg.dropped && (t.status === 'published' || t.status === 'running');
+  /* Ritirarsi è di chi sta giocando. Prima dell'inizio c'è solo "Annulla iscrizione",
+     che chiede anche il rimborso: con i due pulsanti vicini si premeva quello sbagliato. */
+  const canDrop = !reg.dropped && t.status === 'running';
   const dropBtn = canDrop
     ? `<button class="mini-button danger" data-action="self-drop" data-tournament-id="${t.id}" data-name="${esc(t.name)}" type="button">${esc(tr('Ritirati'))}</button>`
     : '';
@@ -267,28 +278,24 @@ async function buildCard(t, reg) {
   return `<article class="panel reg-card">
     <div class="reg-card-head">
       <div>
-        <strong>${esc(t.name)}</strong>
-        ${t.organizer_name ? `<small>${esc(tr('Organizzato da {nome}', { nome: t.organizer_name }))}</small>` : ''}
-        ${t.is_online ? `<small>${esc(tr('Online · {dove}', { dove: platform?.name || '' }))}</small>`
-          : t.venue ? `<small>${esc(t.venue)}</small>` : ''}
+        <h2><a class="row-link" href="event.html?id=${tournamentRef(t)}">${esc(t.name)}</a></h2>
+        <p class="reg-when"><b>${esc(capital(whenText(t, { long: true })))}</b>
+          <span>${esc(t.is_online ? tr('Online · {dove}', { dove: platform?.name || '' }) : whereText(t))}</span></p>
       </div>
-      <div style="display:flex;gap:8px;align-items:center">
+      <div class="reg-card-badges">
         <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span>
         <span class="badge">${esc(t.format)}</span>
-        <span class="badge ${statusCls}">${statusLabel}</span>
-        ${waitlistBadge} ${droppedBadge}
+        <span class="badge ${stateCls}">${esc(tr(stateText))}</span>
       </div>
     </div>
     <!-- Una riga per argomento, con l'etichetta a sinistra: ogni cosa ha il suo posto. -->
     <div class="reg-card-rows">
-      <div class="reg-row"><span class="reg-label">${esc(tr('Quando'))}</span>
-        <span class="reg-row-body">${fmtDate(t.starts_on)}${t.start_time ? ' · ' + esc(t.start_time) : ''}
-          · ${free ? esc(tr('Gratis')) : `${esc(tr('Quota'))} ${fmtMoney(due)}`}
+      <div class="reg-row"><span class="reg-label">${esc(tr('Quota'))}</span>
+        <span class="reg-row-body">${free ? esc(tr('Gratis')) : `<b>${fmtMoney(due)}</b> ${payBadge}${payActions}`}
           ${reg.discount_code ? `<span class="badge ok">${esc(reg.discount_code)}</span>` : ''}</span></div>
-      ${free ? '' : `<div class="reg-row"><span class="reg-label">${esc(tr('Pagamento'))}</span>
-        <span class="reg-row-body">${payBadge}${payActions}</span></div>`}
       <div class="reg-row"><span class="reg-label">${esc(tr('Lista'))}</span>
         <span class="reg-row-body">${deckBadge}</span></div>
+      ${checkInRow(t, reg)}
       ${onlineRow}
       ${publisherRow}
       ${reg.pod || reg.fixed_table ? `<div class="reg-row"><span class="reg-label">${esc(tr('Posto'))}</span>
@@ -297,16 +304,23 @@ async function buildCard(t, reg) {
       ${reg.team_name ? `<div class="reg-row"><span class="reg-label">${esc(tr('Squadra'))}</span>
         <span class="reg-row-body">${esc(reg.team_name)} · ${esc(tr('posto {x}', { x: 'ABC'[reg.team_seat - 1] || reg.team_seat }))}</span></div>` : ''}
     </div>
-    <div class="reg-card-actions">
-      ${t.status === 'completed'
-        ? `<a class="secondary-link" href="event.html?id=${tournamentRef(t)}">📊 Risultati e liste</a>`
-        : `<a class="secondary-link" href="/api/tournaments/${t.id}/ical">📅 Aggiungi al calendario</a>`}
-      <span class="reg-actions-right">${dropBtn}${cancelBtn}</span>
-    </div>
-    ${standingsHtml}
     ${pairingsHtml}
     ${allPairingsHtml}
+    ${standingsHtml}
+    <div class="reg-card-actions">
+      ${t.status === 'published' ? `<a class="secondary-link" href="/api/tournaments/${t.id}/ical">${esc(tr('Aggiungi al calendario'))}</a>` : ''}
+      <span class="reg-actions-right">${dropBtn}${cancelBtn}</span>
+    </div>
   </article>`;
+}
+
+async function checkIn(btn) {
+  btn.disabled = true;
+  try {
+    await apiFetch(`/tournaments/${btn.dataset.tournamentId}/self-check-in`, { method: 'PATCH' });
+    toast(tr('Check-in fatto'));
+    await loadRegistrations();
+  } catch (err) { toast(err.message); btn.disabled = false; }
 }
 
 /** La classifica per intero, chiusa: si apre chi vuole vedere gli altri. */
@@ -384,12 +398,12 @@ function renderMyPairing(t, round, reg) {
     resultCell = `<div class="result-confirm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <span class="badge warn">L'avversario ha inserito: ${esc(myScore || score)}</span>
         <button class="primary" data-action="confirm-result" data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button">${esc(tr('Conferma'))}</button>
-        <button class="ghost" data-action="reject-result" data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Contesta / Chiama Judge'))}</button>
+        <button class="secondary" data-action="reject-result" data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Contesta / Chiama Judge'))}</button>
       </div>`;
   } else if (iReported && status === 'pending') {
     resultCell = `<span class="badge warn">Risultato inviato${myScore ? ': ' + esc(myScore) : ''} — in attesa di conferma dell'avversario</span>`;
   } else {
-    resultCell = `<button class="ghost" data-action="submit-result"
+    resultCell = `<button class="primary" data-action="submit-result"
            data-tournament-id="${t.id}"
            data-pairing-id="${mine.id}"
            data-is-a="${isA ? '1' : ''}"
@@ -401,10 +415,9 @@ function renderMyPairing(t, round, reg) {
   }
 
   return `<div class="my-pairing">
-    <span class="eyebrow">${esc(tr('Round {n} — Tavolo {t}', { n: round.number, t: mine.table_number || '—' }))}</span>
+    <span class="eyebrow">${esc(tr('Turno {n} — Tavolo {t}', { n: round.number, t: mine.table_number || '—' }))}</span>
     <div class="pairing-row">
-      <span class="table-num">vs</span>
-      <span><strong>${esc(myName)}</strong> vs <strong>${esc(opponent)}</strong>${handleChip}</span>
+      <span><strong>${esc(myName)}</strong> ${esc(tr('contro'))} <strong>${esc(opponent)}</strong>${handleChip}</span>
       ${resultCell}
     </div>
   </div>`;
@@ -420,7 +433,7 @@ function fmtDeadline(iso) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? '—'
-    : d.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    : d.toLocaleString(getLang(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
 async function openDeckDialog(tournamentId, regId, isEdit = false, fmt = '', tournament = {}) {
@@ -681,8 +694,8 @@ function startRoundWatcher(tournamentIds) {
 function notifyNewRound(round) {
   const mine = (round.pairings || [])[0];
   const body = mine?.table_number
-    ? tr('Round {n} — Tavolo {t}. Vai al tuo posto!', { n: round.number, t: mine.table_number })
-    : tr('Round {n}. Vai al tuo posto!', { n: round.number });
+    ? tr('Turno {n} — Tavolo {t}. Vai al tuo posto!', { n: round.number, t: mine.table_number })
+    : tr('Turno {n}. Vai al tuo posto!', { n: round.number });
   playBeep();
   if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   if ('Notification' in window && Notification.permission === 'granted') {
@@ -796,16 +809,16 @@ async function setupPushToggle() {
   const status = await push.pushStatus();
   if (status === 'unsupported' || status === 'disabled') return;  // niente bottone
   if (status === 'install') {   // iPhone in Safari: prima serve l'icona in Home
-    btn.textContent = '🔔 Notifiche su iPhone';
+    btn.textContent = 'Notifiche su iPhone';
     btn.hidden = false;
     btn.addEventListener('click', () => location.assign('/iphone.html'));
     return;
   }
 
   const paint = (s) => {
-    if (s === 'subscribed') { btn.textContent = '🔕 Disattiva notifiche'; btn.dataset.on = '1'; }
-    else if (s === 'denied') { btn.textContent = '🔔 Notifiche bloccate'; btn.disabled = true; }
-    else { btn.textContent = '🔔 Attiva notifiche'; btn.dataset.on = ''; }
+    if (s === 'subscribed') { btn.textContent = 'Disattiva notifiche'; btn.dataset.on = '1'; }
+    else if (s === 'denied') { btn.textContent = 'Notifiche bloccate'; btn.disabled = true; }
+    else { btn.textContent = 'Attiva notifiche'; btn.dataset.on = ''; }
     btn.hidden = false;
   };
   paint(status);
@@ -838,12 +851,12 @@ async function loadHistory() {
     box.innerHTML = `<div class="table-scroll"><table class="data-table history-table" style="width:100%">
       <thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Data'))}</th><th>${esc(tr('Formato'))}</th><th>${esc(tr('Piazzamento'))}</th><th>${esc(tr('Record'))}</th><th>${esc(tr('Punti'))}</th></tr></thead>
       <tbody>${_history.map(r => `<tr data-tid="${r.tournament_id}" tabindex="0" role="button">
-        <td><strong>${esc(r.tournament_name)}</strong></td>
-        <td>${fmtDate(r.starts_on)}</td>
-        <td>${esc(r.format)}</td>
-        <td>${r.placement ? `${r.placement}º` : '—'}</td>
-        <td>${esc(r.record || '—')}</td>
-        <td><strong>${r.points}</strong></td>
+        <td class="h-name"><strong>${esc(r.tournament_name)}</strong></td>
+        <td class="h-day">${esc(dayText(r.starts_on))}</td>
+        <td class="h-format">${esc(r.format)}</td>
+        <td class="h-place">${r.placement ? `${r.placement}°` : '—'}</td>
+        <td class="h-record">${esc(r.record || '—')}</td>
+        <td class="h-points"><strong>${r.points}</strong></td>
       </tr>`).join('')}</tbody></table></div>`;
 
     box.querySelectorAll('[data-tid]').forEach(tr => {
@@ -891,7 +904,7 @@ async function showTournamentDetail(tid) {
   document.querySelector('#historyDialog').showModal();
 
   const stats = `<div class="profile-stats" style="margin-bottom:18px">
-    <div class="profile-stat"><strong>${row?.placement ? row.placement + 'º' : '—'}</strong><span>piazzamento</span></div>
+    <div class="profile-stat"><strong>${row?.placement ? row.placement + '°' : '—'}</strong><span>piazzamento</span></div>
     <div class="profile-stat"><strong>${esc(row?.record || '—')}</strong><span>${esc(tr('V/S/P'))}</span></div>
     <div class="profile-stat"><strong>${row?.points ?? 0}</strong><span>punti</span></div>
     <div class="profile-stat"><strong>${esc(row?.format || '—')}</strong><span>formato</span></div>
@@ -905,7 +918,7 @@ async function showTournamentDetail(tid) {
       apiFetch(`/tournaments/${tid}/my-registration`),
     ]);
   } catch (err) {
-    body.innerHTML = stats + `<p class="empty">Non riesco a caricare i round: ${esc(err.message)}</p>`;
+    body.innerHTML = stats + `<p class="empty">Non riesco a caricare i turni: ${esc(err.message)}</p>`;
     return;
   }
 
@@ -919,8 +932,13 @@ async function showTournamentDetail(tid) {
   body.innerHTML = stats + (rows
     ? `<h3 style="margin:0 0 8px">${esc(tr('I tuoi match'))}</h3>
        <table class="data-table" style="width:100%">
-         <thead><tr><th>Round</th><th>${esc(tr('Tavolo'))}</th><th>${esc(tr('Avversario'))}</th><th>${esc(tr('Esito'))}</th></tr></thead>
+         <thead><tr><th>${esc(tr('Turno'))}</th><th>${esc(tr('Tavolo'))}</th><th>${esc(tr('Avversario'))}</th><th>${esc(tr('Esito'))}</th></tr></thead>
          <tbody>${rows}</tbody>
        </table>`
     : '<p class="empty">Nessun match registrato per questo torneo.</p>');
+  // La propria lista resta a portata anche se il torneo non le ha rese pubbliche.
+  if (reg?.decklist_status && reg.decklist_status !== 'missing') {
+    body.insertAdjacentHTML('beforeend', `<p><button class="secondary" type="button" data-my-deck>${esc(tr('Vedi la mia lista'))}</button></p>`);
+    body.querySelector('[data-my-deck]').addEventListener('click', () => showMyDeck(tid, row?.tournament_name || '', reg.decklist_formats?.[0] || ''));
+  }
 }

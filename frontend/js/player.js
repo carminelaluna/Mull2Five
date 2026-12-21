@@ -1,12 +1,14 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { apiGet, fmtDate, getSession, toast, updateAuthNav } from './catalog.js';
+import { apiGet, fmtPercent, getSession, toast, updateAuthNav } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { dayText } from './when.js';
 import { renderProfileTabs } from './profile-tabs.js';
 import { tournamentRef } from './tournament-link.js';
 
 const params    = new URLSearchParams(location.search);
-const PUBLIC_ID = params.get('p');   // URL: /player.html?p=abc123 (mai l'email)
+// URL: /player.html?p=abc123 (mai l'email). Senza codice, chi è entrato vede il suo.
+const PUBLIC_ID = params.get('p') || getSession()?.pid || '';
 
 /* ── Load profile ─────────────────────────────────────── */
 async function loadProfile() {
@@ -29,12 +31,12 @@ async function loadProfile() {
 
     const tableRows = (profile.rows || []).map(r => `
       <tr>
-        <td><strong>${esc(r.tournament_name)}</strong></td>
-        <td>${esc(r.format)}</td>
-        <td>${fmtDate(r.starts_on)}</td>
-        <td><strong>${r.placement ? '#' + r.placement : '—'}</strong>${r.invited ? ' <span class="badge ok">🎟 Invito</span>' : ''}</td>
-        <td><strong>${r.points}</strong></td>
-        <td>${esc(r.record || '—')}</td>
+        <td class="h-name"><strong>${esc(r.tournament_name)}</strong></td>
+        <td class="h-format">${esc(r.format)}</td>
+        <td class="h-day">${esc(dayText(r.starts_on))}</td>
+        <td class="h-place"><strong>${r.placement ? r.placement + '°' : '—'}</strong>${r.invited ? ' <span class="badge ok">Invito</span>' : ''}</td>
+        <td class="h-points"><strong>${r.points}</strong></td>
+        <td class="h-record">${esc(r.record || '—')}</td>
       </tr>`).join('');
 
     /* Dove vince davvero: la percentuale complessiva nasconde il formato in cui
@@ -50,7 +52,7 @@ async function loadProfile() {
           <tbody>${righe.map((r) => `
             <tr>
               <td><strong>${esc(r.label)}</strong></td>
-              <td><strong>${r.win_rate}%</strong></td>
+              <td><strong>${fmtPercent(r.win_rate)}</strong></td>
               <td>${r.wins}/${r.losses}/${r.draws}</td>
               <td>${r.tournaments}</td>
             </tr>`).join('')}</tbody>
@@ -70,32 +72,32 @@ async function loadProfile() {
     const statusLabel = { published: 'Aperto', running: 'In corso', completed: 'Concluso' };
     const orgRows = organized.map(o => {
       return `<tr>
-        <td><a href="event.html?id=${tournamentRef(o)}"><strong>${esc(o.name)}</strong></a></td>
-        <td>${esc(o.format)}</td>
-        <td>${fmtDate(o.starts_on)}</td>
-        <td><span class="badge ${o.status === 'completed' ? '' : 'ok'}">${statusLabel[o.status] || o.status}</span></td>
-        <td>${o.registered_players}</td>
+        <td class="h-name"><a class="row-link" href="event.html?id=${tournamentRef(o)}"><strong>${esc(o.name)}</strong></a></td>
+        <td class="h-format">${esc(o.format)}</td>
+        <td class="h-day">${esc(dayText(o.starts_on))}</td>
+        <td class="h-place"><span class="badge ${o.status === 'completed' ? '' : 'ok'}">${statusLabel[o.status] || o.status}</span></td>
+        <td class="h-record">${o.registered_players}</td>
       </tr>`;
     }).join('');
 
     /* Sezione "score" mostrata se ha giocato; sezione "tornei organizzati" se è organizzatore. */
     const scoreSection = (profile.rows || []).length ? `
-      <h2 style="margin:24px 0 8px">${esc(tr('📊 Risultati da giocatore'))}</h2>
+      <h2 style="margin:24px 0 8px">${esc(tr('Risultati da giocatore'))}</h2>
       <div class="stats-grid" style="margin-bottom:16px">
         <article class="metric"><span>Punti totali</span><strong>${totalPts}</strong></article>
         <article class="metric"><span>${esc(tr('Record totale'))} (${esc(tr('V/S/P'))})</span><strong>${totalW}/${totalL}/${totalD}</strong></article>
-        <article class="metric"><span>% vittorie</span><strong>${winPct}%</strong></article>
+        <article class="metric"><span>${esc(tr('% vittorie'))}</span><strong>${winPct}%</strong></article>
         <article class="metric"><span>Tornei giocati</span><strong>${totalTournaments}</strong></article>
         ${invites ? `<article class="metric"><span>Inviti ottenuti</span><strong>${invites}</strong></article>` : ''}
       </div>
-      <div class="table-wrap"><table>
+      <div class="table-wrap"><table class="history-table">
         <thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Formato'))}</th><th>${esc(tr('Data'))}</th><th>${esc(tr('Piazzamento'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('Record'))}</th></tr></thead>
         <tbody>${tableRows}</tbody></table></div>
       ${splitSection}` : '';
 
     const orgSection = organized.length ? `
-      <h2 style="margin:24px 0 8px">${esc(tr('🏟️ Tornei organizzati'))}</h2>
-      <div class="table-wrap"><table>
+      <h2 style="margin:24px 0 8px">${esc(tr('Tornei organizzati'))}</h2>
+      <div class="table-wrap"><table class="history-table">
         <thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Formato'))}</th><th>${esc(tr('Data'))}</th><th>${esc(tr('Stato'))}</th><th>${esc(tr('Iscritti'))}</th></tr></thead>
         <tbody>${orgRows}</tbody></table></div>` : '';
 
@@ -114,13 +116,13 @@ async function loadProfile() {
 
       <p style="margin-top:16px">
         <button class="secondary" id="copyProfileLink" type="button">
-          🔗 Copia link profilo
+          Copia link profilo
         </button>
       </p>`;
     // Collegato da qui e non con onclick: la CSP del sito (script-src 'self')
     // blocca il codice scritto dentro l'HTML, e il pulsante non faceva niente.
     container.querySelector('#copyProfileLink').addEventListener('click', () => {
-      navigator.clipboard.writeText(location.href)
+      navigator.clipboard.writeText(`${location.origin}/player.html?p=${encodeURIComponent(PUBLIC_ID)}`)
         .then(() => toast(tr('Link copiato!')))
         .catch(() => toast(tr('Copia non riuscita')));
     });

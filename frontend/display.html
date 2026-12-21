@@ -94,7 +94,7 @@
 
       function render() {
         if (!data) return;
-        $('#roundLabel').textContent = data.round_number ? `Round ${data.round_number}` : '';
+        $('#roundLabel').textContent = data.round_number ? `Turno ${data.round_number}` : '';
         $('#tablesLeft').textContent = matchesLeftText(data.matches_left, data.matches_total);
         if (view === 'pairings' && data.pairings.length) renderPairings();
         else if (data.standings.length) renderStandings();

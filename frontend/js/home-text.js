@@ -7,7 +7,10 @@
  */
 import { placeLabel } from './catalog.js';
 import { esc } from './escape.js';
-import { getLang, t as tr } from './i18n.js';
+import { t as tr } from './i18n.js';
+import { dayText, daysTo, whenText } from './when.js';
+
+export { dayText, daysTo, whenText };
 
 /** Una frase con i segnaposto {nome} riempiti di HTML già pronto (una tendina, un
     <b>). Il resto è testo, e la frase si traduce intera: l'ordine delle parole
@@ -26,29 +29,6 @@ export const strong = (text) => `<b>${esc(text)}</b>`;
 export function word(id, label, options, current) {
   return `<select id="${id}" aria-label="${esc(label)}">${options.map(([value, text]) =>
     `<option value="${esc(value)}"${String(value) === String(current) ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select>`;
-}
-
-const dayOf = (iso) => new Date(`${String(iso).slice(0, 10)}T00:00`);
-
-/** Quanti giorni mancano a una data, contati sul calendario e non sulle ore. */
-export function daysTo(iso, now = new Date()) {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((dayOf(iso) - today) / 86400000);
-}
-
-/** "oggi", "domani", poi il giorno: breve per gli elenchi, per esteso nelle frasi. */
-export function dayText(iso, { long = false, now = new Date() } = {}) {
-  const days = daysTo(iso, now);
-  if (days === 0) return tr('oggi');
-  if (days === 1) return tr('domani');
-  const style = long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' };
-  return dayOf(iso).toLocaleDateString(getLang(), style);
-}
-
-/** Giorno e ora: "domani alle 20:30". Senza orario resta il giorno. */
-export function whenText(t, options) {
-  const day = dayText(t.starts_on, options);
-  return t.start_time ? tr('{giorno} alle {ora}', { giorno: day, ora: String(t.start_time).slice(0, 5) }) : day;
 }
 
 /** "Negozio, via, città", senza ripetere il negozio quando il luogo è il negozio stesso. */

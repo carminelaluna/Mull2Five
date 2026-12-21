@@ -13,17 +13,28 @@
     <meta name="theme-color" content="#0d0d0f" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="home.css" />
     <script type="module" src="js/lang.js"></script>
   </head>
-  <body>
-    <main class="auth-page">
-      <div class="auth-card" style="max-width:420px;margin:60px auto">
-        <h2>Conferma la nuova email</h2>
-        <p class="muted">Un clic, e da adesso il tuo account usa questo indirizzo: è con quello che accederai.</p>
-        <p class="field-error" id="confirmError"></p>
-        <p id="confirmOk" style="color:var(--ok,#7bc47f)" hidden></p>
-        <button class="primary" type="button" id="confirmBtn">Conferma email</button>
-        <p style="margin-top:16px"><a href="login.html">← Vai al login</a></p>
+  <body class="auth-page">
+    <header class="public-header">
+      <a class="brand" href="index.html">
+        <img src="/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" class="brand-logo" />
+      </a>
+    </header>
+
+    <main class="auth-main">
+      <div class="auth-say">
+        <h1 class="say">Conferma <b>la nuova email</b></h1>
+        <p>Da adesso entri con questo indirizzo.</p>
+      </div>
+      <div class="auth-card">
+        <div class="auth-form">
+          <p class="field-error" id="confirmError" role="alert"></p>
+          <p class="auth-done" id="confirmOk" role="status" hidden></p>
+          <button class="primary" type="button" id="confirmBtn">Conferma email</button>
+          <p class="auth-forgot"><a href="login.html">Torna all'accesso</a></p>
+        </div>
       </div>
     </main>
     <footer class="public-footer">

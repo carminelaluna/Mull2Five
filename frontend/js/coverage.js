@@ -11,6 +11,7 @@
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, esc, fmtDate, updateAuthNav } from './catalog.js';
+import { t as tr } from './i18n.js';
 import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
 const $ = (s) => document.querySelector(s);
@@ -275,7 +276,7 @@ async function load() {
     meta,
   };
 
-  document.title = `${results.name} — Coverage`;
+  document.title = `${results.name} — ${tr('Scheda da pubblicare')}`;
   $('#coverTitle').textContent = results.name;
   $('#coverSizes').innerHTML = Object.entries(SIZES).map(([k, v]) =>
     `<button class="chip" type="button" data-size="${k}" aria-pressed="${k === _size}">${esc(v.label)}</button>`).join('');

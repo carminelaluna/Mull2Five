@@ -152,14 +152,19 @@ a.inbox-item:hover { background: var(--panel-2); }
   border-top: 1px solid var(--line);
   margin-top: 48px;
 }
-.public-footer a { color: var(--muted); }
+.public-footer a { display: inline-block; padding: 6px 2px; color: var(--muted); }
 
 .reg-card      { display: grid; gap: 12px; }
 .reg-card-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
-.reg-card-head strong { font-size: 1.05rem; display: block; }
-.reg-card-head small  { display: block; color: var(--muted); }   /* chi organizza e dove: una riga ciascuno */
+.reg-card + .reg-card { margin-top: 14px; }
+.reg-card-head h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.reg-card-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.reg-when { margin: 4px 0 0; line-height: 1.5; }
+.reg-when span { display: block; color: var(--muted); }
 .reg-card-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .my-standing   { color: var(--muted); font-size: .88rem; }
+.my-pairing .pairing-row { grid-template-columns: 1fr auto; padding: 0; border: 0; line-height: 1.5; }
+@media (max-width: 640px) { .my-pairing .pairing-row { grid-template-columns: 1fr; } }
 .my-pairing    { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; }
 
 .event-detail-header {
@@ -208,6 +213,22 @@ a.inbox-item:hover { background: var(--panel-2); }
 .info-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
 .info-dl dt { color: var(--muted); font-weight: 700; font-size: .85rem; }
 
+/* La pagina di un torneo: quando e dove stanno sotto il titolo, le azioni a lato,
+   i dettagli in una fascia sola larga quanto la pagina. */
+.event-when { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.45; }
+.event-when span { display: block; color: var(--muted); font-size: 1rem; font-weight: 400; }
+.event-when .secondary-link { margin-left: 6px; font-size: .9rem; white-space: nowrap; }
+.event-by { margin: 10px 0 0; }
+.event-actions { display: grid; gap: 8px; min-width: 210px; }
+.event-actions :is(a, button) { text-align: center; }
+.event-actions .event-state { justify-self: stretch; justify-content: center; display: flex; padding: 9px 14px; font-size: 1rem; }
+.event-info-grid h2 { margin: 0 0 14px; font-size: 1.1rem; }
+.event-facts { grid-column: 1 / -1; }
+.event-facts dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px 20px; margin: 0; }
+.event-facts dt { color: var(--muted); font-size: .82rem; font-weight: 700; }
+.event-facts dd { margin: 3px 0 0; font-size: 1.05rem; }
+.event-text { margin: 0; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+
 @media (max-width: 760px) {
   .public-header { flex-wrap: wrap; padding: 12px 16px; }
   /* Il menu resta, su una riga sua: in inglese o tedesco può non starci, e scorre. */
@@ -216,6 +237,8 @@ a.inbox-item:hover { background: var(--panel-2); }
   .public-nav a { padding: 6px 0; }
   .search-form-public { grid-template-columns: 1fr; }
   .event-detail-header { flex-direction: column; }
+  .event-actions { width: 100%; }
+  .event-facts dl { grid-template-columns: 1fr 1fr; }
 }
 
 /* ── Vista grafica decklist (deck-view.js) ───────────────────── */
@@ -324,11 +347,12 @@ dialog.deck-view-dialog { max-width: min(1100px, 94vw); width: 100%; }
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 6px;
+  margin-bottom: 14px;
 }
+/* Sempre più piccolo del titolo della pagina: è un capitolo, non un'altra pagina. */
 .rail-head h2 {
   margin: 0;
-  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
+  font-size: clamp(1.3rem, 2.4vw, 1.6rem);
   letter-spacing: -0.02em;
 }
 .rail-all {
@@ -345,9 +369,9 @@ dialog.deck-view-dialog { max-width: min(1100px, 94vw); width: 100%; }
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--muted);
-  padding: 5px 12px;
+  padding: 7px 14px;
   border-radius: 999px;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
@@ -576,6 +600,7 @@ html[data-online-payments="off"] .pay-online { display: none; }
   background: var(--panel-2);
   flex-shrink: 0;
 }
+.profile-logo.blank { display: grid; place-items: center; color: var(--muted); font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; }
 .profile-head h1 { margin: 0 0 6px; overflow-wrap: anywhere; }
 .profile-stats { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
 .profile-stat strong { display: block; font-size: 1.5rem; line-height: 1.1; }
@@ -610,11 +635,44 @@ html[data-online-payments="off"] .pay-online { display: none; }
   }
   .facets-toggle::after { content: "▾"; }
   .facets-toggle[aria-expanded="true"]::after { content: "▴"; }
-  .results-table thead { display: none; }
-  .results-table tr { display: grid; gap: 2px; padding: 10px 0; }
-  .results-table td { border: 0; padding: 1px 0; }
-  .results-table tr { border-bottom: 1px solid var(--line); }
+  /* Ogni riga diventa una scheda: quello che si cerca per primo sta in alto, il
+     resto sotto, su due colonne. La classifica del circuito resta una tabella. */
+  :is(.events-table, .decks-table) thead { display: none; }
+  :is(.events-table, .decks-table) tr { display: grid; gap: 4px 14px; padding: 14px 8px; border-bottom: 1px solid var(--line); }
+  :is(.events-table, .decks-table) tr:last-child { border-bottom: 0; }
+  :is(.events-table, .decks-table) td { border: 0; padding: 0; }
+  :is(.events-table, .decks-table) td[colspan] { grid-column: 1 / -1; }
+  .events-table tr { grid-template-columns: minmax(0, 1fr) auto; }
+  .events-table .col-fee { grid-column: 2; grid-row: 1 / span 2; text-align: right; font-weight: 600; }
+  .events-table .col-fee .col-sub { justify-content: flex-end; margin-top: 4px; }
+  .events-table :is(.col-when, .col-format, .col-where) { grid-column: 1 / -1; color: var(--muted); font-size: 0.88rem; }
+  .events-table .col-when { grid-column: 1; color: var(--ink); }
+  .events-table .col-when .col-sub { display: inline; margin-left: 6px; color: inherit; font-size: inherit; }
+  .events-table .col-format { display: none; }   /* sta già nella riga sotto il nome */
+  .events-table .col-where .col-sub { display: inline; margin-left: 6px; }
+  .decks-table tr { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  .decks-table .col-pos { grid-row: 1 / span 2; align-self: start; }
+  .decks-table .col-name { grid-column: 2; }
+  .decks-table .col-score { grid-column: 2; display: flex; gap: 8px; align-items: baseline; font-size: 0.88rem; color: var(--muted); }
+  .decks-table .col-score .col-sub { margin: 0; }
+  .decks-table .col-open { grid-column: 3; grid-row: 1 / span 2; }
+  .decks-table :is(.col-deck, .col-event) { grid-column: 2 / -1; font-size: 0.88rem; }
+  .decks-table .col-sub { margin-top: 2px; }
 }
+@media (min-width: 861px) { .events-table .only-phone { display: none; } }
+.events-table .col-when { white-space: nowrap; }
+.events-table .col-when::first-letter { text-transform: uppercase; }
+.decks-table .col-open { width: 1%; white-space: nowrap; text-align: right; }
+.decks-table .col-open .secondary { min-height: 36px; padding: 6px 12px; }
+.decks-table td { vertical-align: middle; }
+.row-link { color: inherit; text-decoration: none; }
+tr:hover > .col-name .row-link, h2 > .row-link:hover { color: var(--accent); }
+.compact-table td { vertical-align: middle; }
+@media (max-width: 640px) {
+  .compact-table :is(th, td) { padding: 12px 6px; }
+  .compact-table th { letter-spacing: 0; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .rail-sub {
   margin: 26px 0 12px;
@@ -684,6 +742,7 @@ html[data-online-payments="off"] .pay-online { display: none; }
 .bo-crumb-title strong { font-size: 1.25rem; overflow-wrap: anywhere; }
 .bo-crumb-title .muted { font-size: 0.84rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .bo-crumb-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.bo-crumb-actions a { text-decoration: none; }
 
 /* Schede evento: cliccabili per intero, coi comandi rapidi a destra. */
 .bo-event-list { display: grid; gap: 10px; }
@@ -864,12 +923,10 @@ html[data-online-payments="off"] .pay-online { display: none; }
   cursor: pointer;
 }
 .ctl-tab.active {
-  background: var(--teal);
-  border-color: var(--teal);
-  color: var(--accent-ink);
-  font-weight: 600;
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
 }
-.ctl-tab.judge.active { background: var(--accent); border-color: var(--accent); }
 
 .tbl-clock { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 64px; text-align: right; }
 .tbl-clock.over { color: var(--danger); }
@@ -903,6 +960,28 @@ html[data-online-payments="off"] .pay-online { display: none; }
   outline: none;
 }
 .history-table tbody tr:focus-visible { box-shadow: inset 2px 0 0 var(--accent); }
+@media (max-width: 640px) {
+  /* Sul telefono: nome e piazzamento in alto, il resto sotto. Prima si tagliava a destra. */
+  .history-table, .history-table tbody { display: block; min-width: 0; }
+  .table-wrap > .history-table { padding: 0 14px; }
+  .history-table thead { display: none; }
+  .history-table tr { display: grid; grid-template-columns: auto auto 1fr auto; gap: 2px 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .history-table tr:last-child { border-bottom: 0; }
+  .history-table td { padding: 0; border: 0; color: var(--muted); font-size: 0.88rem; }
+  .history-table .h-name { grid-column: 1 / 4; color: var(--ink); font-size: 1rem; }
+  .history-table .h-place { grid-column: 4; grid-row: 1; justify-self: end; color: var(--ink); font-size: 1rem; font-weight: 700; }
+  .history-table .h-record { justify-self: end; grid-column: 3 / -1; grid-row: 2; }
+  .history-table .h-points { display: none; }
+}
+
+/* Un capitolo in una pagina: titolo e riquadro, senza soprattitolo. */
+.page-section { margin-top: 40px; }
+.page-section > h2 { margin: 0 0 14px; font-size: 1.3rem; }
+/* Titolo con accanto una casella lunga (Regia, storico): il titolo non va a capo. */
+.page-pick { align-items: center; }
+.page-pick h1 { white-space: nowrap; }
+.page-pick :is(input, select) { max-width: 420px; }
+@media (max-width: 640px) { .page-pick :is(input, select) { max-width: none; } }
 
 /* Anteprima della scheda coverage: il canvas e a misura social, qui si
    rimpicciolisce per stare nella pagina. */
@@ -1233,7 +1312,7 @@ table.meta-table { min-width: 0; }
 .tile-top { display: flex; align-items: center; gap: 6px; min-height: 22px; }
 .tile-rank, .tile-flag, .tile-open {
   border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; background: rgba(13, 13, 15, 0.45);
-  font-size: 0.68rem; font-weight: 700; line-height: 1;
+  font-size: 0.75rem; font-weight: 700; line-height: 1;
 }
 .tile-rank { padding: 4px 7px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tile-flag { padding: 4px 8px; border-color: var(--tone); color: var(--tone); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
@@ -1266,6 +1345,9 @@ table.meta-table { min-width: 0; }
 .tile--tall .tile-spark { width: 52px; height: 24px; }
 /* La tessera alta è stretta: "del meta" va sotto la quota e i numeri su una riga loro. */
 .tile--tall .tile-bottom { flex-wrap: wrap; row-gap: 6px; }
+/* Nella prima tessera i numeri vanno su una riga loro, sotto la quota. */
+.tile--lead .tile-bottom { flex-wrap: wrap; row-gap: 4px; }
+.tile--lead .tile-meta { order: 3; flex-basis: 100%; }
 .tile--tall .tile-share { flex-direction: column; align-items: flex-start; gap: 4px; }
 .tile--tall .tile-meta { order: 3; flex-basis: 100%; }
 /* Un disegno di sfondo diverso per ogni tessera, nel colore della tessera. */
@@ -1328,9 +1410,6 @@ table.meta-table { min-width: 0; }
   .tile--tall .tile-bottom { flex-wrap: nowrap; gap: 6px; }
   .mosaic-tile:not(.tile--lead) .tile-meta,
   .mosaic-tile:not(.tile--lead) .tile-share small { display: none; }
-  /* Nella prima tessera i numeri vanno su una riga loro, sotto la quota. */
-  .tile--lead .tile-bottom { flex-wrap: wrap; row-gap: 4px; }
-  .tile--lead .tile-meta { order: 3; flex-basis: 100%; }
 }
 /* Il nome del giocatore porta al suo profilo: si vede che è un link solo al passaggio. */
 .player-link { color: inherit; text-decoration: none; }
@@ -1345,7 +1424,8 @@ table.meta-table { min-width: 0; }
 .matchup-table td { min-width: 52px; border-radius: 6px; background: rgba(255, 255, 255, 0.03); }
 .matchup-table td b, .matchup-table td span { display: block; }
 .matchup-table td span { color: var(--muted); font-size: .75rem; }
-.matchup-table td.mirror { color: var(--soft); }
+.matchup-table td[style] span { color: var(--ink); }
+.matchup-table td.mirror { color: var(--muted); }
 .matchup-note { margin: 8px 0 0; font-size: .82rem; }
 
 /* Tornei online: il nome in gioco (Arena ID) si legge e si copia, e il torneo lo dice. */
@@ -1842,6 +1922,7 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
 .bo-event:has(.row-menu[open]) { position: relative; z-index: 5; }   /* il menu sopra le righe dopo */
 .row-menu > summary { list-style: none; display: grid; place-items: center; min-width: 40px; min-height: 40px;
   font-size: 1.1rem; font-weight: 800; cursor: pointer; }
+table.bo.players .row-menu > summary { height: 36px; min-height: 0; padding-block: 0; line-height: 1; }
 .row-menu > summary::-webkit-details-marker { display: none; }
 .row-menu[open] > summary { border-color: var(--accent); }
 .row-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: max-content; min-width: 220px;
@@ -2078,7 +2159,7 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
     top: anchor(top); right: anchor(right); bottom: anchor(bottom); left: anchor(left); }
   .chips::before { z-index: 1; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-dim); }
   .chips > .chip[aria-pressed="true"] { background: var(--panel); border-color: transparent; }
-  .bo-tabs::before { z-index: -1; border-radius: 8px; background: var(--teal); }
+  .bo-tabs::before { z-index: -1; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-dim); }
   .bo-tabs > .bo-tab.active { background: transparent; border-color: transparent; }
   .bo-nav::before { top: auto; height: 2px; background: var(--accent); }
   .bo-nav > .bo-nav-item.active { border-bottom-color: transparent; }
@@ -2154,3 +2235,30 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
   .thanks-card:not([aria-busy]) > :not(.thanks-icon) { animation: m2f-up 460ms var(--spring) 120ms backwards; }
 }
 .spark { position: fixed; z-index: 60; width: 9px; height: 9px; border-radius: 50%; pointer-events: none; }
+
+/* ── DA TELEFONO: niente di troppo piccolo da toccare ──
+   Dove si tocca col dito, collegamenti e voci hanno almeno una trentina di pixel. */
+@media (pointer: coarse), (max-width: 640px) {
+  .public-auth > a:not(.primary) { display: inline-flex; align-items: center; min-height: 40px; }
+  summary { padding-block: 8px; }
+  .secondary-link, .auth-page .auth-form select { min-height: 32px; }
+  .secondary-link { display: inline-flex; align-items: center; }
+  .chip { min-height: 38px; }
+  .public-footer a { padding: 10px 6px; }
+  .public-footer .lang-select { min-height: 40px; }
+}
+@media (max-width: 640px) {
+  .public-main { padding: 20px 20px 32px; }
+  .section-heading { margin: 8px 0 14px; gap: 10px; }
+  .page-pick :is(input, select) { width: 100%; }
+  /* Una tabella del back-office scorre dentro il suo riquadro, non la pagina. */
+  .bo-wrap table.bo { display: block; min-width: 0; overflow-x: auto; }
+  .bo-head { flex-wrap: wrap; gap: 10px; }
+  .bo-head > .row-actions { justify-content: flex-start; }
+  .reg-card-head { flex-direction: column-reverse; gap: 8px; }
+  .reg-card-badges { justify-content: flex-start; }
+  .card-search { margin-bottom: 12px; }
+  /* I numeri del profilo a due a due: in colonna occupavano tutto lo schermo. */
+  .stats-grid:has(> .metric) { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .metric { padding: 14px; }
+}

@@ -156,7 +156,7 @@ def forgot_password(
             "Se non hai richiesto tu il reset, ignora questa email.",
             sender=Sender.ACCOUNT,
         )
-    return {"detail": "Se l'email è registrata riceverai le istruzioni per il reset."}
+    return {"detail": "Se l'email è registrata, ti abbiamo mandato un link per scegliere una password nuova."}
 
 
 @router.post("/reset-password")
@@ -166,12 +166,12 @@ def reset_password(
 ) -> dict[str, str]:
     checked = verify_reset_token(payload.token)
     if not checked:
-        raise HTTPException(status_code=400, detail="Token non valido o scaduto")
+        raise HTTPException(status_code=400, detail="Il link non è valido o è scaduto: chiedine uno nuovo.")
     user_id, version = checked
     user = db.get(User, user_id)
     # Il link vale una volta sola: dopo il cambio la versione dei token è un'altra.
     if not user or not user.is_active or version != (user.token_version or 0):
-        raise HTTPException(status_code=400, detail="Token non valido o scaduto")
+        raise HTTPException(status_code=400, detail="Il link non è valido o è scaduto: chiedine uno nuovo.")
     user.password_hash = hash_password(payload.new_password)
     user.token_version = (user.token_version or 0) + 1   # fuori chi aveva la sessione aperta
     db.commit()

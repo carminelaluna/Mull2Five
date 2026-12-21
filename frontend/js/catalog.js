@@ -7,9 +7,10 @@
  */
 import { esc } from './escape.js';
 import { gameLabel } from './games.js';
-import { t as tr } from './i18n.js';
+import { getLang, t as tr } from './i18n.js';
 import { TOKEN_KEY, askLogout, getSession, getToken, request, responseError } from './session.js';
 import { tournamentRef } from './tournament-link.js';
+import { dayText } from './when.js';
 
 export const API = '/api';
 // La sessione la tiene session.js: qui si riespongono perché le pagine
@@ -65,8 +66,11 @@ export function fmtDate(iso) {
   return `${d}/${m}/${y}`;
 }
 
+/** Una percentuale nella lingua della pagina: "31,2%", non "31.2%". */
+export const fmtPercent = (n) => `${(+n || 0).toLocaleString(getLang(), { maximumFractionDigits: 1 })}%`;
+
 export function fmtMoney(cents) {
-  return ((+cents || 0) / 100).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+  return ((+cents || 0) / 100).toLocaleString(getLang(), { style: 'currency', currency: 'EUR' });
 }
 
 export async function apiGet(path) {
@@ -201,8 +205,17 @@ export function placeLabel(t) {
 }
 
 
+/** Se c'è posto, detto uguale in home, ricerca, negozi e circuiti. */
+export function seatsText(t) {
+  if (t.source === 'wizards') return tr('Iscrizione in negozio');
+  const over = { running: 'In corso', completed: 'Concluso', cancelled: 'Annullato' }[t.status];
+  if (over) return tr(over);
+  const free = Math.max((t.capacity || 0) - (t.registered_players || 0), 0);
+  if (!free) return tr("Lista d'attesa");
+  return free === 1 ? tr('1 posto') : tr('{n} posti', { n: free });
+}
+
 export function eventTile(t) {
-  const seats = Math.max((t.capacity || 0) - (t.registered_players || 0), 0);
   return `<a class="tile" href="event.html?id=${tournamentRef(t)}" data-vt="t-${esc(tournamentRef(t))}" data-dot="${esc(t.name)}">
     <div class="tile-meta">
       <span class="type-badge type-${esc(t.event_type || 'other')}">${esc(typeLabel(t.event_type))}</span>
@@ -211,15 +224,13 @@ export function eventTile(t) {
     </div>
     <div class="tile-title">${esc(t.name)}</div>
     <div class="tile-meta">
-      <span>${fmtDate(t.starts_on)}${t.start_time ? ` · ${esc(t.start_time)}` : ''}</span>
+      <span>${esc(dayText(t.starts_on))}${t.start_time ? ` · ${esc(t.start_time)}` : ''}</span>
       <span>${esc(t.format)}</span>
     </div>
     <div class="tile-meta">${t.is_online ? '<span class="online-badge">Online</span>' : esc(placeLabel(t) || t.organization_name || '')}</div>
     <div class="tile-foot">
       <span>${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}${earlyBirdOn(t) ? ` <s>${fmtMoney(t.entry_fee_cents)}</s>` : ''}</span>
-      <span style="color:var(--muted)">${esc(t.source === 'wizards' ? tr('Iscrizione in negozio')
-        : t.status === 'completed' ? tr('Concluso')
-        : seats ? tr('{n} posti', { n: seats }) : tr("Lista d'attesa"))}</span>
+      <span style="color:var(--muted)">${esc(seatsText(t))}</span>
     </div>
   </a>`;
 }

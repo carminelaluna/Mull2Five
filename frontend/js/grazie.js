@@ -5,9 +5,10 @@
  * Stripe o PayPal, quando la conferma del pagamento può essere ancora in viaggio.
  */
 import { onReady } from './lang.js';
-import { esc, feeNow, fmtDate, fmtMoney, getSession, updateAuthNav } from './catalog.js';
+import { esc, feeNow, fmtMoney, getSession, updateAuthNav } from './catalog.js';
 import { apiRequest } from './session.js';
 import { t as tr } from './i18n.js';
+import { capital, whenText } from './when.js';
 import { celebrate } from './motion.js';
 import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
@@ -76,7 +77,7 @@ function render(t, reg) {
     : PAID_ONLINE && !paymentError ? tr('Pagamento ricevuto!')
     : missing ? tr('Non sei ancora iscritto')
     : tr('Sei iscritto!');
-  const when = [fmtDate(t.starts_on), t.start_time, t.is_online ? tr('Online') : t.venue].filter(Boolean).join(' · ');
+  const when = [capital(whenText(t, { long: true })), t.is_online ? tr('Online') : t.venue].filter(Boolean).join(' · ');
   const list = steps(t, reg).map(([mark, text, href, label]) => `<li>
       <span class="step-mark" aria-hidden="true">${esc(mark)}</span>
       <span class="step-text">${esc(text)}</span>

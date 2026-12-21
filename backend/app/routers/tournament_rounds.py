@@ -686,11 +686,11 @@ def regenerate_round(
         .options(selectinload(Round.pairings)).order_by(Round.number.desc())
     )
     if not latest:
-        raise HTTPException(status_code=409, detail="Nessun round da rigenerare")
+        raise HTTPException(status_code=409, detail="Nessun turno da rifare")
     if payload.round_id is not None and payload.round_id != latest.id:
         raise HTTPException(status_code=409, detail="Turno bloccato: c'è già un turno successivo")
     if any(p.result and p.player_b_registration_id for p in latest.pairings):
-        raise HTTPException(status_code=409, detail="Il round ha già dei risultati: non rigenerabile")
+        raise HTTPException(status_code=409, detail="Il turno ha già dei risultati: non si può più rifare")
     # Marca assenti come ritirati
     for rid in set(payload.drop_registration_ids):
         reg = db.get(Registration, rid)
@@ -1001,7 +1001,7 @@ def _latest_round_or_404(tournament_id: int, db: Session) -> Round:
         .order_by(Round.number.desc())
     )
     if not rnd:
-        raise HTTPException(status_code=404, detail="Nessun round generato")
+        raise HTTPException(status_code=404, detail="Nessun turno generato")
     return rnd
 
 

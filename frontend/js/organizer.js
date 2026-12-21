@@ -6,7 +6,7 @@
  * ogni postazione vede gli stessi dati in tempo reale (refresh su ogni azione).
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { EVENT_TYPES, RELS, stagesText, toast, typeLabel, updateAuthNav } from './catalog.js';
+import { EVENT_TYPES, fmtPercent, RELS, seatsText, stagesText, toast, typeLabel, updateAuthNav } from './catalog.js';
 import { mountConsole } from './console.js';
 import { renderDeck } from './deck-view.js';
 import { cityInput } from './city-input.js';
@@ -16,6 +16,7 @@ import { bindFormatPicker, formatOptions, formatPicker, formatValue, setFormatVa
 import { gameInfo, gameLabel, loadGames, tiebreakerColumns } from './games.js';
 import './payment-options.js';   // nasconde Stripe e PayPal se sul sito sono spenti
 import { t as tr } from './i18n.js';
+import { dayText, whenText } from './when.js';
 import { $, apiFetch, fmtDate, isScreen, money, session, setScreen, startDraw } from './organizer-common.js';
 import { myLocations, myStore, renderNegozio, setStoreReload } from './organizer-store.js';
 import { renderFieldsEditor } from './organizer-fields.js';
@@ -43,7 +44,7 @@ let _showCancelled = false;  // gli annullati, in fondo alla lista, partono chiu
 /* Le sezioni dentro un evento. Meno di prima: classifica e report erano due
    letture degli stessi dati e stanno insieme sotto "Risultati". */
 const EVENT_TABS = [
-  { id: 'regia',      label: '🎛 Regia' },
+  { id: 'regia',      label: 'Regia' },
   { id: 'giocatori',  label: 'Giocatori' },
   { id: 'annunci',    label: 'Annunci' },
   { id: 'staff',      label: 'Staff' },
@@ -201,7 +202,7 @@ function canStart(t) {
 function startByHand(t, cls = 'mini-button') {
   const role = cls === 'row-menu-item' ? ' role="menuitem"' : '';
   return (t.team_size || 1) <= 1
-    ? `<button class="${cls}"${role} data-act="start-hand" data-id="${t.id}" type="button" title="${esc(tr('Il primo round lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>`
+    ? `<button class="${cls}"${role} data-act="start-hand" data-id="${t.id}" type="button" title="${esc(tr('Il primo turno lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>`
     : '';
 }
 
@@ -220,16 +221,16 @@ function renderCrumb() {
     <button class="bo-back" id="boBack" type="button">${esc(tr('← Eventi'))}</button>
     <div class="bo-crumb-title">
       <strong>${esc(t.name)}</strong>
-      <span class="muted">${esc(t.format)} · ${fmtDate(t.starts_on)} · ${esc(t.registered_players === 1 ? tr('1 iscritto') : tr('{n} iscritti', { n: t.registered_players }))}
-        <span class="pill ${t.status === 'running' ? 'ok' : 'warn'}">${esc(statusLabel(t.status))}</span></span>
+      <span class="muted">${esc(t.format)} · ${esc(whenText(t))} · ${esc(t.registered_players === 1 ? tr('1 iscritto') : tr('{n} iscritti', { n: t.registered_players }))}
+        <span class="pill ${statusTone(t.status)}">${esc(statusLabel(t.status))}</span></span>
     </div>
     <div class="bo-crumb-actions">
       ${startButtons(t)}
-      ${registrationOnly(t) ? '' : `<a class="mini-button" href="display.html?t=${tournamentRef(t)}" target="_blank" rel="noopener">📺 Display</a>`}
-      <a class="mini-button" href="event.html?id=${tournamentRef(t)}" target="_blank" rel="noopener">↗ Pagina pubblica</a>
+      ${registrationOnly(t) ? '' : `<a class="mini-button" href="display.html?t=${tournamentRef(t)}" target="_blank" rel="noopener">${esc(tr('Schermo abbinamenti'))}</a>`}
+      <a class="mini-button" href="event.html?id=${tournamentRef(t)}" target="_blank" rel="noopener">${esc(tr('Pagina pubblica'))} ↗</a>
       ${isClosed(t) ? '' : `<a class="mini-button" href="qr.html?t=${tournamentRef(t)}" target="_blank" rel="noopener"
-         title="${esc(tr('Il QR che apre l\'iscrizione: da stampare per il banco o da condividere'))}">▦ ${esc(tr('QR iscrizione'))}</a>`}
-      ${isClosed(t) ? `<a class="mini-button" href="coverage.html?t=${tournamentRef(t)}" target="_blank" rel="noopener">🖼 Scheda social</a>` : ''}
+         title="${esc(tr('Il QR che apre l\'iscrizione: da stampare per il banco o da condividere'))}">${esc(tr('QR iscrizione'))}</a>`}
+      ${isClosed(t) ? `<a class="mini-button" href="coverage.html?t=${tournamentRef(t)}" target="_blank" rel="noopener">Scheda da pubblicare</a>` : ''}
     </div>`;
   $('#boBack').addEventListener('click', closeEvent);
   crumb.querySelectorAll('[data-act]').forEach(b =>
@@ -304,6 +305,8 @@ const STATUS_LABEL = {
   completed: 'Concluso', cancelled: 'Annullato',
 };
 const statusLabel = (s) => STATUS_LABEL[s] || s;
+// Il colore dice cosa guardare: in corso adesso, o bozza che nessuno vede. Il resto è normale.
+const statusTone = (s) => ({ running: 'ok', draft: 'warn' }[s] || '');
 
 let _console = null;
 
@@ -375,7 +378,6 @@ function canCopy(t) {
 }
 
 function eventCard(t) {
-  const posti = Math.max((t.capacity || 0) - (t.registered_players || 0), 0);
   const series = seriesInfo(t);
   return `
     <article class="bo-event" data-open="${t.id}">
@@ -383,15 +385,17 @@ function eventCard(t) {
         <div class="tile-meta">
           <span class="type-badge type-${esc(t.event_type || 'other')}">${esc(typeLabel(t.event_type))}</span>
           <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span>
-          <span class="pill ${t.status === 'running' ? 'ok' : 'warn'}">${esc(statusLabel(t.status))}</span>
+          <span class="pill ${statusTone(t.status)}">${esc(statusLabel(t.status))}</span>
           ${warnChip(_warnings[t.id])}
           ${series ? `<span class="pill">${esc(tr('Serie {n}/{tot}', { n: series.position, tot: series.total }))}</span>` : ''}
         </div>
         <div class="bo-event-name">${esc(t.name)}</div>
         <div class="tile-meta">
-          <span>${fmtDate(t.starts_on)}${t.start_time ? ' · ' + esc(t.start_time) : ''}</span>
+          <span>${esc(dayText(t.starts_on))}${t.start_time ? ' · ' + esc(t.start_time) : ''}</span>
           <span>${esc(t.format)}</span>
-          <span>${esc(tr('{n}/{tot} iscritti · {liberi} posti', { n: t.registered_players, tot: t.capacity, liberi: posti }))}</span>
+          <span>${esc(isClosed(t) || t.status === 'running'
+            ? tr('{n} giocatori su {tot}', { n: t.registered_players, tot: t.capacity })
+            : tr('{n}/{tot} iscritti · {posti}', { n: t.registered_players, tot: t.capacity, posti: seatsText(t) }))}</span>
         </div>
       </div>
       <div class="bo-event-actions row-actions">
@@ -537,7 +541,7 @@ function openNewEventDialog() {
         <label>Data<input id="nDate" type="date" required /></label>
         <label>Orario inizio<input id="nTime" type="time" required value="20:00" /></label>
         <label>Capienza<input id="nCap" type="number" min="2" value="64" /></label>
-        <label>Entry fee €<input id="nFee" type="number" min="0" step="0.01" value="25" /></label>
+        <label>Quota €<input id="nFee" type="number" min="0" step="0.01" value="25" /></label>
       </div>
       <details class="bo-more">
         <summary>${esc(tr('Opzioni avanzate'))}</summary>
@@ -775,7 +779,7 @@ async function tournamentAction(act, id) {
       if (!await confirmStart(apiFetch, id)) return;
       await apiFetch(`/tournaments/${id}/start${byHand ? '?by_hand=true' : ''}`, { method: 'POST' });
       toast(byHand
-        ? tr('Torneo avviato: ora scrivi gli abbinamenti del primo round.')
+        ? tr('Torneo avviato: ora scrivi gli abbinamenti del primo turno.')
         : tr('Torneo avviato.'));
       await loadTournaments();
       openEvent(id, 'regia');
@@ -1018,7 +1022,7 @@ function playerRow(r) {
       )}
     </td>
     <td>
-      ${cell('', `<button class="mini-button" data-act="drop" data-val="${!r.dropped}" type="button">${esc(r.dropped ? tr('Reintegra') : tr('Drop'))}</button>
+      ${cell('', `<button class="mini-button" data-act="drop" data-val="${!r.dropped}" type="button">${esc(r.dropped ? tr('Reintegra') : tr('Ritira'))}</button>
         ${_byesEditable ? `<select data-byes title="${esc(tr('Bye assegnati: salta i primi turni e li vince'))}">
           ${[0, 1, 2, 3].map((n) => `<option value="${n}"${(r.byes || 0) === n ? ' selected' : ''}>${esc(tr('{n} bye', { n }))}</option>`).join('')}
         </select>` : ''}
@@ -1131,7 +1135,7 @@ function drawGiocatori(t) {
         </p>
       </details>
 
-      <input id="gFilter" placeholder="Filtra per nome, email o tag…" style="width:100%;margin-bottom:10px" />
+      <input id="gFilter" placeholder="${esc(tr('Filtra per nome, email o tag…'))}" aria-label="${esc(tr('Filtra per nome, email o tag…'))}" style="width:100%;margin-bottom:10px" />
       <div class="bulk-bar" id="gBulk" hidden>
         <span id="gBulkCount"></span>
         <button class="secondary" id="gBulkCheckIn" type="button">${esc(tr('Check-in'))}</button>
@@ -2074,15 +2078,15 @@ async function renderClassifica(onScreen) {
       <td><strong>${esc(s.name)}</strong></td>
       <td>${s.points}</td>
       <td>${esc(s.record)}</td>
-      ${columns.map((c) => `<td>${s[c.key] ?? 0}%</td>`).join('')}
+      ${columns.map((c) => `<td>${fmtPercent(s[c.key])}</td>`).join('')}
       ${t.can_manage ? `<td>${prizeCell(prizeOf.get(s.registration_id))}</td>` : ''}
-    </tr>`).join('') || `<tr><td colspan="${5 + columns.length}" class="muted">Nessun dato (genera round e inserisci risultati).</td></tr>`;
+    </tr>`).join('') || `<tr><td colspan="${5 + columns.length}" class="muted">Nessun dato: genera un turno e inserisci i risultati.</td></tr>`;
   let teamHtml = '';
   if ((t.team_size || 1) > 1) {
     const teamRows = await apiFetch(`/tournaments/${t.id}/team-standings`).catch(() => []);
     teamHtml = `<div class="panel" style="margin-bottom:16px"><h3>${esc(tr('Classifica a squadre'))}</h3>
       <table class="bo"><thead><tr><th>#</th><th>${esc(tr('Squadra'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th><th>OMW%</th><th>${esc(tr('Posti vinti'))}</th></tr></thead>
-      <tbody>${teamRows.map((r) => `<tr><td>${r.position}</td><td><strong>${esc(r.name)}</strong></td><td>${r.points}</td><td>${esc(r.record)}</td><td>${r.opponent_match_win_percentage}%</td><td>${r.seat_wins}</td></tr>`).join('')
+      <tbody>${teamRows.map((r) => `<tr><td>${r.position}</td><td><strong>${esc(r.name)}</strong></td><td>${r.points}</td><td>${esc(r.record)}</td><td>${fmtPercent(r.opponent_match_win_percentage)}</td><td>${r.seat_wins}</td></tr>`).join('')
         || `<tr><td colspan="6" class="muted">${esc(tr('Nessun incontro concluso.'))}</td></tr>`}</tbody></table></div>`;
   }
   const html = `${teamHtml}<div class="panel" style="margin-bottom:16px"><h3>${esc(tr('Classifica'))}</h3>
@@ -2143,7 +2147,7 @@ async function renderReport(onScreen) {
       <div class="panel" style="text-align:center"><small class="muted">Tornei</small><div style="font-size:1.5rem;font-weight:bold">${reports.length}</div></div>
     </div>
     <div class="panel"><h3 style="display:flex;justify-content:space-between;align-items:center">Report incassi
-      <button class="secondary" id="repCsv" type="button">${esc(tr('⬇ Scarica CSV'))}</button></h3>
+      <button class="secondary" id="repCsv" type="button">${esc(tr('Scarica CSV'))}</button></h3>
       <table class="bo"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Iscritti'))}</th><th>${esc(tr('Paganti'))}</th><th>${esc(tr('Incasso'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div id="metaBox"></div>`;
   $('#repCsv').addEventListener('click', () => downloadReportCsv(reports));
@@ -2164,10 +2168,10 @@ async function loadMetaStats(tid) {
       <td><strong>${esc(s.archetype)}</strong></td>
       <td>${s.players}</td>
       <td>${s.wins}/${s.losses}/${s.draws}</td>
-      <td>${s.win_rate.toFixed(1)}%</td>
+      <td>${fmtPercent(s.win_rate)}</td>
     </tr>`).join('');
   box.innerHTML = `<div class="panel"><h3>${esc(tr('Statistiche meta'))}</h3>
-    <table class="bo"><thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('Win rate'))}</th></tr></thead>
+    <table class="bo"><thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('% vittorie'))}</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 
@@ -2603,7 +2607,7 @@ async function renderManifestazione(eventId) {
       </div>
       <div class="bo-crumb-actions">
         <button class="mini-button" id="evEdit" type="button">✏ ${esc(tr('Modifica'))}</button>
-        ${ev.is_public ? `<a class="mini-button" href="event-page.html?e=${esc(ev.slug)}" target="_blank" rel="noopener">↗ Pagina pubblica</a>` : ''}
+        ${ev.is_public ? `<a class="mini-button" href="event-page.html?e=${esc(ev.slug)}" target="_blank" rel="noopener">${esc(tr('Pagina pubblica'))} ↗</a>` : ''}
       </div>
     </div>
 
@@ -2800,7 +2804,7 @@ async function renderImpostazioni() {
         <h3>${esc(tr('Iscrizioni e pagamento'))}</h3>
         <div class="bo-grid">
           <label>Capienza<input id="sCap" type="number" min="2" value="${t.capacity}" ${lock('capacity')} /></label>
-          <label>Entry fee €<input id="sFee" type="number" min="0" step="0.01" value="${((t.entry_fee_cents || 0) / 100).toFixed(2)}" ${lock('entry_fee')} /></label>
+          <label>Quota €<input id="sFee" type="number" min="0" step="0.01" value="${((t.entry_fee_cents || 0) / 100).toFixed(2)}" ${lock('entry_fee')} /></label>
           <label class="bo-check" style="grid-column:1"><input id="sAtEvent" type="checkbox" ${checked(t.pay_at_event)} ${lock('pay_at_event')} /> Pagamento al banco</label>
           <label class="bo-check pay-online"><input id="sStripe" type="checkbox" ${checked(t.pay_stripe)} ${lock('pay_stripe')} /> Online Stripe</label>
           <label class="bo-check pay-online"><input id="sPaypal" type="checkbox" ${checked(t.pay_paypal)} ${lock('pay_paypal')} /> Online PayPal</label>
@@ -2824,6 +2828,7 @@ async function renderImpostazioni() {
           <label class="bo-check"><input id="sIds" type="checkbox" ${checked(t.allow_intentional_draws !== false)} /> ${esc(tr('Patte intenzionali'))}</label>
           <label class="bo-check"><input id="sDeck" type="checkbox" ${checked(t.decklist_required)} ${lock('decklist_required')} /> Lista obbligatoria</label>
           <label class="bo-check"><input id="sCheckin" type="checkbox" ${checked(t.check_in_required)} ${lock('check_in_required')} /> ${esc(tr('Check-in obbligatorio'))}</label>
+          <label class="bo-check"><input id="sSelfCheckin" type="checkbox" ${checked(t.self_check_in_enabled)} /> ${esc(tr('I giocatori fanno il check-in da soli'))}</label>
         </div>
       </div>
 
@@ -2887,6 +2892,7 @@ async function renderImpostazioni() {
       allow_intentional_draws: $('#sIds').checked,
       decklist_required: $('#sDeck').checked,
       check_in_required: $('#sCheckin').checked,
+      self_check_in_enabled: $('#sSelfCheckin').checked,
     };
     const save = $('#sSave');
     save.disabled = true;

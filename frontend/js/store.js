@@ -36,6 +36,9 @@ function locationsSection(locations) {
   </section>`;
 }
 
+/** Senza logo, l'iniziale del negozio: un riquadro vuoto sembrava un'immagine rotta. */
+const blankLogo = (name) => `<div class="profile-logo blank" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</div>`;
+
 async function load() {
   const slug = new URLSearchParams(location.search).get('s');
   const host = $('#storeProfile');
@@ -60,7 +63,7 @@ async function load() {
     <div class="profile-head">
       ${o.logo_url
         ? `<img class="profile-logo" src="${esc(o.logo_url)}" alt="${esc(tr('Logo di {nome}', { nome: o.name }))}" />`
-        : '<div class="profile-logo"></div>'}
+        : blankLogo(o.name)}
       <div style="flex:1;min-width:240px">
         <span class="eyebrow">Negozio${o.is_premium ? ' · Premium' : ''}</span>
         <h1>${esc(o.name)}</h1>
@@ -81,12 +84,11 @@ async function load() {
     ${locationsSection(data.locations || [])}
     ${section('Prossimi eventi', data.upcoming, 'Nessun evento in calendario.')}
     ${section('Eventi conclusi', data.past, 'Nessun evento concluso.')}`;
-  // Un logo che non si carica lascia il riquadro vuoto, come chi non ce l'ha.
+  // Un logo che non si carica lascia l'iniziale, come chi non ce l'ha.
   const logo = host.querySelector('img.profile-logo');
   logo?.addEventListener('error', () => {
-    const blank = document.createElement('div');
-    blank.className = 'profile-logo';
-    logo.replaceWith(blank);
+    logo.insertAdjacentHTML('afterend', blankLogo(o.name));
+    logo.remove();
   });
 }
 

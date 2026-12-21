@@ -220,7 +220,7 @@ function staffPanel(org, members) {
   const rows = members.map((m) => {
     const me = String(m.user_id) === String(session.sub);
     const role = owner
-      ? `<select data-member-role="${m.user_id}">${Object.keys(STORE_ROLES).map((r) =>
+      ? `<select data-member-role="${m.user_id}" aria-label="${esc(tr('Ruolo'))}">${Object.keys(STORE_ROLES).map((r) =>
           `<option value="${r}"${r === m.role ? ' selected' : ''}>${esc(storeRoleLabel(r))}</option>`).join('')}</select>`
       : esc(storeRoleLabel(m.role));
     const action = me
@@ -496,7 +496,7 @@ function paymentsPanel(org, pay) {
       </div>
       <form class="pay-row pay-row-form" id="paypalForm">
         <span class="pay-label">PayPal</span>
-        <input id="paypalEmail" type="email" maxlength="254" placeholder="${esc(tr('email del conto PayPal del negozio'))}" value="${esc(pay.paypal_email || '')}" />
+        <input id="paypalEmail" aria-label="${esc(tr('email del conto PayPal del negozio'))}" type="email" maxlength="254" placeholder="${esc(tr('email del conto PayPal del negozio'))}" value="${esc(pay.paypal_email || '')}" />
         <button class="secondary" type="submit">${esc(tr('Salva'))}</button>
       </form>
     </div>
@@ -567,7 +567,7 @@ function apiPanel(org, keys) {
     <div class="table-scroll"><table class="bo"><thead><tr><th>${esc(tr('Nome'))}</th><th>${esc(tr('Chiave'))}</th>
       <th>${esc(tr('Creata'))}</th><th>${esc(tr('Ultimo uso'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <form id="apiKeyForm" class="toolbar" style="margin-top:12px">
-      <input id="apiKeyName" required maxlength="80" placeholder="${esc(tr('A cosa serve, es. Sito del negozio'))}" style="width:280px" />
+      <input id="apiKeyName" aria-label="${esc(tr('A cosa serve, es. Sito del negozio'))}" required maxlength="80" placeholder="${esc(tr('A cosa serve, es. Sito del negozio'))}" style="width:280px" />
       <button class="primary" type="submit">${esc(tr('Crea chiave'))}</button>
     </form>
     <div id="apiKeyNew"></div>

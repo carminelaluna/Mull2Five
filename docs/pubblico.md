@@ -200,7 +200,8 @@ per "Esci da tutti i dispositivi".
 
 ## Le mie iscrizioni
 
-`my-registrations.html`, la scheda Iscrizioni del profilo:
+`my-registrations.html`, la scheda Iscrizioni del profilo. In cima il torneo in
+corso, poi dal più vicino; i conclusi stanno sotto, in "Tornei giocati":
 
 - i tornei a cui sei iscritto, con la quota che devi davvero — early bird e
   codice sconto già contati, col codice accanto — lo stato del pagamento e il
@@ -209,11 +210,13 @@ per "Esci da tutti i dispositivi".
   del turno e, richiudibili, **tutti gli
   abbinamenti** e la **classifica completa**, con la tua riga evidenziata
   (se il torneo non li nasconde);
-- il **check-in** da solo, quando l'organizzatore lo permette;
+- il **check-in**: il pulsante "Fai il check-in" se l'organizzatore ha acceso
+  "I giocatori fanno il check-in da soli" (Impostazioni del torneo), altrimenti
+  la riga dice che si fa al banco. La home ricorda di farlo;
 - la **lista**: si carica, si corregge fino alla scadenza, si sceglie fra
   quelle salvate o si carica da file;
-- il **ritiro** e l'annullamento dell'iscrizione. Si annulla finché il torneo
-  non è iniziato; se avevi pagato e mancano più di 24 ore, il rimborso parte da
+- il **ritiro**, a torneo iniziato, e **Annulla iscrizione**, prima: mai i due
+  pulsanti insieme, perché ritirarsi prima dell'inizio non chiedeva il rimborso; se avevi pagato e mancano più di 24 ore, il rimborso parte da
   solo quando si può: pagato online sul conto della piattaforma, Stripe o
   PayPal lo restituiscono subito. Pagato al banco, sul PayPal del negozio o con
   un rimborso che il fornitore rifiuta, resta **rimborso richiesto** e lo

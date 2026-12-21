@@ -2,6 +2,7 @@ import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.j
 import { esc } from './escape.js';
 import { bestOfLabel, gameInfo, gameLabel } from './games.js';
 import { t as tr } from './i18n.js';
+import { capital, whenText } from './when.js';
 import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js';
 import { earlyBirdOn, feeNow, fmtDate, fmtMoney, toast, updateAuthNav, placeLabel } from './catalog.js';
 import { busy } from './form-state.js';
@@ -72,6 +73,8 @@ function openQr(t) {
   document.querySelector('#qrDialog').showModal();
 }
 
+/** Una voce dei dettagli; `value` è HTML già pronto. */
+const fact = (label, value) => `<div><dt>${esc(label)}</dt> <dd>${value}</dd></div>`;
 
 async function loadEvent() {
   if (!params.get('id')) { document.querySelector('#eventDetail').innerHTML = '<p class="empty">ID torneo mancante.</p>'; return; }
@@ -110,12 +113,14 @@ async function loadEvent() {
         ? `<a class="secondary-link" href="store.html?s=${esc(t.organization_slug)}">${esc(t.organization_name)}</a>`
         : esc(t.organization_name))
       : '';
-    const organizer = imported ? t.organization_name : t.organizer_name;
-    const organizerLine = imported
-      ? (storeLink ? `<p class="muted-text" style="margin:0">${esc(tr('Organizzato da'))} ${storeLink}</p>` : '')
-      : t.organizer_name
-        ? `<p class="muted-text" style="margin:0">${esc(tr('Organizzato da'))} <strong>${esc(t.organizer_name)}</strong>${storeLink ? ` · ${storeLink}` : ''}</p>`
-        : '';
+    // Il negozio di solito porta il nome di chi organizza: due volte lo stesso nome non dice niente.
+    const person = !imported && t.organizer_name && t.organizer_name !== t.organization_name
+      ? `<strong>${esc(t.organizer_name)}</strong>` : '';
+    const by = [person, storeLink].filter(Boolean).join(' · ');
+    const organizerLine = by ? `<p class="muted-text event-by">${esc(tr('Organizzato da'))} ${by}</p>` : '';
+    const where = t.is_online ? tr('Online · {dove}', { dove: platform?.name || '' }) : placeLabel(t);
+    const map = !t.is_online && t.latitude != null && t.longitude != null
+      ? `<a class="secondary-link" href="https://www.openstreetmap.org/?mlat=${t.latitude}&mlon=${t.longitude}" target="_blank" rel="noopener">${esc(tr('Mappa ↗'))}</a>` : '';
 
     document.title = `${t.name} — Mull2Five`;
     document.querySelector('#eventDetail').innerHTML = `${actingBanner()}
@@ -124,18 +129,16 @@ async function loadEvent() {
           <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span>
           <span class="badge">${esc(t.format)}</span>
           <h1 style="margin:8px 0">${esc(t.name)}</h1>
+          <p class="event-when">${esc(capital(whenText(t, { long: true })))}${where ? `<span>${esc(where)} ${map}</span>` : ''}</p>
           ${organizerLine}
-          ${t.is_online
-            ? `<p class="muted-text">${esc(tr('Online · {dove}', { dove: platform?.name || '' }))}</p>`
-            : placeLabel(t) ? `<p class="muted-text">${esc(placeLabel(t))}</p>` : ''}
           ${imported ? `<p class="muted-text locator-note">${esc(tr('Dal Wizards Event Locator: iscrizione e pagamento si fanno presso il negozio.'))}</p>` : ''}
         </div>
-        <div style="display:grid;gap:8px;text-align:right">
+        <div class="event-actions">
           ${imported
-            ? `<a class="primary" id="eventCta" href="${esc(t.external_url)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;padding:10px 18px;border-radius:8px">${esc(tr('Iscriviti presso il negozio ↗'))}</a>`
+            ? `<a class="primary" id="eventCta" href="${esc(t.external_url)}" target="_blank" rel="noopener">${esc(tr('Iscriviti presso il negozio ↗'))}</a>`
             // Concluso: conta com'è finito, anche per chi c'era. Sta qui sotto.
             : t.status === 'completed'
-            ? `<span class="badge">${esc(tr('Torneo concluso'))}</span>`
+            ? `<span class="badge event-state">${esc(tr('Torneo concluso'))}</span>`
             : isReg && myReg.dropped
             // Ritirato a torneo in corso: non gioca più i prossimi turni.
             ? `<span class="badge">${esc(tr('Ritirato'))}</span>`
@@ -145,17 +148,18 @@ async function loadEvent() {
             ? `<span class="badge warn">${esc(tr('Pagamento in corso'))}</span>
                <a class="secondary-link" href="my-registrations.html">${esc(tr('Completa il pagamento'))}</a>`
             : isReg
-            ? `<span class="badge ${myReg.waitlisted ? 'warn' : 'ok'}" style="font-size:1rem">${myReg.waitlisted
-                ? esc(tr("Sei in lista d'attesa")) : '✓ Iscritto'}</span>${deckButton(t, myReg)}`
+            ? `<span class="badge event-state ${myReg.waitlisted ? 'warn' : 'ok'}">${myReg.waitlisted
+                ? esc(tr("Sei in lista d'attesa")) : esc(tr('✓ Iscritto'))}</span>${deckButton(t, myReg)}
+               <a class="secondary" href="my-registrations.html">${esc(tr('Le mie iscrizioni'))}</a>`
             : canReg
               ? `<button class="primary" id="registerBtn" type="button">${full
                 ? esc(tr("Entra in lista d'attesa")) : `${esc(tr('Iscriviti'))}${feeNow(t) ? ` — ${fmtMoney(feeNow(t))}` : ''}`}</button>
-                ${full ? `<span class="badge warn" style="justify-self:start;align-self:flex-start">${esc(tr('Torneo pieno'))}</span>` : ''}`
+                ${full ? `<span class="badge warn event-state">${esc(tr('Torneo pieno'))}</span>` : ''}`
               : !session && aperto
-                ? `<a class="primary" id="eventCta" href="login.html?next=${encodeURIComponent(location.pathname + location.search)}" style="text-align:center;text-decoration:none;padding:10px 18px;border-radius:8px">Accedi per iscriverti</a>`
+                ? `<a class="primary" id="eventCta" href="login.html?next=${encodeURIComponent(location.pathname + location.search)}">Accedi per iscriverti</a>`
                 : `<span class="badge warn">${t.status === 'cancelled' ? 'Annullato' : 'Iscrizioni chiuse'}</span>`}
           ${!imported && aperto
-            ? `<button class="secondary" id="qrOpen" type="button">▦ ${esc(tr('QR iscrizione'))}</button>` : ''}
+            ? `<button class="secondary" id="qrOpen" type="button">${esc(tr('QR iscrizione'))}</button>` : ''}
         </div>
       </div>
 
@@ -163,38 +167,35 @@ async function loadEvent() {
         ? `<section id="eventResults" class="event-results"><p class="empty">${esc(tr('Caricamento…'))}</p></section>` : ''}
 
       <div class="event-info-grid">
-        <div class="panel">
-          <h3>${esc(tr('Dettagli'))}</h3>
-          <dl class="info-dl">
-            <dt>${esc(tr('Data'))}</dt>       <dd>${fmtDate(t.starts_on)}${t.start_time ? ' · ' + esc(t.start_time) : ''}</dd>
-            <dt class="game-detail">${esc(tr('Gioco'))}</dt> <dd class="game-detail">${esc(game?.name || gameLabel(t.game))}</dd>
-            <dt>${esc(tr('Formato'))}</dt>    <dd>${esc(t.format)}</dd>
-            ${t.is_online ? `<dt>${esc(tr('Dove'))}</dt> <dd>${esc(tr('Online · {dove}', { dove: platform?.name || '' }))}</dd>` : ''}
+        <div class="panel event-facts">
+          <h2>${esc(tr('Dettagli'))}</h2>
+          <dl>
+            ${fact(tr('Formato'), esc(t.format))}
+            <div class="game-detail"><dt>${esc(tr('Gioco'))}</dt> <dd>${esc(game?.name || gameLabel(t.game))}</dd></div>
             ${t.structure === 'registration_only'
-              ? `<dt>${esc(tr('Formula'))}</dt> <dd>${esc(tr('Solo iscrizioni, senza turni'))}</dd>`
-              : `<dt>${esc(tr('Match'))}</dt> <dd>${esc(bestOfLabel(t.best_of))}</dd>`}
-            ${(t.team_size || 1) > 1 ? `<dt>${esc(tr('Formula'))}</dt> <dd>${esc(tr('Squadre da {n}', { n: t.team_size }))}</dd>` : ''}
-            ${organizer ? `<dt>${esc(tr('Organizzatore'))}</dt> <dd>${esc(organizer)}</dd>` : ''}
-            <dt>REL</dt>        <dd>${esc(t.rules_enforcement_level || 'Regular')}</dd>
-            <dt>${esc(tr('Entry fee'))}</dt>
+              ? fact(tr('Formula'), esc(tr('Solo iscrizioni, senza turni')))
+              : fact(tr('Partite'), esc(bestOfLabel(t.best_of)))}
+            ${(t.team_size || 1) > 1 ? fact(tr('Formula'), esc(tr('Squadre da {n}', { n: t.team_size }))) : ''}
+            ${fact(tr('Livello (REL)'), esc(t.rules_enforcement_level || 'Regular'))}
+            <div><dt>${esc(tr('Quota'))}</dt>
             <dd>${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}
               ${earlyBirdOn(t)
                 // Senza la data lo sconto sembra il prezzo di sempre, e chi
                 // rimanda scopre la differenza al banco.
                 ? `<span class="badge ok">${esc(tr('Early bird fino al {data}', { data: fmtDate(t.early_bird_until) }))}</span>
                    <span class="col-sub">${esc(tr('poi'))} ${fmtMoney(t.entry_fee_cents)}</span>`
-                : ''}</dd>
+                : ''}</dd></div>
             ${imported
-              ? (t.capacity ? `<dt>${esc(tr('Posti'))}</dt> <dd>${t.capacity}</dd>` : '')
+              ? (t.capacity ? fact(tr('Posti'), t.capacity) : '')
               // Gli iscritti, non i posti liberi: "Posti 0 / 64" su un torneo
               // pieno si legge come "nessuno si e' iscritto". Lo stesso conto
               // che fa il back-office ("0/48 iscritti"). `spots` resta ai suoi
               // due usi veri: il pulsante d'iscrizione e il distintivo "pieno".
-              : `<dt>${esc(tr('Posti'))}</dt> <dd>${t.registered_players || 0} / ${t.capacity}</dd>`}
+              : fact(tr('Iscritti'), esc(tr('{n} su {m}', { n: t.registered_players || 0, m: t.capacity })))}
           </dl>
         </div>
-        ${t.description ? `<div class="panel"><h3>${esc(tr('Descrizione'))}</h3><p>${esc(t.description)}</p></div>` : ''}
-        ${t.refund_policy ? `<div class="panel"><h3>${esc(tr('Policy rimborsi'))}</h3><p>${esc(t.refund_policy)}</p></div>` : ''}
+        ${t.description ? `<div class="panel"><h2>${esc(tr('Descrizione'))}</h2><p class="event-text">${esc(t.description)}</p></div>` : ''}
+        ${t.refund_policy ? `<div class="panel"><h2>${esc(tr('Rimborsi'))}</h2><p class="event-text">${esc(t.refund_policy)}</p></div>` : ''}
       </div>`;
 
     const results = document.querySelector('#eventResults');

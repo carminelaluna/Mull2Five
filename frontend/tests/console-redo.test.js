@@ -105,7 +105,7 @@ describe('correggere un risultato col turno dopo già fatto', () => {
     cut.view.destroy();
 
     const second = await regia([swiss(), round(2, [table(21, 1, 3, 'A'), table(22, 2, 4)], { outdated: true })]);
-    expect(second.notice()).toContain('Round 2');
+    expect(second.notice()).toContain('Turno 2');
     expect(second.notice()).toContain('il prossimo turno ne tiene conto');
     expect(second.noticeButton()).toBe(null);
     second.view.destroy();

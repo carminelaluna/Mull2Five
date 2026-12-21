@@ -170,6 +170,7 @@
 .auth-page .field-error { font-size: .95rem; }
 .auth-page .field-error:empty { display: none; }
 .auth-forgot { margin: 0; }
+.auth-done { margin: 0; padding: 14px 16px; border-radius: 12px; background: rgba(104, 168, 102, .16); color: #dff5dc; line-height: 1.5; }
 .auth-forgot a { display: inline-block; padding: 8px 0; }
 .role-say { display: block; color: var(--ink); font-size: 23px; }
 .auth-page .public-footer { margin-top: clamp(70px, 12vh, 120px); }

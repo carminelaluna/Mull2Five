@@ -356,6 +356,7 @@ class TournamentUpdate(BaseModel):
     top_cut_size: int | None = Field(default=None, ge=2, le=MAX_PLAYERS)
     decklist_required: bool | None = None
     check_in_required: bool | None = None
+    self_check_in_enabled: bool | None = None
     round_timer_minutes: int | None = Field(default=None, ge=1, le=120)
     email_notifications_enabled: bool | None = None
     sanction_id: str | None = Field(default=None, max_length=60)

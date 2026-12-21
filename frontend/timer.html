@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Timer Round — Mull2Five</title>
-    <meta name="description" content="Il timer del round da mostrare in sala." />
+    <title>Timer del turno — Mull2Five</title>
+    <meta name="description" content="Il timer del turno da mostrare in sala." />
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -41,7 +41,7 @@
     <script type="module" src="js/lang.js"></script>
   </head>
   <body>
-    <div id="label">Timer round</div>
+    <div id="label">Timer del turno</div>
     <div id="clock">--:--</div>
     <div id="tablesLeft"></div>
     <div id="hint"></div>
@@ -84,7 +84,7 @@
           name   = d.tournament_name || '';
           endsAt = d.round_ends_at ? new Date(d.round_ends_at) : null;
           label.textContent = d.round_number
-            ? `${name} — Round ${d.round_number}` : (name || 'Timer round');
+            ? `${name} — Turno ${d.round_number}` : (name || 'Timer del turno');
           document.getElementById('tablesLeft').textContent = matchesLeftText(d.matches_left, d.matches_total);
         } catch {}
       }

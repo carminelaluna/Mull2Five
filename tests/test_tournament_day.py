@@ -88,6 +88,17 @@ def test_before_starting_it_says_who_stays_out_and_why(client, org, players):
     assert client.get(f"/api/tournaments/{tid}/start-check", headers=players[0]).status_code == 403
 
 
+def test_players_check_themselves_in_only_when_the_organizer_lets_them(client, org, players):
+    """L'opzione si accende dalle impostazioni: prima la modifica la ignorava in silenzio."""
+    tid = _tournament(client, org, check_in_required=True)
+    _join(client, tid, players[0])
+    assert client.patch(f"/api/tournaments/{tid}/self-check-in", headers=players[0]).status_code == 409
+    saved = client.patch(f"/api/tournaments/{tid}", headers=org, json={"self_check_in_enabled": True})
+    assert saved.json()["self_check_in_enabled"] is True
+    done = client.patch(f"/api/tournaments/{tid}/self-check-in", headers=players[0])
+    assert done.json()["checked_in"] is True
+
+
 def test_a_broken_list_after_the_start_does_not_drop_the_player(client, org, players, db_session):
     tid = _tournament(client, org, decklist_required=True)
     regs = [_join(client, tid, p) for p in players[:2]]

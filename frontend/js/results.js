@@ -3,7 +3,7 @@
  * tabellone e metagame. Sta nella pagina del torneo (event.js), subito sotto il
  * titolo. Si vede solo quello che l'organizzatore ha reso pubblico.
  */
-import { apiGet, fmtDate } from './catalog.js';
+import { apiGet, fmtDate, fmtPercent } from './catalog.js';
 import { renderDeck } from './deck-view.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
@@ -47,13 +47,13 @@ export async function showResults(box, tournamentId) {
   const [winner] = results.standings;
   box.innerHTML = `<div class="panel">
     <h2>${esc(tr('Classifica e liste'))}</h2>
-    <p class="my-standing">${esc(tr('🏆 Vincitore:'))} <strong>${esc(winner.name)}</strong>${winner.archetype ? ` — ${esc(winner.archetype)}` : ''}</p>
+    <p class="my-standing">${esc(tr('Vincitore:'))} <strong>${esc(winner.name)}</strong>${winner.archetype ? ` — ${esc(winner.archetype)}` : ''}</p>
     <p class="results-note">${esc(decksNote(results))}</p>
     <table class="results-table standings-table">
       <thead><tr><th>${esc(tr('Pos.'))}</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Record'))}</th><th></th></tr></thead>
       <tbody>${standingsRows(results)}</tbody>
     </table>
-    <p class="results-share"><a class="secondary-link" href="coverage.html?t=${tournamentRef(results)}">🖼 Scheda da pubblicare ↗</a></p>
+    <p class="results-share"><a class="secondary-link" href="coverage.html?t=${tournamentRef(results)}">Scheda da pubblicare ↗</a></p>
   </div>`;
   box.querySelectorAll('[data-deck]').forEach((row) => row.addEventListener('click', () => {
     showDeck(results.standings.find((s) => String(s.registration_id) === row.dataset.deck), results);
@@ -133,11 +133,11 @@ async function loadMeta(tournamentId, box) {
       </td>
       <td>${r.players}</td>
       <td>${r.wins}/${r.losses}/${r.draws}</td>
-      <td>${r.win_rate}%</td>
+      <td>${fmtPercent(r.win_rate)}</td>
     </tr>`).join('');
   addPanel(box, `<h3>${esc(tr('Metagame'))}</h3>
     <div class="table-scroll"><table class="data-table" style="width:100%">
-      <thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('Win rate'))}</th></tr></thead>
+      <thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('% vittorie'))}</th></tr></thead>
       <tbody>${body}</tbody>
     </table></div>`);
 }

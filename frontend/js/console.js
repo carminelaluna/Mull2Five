@@ -79,8 +79,8 @@ const SHELL = `
     <label>min <input data-el="minutes" type="number" min="1" max="180" value="50" style="width:64px" /></label>
     <button class="primary"   data-el="restart"  type="button">${esc(tr('▶ Avvia / Reset'))}</button>
     <button class="secondary" data-el="stop"     type="button">⏹ Stop</button>
-    <button class="secondary" data-el="extend5"  type="button">+5′ round</button>
-    <button class="secondary" data-el="extend10" type="button">+10′ round</button>
+    <button class="secondary" data-el="extend5"  type="button">+5 min</button>
+    <button class="secondary" data-el="extend10" type="button">+10 min</button>
     <span data-el="roundLabel" style="color:var(--muted)"></span>
   </div>
 
@@ -106,10 +106,10 @@ const SHELL = `
 
   <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
     <button class="primary" data-el="start" type="button" style="display:none">${esc(tr('▶ Avvia torneo'))}</button>
-    <button class="secondary" data-el="startHand" type="button" style="display:none" title="${esc(tr('Il primo round lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>
-    <button class="secondary" data-el="genRound" type="button">${esc(tr('Genera round successivo'))}</button>
-    <button class="secondary" data-el="handRound" type="button">${esc(tr('✎ Round successivo a mano'))}</button>
-    <button class="secondary" data-el="closeTournament" type="button" style="display:none">${esc(tr('🏁 Chiudi torneo'))}</button>
+    <button class="secondary" data-el="startHand" type="button" style="display:none" title="${esc(tr('Il primo turno lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>
+    <button class="secondary" data-el="genRound" type="button">${esc(tr('Genera il turno successivo'))}</button>
+    <button class="secondary" data-el="handRound" type="button">${esc(tr('✎ Turno successivo a mano'))}</button>
+    <button class="secondary" data-el="closeTournament" type="button" style="display:none">${esc(tr('Chiudi torneo'))}</button>
     <button class="secondary" data-el="reopen" type="button" style="display:none">${esc(tr('↩ Riapri torneo'))}</button>
   </div>`;
 
@@ -244,7 +244,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     el('genRound').style.display = canGenerate ? '' : 'none';
     el('genRound').textContent = {
       1: tr('Genera finale'), 2: tr('Genera semifinali'), 4: tr('Genera quarti'), 8: tr('Genera ottavi'),
-    }[matches] || tr('Genera round successivo');
+    }[matches] || tr('Genera il turno successivo');
     el('handRound').style.display = canGenerate && canPairByHand() ? '' : 'none';
   }
 
@@ -252,8 +252,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     if (!screenLinks) { el('screens').innerHTML = ''; return; }
     const ref = tournament ? tournamentRef(tournament) : tid;
     el('screens').innerHTML = `
-      <a class="secondary-link" href="timer.html?t=${ref}" target="_blank" rel="noopener">🖥 Timer schermo</a> ·
-      <a class="secondary-link" href="display.html?t=${ref}" target="_blank" rel="noopener">📺 Display abbinamenti</a>
+      <a class="secondary-link" href="timer.html?t=${ref}" target="_blank" rel="noopener">Timer a schermo</a> ·
+      <a class="secondary-link" href="display.html?t=${ref}" target="_blank" rel="noopener">Schermo abbinamenti</a>
       <small style="color:var(--muted);margin-left:8px">${location.origin}/display.html?t=${ref}</small>`;
   }
 
@@ -263,7 +263,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     try {
       const rnd = await apiFetch(`/tournaments/${tid}/rounds${force ? '?force=true' : ''}`, { method: 'POST' });
       if (rnd?.id) activeRoundId = rnd.id;   // si passa subito al round nuovo
-      toast('Round generato.');
+      toast('Turno generato.');
       await refresh();
     } catch (e) {
       // Oltre i turni svizzeri previsti il backend chiede conferma: 409 EXTRA_SWISS_ROUND.
@@ -281,7 +281,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       if (!await confirmStart(apiFetch, tid)) return;
       await apiFetch(`/tournaments/${tid}/start${byHand ? '?by_hand=true' : ''}`, { method: 'POST' });
       toast(byHand
-        ? tr('Torneo avviato: ora scrivi gli abbinamenti del primo round.')
+        ? tr('Torneo avviato: ora scrivi gli abbinamenti del primo turno.')
         : tr('Torneo avviato.'));
       await refresh();
       onStatusChange?.();
@@ -292,8 +292,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const pending = rounds.at(-1)?.pairings?.filter((p) => p.player_b && !p.result).length || 0;
     const warning = pending
       ? `\n\n${pending === 1
-        ? tr("Attenzione: 1 tavolo dell'ultimo round non ha ancora un risultato.")
-        : tr("Attenzione: {n} tavoli dell'ultimo round non hanno ancora un risultato.", { n: pending })}`
+        ? tr("Attenzione: 1 tavolo dell'ultimo turno non ha ancora un risultato.")
+        : tr("Attenzione: {n} tavoli dell'ultimo turno non hanno ancora un risultato.", { n: pending })}`
       : '';
     if (!window.confirm(`${tr('Chiudere «{nome}»?', { nome: tournament?.name || '' })}${warning}\n\n${
       tr('La classifica resta consultabile, ma non potrai generare altri turni.')}`)) return;
@@ -439,7 +439,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     }
 
     openPairingBoard(host, {
-      title: tr('Round {n}', { n: data.number }),
+      title: tr('Turno {n}', { n: data.number }),
       data,
       played: playedPairs(rounds, data.number),
       onSave: (pairings) => save(pairings),
@@ -480,7 +480,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
      che punto del tabellone si è, e lo dicono i tavoli ancora in gioco. */
   function roundName(round) {
     const fase = round.phase || 'swiss';
-    if (fase === 'swiss') return tr('Round {n}', { n: round.number });
+    if (fase === 'swiss') return tr('Turno {n}', { n: round.number });
     // Anche i bye: con 5 giocatori si gioca un match solo, ma sono i quarti.
     const partite = (round.pairings || []).length;
     return { 1: tr('Finale'), 2: tr('Semifinali'), 4: tr('Quarti'), 8: tr('Ottavi') }[partite]
@@ -655,7 +655,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const tables = el('tables');
     if (!round) {
       tables.innerHTML = `<p class="empty">${esc(tournament?.status === 'running'
-        ? tr('Nessun round: generalo, o scrivi a mano gli abbinamenti.')
+        ? tr('Nessun turno: generalo, o scrivi a mano gli abbinamenti.')
         : tr('Il torneo non è ancora iniziato.'))}</p>`;
       el('roundLabel').textContent = '';
       return;
@@ -757,7 +757,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const storico = deckChecks
       .filter((c) => String(c.registration_id) === String(registrationId))
       .map((c) => `<li>${esc(DC_RESULTS.find((r) => r.value === c.result)?.label || c.result)}
-        ${c.round_number ? `· round ${c.round_number}` : ''}
+        ${c.round_number ? `· turno ${c.round_number}` : ''}
         ${c.note ? `· ${esc(c.note)}` : ''}
         <small style="color:var(--muted)">— ${esc(c.judge_name)}</small></li>`).join('');
 
@@ -827,8 +827,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       { method: 'POST', body: JSON.stringify({ minutes: +el('minutes').value || 50 }) }), 'Timer avviato.'));
   el('stop').addEventListener('click', () => call(
     () => apiFetch(`/tournaments/${tid}/timer/stop`, { method: 'POST' }), 'Timer fermato.'));
-  el('extend5').addEventListener('click', () => call(() => extend(5), '+5 minuti al round.'));
-  el('extend10').addEventListener('click', () => call(() => extend(10), '+10 minuti al round.'));
+  el('extend5').addEventListener('click', () => call(() => extend(5), '+5 minuti al turno.'));
+  el('extend10').addEventListener('click', () => call(() => extend(10), '+10 minuti al turno.'));
   el('start').addEventListener('click', () => startTournament(false));
   el('startHand').addEventListener('click', () => startTournament(true));
   el('genRound').addEventListener('click', () => genRound());

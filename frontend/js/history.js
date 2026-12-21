@@ -3,7 +3,8 @@
  * Ogni torneo porta alla sua pagina, dove ci sono classifica e liste (results.js).
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { apiGet, fmtDate, updateAuthNav } from './catalog.js';
+import { apiGet, updateAuthNav } from './catalog.js';
+import { dayText } from './when.js';
 import { esc } from './escape.js';
 import { tournamentRef } from './tournament-link.js';
 
@@ -31,10 +32,10 @@ function draw() {
         <span class="badge">${esc(t.format)}</span>
       </div>
       <div class="event-card-meta">
-        <span>${fmtDate(t.starts_on?.substring(0, 10))}${t.start_time ? ' · ' + esc(t.start_time) : ''}</span>
+        <span>${esc(dayText(t.starts_on))}${t.start_time ? ' · ' + esc(t.start_time) : ''}</span>
         <span>${t.registered_players} partecipanti</span>
       </div>
-      <span class="primary" style="display:block;text-align:center;padding:8px;border-radius:8px">Vedi risultati →</span>
+      <span class="secondary" style="display:block;text-align:center;padding:8px;border-radius:8px">Vedi risultati →</span>
     </a>`).join('');
 }
 

@@ -8,10 +8,11 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { gameLabel, loadGames } from './games.js';
 import { t as tr } from './i18n.js';
+import { dayText } from './when.js';
 import { morph } from './motion.js';
 import {
   DATE_RANGES, DISTANCES, EVENT_TYPES, FORMATS, RELS,
-  apiGet, askPosition, earlyBirdOn, esc, feeNow, fmtDate, fmtMoney, savedPosition, typeLabel,
+  apiGet, askPosition, earlyBirdOn, esc, feeNow, fmtMoney, savedPosition, seatsText, typeLabel,
   updateAuthNav, placeLabel } from './catalog.js';
 import { monthKey, monthRange, renderMonth } from './month-grid.js';
 import { tournamentRef } from './tournament-link.js';
@@ -123,7 +124,7 @@ function renderFacets(state) {
   const geo = _position
     ? radios('Distanza', 'radius_km', DISTANCES, state.radius_km || '')
     : `<div class="facet"><h3>${esc(tr('Distanza'))}</h3>
-         <button class="chip" id="askGeo" type="button">${esc(tr('📍 Usa la mia posizione'))}</button>
+         <button class="chip" id="askGeo" type="button">${esc(tr('Usa la mia posizione'))}</button>
          <p style="color:var(--muted);font-size:.78rem;margin:8px 0 0">
            Serve la posizione per filtrare per distanza.</p>
        </div>`;
@@ -229,11 +230,6 @@ function summarize(state, total) {
 
 /* ── Risultati ─────────────────────────────────────────────── */
 
-function seatsLeft(t) {
-  const n = Math.max((t.capacity || 0) - (t.registered_players || 0), 0);
-  return n === 1 ? tr('1 posto') : tr('{n} posti', { n });
-}
-
 /* Una ricerca vuota propone cosa fare invece di fermarsi a "Nessun evento":
    allargare il periodo, togliere distanza e filtri, guardare i conclusi o
    seguire un negozio. Ogni proposta è la stessa ricerca con un pezzo cambiato. */
@@ -275,25 +271,25 @@ function renderRows(events, state) {
   body.innerHTML = page.map((t) => `
     <tr data-ref="${tournamentRef(t)}" data-vt="r-${esc(tournamentRef(t))}">
       <td class="col-name">
-        ${esc(t.name)}
+        <a class="row-link" href="event.html?id=${tournamentRef(t)}">${esc(t.name)}</a>
         <span class="col-sub">
           <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span>
           <span class="type-badge type-${esc(t.event_type || 'other')}">${esc(typeLabel(t.event_type))}</span>
+          <span class="only-phone">${esc(t.format)}</span>
           ${esc(t.rules_enforcement_level || '')}
         </span>
       </td>
-      <td>${fmtDate(t.starts_on)}<span class="col-sub">${esc(t.start_time || '')}</span></td>
-      <td>${esc(t.format)}</td>
-      <td>${t.is_online ? '<span class="online-badge">Online</span>' : esc(placeLabel(t) || t.organization_name || '—')}
+      <td class="col-when">${esc(dayText(t.starts_on))}<span class="col-sub">${esc(t.start_time || '')}</span></td>
+      <td class="col-format">${esc(t.format)}</td>
+      <td class="col-where">${t.is_online ? '<span class="online-badge">Online</span>' : esc(placeLabel(t) || t.organization_name || '—')}
         ${t.distance_km != null ? `<span class="col-sub dist-badge">${t.distance_km} km</span>` : ''}</td>
-      <td>${feeNow(t) ? fmtMoney(feeNow(t)) : 'Gratis'}${earlyBirdOn(t) ? ` <s>${fmtMoney(t.entry_fee_cents)}</s>` : ''}
-        <span class="col-sub">${t.source === 'wizards' ? esc(tr('Iscrizione in negozio'))
-          : esc(seatsLeft(t))}</span></td>
+      <td class="col-fee">${feeNow(t) ? fmtMoney(feeNow(t)) : 'Gratis'}${earlyBirdOn(t) ? ` <s>${fmtMoney(t.entry_fee_cents)}</s>` : ''}
+        <span class="col-sub">${esc(seatsText(t))}</span></td>
     </tr>`).join('');
-  body.querySelectorAll('[data-ref]').forEach((tr) =>
-    tr.addEventListener('click', () => {
-      location.href = `event.html?id=${tr.dataset.ref}`;
-    }));
+  // Il nome è un link vero (tastiera, nuova scheda); il resto della riga fa lo stesso.
+  body.querySelectorAll('[data-ref]').forEach((row) => row.addEventListener('click', (event) => {
+    if (!event.target.closest('a')) location.href = `event.html?id=${row.dataset.ref}`;
+  }));
 
   const pages = Math.ceil(events.length / PER_PAGE);
   $('#resultsPagination').innerHTML = pages <= 1 ? '' : `

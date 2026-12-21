@@ -105,6 +105,9 @@ solo il foglio, senza menu) o si scarica in PNG o SVG per i social, e c'è
 a cui porta) con l'indirizzo del sito (`SITE_URL`): un foglio stampato dallo
 staging punta allo staging.
 
+- **Impostazioni** — tutto quello scelto alla creazione, modificabile. Accanto a
+  "Check-in obbligatorio" c'è **I giocatori fanno il check-in da soli**: accende il
+  pulsante in "Le mie iscrizioni" e nell'app.
 - **Giocatori** — una riga per persona: pagamento, check-in, lista, penalità,
   tag. Da qui si iscrive al banco, si importa da file, si tolgono i non
   paganti, si fanno i pod di draft e le squadre. Chi ha annullato in tempo

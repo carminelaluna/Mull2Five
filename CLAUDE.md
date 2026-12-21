@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1081 backend (SQLite e
-PostgreSQL), 204 frontend, 45 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 1082 backend (SQLite e
+PostgreSQL), 210 frontend, 45 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -455,6 +455,13 @@ Le tendine di tutto il sito aperte hanno il tema del sito (`appearance: base-sel
 in `styles.css`), dove il browser lo permette. Restano `<select>`, con due differenze: da
 aperta il fuoco sta sull'`<option>` (si chiede con `closest('select')`, mai `matches`), e
 la larghezza segue la voce scelta, quindi in una fila di righe serve un `min-width`.
+
+Sempre il 21 dicembre, una passata sulle incongruenze, anche questa solo sullo staging. **Le
+stesse cose si scrivono in un posto solo**: le date con `dayText`/`whenText` (`js/when.js`,
+"ven 25 dic"), i posti con `seatsText`, le percentuali con `fmtPercent` (`js/catalog.js`).
+Nell'interfaccia si dice "turno", mai "round", e le etichette non hanno emoji. Le tabelle
+pubbliche da telefono diventano schede (`.events-table`, `.decks-table`, `.history-table`).
+Le pagine della password sono in `js/password.js`, con lo stile dell'accesso.
 
 **Nel back-office chi disegna una schermata comincia da `startDraw`** (`organizer-common.js`)
 e dopo ogni `await` chiede se tocca ancora a lui: con la rete lenta la scheda lasciata a

@@ -151,9 +151,9 @@ describe('il pulsante del turno dopo', () => {
     final.view.destroy();
   });
 
-  it('in svizzera resta "Genera round successivo"', async () => {
+  it('in svizzera resta "Genera il turno successivo"', async () => {
     const { host, view } = await regia([round(1)]);
-    expect(label(host).textContent).toBe('Genera round successivo');
+    expect(label(host).textContent).toBe('Genera il turno successivo');
     view.destroy();
   });
 });

@@ -70,7 +70,9 @@ export function steps(t, r) {
 
   if (t.check_in_required) {
     if (r.checked_in) out.push({ state: 'done', text: tr('Check-in fatto') });
-    else out.push({ state: 'todo', text: t.self_check_in_enabled ? tr('Check-in: lo fai da Le mie iscrizioni') : tr('Check-in al banco, quando arrivi') });
+    else if (t.self_check_in_enabled) {
+      out.push({ state: 'todo', text: tr('Check-in da fare'), action: { href: 'my-registrations.html', label: tr('Fai il check-in') } });
+    } else out.push({ state: 'todo', text: tr('Check-in al banco, quando arrivi') });
   }
   return out;
 }

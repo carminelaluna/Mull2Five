@@ -70,8 +70,8 @@ export function scoreLabel(score) {
 export function tiebreakerColumns(system) {
   if (system === 'onepiece') {
     return [
-      { key: 'match_win_percentage', label: t('Win rate') },
-      { key: 'opponent_match_win_percentage', label: t('Win rate avversari') },
+      { key: 'match_win_percentage', label: t('% vittorie') },
+      { key: 'opponent_match_win_percentage', label: t('% vittorie avversari') },
     ];
   }
   if (system === 'pokemon') {

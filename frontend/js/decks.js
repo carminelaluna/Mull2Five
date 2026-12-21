@@ -87,7 +87,7 @@ function renderList() {
             ${badge(deck)}
           </span>
         </button>`).join('')}</div>`
-      : `<p class="muted" style="margin:0">${esc(tr('Nessuna lista salvata: costruiscine una qui accanto.'))}</p>`}`;
+      : `<p class="muted" style="margin:0">${esc(tr('Nessuna lista salvata: costruiscine una qui.'))}</p>`}`;
   box.querySelectorAll('[data-deck]').forEach((b) => b.addEventListener('click', () => openDeck(+b.dataset.deck)));
 }
 

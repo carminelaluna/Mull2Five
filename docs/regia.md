@@ -30,7 +30,7 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
 - **I tavoli** — una riga per tavolo, ordinati per numero.
 - **La classifica** — sotto i tavoli, richiudibile. È la prima cosa che
   chiedono al banco.
-- **Genera round successivo**, **Round successivo a mano** e **Chiudi torneo**.
+- **Genera il turno successivo**, **Turno successivo a mano** e **Chiudi torneo**.
   Quando tocca al tabellone il primo dice cosa genera ("Genera semifinali",
   "Genera finale"); con la finale in corso resta solo **Chiudi torneo**. L'app
   fa lo stesso dalla 2.1.0.
@@ -110,7 +110,7 @@ sito. Li può scrivere l'organizzatore o il capojudge.
   Regia: il torneo parte senza il primo turno, che si scrive dalla Regia. I
   giocatori ricevono "torneo iniziato", ma non vedono nessun abbinamento finché
   non lo si salva.
-- **✎ Round successivo a mano** — apre il turno nuovo, già riempito come lo
+- **✎ Turno successivo a mano** — apre il turno nuovo, già riempito come lo
   abbinerebbe il sito. Niente è salvato finché non si preme "Salva abbinamenti":
   solo allora il turno esiste e parte l'avviso. Con turni svizzeri in più del
   previsto chiede conferma, come "Genera".
@@ -161,7 +161,7 @@ In svizzera, dal 03/12/2026 (`services/swiss.py`), le regole in ordine sono:
 4. a pari punti decide il caso (prima decidevano gli spareggi).
 
 Il sorteggio è sempre lo stesso finché non cambia niente: il turno proposto da
-**Round successivo a mano** è quello che farebbe **Genera round successivo**.
+**Turno successivo a mano** è quello che farebbe **Genera il turno successivo**.
 Chi ha il bye non occupa un tavolo: gli altri si siedono dal tavolo 1.
 
 **I turni previsti** si contano su tutti quelli che hanno giocato almeno un

@@ -20,7 +20,7 @@ function leaderboardTable(rows, threshold) {
       <td>${r.tournaments_played}</td>
     </tr>`;
   }).join('');
-  return `<table class="results-table">
+  return `<table class="results-table compact-table">
     <thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('Tappe'))}</th></tr></thead>
     <tbody>${body}</tbody>
   </table>`;
@@ -52,8 +52,8 @@ async function load() {
         ${period ? `<div class="tile-meta" style="margin-top:8px"><span>${esc(period)}</span></div>` : ''}
         <div class="profile-stats">
           <div class="profile-stat"><strong>${s.tournament_count}</strong><span>${esc(s.tournament_count === 1 ? tr('tappa') : tr('tappe'))}</span></div>
-          <div class="profile-stat"><strong>${s.points_win}</strong><span>punti vittoria</span></div>
-          <div class="profile-stat"><strong>${s.points_draw}</strong><span>punti pareggio</span></div>
+          <div class="profile-stat"><strong>${s.points_win}</strong><span>${esc(tr('punti a vittoria'))}</span></div>
+          <div class="profile-stat"><strong>${s.points_draw}</strong><span>${esc(tr('punti a pareggio'))}</span></div>
           ${s.points_participation
             ? `<div class="profile-stat"><strong>${s.points_participation}</strong><span>${esc(tr('punti a tappa'))}</span></div>`
             : ''}
