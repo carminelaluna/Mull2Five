@@ -834,6 +834,15 @@ class LeaderboardRowOut(BaseModel):
     discarded: int = 0
 
 
+class MyCircuitOut(BaseModel):
+    """Un circuito in cui gioca chi chiama: la sua posizione e le righe da mostrare."""
+    name: str
+    slug: str
+    position: int
+    points: int
+    leaderboard: list[LeaderboardRowOut] = []
+
+
 class StaffIn(BaseModel):
     email: EmailStr
     role: Literal["head_judge", "scorekeeper", "judge"] = "judge"

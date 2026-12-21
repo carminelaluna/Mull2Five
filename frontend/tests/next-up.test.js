@@ -1,9 +1,9 @@
 /**
- * next-up.test.js — "Il tuo prossimo torneo" in home: quale torneo, quanto
- * manca, e i passi dell'iscrizione nell'ordine in cui si fanno.
+ * next-up.test.js — "Il tuo torneo" in home: quale torneo, i passi
+ * dell'iscrizione nell'ordine in cui si fanno, e il tavolo quando si gioca.
  */
 import { describe, expect, it } from 'vitest';
-import { countdown, pickNext, steps } from '../js/next-up.js';
+import { myTable, pickNext, steps, timeLeft } from '../js/next-up.js';
 
 const NOW = new Date('2026-12-18T10:00:00');
 const row = (tournament, registration = {}) => ({
@@ -33,11 +33,37 @@ describe('pickNext', () => {
   });
 });
 
-describe('countdown', () => {
-  it('giorni e ore, poi ore e minuti, poi "Si comincia"', () => {
-    expect(countdown({ starts_on: '2026-12-20', start_time: '15:00' }, NOW)).toBe('2 g 5 h');
-    expect(countdown({ starts_on: '2026-12-18', start_time: '13:20' }, NOW)).toBe('3 h 20 min');
-    expect(countdown({ starts_on: '2026-12-18', start_time: '09:00' }, NOW)).toBe('Si comincia');
+describe('myTable', () => {
+  const pairing = (extra) => ({
+    table_number: 4, player_a: 'Anna', player_a_registration_id: 1, player_b: 'Bruno', player_b_registration_id: 2,
+    report_status: '', report_reporter_registration_id: null, result: '', ...extra,
+  });
+  const rounds = (extra) => [{ number: 1, pairings: [pairing()] }, { number: 2, ends_at: null, pairings: [pairing(extra)] }];
+
+  it("l'ultimo turno, visto dalla mia parte", () => {
+    expect(myTable(rounds(), 1)).toMatchObject({ round: 2, table: 4, opponent: 'Bruno', done: false });
+    expect(myTable(rounds(), 2).opponent).toBe('Anna');
+    expect(myTable(rounds(), 9)).toBeNull();
+    expect(myTable([], 1)).toBeNull();
+  });
+
+  it('il risultato scritto dall’avversario lo confermo io, non lui', () => {
+    const reported = rounds({ report_status: 'pending', report_reporter_registration_id: 2 });
+    expect(myTable(reported, 1)).toMatchObject({ toConfirm: true, sent: false });
+    expect(myTable(reported, 2)).toMatchObject({ toConfirm: false, sent: true });
+  });
+
+  it('un bye non ha avversario, un risultato confermato chiude il tavolo', () => {
+    expect(myTable(rounds({ player_b: null, player_b_registration_id: null }), 1).opponent).toBe('');
+    expect(myTable(rounds({ result: '2-0' }), 1).done).toBe(true);
+  });
+});
+
+describe('timeLeft', () => {
+  it('minuti e secondi, poi tempo scaduto', () => {
+    const end = '2026-12-18T10:38:12';
+    expect(timeLeft(end, NOW)).toBe('38:12');
+    expect(timeLeft(end, new Date('2026-12-18T10:38:12'))).toBe('tempo scaduto');
   });
 });
 

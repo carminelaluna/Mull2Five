@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mull2Five — Scopri Magic vicino a te</title>
+    <title>Mull2Five — Trova dove giocare a Magic</title>
     <meta name="description" content="Trova tornei di Magic: The Gathering nei negozi vicino a te: FNM, prerelease, RCQ. Iscriviti, carica la lista e segui abbinamenti e classifiche in diretta." />
     <link rel="canonical" href="__SITE_URL__/" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
@@ -14,7 +14,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Mull2Five" />
     <meta property="og:locale" content="it_IT" />
-    <meta property="og:title" content="Mull2Five — Scopri Magic vicino a te" />
+    <meta property="og:title" content="Mull2Five — Trova dove giocare a Magic" />
     <meta property="og:description" content="Trova tornei di Magic: The Gathering nei negozi vicino a te: FNM, prerelease, RCQ. Iscriviti, carica la lista e segui abbinamenti e classifiche in diretta." />
     <meta property="og:url" content="__SITE_URL__/" />
     <meta property="og:image" content="__SITE_URL__/og-image-1200x630.png" />
@@ -25,8 +25,9 @@
     <meta name="twitter:image" content="__SITE_URL__/og-image-1200x630.png" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="home.css" />
   </head>
-  <body>
+  <body class="home-page">
     <header class="public-header">
       <a class="brand" href="index.html">
         <img src="/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" class="brand-logo" />
@@ -41,61 +42,77 @@
       </nav>
       <div class="public-auth" id="publicAuth">
         <a class="secondary-link" href="login.html">Accedi</a>
-        <a class="primary-btn" href="login.html">Registrati</a>
+        <a class="primary-btn" href="login.html#registrati">Registrati</a>
       </div>
     </header>
 
-    <main class="public-main">
-      <!-- Il prossimo torneo di chi è collegato (next-up.js): cosa manca e quanto manca. -->
-      <section class="next-up" id="nextUp" hidden></section>
+    <main class="home-main">
+      <h1 class="say" id="homeTitle">Trova dove giocare a <b>Magic</b></h1>
 
-      <section class="public-hero">
-        <div class="public-hero-copy">
-          <span class="eyebrow">Mull2Five</span>
-          <h1>Scopri Magic vicino a te.</h1>
-          <p>Eventi, negozi e circuiti della tua zona — iscrizione, decklist e pairing in un posto solo.</p>
-          <div class="hero-cta">
-            <a class="primary" href="events.html" data-sticky-cta>Trova un torneo</a>
-            <a class="secondary" href="organizer.html">Organizza un torneo</a>
+      <!-- Le carte (hand.js): una aperta, le altre chiuse di lato. Quelle con
+           hidden le accende app.js a chi servono. -->
+      <div class="hand" id="hand">
+        <section class="hand-card" id="torneo" hidden>
+          <button class="hand-tab" type="button" aria-expanded="false"><b>Il tuo torneo</b><span><strong id="mineFact">…</strong><em id="mineFactText"></em></span></button>
+          <div class="hand-in">
+            <h2 class="say" id="mineSay">Caricamento…</h2>
+            <div class="hand-body" id="mineBody"></div>
+            <div class="hand-end"><span class="hand-note" id="mineNote"></span><a class="btn" id="mineAction" href="my-registrations.html">Tutte le mie iscrizioni</a></div>
           </div>
-          <div class="chips" id="geoBar" style="margin-top:14px"></div>
+        </section>
+
+        <section class="hand-card c-lime" id="gioca">
+          <button class="hand-tab" type="button" aria-expanded="false"><b>Gioca</b><span><strong id="playFact">…</strong><em id="playFactText">tornei in calendario</em></span></button>
+          <div class="hand-in">
+            <h2 class="say" id="playSay">Voglio giocare</h2>
+            <p class="visually-hidden" role="status" id="playCount"></p>
+            <div class="hand-body" id="playFound"><p class="lead">Caricamento…</p></div>
+            <div class="hand-end"><span class="hand-note" id="playMore"></span>
+              <button class="btn quiet" id="playForget" type="button" hidden>Dimentica la mia posizione</button>
+              <a class="btn quiet" id="playAll" href="events.html">Tutti i tornei</a></div>
+          </div>
+        </section>
+
+        <section class="hand-card c-teal" id="metagame">
+          <button class="hand-tab" type="button" aria-expanded="false"><b>Metagame</b><span><strong id="metaFact">…</strong><em id="metaFactText"></em></span></button>
+          <div class="hand-in">
+            <h2 class="say" id="metaSay">Il mazzo da battere</h2>
+            <ul class="bars hand-body" id="metaBars"></ul>
+            <div class="hand-end"><span class="hand-note" id="metaNote"></span><a class="btn" id="metaAll" href="decklists.html">Tutto il metagame</a></div>
+          </div>
+        </section>
+
+        <section class="hand-card c-amber" id="circuiti" hidden>
+          <button class="hand-tab" type="button" aria-expanded="false"><b>Circuiti</b><span><strong id="circuitFact"></strong><em id="circuitFactText"></em></span></button>
+          <div class="hand-in">
+            <h2 class="say" id="circuitSay"></h2>
+            <ol class="bars rank hand-body" id="circuitTable"></ol>
+            <div class="hand-end"><span class="hand-note"></span><a class="btn" id="circuitAll" href="circuits.html">Classifica completa</a></div>
+          </div>
+        </section>
+
+        <section class="hand-card c-lime" id="organizza" hidden>
+          <button class="hand-tab" type="button" aria-expanded="false"><b>Organizza</b><span><strong aria-hidden="true">+</strong><em>un torneo</em></span></button>
+          <div class="hand-in">
+            <h2 class="say" id="runSay"></h2>
+            <div class="hand-body"><ol class="rounds" id="runRounds"></ol><p class="lead" id="runNote"></p></div>
+            <div class="hand-end"><a class="btn quiet" id="runMine" href="organizer.html?sezione=eventi">I miei tornei</a><a class="btn" id="runCreate" href="organizer.html">Crea questo torneo</a></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="home-part split" id="avvisi">
+        <div>
+          <h2 class="say" id="noticeSay">Ti avvisiamo sul telefono</h2>
+          <p class="lead">Arriva anche con il sito chiuso. Se te lo perdi, lo ritrovi nella campanella in alto.</p>
+          <p class="home-links"><a class="btn quiet" href="tester.html">App Android</a><a class="btn quiet" href="iphone.html">Mettilo su iPhone</a></p>
         </div>
+        <div class="push" role="status"><img src="/favicon.svg" alt="" width="46" height="46" /><strong id="pushTitle"></strong><small>adesso</small><p id="pushText"></p></div>
       </section>
 
-      <!-- Il metagame: dopo le iscrizioni è quello che chi gioca cerca di più. -->
-      <section class="rail" id="metaSection" hidden>
-        <div class="rail-head">
-          <h2 id="metaTitle">Metagame</h2>
-          <a class="rail-all" id="metaAll" href="decklists.html">Tutto il metagame →</a>
-        </div>
-        <div class="meta-bars" id="metaBars"></div>
-        <p class="meta-note" id="metaNote"></p>
-      </section>
-
-      <section class="rail">
-        <div class="rail-head">
-          <h2>Eventi</h2>
-          <a class="rail-all" id="eventsAll" href="events.html">Tutti gli eventi →</a>
-        </div>
-        <div class="chips" id="eventsChips"></div>
-        <div class="rail-scroll" id="eventsRail"></div>
-      </section>
-
-      <section class="rail" id="seriesSection">
-        <div class="rail-head">
-          <h2>Circuiti</h2>
-          <a class="rail-all" href="circuits.html">Tutti i circuiti →</a>
-        </div>
-        <div class="rail-scroll" id="seriesRail"></div>
-      </section>
-
-      <section class="rail">
-        <div class="rail-head">
-          <h2>Negozi</h2>
-          <a class="rail-all" href="stores.html">Tutti i negozi →</a>
-        </div>
-        <div class="chips" id="storesChips"></div>
-        <div class="rail-scroll" id="storesRail"></div>
+      <section class="home-part" id="account">
+        <h2 class="say">Per iscriverti serve solo <b>un account</b></h2>
+        <p class="home-links"><a class="btn" href="login.html#registrati">Registrati</a><a class="btn quiet" href="login.html">Accedi</a></p>
       </section>
     </main>
 

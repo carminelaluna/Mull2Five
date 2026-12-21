@@ -77,7 +77,7 @@ export function countUp(el, to, { format = (n) => String(Math.round(n)), duratio
 }
 
 /* La luce che segue il puntatore: solo col mouse, un aggiornamento per frame. */
-const LIT = '.tile, .next-up, .meta-bars, .bo-event, .card-tile';
+const LIT = '.tile, .bo-event, .card-tile';
 let pending = null;
 
 function follow(event) {

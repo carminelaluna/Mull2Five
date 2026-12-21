@@ -1,5 +1,6 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { busy, clearErrors, fieldError } from './form-state.js';
+import { sentence, strong } from './home-text.js';
 import { t } from './i18n.js';
 import {
   apiRequest,
@@ -37,18 +38,38 @@ onReady(() => {
   const googleBtn   = document.querySelector('#googleBtn');
   const googleLabel = document.querySelector('#googleLabel');
 
+  /* La frase grande dice perché si entra: l'iscrizione lasciata a metà, il
+     back-office, o il primo torneo. */
+  const [nextPage, nextQuery] = (NEXT || '').split('?');
+  const signingUp = nextPage === 'event.html' && new URLSearchParams(nextQuery).has('iscriviti');
+  const roleSelect = document.querySelector('#regRole');
+  function say() {
+    const registering = !formReg.classList.contains('hidden');
+    const organizes = registering ? roleSelect.value === 'organizer' : nextPage === 'organizer.html';
+    const goal = signingUp && !organizes ? t('completa l’iscrizione al torneo')
+      : organizes ? (registering ? t('organizza il tuo primo torneo') : t('gestisci i tuoi tornei'))
+        : registering ? t('iscriviti al primo torneo') : t('torna a giocare');
+    document.querySelector('#authSay').innerHTML = sentence(
+      registering ? t('Crea un account e {cosa}') : t('Entra e {cosa}'), { cosa: strong(goal) });
+  }
+
   tabLogin.addEventListener('click', () => {
     tabLogin.classList.add('active'); tabRegister.classList.remove('active');
     formLogin.classList.remove('hidden'); formReg.classList.add('hidden');
     document.querySelector('#errLogin').textContent = '';
     googleLabel.textContent = t('Accedi con Google');
+    say();
   });
   tabRegister.addEventListener('click', () => {
     tabRegister.classList.add('active'); tabLogin.classList.remove('active');
     formReg.classList.remove('hidden'); formLogin.classList.add('hidden');
     document.querySelector('#errRegister').textContent = '';
     googleLabel.textContent = t('Registrati con Google');
+    say();
   });
+  roleSelect.addEventListener('change', say);
+  // "Registrati" porta a login.html#registrati: si apre già la scheda giusta.
+  if (location.hash === '#registrati') tabRegister.click(); else say();
 
   formLogin.addEventListener('submit', async e => {
     e.preventDefault();
@@ -164,6 +185,7 @@ onReady(() => {
       formReg.classList.add('hidden');
       googleBox.classList.add('hidden');
       formGoogle.classList.remove('hidden');
+      document.querySelector('#authSay').innerHTML = sentence(t('Manca {cosa}'), { cosa: strong(t('solo un passo')) });
       document.querySelector('#googleEmail').textContent = result.signup_email || '';
       document.querySelector('#googleName').value = result.signup_name || '';
     } catch (err) {

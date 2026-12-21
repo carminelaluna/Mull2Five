@@ -1,15 +1,15 @@
 /**
- * next-up.js — "Il tuo prossimo torneo", in cima alla home di chi è collegato.
+ * next-up.js — La carta "Il tuo torneo" della home, per chi è collegato.
  *
  * Il primo feedback dei tester (18/12/2026) era che il sito è macchinoso: per
  * sapere se mancava il pagamento o la lista bisognava aprire il profilo e poi
- * "Iscrizioni". Qui c'è il torneo più vicino (o quello in corso) con quanto
- * manca all'inizio e i passi, in ordine: iscrizione, quota, lista, check-in.
- * Ogni passo da fare porta dove si fa, in "Le mie iscrizioni".
+ * "Iscrizioni". Qui c'è il torneo più vicino con i passi, in ordine: iscrizione,
+ * quota, lista, check-in, e ogni passo da fare porta dove si fa. Durante il
+ * torneo la carta dice il tavolo, l'avversario e quanto manca alla fine del turno.
  */
-import { apiGet, esc, feeNow, fmtDate, fmtMoney, placeLabel } from './catalog.js';
+import { apiGet, esc, feeNow, fmtMoney } from './catalog.js';
+import { dayText, daysTo, sentence, strong, whenText, whereText } from './home-text.js';
 import { t as tr } from './i18n.js';
-import { getSession } from './session.js';
 import { tournamentRef } from './tournament-link.js';
 
 const OPEN = ['published', 'running'];
@@ -29,22 +29,16 @@ function today(now = new Date()) {
     Uno in calendario con la data passata non è "il prossimo": è un torneo mai
     avviato, che fra tre giorni finisce fra i conclusi (never_started.py). */
 export function pickNext(rows, now = new Date()) {
+  return upcoming(rows, now)[0] || null;
+}
+
+function upcoming(rows, now = new Date()) {
   const day = today(now);
   const open = rows.filter(({ tournament: t, registration: r }) => OPEN.includes(t.status) && !r.dropped
     && (t.status === 'running' || String(t.starts_on).slice(0, 10) >= day));
   open.sort((a, b) => (b.tournament.status === 'running') - (a.tournament.status === 'running')
     || startsAt(a.tournament) - startsAt(b.tournament));
-  return open[0] || null;
-}
-
-/** Quanto manca, in breve: "2 g 5 h", "3 h 20 min", "Si comincia". */
-export function countdown(t, now = new Date()) {
-  const minutes = Math.floor((startsAt(t) - now) / 60000);
-  if (minutes <= 0) return tr('Si comincia');
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  if (days) return tr('{g} g {h} h', { g: days, h: hours });
-  return tr('{h} h {m} min', { h: hours, m: minutes % 60 });
+  return open;
 }
 
 /** I passi dell'iscrizione: fatto, da fare (con dove si fa) o solo un avviso. */
@@ -92,55 +86,116 @@ function renderStep(step, number) {
   return `<li class="step ${step.state}" style="--i:${number}">${mark}<span class="step-text">${esc(step.text)}</span>${action}</li>`;
 }
 
-export function renderNextUp(host, row) {
+/* ── La carta ─────────────────────────────────────────────── */
+
+const $ = (s) => document.querySelector(s);
+const REFRESH = 30000;      // il turno nuovo, senza ricaricare la pagina
+
+function show({ say, body, note = '', action, fact, factText }) {
+  $('#mineSay').innerHTML = say;
+  $('#mineBody').innerHTML = body;
+  $('#mineNote').textContent = note;
+  $('#mineAction').textContent = action.label;
+  $('#mineAction').href = action.href;
+  $('#mineFact').textContent = fact;
+  $('#mineFactText').textContent = factText;
+}
+
+/** Il proprio tavolo nell'ultimo turno: numero, avversario, e a che punto è il risultato. */
+export function myTable(rounds, registrationId) {
+  const round = rounds.at(-1);
+  const pairing = round?.pairings.find((p) =>
+    p.player_a_registration_id === registrationId || p.player_b_registration_id === registrationId);
+  if (!pairing) return null;
+  const first = pairing.player_a_registration_id === registrationId;
+  const reporter = pairing.report_reporter_registration_id;
+  return {
+    round: round.number,
+    table: pairing.table_number,
+    opponent: (first ? pairing.player_b : pairing.player_a) || '',
+    endsAt: round.ends_at,
+    done: !!pairing.result,
+    // L'avversario ha già scritto il risultato: tocca a me confermarlo.
+    toConfirm: pairing.report_status === 'pending' && reporter != null && reporter !== registrationId,
+    sent: pairing.report_status === 'pending' && reporter === registrationId,
+  };
+}
+
+/** "38:12", o "tempo scaduto" quando il turno è finito. */
+export function timeLeft(endsAt, now = Date.now()) {
+  const seconds = Math.floor((new Date(endsAt) - now) / 1000);
+  if (!(seconds > 0)) return tr('tempo scaduto');
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function showLive(t, mine) {
+  const goOn = { label: tr('Turno, tavolo e risultato'), href: 'my-registrations.html' };
+  if (!mine || mine.done || !mine.opponent) {
+    show({
+      say: !mine ? sentence(tr('Il tuo torneo è {stato}'), { stato: strong(tr('già iniziato')) })
+        : mine.done ? sentence(tr('Hai finito il {turno}'), { turno: strong(tr('turno {n}', { n: mine.round })) })
+          : sentence(tr('Nel turno {n} {riposi}'), { n: esc(mine.round), riposi: strong(tr('riposi')) }),
+      body: `<p class="lead">${esc(mine && !mine.done
+        ? tr('Siete dispari: per te vale come una vittoria.') : tr('Quando esce il prossimo tavolo lo trovi qui.'))}</p>`,
+      note: t.name, action: goOn, fact: mine ? mine.round : '…', factText: tr('turno in corso'),
+    });
+    return;
+  }
+  show({
+    say: sentence(tr('Sei al tavolo {tavolo} contro {nome}'), { tavolo: strong(mine.table), nome: strong(mine.opponent) }),
+    body: `<div class="seat"><div class="seat-table">${esc(mine.table)}</div><dl>
+        ${mine.endsAt ? `<div><dt>${esc(tr('Mancano'))}</dt><dd data-ends="${esc(mine.endsAt)}">${esc(timeLeft(mine.endsAt))}</dd></div>` : ''}
+        <div><dt>${esc(tr('Turno'))}</dt><dd>${esc(mine.round)}</dd></div>
+        <div><dt>${esc(tr('Risultato'))}</dt><dd>${esc(mine.toConfirm ? tr('da confermare') : mine.sent ? tr('inviato') : tr('da segnare'))}</dd></div>
+      </dl></div>`,
+    note: t.name,
+    action: { ...goOn, label: mine.toConfirm ? tr('Conferma il risultato') : mine.sent ? goOn.label : tr('Segna il risultato') },
+    fact: mine.table, factText: tr('il tuo tavolo'),
+  });
+}
+
+function showNext(rows) {
+  const { tournament: t, registration: r } = rows[0];
+  const days = daysTo(t.starts_on);
+  const where = whereText(t);
+  const later = rows.slice(1, 3).map(({ tournament: o }) => `<li><a href="event.html?id=${encodeURIComponent(tournamentRef(o))}">
+      <span>${esc(dayText(o.starts_on))}</span>${esc(o.name)}</a></li>`).join('');
+  show({
+    say: sentence(tr('Il tuo prossimo torneo è {quando}'), { quando: strong(whenText(t, { long: true })) }),
+    body: `<p class="mine-name"><b>${esc(t.name)}</b>${where ? `<span>${esc(where)}</span>` : ''}</p>
+      <ol class="next-up-steps">${steps(t, r).map((step, i) => renderStep(step, i + 1)).join('')}</ol>
+      ${later ? `<p class="also">${esc(tr('Poi'))}</p><ul class="mine-later">${later}</ul>` : ''}`,
+    action: { label: tr('Apri il torneo'), href: `event.html?id=${encodeURIComponent(tournamentRef(t))}` },
+    fact: days > 0 ? days : tr('oggi'),
+    factText: days > 1 ? tr('giorni al torneo') : days === 1 ? tr('giorno al torneo') : tr('si gioca'),
+  });
+}
+
+function showNothing() {
+  show({
+    say: sentence(tr('Non sei iscritto a {cosa}'), { cosa: strong(tr('nessun torneo')) }),
+    body: `<p class="lead">${esc(tr('Quando ti iscrivi, qui trovi il giorno, cosa manca e il tuo tavolo.'))}</p>`,
+    action: { label: tr('Tutte le mie iscrizioni'), href: 'my-registrations.html' },
+    fact: 0, factText: tr('iscrizioni'),
+  });
+}
+
+async function followLive(row) {
   const { tournament: t, registration: r } = row;
-  const live = t.status === 'running';
-  const when = `${fmtDate(t.starts_on)}${t.start_time ? ` · ${esc(t.start_time)}` : ''}`;
-  const where = placeLabel(t) || t.organization_name || '';
-  host.innerHTML = `
-    <div class="next-up-head">
-      <div>
-        <span class="eyebrow">${esc(live ? tr('Il tuo torneo è in corso') : tr('Il tuo prossimo torneo'))}</span>
-        <h2>${esc(t.name)}</h2>
-        <p class="muted">${when}${where ? ` · ${esc(where)}` : ''}</p>
-      </div>
-      ${live
-        ? `<span class="next-up-live"><span class="live-dot" aria-hidden="true"></span>${esc(tr('In corso'))}</span>`
-        : `<div class="next-up-count"><strong data-countdown>${esc(countdown(t))}</strong><span>${esc(tr("all'inizio"))}</span></div>`}
-    </div>
-    ${live ? '' : `<ol class="next-up-steps">${steps(t, r).map((step, i) => renderStep(step, i + 1)).join('')}</ol>`}
-    <div class="next-up-actions">
-      ${live
-        ? `<a class="primary" href="my-registrations.html">${esc(tr('Turno, tavolo e risultato'))}</a>`
-        : `<a class="primary" href="event.html?id=${encodeURIComponent(tournamentRef(t))}">${esc(tr('Apri il torneo'))}</a>`}
-      <a class="secondary-link" href="my-registrations.html">${esc(tr('Tutte le mie iscrizioni'))}</a>
-    </div>`;
-  host.hidden = false;
-  tick(host, t);
-}
-
-/* Il conto alla rovescia va avanti da solo, e la cifra che cambia sale al suo
-   posto (app.css, .ticked). */
-let _timer = null;
-function tick(host, t) {
-  clearInterval(_timer);
-  const el = host.querySelector('[data-countdown]');
-  if (!el) return;
-  _timer = setInterval(() => {
-    const text = countdown(t);
-    if (text === el.textContent) return;
-    el.textContent = text;
-    el.classList.remove('ticked');
-    void el.offsetWidth;   // riparte l'animazione
-    el.classList.add('ticked');
-  }, 20000);
-}
-
-/** In home: la scheda c'è solo per chi è collegato e ha un torneo davanti. */
-export async function loadNextUp(host) {
-  if (!host || !getSession()) return;
   try {
-    const row = pickNext(await apiGet('/tournaments/me/registrations'));
-    if (row) renderNextUp(host, row);
-  } catch { /* senza la scheda la home resta com'era */ }
+    showLive(t, myTable(await apiGet(`/tournaments/${t.id}/my-pairings`), r.id));
+  } catch { showLive(t, null); }
+}
+
+/** Riempie la carta. Vero se c'è un torneo in corso o in calendario. */
+export async function loadMine(registrations) {
+  const rows = upcoming(registrations);
+  if (!rows.length) { showNothing(); return false; }
+  if (rows[0].tournament.status !== 'running') { showNext(rows); return true; }
+  await followLive(rows[0]);
+  setInterval(() => { if (!document.hidden) followLive(rows[0]); }, REFRESH);
+  setInterval(() => document.querySelectorAll('[data-ends]').forEach((el) => {
+    el.textContent = timeLeft(el.dataset.ends);
+  }), 1000);
+  return true;
 }

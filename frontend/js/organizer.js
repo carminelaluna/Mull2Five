@@ -112,7 +112,20 @@ async function init() {
   // sennò il negozio nasce col primo torneo, col nome dell'account.
   else if (!section && session.role === 'organizer' && !_myStores.size && !_tournaments.length) {
     document.querySelector('.bo-nav-item[data-section="negozio"]').click();
-  } else render();
+  } else {
+    render();
+    if (params.has('nuovo')) newEventFromHome(params);
+  }
+}
+
+/* Dalla home, "Crea questo torneo": il modulo si apre con le scelte già scritte. */
+async function newEventFromHome(params) {
+  history.replaceState(null, '', location.pathname);   // ricaricando non si riapre
+  openNewEventDialog();
+  await loadGames();   // i formati della tendina arrivano da lì
+  if (params.get('formato')) setFormatValue('nFormat', params.get('formato'));
+  if (params.get('giocatori')) $('#nCap').value = params.get('giocatori');
+  if (params.get('ora')) $('#nTime').value = params.get('ora');
 }
 
 const STAFF_LABEL = { head_judge: 'capojudge', scorekeeper: 'scorekeeper', judge: 'judge' };

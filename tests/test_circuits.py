@@ -283,3 +283,46 @@ def test_leaderboard_queries_do_not_grow_with_tournaments(client, db_session):
     many = count()
     assert many == few, f"2 tornei: {few} query, 6 tornei: {many}"
     assert _board(client, circuit["id"])["anna9"]["titles"] == 6
+
+
+def test_my_circuits_say_where_i_stand(client):
+    org = _login(client, "lega-org11@example.com", role="organizer")
+    anna, bruno = _login(client, "anna11@example.com"), _login(client, "bruno11@example.com")
+    circuit = _circuit(client, org, points_participation=1)
+    played = _played(client, org, [anna, bruno], winner="anna11")
+    client.post(f"/api/seasons/{circuit['id']}/tournaments", headers=org, json={"tournament_ids": [played]})
+
+    def mine(headers):
+        answer = client.get("/api/seasons/me/standings", headers=headers)
+        assert answer.status_code == 200, answer.text
+        return answer.json()
+
+    assert client.get("/api/seasons/me/standings").status_code == 401
+    [second] = mine(bruno)
+    assert (second["name"], second["slug"]) == ("Lega di prova", circuit["slug"])
+    assert (second["position"], second["points"]) == (2, 1)
+    assert [row["player_name"] for row in second["leaderboard"]] == ["anna11", "bruno11"]
+    assert mine(org) == []                                     # chi non ci gioca non ha posizione
+
+    # Solo iscritto a una tappa futura: non è ancora in classifica.
+    carla = _login(client, "carla11@example.com")
+    future = _tournament(client, org)
+    client.post(f"/api/seasons/{circuit['id']}/tournaments", headers=org, json={"tournament_ids": [future]})
+    joined = client.post(f"/api/tournaments/{future}/registrations", json={"wizards_account": "12345678"}, headers=carla)
+    assert joined.status_code == 201, joined.text
+    assert mine(carla) == []
+
+    client.post(f"/api/seasons/{circuit['id']}/close", headers=org)
+    assert mine(anna) == []                                    # un circuito chiuso non è più "in corso"
+
+
+def test_my_circuits_keep_my_row_even_far_from_the_top(client, monkeypatch):
+    from backend.app.routers import seasons
+    monkeypatch.setattr(seasons, "MY_CIRCUIT_ROWS", 1)
+    org = _login(client, "lega-org12@example.com", role="organizer")
+    anna, bruno = _login(client, "anna12@example.com"), _login(client, "bruno12@example.com")
+    circuit = _circuit(client, org)
+    played = _played(client, org, [anna, bruno], winner="anna12")
+    client.post(f"/api/seasons/{circuit['id']}/tournaments", headers=org, json={"tournament_ids": [played]})
+    [row] = client.get("/api/seasons/me/standings", headers=bruno).json()[0]["leaderboard"]
+    assert (row["position"], row["player_name"]) == (2, "bruno12")

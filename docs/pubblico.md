@@ -5,16 +5,26 @@ tutti i giorni.
 
 ## Trovare un torneo
 
-- **Home** — in quest'ordine (dal 18/12/2026, ramo `frontend-fase-1`): per chi
-  è collegato **il tuo prossimo torneo**, cioè quello in corso o il primo in
-  calendario, con quanto manca e i passi dell'iscrizione (iscritto, quota, lista,
-  check-in), ognuno col pulsante che porta dove si fa (`js/next-up.js`); poi il
-  **metagame** del formato più giocato, i cinque archetipi principali degli
-  ultimi 30 giorni (90 o un anno se il mese è vuoto); poi eventi e circuiti della
-  zona; **i negozi per ultimi**. Una fila vuota propone dove guardare: tutto il
-  mese, la ricerca su tre mesi, i tornei conclusi. Lo stesso fa la ricerca degli
-  eventi senza risultati: allargare il periodo, togliere distanza o filtri, i
-  conclusi, i negozi vicini.
+- **Home** (rifatta il 21/12/2026, **per ora solo sullo staging**) — una mano di
+  carte, una aperta e le altre chiuse di lato (sul telefono una sotto l'altra);
+  ognuna è una frase, e le parole sottolineate si cambiano. Ci stanno solo le cose
+  per giocare e il metagame, e **cambia con chi guarda**:
+  - **chi non è entrato** ha **Gioca** ("Voglio giocare a *Modern* *questa
+    settimana* *vicino a me*", coi tornei dei prossimi tre mesi e "Iscriviti") e
+    **Metagame** ("In *Modern* il mazzo da battere è…", coi cinque mazzi più
+    giocati negli ultimi 30 giorni, 90 o un anno se il mese è vuoto);
+  - **chi è entrato** ha in più **Il tuo torneo**: durante il torneo il tavolo,
+    l'avversario e quanto manca; prima, il giorno e i passi che restano (quota,
+    lista, check-in). **Circuiti** compare a chi è già in classifica in un circuito
+    in corso, con la sua posizione (`GET /api/seasons/me/standings`);
+  - **chi organizza** ha anche **Organizza**: formato, giocatori e ora danno gli
+    orari dei turni, e "Crea questo torneo" apre il back-office col modulo già
+    riempito.
+
+  Sotto, gli avvisi sul telefono (spariscono a chi li ha accesi su quel browser) e,
+  per chi non è entrato, l'invito ad aprire un account. Le carte sono in `js/hand.js`,
+  le frasi in `js/home-text.js`, lo stile in `home.css`. La carta si può chiedere
+  dall'indirizzo: `index.html#carta-metagame`.
 - **Il movimento** (stesso ramo): cambiando pagina restano ferme intestazione e
   barra in basso e il pallino della barra scivola sulla voce nuova; cambiando un
   filtro le schede scivolano al posto nuovo invece di ricaricarsi (`js/motion.js`).
@@ -162,7 +172,8 @@ senza accesso passa dal login e torna lì.
 ## Il profilo e le sue schede
 
 **Dal 18/12/2026 (ramo `frontend-fase-1`)** in alto ci sono Eventi, Iscrizioni,
-Metagame, Circuiti, Organizza (solo per lo staff) e Negozi, in quest'ordine, e
+Metagame, Circuiti, Organizza (solo per lo staff: dal 21/12/2026 non la vede nemmeno
+chi non è entrato) e Negozi, in quest'ordine, e
 dopo l'accesso un pulsante col proprio nome apre il **menu dell'account**:
 Profilo e statistiche, Le mie iscrizioni, Le mie liste, Account e lingua,
 Segnalazioni, Organizza (solo staff) ed Esci (`accountMenu` in `js/catalog.js`).
@@ -226,9 +237,12 @@ per "Esci da tutti i dispositivi".
 
 ## Entrare: password o Google
 
-`login.html` ha le due schede, **Accedi** e **Registrati**, e sotto, dopo un
-"oppure", il bottone **Accedi con Google** (o **Registrati con Google**, a
-seconda della scheda). Il bottone c'è solo se il sito ha le credenziali Google
+`login.html` ha le due schede, **Accedi** e **Registrati**, e in cima il bottone
+**Accedi con Google** (o **Registrati con Google**, a seconda della scheda), poi
+"oppure" e il modulo. La frase grande dice perché si entra: tornare a giocare,
+completare l'iscrizione lasciata a metà, aprire il back-office. "Registrati" dalle
+altre pagine porta a `login.html#registrati`, con la scheda già aperta. Nuova dal
+21/12/2026, **per ora solo sullo staging**. Il bottone c'è solo se il sito ha le credenziali Google
 (`GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, vedi `docs/hosting.md`).
 
 Con Google succede una di tre cose:

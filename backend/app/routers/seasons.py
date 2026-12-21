@@ -27,13 +27,14 @@ from backend.app.models import (
 )
 from backend.app.schemas import (
     LeaderboardRowOut,
+    MyCircuitOut,
     SeasonCreate,
     SeasonOut,
     SeasonTournamentsIn,
     SeasonUpdate,
     SeriesPublicOut,
 )
-from backend.app.security import get_optional_user, require_organizer
+from backend.app.security import get_current_user, get_optional_user, require_organizer
 from backend.app.services.periods import check_period
 from backend.app.services.slugs import unique_slug
 from backend.app.services.standings import Match as StandingMatch
@@ -281,14 +282,21 @@ def season_leaderboard(
     season = db.get(Season, season_id)
     if not season or not (season.is_public or (user and _manages(season, user, db))):
         raise HTTPException(status_code=404, detail="Circuito non trovato")
-    cache_key = f"leaderboard:{season_id}"
+    return _leaderboard(season, db)[0]
+
+
+def _leaderboard(season: Season, db: Session) -> tuple[list[LeaderboardRowOut], list[int]]:
+    """Le righe della classifica e, nello stesso ordine, di quale giocatore sono:
+    la classifica pubblica mostra solo il nome, che due persone possono avere uguale."""
+    season_id = season.id
+    cache_key = f"leaderboard:{season_id}:players"
     cached = cache_get(cache_key)
     if cached is not None:
-        return cached
+        return [LeaderboardRowOut(**row) for row in cached["rows"]], cached["players"]
 
     tournaments = db.scalars(select(Tournament).where(Tournament.season_id == season_id)).all()
     if not tournaments:
-        return []
+        return [], []
     tournament_ids = [t.id for t in tournaments]
 
     registrations = db.scalars(
@@ -376,11 +384,11 @@ def season_leaderboard(
     if season.drop_worst_scores and len(played) > season.drop_above_tournaments:
         drop = min(season.drop_worst_scores, len(played) - 1)
 
-    leaderboard = []
-    for item in stats.values():
+    ranked: list[tuple[LeaderboardRowOut, int]] = []
+    for player_id, item in stats.items():
         scores = sorted(item["stages"].get(tid, 0) for tid in played)
         discarded = sum(scores[:drop])
-        leaderboard.append(LeaderboardRowOut(
+        ranked.append((LeaderboardRowOut(
             position=0,
             player_name=item["name"],
             points=sum(scores) - discarded,
@@ -391,13 +399,48 @@ def season_leaderboard(
             titles=item["titles"],
             undefeated=item["undefeated"],
             discarded=discarded,
-        ))
-    leaderboard.sort(key=lambda r: (r.points, r.wins), reverse=True)
-    for index, row in enumerate(leaderboard, start=1):
+        ), player_id))
+    ranked.sort(key=lambda pair: (pair[0].points, pair[0].wins), reverse=True)
+    for index, (row, _) in enumerate(ranked, start=1):
         row.position = index
 
-    cache_set(cache_key, leaderboard, ttl=30.0)
-    return leaderboard
+    rows, players = [row for row, _ in ranked], [player_id for _, player_id in ranked]
+    cache_set(cache_key, {"rows": rows, "players": players}, ttl=30.0)
+    return rows, players
+
+
+# Quanti circuiti e quante righe di classifica mostra la home a chi è collegato.
+MY_CIRCUITS = 5
+MY_CIRCUIT_ROWS = 5
+
+
+@router.get("/me/standings", response_model=list[MyCircuitOut])
+def my_circuits(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[MyCircuitOut]:
+    """I circuiti pubblici in corso in cui si è già giocato, con la propria posizione:
+    la carta "Circuiti" della home. Le righe sono le prime della classifica, e la
+    propria al posto dell'ultima se è più in basso."""
+    seasons = db.scalars(
+        select(Season)
+        .where(Season.is_public.is_(True), Season.is_active.is_(True), Season.slug.is_not(None), Season.id.in_(
+            select(Tournament.season_id)
+            .join(Registration, Registration.tournament_id == Tournament.id)
+            .where(Registration.player_id == user.id, Tournament.season_id.is_not(None))
+        ))
+        .order_by(Season.created_at.desc(), Season.id.desc())
+        .limit(MY_CIRCUITS)
+    ).all()
+    out = []
+    for season in seasons:
+        rows, players = _leaderboard(season, db)
+        if user.id not in players:      # iscritto a una tappa futura: non è ancora in classifica
+            continue
+        mine = rows[players.index(user.id)]
+        top = rows[:MY_CIRCUIT_ROWS]
+        out.append(MyCircuitOut(
+            name=season.name, slug=season.slug, position=mine.position, points=mine.points,
+            leaderboard=top if mine in top else [*top[:-1], mine],
+        ))
+    return out
 
 
 @router.patch("/{season_id}", response_model=SeasonOut)

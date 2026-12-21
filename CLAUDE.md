@@ -113,8 +113,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1078 backend (SQLite e
-PostgreSQL), 175 frontend, 45 dell'app Android, 11 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 1081 backend (SQLite e
+PostgreSQL), 201 frontend, 45 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -443,6 +443,14 @@ Il 17 dicembre, tre punti della verifica del codice:
   `GET /api/notifications`. L'app (dalla 2.2.1, `versionCode` 6) la usa per i tipi che
   non conosce, tradotta coi dizionari del sito: un tipo nuovo vuole sempre la sua frase
   in `phrase()`, ma l'app installata non resta più su "Notifica" finché non si aggiorna.
+
+Il 21 dicembre, **home e pagina di accesso nuove, solo sullo staging** finché l'utente
+non le approva: `develop` non si fonde in `main`, e una correzione urgente ci va da sola
+(`cherry-pick`). La home sono carte, ognuna una frase con le parole da cambiare
+(`js/hand.js`, `js/home-text.js`, `js/home-play.js`, `home.css`). Chi non è entrato vede
+solo Gioca e Metagame, "Organizza" solo chi organizza. Una frase nuova è un `t()` intero
+coi segnaposto, mai pezzi incollati: nelle altre lingue l'ordine delle parole cambia.
+Dettagli in `docs/pubblico.md`, "Home".
 
 ## Cosa resta — in ordine
 

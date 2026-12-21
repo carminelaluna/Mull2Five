@@ -70,12 +70,11 @@ function fitHeader() {
   document.fonts?.ready.then(fit);
 }
 
-/* Il back-office non è per chi gioca: a un giocatore i link che ci portano (la
-   voce "Organizza", il pulsante della home) non compaiono nemmeno. A chi non è
-   collegato restano, perché lì sono un invito. */
+/* Il back-office non è per chi gioca: la voce "Organizza" compare solo a chi
+   organizza. Chi non è ancora entrato ci arriva accedendo. */
 function hideOrganizerLinks() {
   const s = getSession();
-  if (!s || s.role === 'organizer' || s.role === 'admin') return;
+  if (s?.role === 'organizer' || s?.role === 'admin') return;
   document.querySelectorAll('a[href="organizer.html"], a[href="/organizer.html"]').forEach((a) => a.remove());
 }
 

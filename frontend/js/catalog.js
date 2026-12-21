@@ -107,7 +107,7 @@ export function updateAuthNav() {
   const s = getSession();
   if (!s) {
     el.innerHTML = `<a class="secondary-link" href="login.html">Accedi</a>
-       <a class="primary-btn" href="login.html">Registrati</a>`;
+       <a class="primary-btn" href="login.html#registrati">Registrati</a>`;
     return;
   }
   el.innerHTML = accountMenu(s);

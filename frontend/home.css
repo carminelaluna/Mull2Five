@@ -1,0 +1,218 @@
+/* La home e la pagina di accesso: poche frasi grandi, con le parole da cambiare.
+   Ogni carta ha il suo colore (--c); fuori dalle carte è il lime del sito. */
+.home-page, .auth-page { --c: var(--accent); --amber: var(--warn);
+  --side: max(clamp(18px, 5vw, 72px), calc((100vw - 1296px) / 2));
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23c6ff3d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+  background: var(--bg); overflow-x: clip; interpolate-size: allow-keywords; }
+.home-main, .auth-main { font-family: var(--font-display); }
+.home-main { padding: 28px var(--side) 0; font-size: 17px; line-height: 1.5; }
+.home-main a:not(.btn) { color: inherit; }
+.home-main ul, .home-main ol { margin: 0; padding: 0; list-style: none; }
+.home-main p, .home-main dl, .home-main dd { margin: 0; }
+.home-main :focus-visible, .auth-main :focus-visible { outline: 3px solid var(--c); outline-offset: 4px; border-radius: 6px; }
+
+/* ── La frase ── */
+.say { margin: 0; font-family: var(--font-display); font-weight: 350; letter-spacing: -.028em; line-height: 1.2; }
+.say b { font-weight: 700; color: var(--c); }
+.say select { appearance: none; field-sizing: content; width: auto; max-width: 100%; min-height: 0; margin: 0; padding: 0 .62em .05em 0;
+  border: 0; border-radius: 0; cursor: pointer; text-overflow: ellipsis;
+  font: inherit; font-weight: 700; letter-spacing: inherit; line-height: 1.1; color: var(--c);
+  background: linear-gradient(var(--c), var(--c)) 0 100% / calc(100% - .12em) max(2px, .05em) no-repeat, var(--chev) right .12em top 56% / .34em auto no-repeat; }
+.say select:hover { filter: brightness(1.12); }
+.say select:focus { box-shadow: none; }
+.say option { font-size: 17px; font-weight: 500; letter-spacing: 0; background: var(--panel); color: var(--ink); }
+
+.home-main .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px;
+  border: 0; border-radius: 12px; background: var(--c); color: var(--accent-ink); font-weight: 750; text-decoration: none; white-space: nowrap; }
+.home-main .btn[hidden] { display: none; }
+.home-main .btn:hover { filter: brightness(1.12); }
+.home-main .btn.quiet { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
+.home-main .btn.quiet:hover { background: rgba(255, 255, 255, .08); filter: none; }
+.home-main .btn.done { background: transparent; color: var(--c); box-shadow: inset 0 0 0 1.5px var(--c); }
+.home-main .lead { max-width: 34em; text-wrap: pretty; color: var(--muted); font-size: 18px; }
+
+/* ── Le carte (hand.js) ── */
+#homeTitle { margin-bottom: 26px; font-size: clamp(30px, 3.7vw, 54px); line-height: 1.1; text-wrap: balance; }
+.hand { --closed: clamp(94px, 9vw, 130px); display: flex; gap: 12px; min-height: 600px; }
+.hand-card { --c: #fff; position: relative; flex: 0 0 var(--closed); min-width: 0; overflow: hidden; border-radius: 22px;
+  background: var(--panel); transition: flex-grow .5s var(--ease-out);
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E"); }
+.hand-card[hidden] { display: none; }
+.hand-card.c-lime { --c: var(--accent);
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23c6ff3d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E"); }
+.hand-card.c-teal { --c: var(--teal);
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2335c7bf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E"); }
+.hand-card.c-amber { --c: var(--amber);
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23e8a13c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E"); }
+.hand-card.on { flex-grow: 1; background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+.hand-card:not(.on):hover { background: #202026; }
+
+.hand-tab { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
+  width: 100%; padding: 22px 14px 20px; background: none; color: inherit; text-align: left; }
+.home-main .hand-tab:focus-visible { outline-offset: -6px; border-radius: 22px; }
+.hand-tab b { font-weight: 650; font-size: clamp(15px, 1.32vw, 19px); line-height: 1.25; letter-spacing: -.02em; }
+.hand-tab span { max-width: 100%; color: var(--muted); font-size: 14px; line-height: 1.3; overflow-wrap: break-word; }
+.hand-tab em { font-style: normal; }
+.hand-tab strong { display: block; margin-bottom: 6px; color: var(--c); font-size: clamp(30px, 3.1vw, 46px); font-weight: 700; line-height: 1; letter-spacing: -.05em; }
+.hand-card.on .hand-tab { display: none; }
+
+.hand-in { display: flex; flex-direction: column; width: var(--open, 100%); height: 100%; padding: 32px 34px 30px; visibility: hidden; opacity: 0; }
+.hand-card.on .hand-in { visibility: visible; opacity: 1; transition: opacity .25s .12s; }
+.hand-in .say { font-size: clamp(28px, 3.3vw, 48px); text-wrap: pretty; }
+.hand-in .say:focus { outline: none; }
+.home-main .hand-body { margin-top: 28px; }
+.hand-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; margin-top: auto; padding-top: 24px; }
+.hand-note { margin-right: auto; color: var(--muted); }
+
+/* ── Gioca: i tornei ── */
+.ev { border-top: 1px solid var(--line); }
+.ev:last-child, .ev:has(+ .also) { border-bottom: 1px solid var(--line); }
+.home-main .also { padding: 22px 0 8px; color: var(--muted); font-size: 15.5px; }
+.ev summary { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto 66px 20px; gap: 20px; align-items: center; min-height: 72px; padding: 10px 0; cursor: pointer; list-style: none; }
+.ev summary::-webkit-details-marker { display: none; }
+.ev-when { color: var(--muted); }
+.ev-when b { display: block; color: var(--ink); font-weight: 700; }
+.ev-what b { display: block; font-size: 19px; font-weight: 650; line-height: 1.3; }
+.ev-what span { display: block; color: var(--muted); font-size: 15.5px; }
+.ev-seats { text-align: right; }
+.ev-seats.few { color: var(--amber); font-weight: 650; }
+.ev-fee { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ev svg { width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate .25s var(--ease-out); }
+.ev[open] svg { rotate: 180deg; }
+.ev summary:hover .ev-what b { color: var(--c); }
+.ev-more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 0 0 18px 148px; color: var(--muted); }
+.ev-act { display: flex; gap: 10px; margin-left: auto; color: var(--ink); }
+.ev::details-content { block-size: 0; overflow: clip; transition: block-size .35s var(--ease-out), content-visibility .35s allow-discrete; }
+.ev[open]::details-content { block-size: auto; }
+.home-main .none { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 22px 0; border-block: 1px solid var(--line); font-size: 18px; }
+.none > span { flex: 1 1 16em; }
+
+/* ── Il tuo torneo: il tavolo, o cosa manca (next-up.js) ── */
+.seat { display: flex; align-items: flex-end; gap: clamp(28px, 4.5vw, 64px); padding-top: 14px; }
+.seat-table { font-family: var(--font-display); font-weight: 700; font-size: clamp(150px, 19vw, 280px); line-height: .74; letter-spacing: -.07em; }
+.seat dl { display: grid; gap: 14px; }
+.seat dt { color: var(--muted); font-size: 15px; }
+.seat dd { font-weight: 650; font-size: clamp(22px, 2vw, 28px); letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mine-name b { display: block; font-size: 21px; font-weight: 650; line-height: 1.3; }
+.mine-name span { color: var(--muted); }
+.home-main .next-up-steps { max-width: 620px; margin-top: 20px; gap: 10px; }
+.mine-later a { display: flex; gap: 14px; padding: 9px 0; text-decoration: none; font-weight: 600; }
+.mine-later a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.mine-later span { flex: none; min-width: 108px; color: var(--muted); font-weight: 400; }
+
+/* ── Metagame e circuiti: le barre ── */
+.bars li { display: grid; grid-template-columns: minmax(0, 210px) 1fr 62px; gap: 20px; align-items: center; min-height: 48px; }
+.bars i { display: block; width: var(--w); height: 10px; border-radius: 5px; background: #3a3a43; }
+.bars .hi { font-weight: 700; }
+.bars .hi i { background: var(--c); }
+.bars span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.bars a { padding: 8px 0; text-decoration: none; }
+.home-main .bars a:hover { color: var(--c); }
+.bars.rank li { grid-template-columns: 34px minmax(0, 200px) 1fr 44px; }
+.bars.rank li > :first-child { color: var(--muted); }
+
+/* ── Organizza: gli orari dei turni ── */
+.rounds { display: flex; }
+.rounds li { position: relative; flex: 1; padding-top: 26px; line-height: 1.3; }
+.rounds li:last-child { flex: none; }
+.rounds li::before { content: ""; position: absolute; top: 5px; left: 0; right: 0; height: 2px; background: var(--c); }
+.rounds li::after { content: ""; position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.rounds li:last-child::before { display: none; }
+.rounds b { display: block; font-size: 19px; font-weight: 700; }
+.rounds span { color: var(--muted); font-size: 15px; }
+.home-main .rounds + .lead { margin-top: 30px; }
+
+/* ── Sotto le carte ── */
+.home-part { padding-top: clamp(84px, 14vh, 140px); }
+.home-part[hidden] { display: none; }
+.home-part .say { max-width: 16em; font-size: clamp(31px, 4vw, 56px); }
+.home-part .lead { margin-top: 22px; }
+.home-links { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 28px; }
+.split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px clamp(40px, 6vw, 100px); align-items: center; }
+.push { display: grid; grid-template-columns: 46px 1fr auto; align-content: center; gap: 2px 14px; min-height: 112px; padding: 18px 20px; border-radius: 22px; background: #f4f4f2; color: var(--accent-ink); }
+.push img { grid-row: span 2; align-self: start; border-radius: 12px; }
+.push strong { font-size: 18px; line-height: 1.3; }
+.push small { color: #5c5c65; font-size: 14px; }
+.push p { grid-column: 2 / -1; color: #33333a; line-height: 1.4; }
+.home-page .public-footer { margin-top: clamp(84px, 14vh, 140px); }
+
+/* ── Accedi e registrati ── */
+.auth-page .public-header .lang-select { margin-left: auto; }
+.auth-page .auth-form ::placeholder { font-weight: 400; }
+.auth-main { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 420px); justify-content: space-between; gap: 40px clamp(40px, 7vw, 120px);
+  align-items: start; padding: clamp(36px, 9vh, 96px) var(--side) 0; }
+.auth-main .auth-say { position: sticky; top: calc(var(--testing-h, 36px) + 110px); }
+.auth-say .say { font-size: clamp(34px, 5vw, 72px); line-height: 1.08; text-wrap: balance; }
+.auth-say p { max-width: 26em; margin: 24px 0 0; color: var(--muted); font-size: 18px; line-height: 1.5; }
+.auth-page .auth-card { width: 100%; padding: 0; border: 0; background: none; box-shadow: none; }
+.auth-page .auth-tabs { gap: 24px; padding: 0; border-radius: 0; background: none; grid-template-columns: auto auto; justify-content: start; }
+.auth-page .auth-tabs.hidden { display: none; }
+.auth-page .auth-tab { min-height: 44px; padding: 0 0 4px; border-radius: 0; font-size: 20px; font-weight: 650; }
+.auth-page .auth-tab.active { background: none; color: var(--ink); box-shadow: inset 0 -3px var(--c); }
+.auth-page .auth-form { gap: 18px; }
+.auth-page .auth-form.hidden, .auth-page .google-box.hidden { display: none; }
+.auth-page .auth-form input:not([type="checkbox"]) { min-height: 52px; padding: 0 16px; border-radius: 12px; background: var(--panel); font-size: 17px; }
+.auth-page .auth-form .primary, .auth-page .google-btn { width: 100%; min-height: 52px; border-radius: 12px; font-size: 17px; }
+.auth-page .google-btn { background: #fff; color: #1f1f23; border: 0; font-weight: 700; }
+.auth-page .google-btn:hover { background: #ececea; }
+.auth-page .google-box { display: grid; gap: 22px; }
+.auth-page .reg-check { font-weight: 500; color: var(--ink); }
+.auth-page .field-error { font-size: .95rem; }
+.auth-page .field-error:empty { display: none; }
+.auth-forgot { margin: 0; }
+.auth-forgot a { display: inline-block; padding: 8px 0; }
+.role-say { display: block; color: var(--ink); font-size: 23px; }
+.auth-page .public-footer { margin-top: clamp(70px, 12vh, 120px); }
+
+/* Le carte si aprono una sull'altra, non di fianco: la stessa misura è in hand.js. */
+@media (max-width: 1140px) {
+  .hand-in { padding: 24px 24px 22px; }
+  .hand-tab { padding-inline: 12px; }
+  .hand-tab span { font-size: 12.5px; }
+  .ev summary { grid-template-columns: 92px minmax(0, 1fr) auto 20px; gap: 14px; }
+  .ev-fee { display: none; }
+  .ev-more { padding-left: 106px; }
+  .bars li { grid-template-columns: minmax(0, 170px) 1fr 58px; gap: 14px; }
+  .bars.rank li { grid-template-columns: 28px minmax(0, 130px) 1fr 38px; }
+}
+@media (max-width: 960px) {
+  .home-main { padding-top: 20px; }
+  #homeTitle { margin-bottom: 20px; }
+  .hand { flex-direction: column; gap: 8px; min-height: 0; }
+  .hand-card { flex: none; border-radius: 18px; }
+  .hand-tab { position: static; flex-direction: row; align-items: center; gap: 14px; min-height: 66px; padding: 8px 18px; }
+  .hand-tab b { flex: none; font-size: 19px; }
+  .hand-tab span { display: flex; align-items: baseline; gap: 7px; min-width: 0; font-size: 14px; }
+  .hand-tab em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hand-tab strong { flex: none; margin: 0; font-size: 23px; }
+  .hand-in { display: none; width: 100%; height: auto; padding: 22px 18px; }
+  .hand-card.on .hand-in { display: flex; }
+  .hand-in .say { font-size: 31px; line-height: 1.26; }
+  .home-main .hand-body { margin-top: 22px; }
+  .ev summary { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 14px 0; }
+  .ev-what { order: -2; }
+  .ev-fee { display: block; order: -1; align-self: start; font-weight: 650; }
+  .ev-when b { display: inline; }
+  .ev svg { display: none; }
+  .ev-more { padding: 0 0 18px; }
+  .ev-act { width: 100%; margin: 0; }
+  .ev-act .btn, .hand-end .btn { flex: 1 0 auto; }
+  .hand-note { width: 100%; }
+  .hand-note:empty { display: none; }
+  .bars li, .bars.rank li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 9px 0; }
+  .bars li i { grid-column: 1 / -1; grid-row: 2; }
+  .bars.rank li { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .bars a { padding: 4px 0; }
+  .rounds { flex-direction: column; }
+  .rounds li { display: flex; align-items: baseline; gap: 10px; padding: 0 0 18px 26px; }
+  .rounds li::before { top: 12px; bottom: -8px; left: 5px; right: auto; width: 2px; height: auto; }
+  .rounds li::after { top: 7px; }
+  .rounds li:last-child { padding-bottom: 0; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .auth-main { grid-template-columns: minmax(0, 480px); justify-content: center; gap: 30px; padding-top: 28px; }
+  .auth-main .auth-say { position: static; }
+  .auth-say p { margin-top: 14px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand-card, .hand-card.on .hand-in, .ev svg, .ev::details-content { transition: none; }
+}
