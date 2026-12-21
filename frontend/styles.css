@@ -395,6 +395,77 @@ option {
   color: var(--ink);
 }
 
+/* I browser che lo permettono (base-select) la aprono nel tema del sito. Resta un
+   <select> vero: tastiera, lettori di schermo e moduli non cambiano. La freccia è
+   uno sfondo, così un nome lungo si taglia prima di arrivarci sopra. */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select {
+    --pick: var(--accent);
+    --pick-hover: #26262d;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%239a9aa5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 11px auto;
+    white-space: nowrap;
+    overflow: clip;
+    overflow-clip-margin: content-box;
+    cursor: pointer;
+  }
+  select:disabled { cursor: default; opacity: .6; }
+  /* Larga quanto la voce scelta, non quanto la più lunga: dove le tendine stanno in
+     fila una sotto l'altra serve una misura, o le righe non si allineano. */
+  select:is([data-action="result"], [data-member-role]) { min-width: 152px; }
+  select::picker-icon { display: none; }
+  ::picker(select) {
+    max-width: min(440px, calc(100vw - 16px));
+    max-height: min(490px, 60vh);
+    margin-block: 6px;
+    padding: 5px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .6);
+    scrollbar-width: thin;
+    scrollbar-color: var(--soft) transparent;
+  }
+  option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: none;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    white-space: normal;
+    cursor: pointer;
+  }
+  option[hidden] { display: none; }
+  option:is(:hover, :focus-visible) { background: var(--pick-hover); outline: none; }
+  option:checked { color: var(--pick); }
+  option:disabled { background: none; color: var(--soft); cursor: default; }
+  option::checkmark {
+    order: 1;
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 11px;
+    margin: -4px 3px 0 0;
+    border: solid var(--pick);
+    border-width: 0 2.5px 2.5px 0;
+    rotate: 45deg;
+  }
+  optgroup { color: var(--muted); font-size: .84rem; font-weight: 700; }
+}
+
 input:focus,
 select:focus,
 textarea:focus {

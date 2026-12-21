@@ -184,11 +184,12 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   }
 
   /* Chi ha il menu del risultato aperto lo sta usando: ridisegnare i tavoli glielo
-     chiudeva ogni quattro secondi. Dopo mezzo minuto si ridisegna comunque. */
+     chiudeva ogni quattro secondi. Dopo mezzo minuto si ridisegna comunque. Con la
+     tendina nel tema del sito, da aperta il fuoco sta sulla voce, non sul menu. */
   const HOLD_MS = 30_000;
   let pickingSince = 0;
-  host.addEventListener('focusin', (e) => { if (e.target.matches?.('select[data-action="result"]')) pickingSince = Date.now(); });
-  const isPicking = () => document.activeElement?.matches?.('select[data-action="result"]')
+  host.addEventListener('focusin', (e) => { if (e.target.closest?.('select[data-action="result"]')) pickingSince = Date.now(); });
+  const isPicking = () => document.activeElement?.closest?.('select[data-action="result"]')
     && host.contains(document.activeElement) && Date.now() - pickingSince < HOLD_MS;
 
   async function refresh({ polling = false } = {}) {

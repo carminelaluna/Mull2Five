@@ -451,6 +451,10 @@ non le approva: `develop` non si fonde in `main`, e una correzione urgente ci va
 solo Gioca e Metagame, "Organizza" solo chi organizza. Una frase nuova è un `t()` intero
 coi segnaposto, mai pezzi incollati: nelle altre lingue l'ordine delle parole cambia.
 Dettagli in `docs/pubblico.md`, "Home".
+Le tendine di tutto il sito aperte hanno il tema del sito (`appearance: base-select`,
+in `styles.css`), dove il browser lo permette. Restano `<select>`, con due differenze: da
+aperta il fuoco sta sull'`<option>` (si chiede con `closest('select')`, mai `matches`), e
+la larghezza segue la voce scelta, quindi in una fila di righe serve un `min-width`.
 
 ## Cosa resta — in ordine
 

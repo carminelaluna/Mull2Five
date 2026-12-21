@@ -47,7 +47,7 @@ async function loadMeta() {
 }
 
 function drawMeta(format, names, top, days, lists) {
-  const focused = document.activeElement?.id === 'metaFormat';
+  const focused = Boolean(document.activeElement?.closest?.('#metaFormat'));
   $('#metaSay').innerHTML = sentence(tr('In {formato} il mazzo da battere è {mazzo}'), {
     formato: word('metaFormat', tr('Formato'), names.map((n) => [n, n]), format),
     mazzo: strong(top[0].archetype),
