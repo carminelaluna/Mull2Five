@@ -24,7 +24,8 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
 - **Eventi** — la ricerca dei tornei, come `index.html`: per nome, periodo
   (da oggi a un anno), dal vivo od online, **vicino a me** con la distanza
   (la posizione la chiede il telefono, solo approssimativa), tipo di evento,
-  formato e livello (REL), e i **conclusi**. La pagina del torneo ha le
+  formato e livello (REL), e i **conclusi**. Con il calendario vuoto e nessun
+  filtro mostra gli ultimi tre giocati (dalla 2.2.2), come la home del sito. La pagina del torneo ha le
   informazioni, "Condividi", il calendario, la mappa, i collegamenti alla
   **manifestazione**, al **negozio** e al **circuito**, "Classifica e
   risultati" da quando è partito, e **l'iscrizione**: Wizards Account o nome

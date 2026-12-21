@@ -219,6 +219,8 @@
     <string name="events_format">Format</string>
     <string name="events_rel">Level</string>
     <string name="events_empty_past">No past tournaments match these filters.</string>
+    <string name="events_empty_played">There are no tournaments on the calendar right now. Here are the latest ones played.</string>
+    <string name="events_all_past">All finished tournaments</string>
     <string name="period_1">Today</string>
     <string name="period_7">7 days</string>
     <string name="period_14">2 weeks</string>

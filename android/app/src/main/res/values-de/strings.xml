@@ -219,6 +219,8 @@
     <string name="events_format">Format</string>
     <string name="events_rel">Stufe</string>
     <string name="events_empty_past">Keine beendeten Turniere mit diesen Filtern.</string>
+    <string name="events_empty_played">Zurzeit stehen keine Turniere im Kalender. Das sind die zuletzt gespielten.</string>
+    <string name="events_all_past">Alle beendeten Turniere</string>
     <string name="period_1">Heute</string>
     <string name="period_7">7 Tage</string>
     <string name="period_14">2 Wochen</string>

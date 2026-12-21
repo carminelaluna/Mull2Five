@@ -178,6 +178,26 @@ Tutte **no**.
 Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
 massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 
+### 2.2.2 (versionCode 7)
+
+```
+<it-IT>
+• Quando non ci sono tornei in calendario, Eventi mostra gli ultimi giocati, con i risultati a un tocco.
+</it-IT>
+<en-US>
+• When there are no tournaments on the calendar, Events shows the latest ones played, with results one tap away.
+</en-US>
+<es-ES>
+• Cuando no hay torneos en el calendario, Eventos muestra los últimos que se han jugado, con los resultados a un toque.
+</es-ES>
+<fr-FR>
+• Quand il n'y a pas de tournoi au calendrier, Événements affiche les derniers joués, avec les résultats en un geste.
+</fr-FR>
+<de-DE>
+• Wenn keine Turniere im Kalender stehen, zeigt Events die zuletzt gespielten, mit den Ergebnissen nur einen Tipp entfernt.
+</de-DE>
+```
+
 ### 2.2.1 (versionCode 6)
 
 ```

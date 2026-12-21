@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -102,6 +103,10 @@ fun eventTypeLabel(code: String): String =
 
 private fun List<String>.toggled(value: String) = if (value in this) this - value else this + value
 
+/** Gli ultimi tornei giocati, il più recente per primo (home-text.js, `latest`). */
+fun latestPlayed(list: List<Tournament>, count: Int = 3): List<Tournament> =
+    list.sortedWith(compareByDescending<Tournament> { it.startsOn }.thenByDescending { it.startTime.orEmpty() }).take(count)
+
 /**
  * La ricerca degli eventi (events.html): in programma, i più vicini nel tempo
  * in cima, o conclusi, i più recenti in cima. Gli stessi filtri del sito.
@@ -114,6 +119,10 @@ class EventsViewModel(private val c: AppContainer) : ViewModel() {
     var state by mutableStateOf<Load<List<Tournament>>>(Load.Loading)
         private set
     var refreshing by mutableStateOf(false)
+        private set
+
+    /** Con il calendario vuoto e nessun filtro, gli ultimi giocati: come la home del sito. */
+    var played by mutableStateOf<List<Tournament>>(emptyList())
         private set
 
     /** Una ricerca nuova mentre l'elenco di prima resta a vista. */
@@ -160,6 +169,24 @@ class EventsViewModel(private val c: AppContainer) : ViewModel() {
 
     fun refresh() = load(pull = true)
 
+    fun showPast() = update { it.copy(past = true, days = 365) }
+
+    /**
+     * Gli ultimi giocati, solo se in calendario non c'è niente da qui a un anno:
+     * la frase lo dice, e con un torneo fra due mesi sarebbe falsa. Con dei filtri
+     * resta "Prova ad allargare la ricerca".
+     */
+    private suspend fun latestIfNothingAhead(current: EventSearch): List<Tournament> {
+        if (current.past || current.filtered) return emptyList()
+        if (current.days < 365) {
+            val ahead = c.attempt { c.api.tournaments(EventSearch(days = 365)) }.getOrNull()
+            if (ahead == null || ahead.isNotEmpty()) return emptyList()
+        }
+        return c.attempt { c.api.tournaments(EventSearch(past = true, days = 365)) }
+            .map { latestPlayed(it) }
+            .getOrDefault(emptyList())
+    }
+
     fun load(debounce: Boolean = false, pull: Boolean = false) {
         job?.cancel()
         val current = search
@@ -170,6 +197,8 @@ class EventsViewModel(private val c: AppContainer) : ViewModel() {
             try {
                 c.attempt { c.api.tournaments(current) }
                     .onSuccess { list ->
+                        // Prima dello stato: il messaggio da solo non lampeggia prima dell'elenco.
+                        played = if (list.isEmpty()) latestIfNothingAhead(current) else emptyList()
                         val byDate = compareBy<Tournament>({ it.startsOn }, { it.startTime.orEmpty() })
                         state = Load.Ready(list.sortedWith(if (current.past) byDate.reversed() else byDate))
                     }
@@ -222,7 +251,28 @@ fun EventsScreen(onOpen: (Int) -> Unit) {
                 when (val state = vm.state) {
                     Load.Loading -> LoadingBox()
                     is Load.Failed -> ErrorBox(state.message, onRetry = { vm.load() })
-                    is Load.Ready -> if (state.value.isEmpty()) {
+                    is Load.Ready -> if (state.value.isEmpty() && vm.played.isNotEmpty()) {
+                        LazyColumn(
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            item {
+                                Text(
+                                    stringResource(R.string.events_empty_played),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(bottom = 6.dp),
+                                )
+                            }
+                            items(vm.played, key = { it.id }) { EventCard(it, onClick = { onOpen(it.id) }) }
+                            item {
+                                OutlinedButton(onClick = vm::showPast, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                                    Text(stringResource(R.string.events_all_past))
+                                }
+                            }
+                        }
+                    } else if (state.value.isEmpty()) {
                         MessageBox(
                             stringResource(if (vm.search.past) R.string.events_empty_past else R.string.events_empty),
                             action = if (vm.search.filtered) stringResource(R.string.filter_reset) else null,

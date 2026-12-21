@@ -219,6 +219,8 @@
     <string name="events_format">Format</string>
     <string name="events_rel">Niveau</string>
     <string name="events_empty_past">Aucun tournoi terminé avec ces filtres.</string>
+    <string name="events_empty_played">Il n\'y a pas de tournoi au calendrier pour le moment. Voici les derniers joués.</string>
+    <string name="events_all_past">Tous les tournois terminés</string>
     <string name="period_1">Aujourd\'hui</string>
     <string name="period_7">7 jours</string>
     <string name="period_14">2 semaines</string>
