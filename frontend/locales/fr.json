@@ -2080,5 +2080,8 @@
   "Controlla la data": "Vérifiez la date",
   "ID evento EventLink": "ID d'événement EventLink",
   "ID evento Play Hub": "ID d'événement Play Hub",
-  "ID evento Bandai Card Games+": "ID d'événement Bandai Card Games+"
+  "ID evento Bandai Card Games+": "ID d'événement Bandai Card Games+",
+  "Per ora non ci sono tornei in calendario. Ecco gli ultimi giocati.": "Il n'y a pas de tournoi au calendrier pour le moment. Voici les derniers joués.",
+  "Tutti i tornei conclusi": "Tous les tournois terminés",
+  "Gli ultimi giocati": "Les derniers joués"
 }

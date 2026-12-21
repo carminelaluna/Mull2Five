@@ -53,6 +53,10 @@ export function matching(tournaments, { format = '', days = 90, place = '' }, no
       || String(a.start_time || '').localeCompare(String(b.start_time || '')));
 }
 
+/** Gli ultimi tornei giocati, dal più recente. */
+export const latest = (tournaments, count) => [...tournaments]
+  .sort((a, b) => String(b.starts_on).localeCompare(String(a.starts_on))).slice(0, count);
+
 /** Il periodo con cui si apre la frase: il più corto in cui si gioca qualcosa. */
 export function firstWindow(tournaments, place = '', now = new Date()) {
   return [7, 30, 90].find((days) => matching(tournaments, { days, place }, now).length) || 30;

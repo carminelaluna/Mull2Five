@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { cardFromHash } from '../js/hand.js';
-import { dayText, daysTo, firstWindow, matching, roundPlan, sentence, whenText, whereText, word } from '../js/home-text.js';
+import { dayText, daysTo, firstWindow, latest, matching, roundPlan, sentence, whenText, whereText, word } from '../js/home-text.js';
 
 const NOW = new Date('2026-12-21T22:30:00');
 const t = (extra) => ({ format: 'Modern', city: 'Milano', starts_on: '2026-12-21', start_time: '20:30', ...extra });
@@ -76,4 +76,12 @@ it('gli orari dei turni passano la mezzanotte', () => {
 it('la carta chiesta dall’indirizzo', () => {
   expect(cardFromHash('#carta-metagame')).toBe('metagame');
   expect(cardFromHash('#altro')).toBe('');
+});
+
+describe('gli ultimi giocati', () => {
+  it('sono i più recenti, e l\'elenco di partenza resta com\'è', () => {
+    const played = [{ id: 1, starts_on: '2026-12-03' }, { id: 2, starts_on: '2026-12-18' }, { id: 3, starts_on: '2026-12-08' }];
+    expect(latest(played, 2).map((t) => t.id)).toEqual([2, 3]);
+    expect(played.map((t) => t.id)).toEqual([1, 2, 3]);
+  });
 });

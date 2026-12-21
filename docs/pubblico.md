@@ -12,7 +12,8 @@ tutti i giorni.
   - **chi non è entrato** ha **Gioca** ("Voglio giocare a *Modern* *questa
     settimana* *vicino a me*", coi tornei dei prossimi tre mesi e "Iscriviti") e
     **Metagame** ("In *Modern* il mazzo da battere è…", coi cinque mazzi più
-    giocati negli ultimi 30 giorni, 90 o un anno se il mese è vuoto);
+    giocati negli ultimi 30 giorni, 90 o un anno se il mese è vuoto). Con meno di tre tornei in
+    calendario **Gioca** si completa con gli ultimi giocati, che portano ai risultati;
   - **chi è entrato** ha in più **Il tuo torneo**: durante il torneo il tavolo,
     l'avversario e quanto manca; prima, il giorno e i passi che restano (quota,
     lista, check-in). **Circuiti** compare a chi è già in classifica in un circuito

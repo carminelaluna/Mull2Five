@@ -8,16 +8,17 @@
 import {
   FORMATS, apiGet, askPosition, earlyBirdOn, esc, feeNow, fmtMoney, forgetPosition, savedPosition, seatsText, typeLabel,
 } from './catalog.js';
-import { matching, dayText, firstWindow, sentence, whenText, whereText, word } from './home-text.js';
+import { matching, dayText, firstWindow, latest, sentence, whenText, whereText, word } from './home-text.js';
 import { t as tr } from './i18n.js';
 import { tournamentRef } from './tournament-link.js';
 
 const SHOWN = 4;
-const MIN_ROWS = 3;     // sotto, si propongono anche gli altri formati
+const MIN_ROWS = 3;     // sotto, si propongono altri formati e gli ultimi tornei giocati
 const MAX_CITIES = 12;
 const ARROW = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>';
 
 let tournaments = [];
+let played = [];
 let joined = new Set();
 const choice = { format: '', days: 30, place: '' };
 
@@ -34,6 +35,9 @@ async function fetchTournaments() {
   ]);
   const far = new Map(near.map((t) => [t.id, t.distance_km]));
   tournaments = all.map((t) => ({ ...t, distance_km: far.get(t.id) ?? null }));
+  // Con il calendario quasi vuoto la carta si riempie con gli ultimi giocati.
+  played = tournaments.length < MIN_ROWS
+    ? latest(await apiGet('/tournaments?status=completed').catch(() => []), MIN_ROWS) : [];
 }
 
 /** Le città in cui si gioca, le più usate per prime. */
@@ -78,9 +82,20 @@ function row(t) {
       <span class="ev-act"><a class="btn quiet" href="event.html?id=${ref}">${esc(tr('Dettagli'))}</a>${act}</span></div></details>`;
 }
 
+function playedRow(t) {
+  return `<a class="ev past" href="event.html?id=${encodeURIComponent(tournamentRef(t))}">
+      <span class="ev-when"><b>${esc(dayText(t.starts_on))}</b></span>
+      <span class="ev-what"><b>${esc(t.name)}</b><span>${esc([t.format, whereText(t)].filter(Boolean).join(', '))}</span></span>
+      <span class="ev-seats">${esc(tr('{n} giocatori', { n: t.registered_players }))}</span>
+      <span class="ev-fee">${esc(tr('Risultati'))}</span></a>`;
+}
+
 /* Nessun risultato: si dice qual è il primo torneo che c'è, con il pulsante per vederlo. */
 function empty() {
   const next = matching(tournaments, {})[0];
+  if (!next && played.length) {
+    return `<p class="lead">${esc(tr('Per ora non ci sono tornei in calendario. Ecco gli ultimi giocati.'))}</p>${played.map(playedRow).join('')}`;
+  }
   if (!next) {
     return `<div class="none"><span>${esc(tr('Per ora non ci sono tornei in calendario.'))}</span>
       <a class="btn quiet" href="events.html?stato=conclusi">${esc(tr('Vedi i tornei conclusi'))}</a></div>`;
@@ -94,15 +109,19 @@ function drawResults() {
   const list = matching(tournaments, choice);
   const others = choice.format && list.length && list.length < MIN_ROWS
     ? matching(tournaments, { ...choice, format: '' }).filter((t) => t.format !== choice.format).slice(0, MIN_ROWS - list.length) : [];
+  const fill = tournaments.length ? played.slice(0, Math.max(0, MIN_ROWS - (list.length || 1) - others.length)) : [];
   $('#playFound').innerHTML = (list.length ? list.slice(0, SHOWN).map(row).join('') : empty())
-    + (others.length ? `<p class="also">${esc(tr('Negli stessi giorni, altri formati'))}</p>${others.map(row).join('')}` : '');
+    + (others.length ? `<p class="also">${esc(tr('Negli stessi giorni, altri formati'))}</p>${others.map(row).join('')}` : '')
+    + (fill.length ? `<p class="also">${esc(tr('Gli ultimi giocati'))}</p>${fill.map(playedRow).join('')}` : '');
   $('#playCount').textContent = list.length === 1 ? tr('1 torneo') : tr('{n} tornei', { n: list.length });
   $('#playMore').textContent = list.length > SHOWN ? tr('E altri {n}', { n: list.length - SHOWN }) : '';
   $('#playForget').hidden = choice.place !== 'near';
   const query = new URLSearchParams({ days: Math.max(choice.days, 1) });
   if (choice.format) query.set('formats', choice.format);
   if (choice.place === 'near') query.set('radius_km', 100);
-  $('#playAll').href = `events.html?${query}`;
+  const over = !tournaments.length && played.length > 0;
+  $('#playAll').href = over ? 'events.html?stato=conclusi' : `events.html?${query}`;
+  $('#playAll').textContent = over ? tr('Tutti i tornei conclusi') : tr('Tutti i tornei');
   // La carta chiusa dice quanti tornei ci sono in tutto, non quanti ne trova la frase.
   const all = matching(tournaments, { place: choice.place });
   $('#playFact').textContent = all.length;
