@@ -16,7 +16,7 @@ import { bindFormatPicker, formatOptions, formatPicker, formatValue, setFormatVa
 import { gameInfo, gameLabel, loadGames, tiebreakerColumns } from './games.js';
 import './payment-options.js';   // nasconde Stripe e PayPal se sul sito sono spenti
 import { t as tr } from './i18n.js';
-import { $, apiFetch, fmtDate, money, session } from './organizer-common.js';
+import { $, apiFetch, fmtDate, isScreen, money, session, setScreen, startDraw } from './organizer-common.js';
 import { myLocations, myStore, renderNegozio, setStoreReload } from './organizer-store.js';
 import { renderFieldsEditor } from './organizer-fields.js';
 import { leaveCircuits, renderCircuiti, setCircuitSource } from './organizer-circuits.js';
@@ -307,6 +307,8 @@ const statusLabel = (s) => STATUS_LABEL[s] || s;
 
 let _console = null;
 
+const tabScreen = (id, tab) => `${id}/${tab}`;
+
 /* La console tiene due intervalli attivi: senza spegnerla continuerebbe a
    riscrivere un pannello che non esiste piu. */
 function stopConsole() {
@@ -316,7 +318,8 @@ function stopConsole() {
 
 function render() {
   if (_tab !== 'regia' || !_activeId) stopConsole();
-  renderCrumb();
+  renderCrumb();   // può cambiare scheda: prima di dire quale è aperta
+  setScreen(_section !== 'eventi' ? _section : _activeId ? tabScreen(_activeId, _tab) : 'eventi');
   if (_section === 'manifestazioni') return renderManifestazioni();
   if (_section === 'circuiti')  return renderCircuiti();
   if (_section === 'community') return renderTag();
@@ -659,6 +662,7 @@ async function deleteTemplate() {
 async function bindOnline(prefix, gameCode, current) {
   const box = $(`#${prefix}Online`);
   const game = await gameInfo(gameCode);
+  if (!box.isConnected) return;   // la schermata, intanto, è cambiata
   $(`#${prefix}Platform`).innerHTML = (game?.online_platforms || []).map((p) =>
     `<option value="${esc(p.code)}"${p.code === current ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
   const sync = () => {
@@ -893,15 +897,19 @@ const PENALTY_LABEL = {
 async function renderGiocatori() {
   const t = activeT();
   if (!t) { $('#panel').innerHTML = '<p class="empty">Apri un evento dalla lista.</p>'; return; }
+  const onScreen = startDraw(tabScreen(t.id, 'giocatori'));
+  if (!onScreen()) return;
   $('#panel').innerHTML = '<p class="empty">Caricamento giocatori…</p>';
   try {
-    [_players, _penalties, _fields] = await Promise.all([
+    const loaded = await Promise.all([
       fetchAllRegs(t.id),
       apiFetch(`/tournaments/${t.id}/penalties`).catch(() => []),
       apiFetch(`/tournaments/${t.id}/fields`).catch(() => []),
     ]);
+    if (!onScreen()) return;   // anche i dati: potrebbero essere di un altro torneo
+    [_players, _penalties, _fields] = loaded;
   } catch (err) {
-    $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+    if (onScreen()) $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
     return;
   }
   drawGiocatori(t);
@@ -1247,6 +1255,7 @@ async function renderTeams(t) {
   if (!box) return;
   if ((t.team_size || 1) < 2) { box.innerHTML = ''; return; }
   const teams = await apiFetch(`/tournaments/${t.id}/teams`).catch(() => []);
+  if (!box.isConnected) return;
   const editable = t.can_manage && ['draft', 'published'].includes(t.status);
   const seats = Array.from({ length: t.team_size }, (_, i) => i + 1);
   const taken = new Set(teams.flatMap((team) => team.members.map((m) => m.registration_id)));
@@ -1311,6 +1320,7 @@ async function renderPods(t) {
   const draftLike = /draft/i.test(t.format || '') || t.pod_size > 0;
   if (!draftLike || registrationOnly(t)) { box.innerHTML = ''; return; }
   const pods = await apiFetch(`/tournaments/${t.id}/pods`).catch(() => []);
+  if (!box.isConnected) return;
   const editable = t.can_manage && ['draft', 'published'].includes(t.status);
   box.innerHTML = `<div class="panel" style="margin-top:16px">
     <div class="bo-head" style="margin-bottom:8px">
@@ -1570,7 +1580,7 @@ function openScheduleImportDialog() {
       dlg.close();
       toast(done.new === 1 ? tr('Creato 1 torneo.') : tr('Creati {n} tornei.', { n: done.new }));
       await loadTournaments();
-      renderEventList();
+      render();
     } catch (err) {
       toast('Errore: ' + err.message);
       $('#scGo').disabled = false;
@@ -1756,7 +1766,7 @@ async function regAction(tid, act, rid, val) {
     if (act === 'drop')    await apiFetch(`/tournaments/${tid}/registrations/${rid}/drop?dropped=${on}`, { method: 'PATCH' });
   } catch (err) {
     Object.assign(reg, prev);
-    drawGiocatori(activeT());
+    if (isScreen(tabScreen(tid, 'giocatori'))) drawGiocatori(activeT());
     toast('Errore: ' + err.message);
   }
 }
@@ -1814,6 +1824,8 @@ async function saveDecklistControls(tid) {
 async function renderAnnunci() {
   const t = activeT();
   if (!t) { $('#panel').innerHTML = '<p class="empty">Apri un evento dalla lista.</p>'; return; }
+  const onScreen = startDraw(tabScreen(t.id, 'annunci'));
+  if (!onScreen()) return;
   $('#panel').innerHTML = '<p class="empty">Caricamento annunci…</p>';
 
   let list = [];
@@ -1831,9 +1843,10 @@ async function renderAnnunci() {
       }),
     ]);
   } catch (err) {
-    $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+    if (onScreen()) $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
     return;
   }
+  if (!onScreen()) return;
 
   const inviati = list.map(a => `
     <div class="ann-row">
@@ -1929,6 +1942,7 @@ async function renderAnnunci() {
     try {
       const qs = tagIds.map(id => `tag_ids=${id}`).join('&');
       const r = await apiFetch(`/tournaments/${t.id}/announcements/audience${qs ? '?' + qs : ''}`);
+      if (!onScreen()) return;
       applicaEmail(r.email_status);
       if (box) {
         box.textContent = r.recipients === r.total
@@ -1936,6 +1950,7 @@ async function renderAnnunci() {
           : `${tr('Lo leggono {n} iscritti su {tot}.', { n: r.recipients, tot: r.total })}${r.label ? ` (${r.label})` : ''}`;
       }
     } catch (err) {
+      if (!onScreen()) return;
       const msg = 'Conteggio non riuscito: ' + err.message;
       if (box) box.textContent = msg; else $('#aEmailNote').textContent = msg;
     }
@@ -1971,9 +1986,13 @@ async function renderAnnunci() {
    Classifica e report erano due schede separate sugli stessi dati. La classifica
    sta sopra: durante il torneo e quella che si guarda. */
 async function renderRisultati() {
-  await renderReport();
-  await renderOfficial();
-  await renderClassifica({ prepend: true });
+  const onScreen = startDraw(tabScreen(_activeId, 'risultati'));
+  if (!onScreen()) return;
+  // Arrivando da un'altra scheda; aggiornando questa, i risultati restano in vista.
+  if (!$('#metaBox')) $('#panel').innerHTML = '<p class="empty">Caricamento…</p>';
+  await renderReport(onScreen);
+  await renderOfficial(onScreen);
+  await renderClassifica(onScreen);
 }
 
 /* ── Report ufficiale ────────────────────────────────────
@@ -1982,11 +2001,12 @@ async function renderRisultati() {
    dato l'ID si completa da qui, perché l'invito arriva lì. */
 const OFFICIAL_TYPES = new Set(['rcq', 'store_championship', 'premier']);
 
-async function renderOfficial() {
+async function renderOfficial(onScreen) {
   const t = activeT();
-  if (!t || !(OFFICIAL_TYPES.has(t.event_type) || t.sanction_id || t.invites)) return;
+  if (!onScreen() || !t || !(OFFICIAL_TYPES.has(t.event_type) || t.sanction_id || t.invites)) return;
   let report;
   try { report = await apiFetch(`/tournaments/${t.id}/official-report`); } catch { return; }
+  if (!onScreen()) return;
   const done = report.status === 'completed';
   const rows = report.rows.map((r) => `<tr>
       <td>${r.position}</td>
@@ -2033,9 +2053,9 @@ async function renderOfficial() {
 }
 
 /* ── CLASSIFICA ──────────────────────────────────────── */
-async function renderClassifica({ prepend = false } = {}) {
+async function renderClassifica(onScreen) {
   const t = activeT();
-  if (!t) { $('#panel').innerHTML = '<p class="empty">Apri un evento.</p>'; return; }
+  if (!onScreen() || !t) return;
   let standings = [];
   let regs = [];
   try {
@@ -2068,8 +2088,8 @@ async function renderClassifica({ prepend = false } = {}) {
   const html = `${teamHtml}<div class="panel" style="margin-bottom:16px"><h3>${esc(tr('Classifica'))}</h3>
     <table class="bo"><thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th>
       ${columns.map((c) => `<th>${esc(c.label)}</th>`).join('')}${t.can_manage ? `<th>${esc(tr('Premio'))}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>`;
-  if (prepend) $('#panel').insertAdjacentHTML('afterbegin', html);
-  else $('#panel').innerHTML = html;
+  if (!onScreen()) return;
+  $('#panel').insertAdjacentHTML('afterbegin', html);
   $('#panel').querySelectorAll('[data-prize]').forEach((b) => b.addEventListener('click', () => togglePrize(t, b)));
 }
 
@@ -2102,9 +2122,10 @@ async function togglePrize(t, button) {
 }
 
 /* ── REPORT ──────────────────────────────────────────── */
-async function renderReport() {
+async function renderReport(onScreen) {
   let reports = [];
   try { reports = (await apiFetch('/tournaments/reports/mine')) || []; } catch (err) { toast('Errore: ' + err.message); }
+  if (!onScreen()) return;
   const totRev = reports.reduce((s, r) => s + r.revenue_cents, 0);
   const totPlayers = reports.reduce((s, r) => s + r.registrations, 0);
   const rows = reports.map(r => `
@@ -2205,8 +2226,11 @@ onReady(init);
    Etichette sui giocatori del negozio, assegnabili in blocco partendo dagli
    iscritti del torneo attivo. */
 async function renderTag() {
+  const onScreen = startDraw('community');
+  if (!onScreen()) return;
   $('#panel').innerHTML = '<p class="empty">Caricamento tag…</p>';
   try { await myStore(); } catch (err) {
+    if (!onScreen()) return;
     if (err.status === 404) return renderTagNoStore();
   }
   let tags = [];
@@ -2218,6 +2242,7 @@ async function renderTag() {
   const t = _tournaments.find(x => String(x.id) === String(_tagEventId));
   let regs = [];
   if (t) { try { regs = await fetchAllRegs(t.id); } catch { regs = []; } }
+  if (!onScreen()) return;
 
   const tagRows = tags.map(tag => `
     <tr>
@@ -2339,6 +2364,7 @@ async function renderSuspensions() {
   }
   const base = `/organizations/${encodeURIComponent(store.slug)}/suspensions`;
   const list = await apiFetch(base).catch(() => []);
+  if (!box.isConnected) return;
   const state = (s) => {
     if (s.active) return `<span class="pill warn">${esc(tr('In corso'))}</span>`;
     if (s.lifted_at) return `<span class="muted">${esc(tr('Revocata il {data}', { data: fmtDate(s.lifted_at) }))}</span>`;
@@ -2425,9 +2451,15 @@ let _openEventId = null;
 
 async function renderManifestazioni() {
   if (_openEventId) return renderManifestazione(_openEventId);
+  const onScreen = startDraw('manifestazioni');
+  if (!onScreen()) return;
   $('#panel').innerHTML = '<p class="empty">Caricamento…</p>';
   try { _events = await apiFetch('/events/mine') || []; }
-  catch (err) { $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`; return; }
+  catch (err) {
+    if (onScreen()) $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+    return;
+  }
+  if (!onScreen()) return;
 
   const card = (e) => `
     <article class="bo-event" data-open-event="${e.id}">
@@ -2515,6 +2547,8 @@ function openManifestazioneDialog() {
 /* ── Dentro una manifestazione ───────────────────────── */
 
 async function renderManifestazione(eventId) {
+  const onScreen = startDraw('manifestazioni');
+  if (!onScreen()) return;
   $('#panel').innerHTML = '<p class="empty">Caricamento…</p>';
   let staff = [];
   try {
@@ -2522,6 +2556,7 @@ async function renderManifestazione(eventId) {
     staff = await apiFetch(`/events/${eventId}/staff`) || [];
   } catch (err) { toast('Errore: ' + err.message); }
 
+  if (!onScreen()) return;
   const ev = _events.find((e) => String(e.id) === String(eventId));
   if (!ev) { _openEventId = null; return renderManifestazioni(); }
 
@@ -2706,8 +2741,12 @@ const LOCKED_AFTER_START = new Set([
 async function renderImpostazioni() {
   const t = activeT();
   if (!t) { $('#panel').innerHTML = '<p class="empty">Apri un evento dalla lista.</p>'; return; }
+  const onScreen = startDraw(tabScreen(t.id, 'impostazioni'));
+  if (!onScreen()) return;
+  $('#panel').innerHTML = '<p class="empty">Caricamento…</p>';
   // Un torneo di un gioco oggi spento lo tiene: tra le scelte c'è anche il suo.
   const enabled = await loadGames();
+  if (!onScreen()) return;
   const games = enabled.some((g) => g.code === (t.game || 'mtg')) ? enabled
     : [...enabled, { code: t.game, name: gameLabel(t.game), formats: [], default_best_of: t.best_of || 3 }];
   const started = !['draft', 'published'].includes(t.status);
@@ -2881,6 +2920,7 @@ async function renderDiscountCodes(t) {
 
   const draw = async () => {
     const codes = await apiFetch(`/tournaments/${t.id}/discount-codes`).catch(() => []);
+    if (!box.isConnected) return;
     const chiuso = (c) => c.max_uses && c.uses >= c.max_uses;
     box.innerHTML = `<div class="panel">
       <h3>${esc(tr('Codici sconto'))}</h3>
@@ -2946,6 +2986,8 @@ async function renderDiscountCodes(t) {
 async function renderStaff() {
   const t = activeT();
   if (!t) { $('#panel').innerHTML = '<p class="empty">Apri un evento dalla lista.</p>'; return; }
+  const onScreen = startDraw(tabScreen(t.id, 'staff'));
+  if (!onScreen()) return;
   $('#panel').innerHTML = '<p class="empty">Caricamento staff…</p>';
 
   let members = [];
@@ -2956,9 +2998,10 @@ async function renderStaff() {
       apiFetch(`/tournaments/${t.id}/my-role`).then((r) => r?.role || 'none'),
     ]);
   } catch (err) {
-    $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+    if (onScreen()) $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
     return;
   }
+  if (!onScreen()) return;
 
   // Promuovere e degradare spetta al solo organizzatore: il capojudge non si
   // sceglie un successore. Nominare judge invece lo fa anche lui.

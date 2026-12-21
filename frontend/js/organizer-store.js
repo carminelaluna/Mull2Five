@@ -10,7 +10,7 @@ import { toast } from './catalog.js';
 import { cityInput } from './city-input.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
-import { $, apiFetch, fmtDate, session } from './organizer-common.js';
+import { $, apiFetch, fmtDate, session, startDraw } from './organizer-common.js';
 
 /* Dopo aver cambiato o modificato il negozio i tornei in lista cambiano: chi
    ci porta qui dice come ricaricarli. */
@@ -43,14 +43,18 @@ async function geocode(query) {
    Il profilo che i giocatori vedono su store.html. Le coordinate servono alla
    ricerca per distanza: senza, il negozio non compare in "vicino a me". */
 export async function renderNegozio() {
+  const onScreen = startDraw('negozio');
+  if (!onScreen()) return;
   $('#panel').innerHTML = '<p class="empty">Caricamento profilo…</p>';
   let org = null;
   try {
     org = await myStore();
   } catch (err) {
-    if (err.status === 404) return renderNoStore();
+    if (!onScreen()) return;
+    if (err.status === 404) return renderNoStore(onScreen);
     toast('Errore: ' + err.message);
   }
+  if (!onScreen()) return;
   if (!org) { $('#panel').innerHTML = '<p class="empty">Nessun negozio configurato.</p>'; return; }
   const slug = encodeURIComponent(org.slug);
   const owner = org.my_role === 'owner';
@@ -61,6 +65,7 @@ export async function renderNegozio() {
     owner ? apiFetch(`/organizations/${slug}/api-keys`).catch(() => []) : [],
     owner ? apiFetch(`/organizations/${slug}/payments`).catch(() => null) : null,
   ]);
+  if (!onScreen()) return;
 
   $('#panel').innerHTML = `${storeSwitcher(stores)}
   <div class="panel">
@@ -148,8 +153,9 @@ async function storeChanged() {
   renderNegozio();
 }
 
-async function renderNoStore() {
+async function renderNoStore(onScreen) {
   const stores = await apiFetch('/organizations/memberships').catch(() => []);
+  if (!onScreen()) return;
   $('#panel').innerHTML = `${storeSwitcher(stores, true)}
   <div class="panel">
     <h3>${esc(tr('Il tuo negozio'))}</h3>
@@ -436,6 +442,7 @@ function bindAnalyticsPanel() {
   const load = async () => {
     try {
       const a = await apiFetch(`/admin/analytics?days=${select.value}`);
+      if (!select.isConnected) return;
       const max = Math.max(1, ...a.days.map((d) => d.views));
       const bars = a.days.map((d) => `<div class="an-bar" title="${esc(fmtDate(d.day))}: ${d.views}" style="--h:${Math.round((d.views / max) * 100)}%"></div>`).join('');
       $('#anBody').innerHTML = `
@@ -451,7 +458,7 @@ function bindAnalyticsPanel() {
           <div><h4>${esc(tr('Schermi'))}</h4>${list(a.devices, (x) => screens[x] || x)}</div>
         </div>`;
     } catch (err) {
-      $('#anBody').innerHTML = `<p class="field-error">${esc(err.message)}</p>`;
+      if (select.isConnected) $('#anBody').innerHTML = `<p class="field-error">${esc(err.message)}</p>`;
     }
   };
   select.addEventListener('change', load);

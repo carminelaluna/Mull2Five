@@ -9,7 +9,7 @@
 import { toast, tournamentsText } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
-import { $, apiFetch, fmtDate } from './organizer-common.js';
+import { $, apiFetch, fmtDate, startDraw } from './organizer-common.js';
 
 let _circuits = [];
 let _openId = null;
@@ -54,9 +54,15 @@ async function loadCircuits() {
 
 export async function renderCircuiti() {
   if (_openId) return renderCircuito(_openId);
+  const onScreen = startDraw('circuiti');
+  if (!onScreen()) return;
   $('#panel').innerHTML = `<p class="empty">${esc(tr('Caricamento…'))}</p>`;
   try { await loadCircuits(); }
-  catch (err) { $('#panel').innerHTML = `<p class="empty">${esc(tr('Errore'))}: ${esc(err.message)}</p>`; return; }
+  catch (err) {
+    if (onScreen()) $('#panel').innerHTML = `<p class="empty">${esc(tr('Errore'))}: ${esc(err.message)}</p>`;
+    return;
+  }
+  if (!onScreen()) return;
 
   const card = (c) => `
     <article class="bo-event" data-open-circuit="${c.id}">
@@ -192,11 +198,14 @@ function leaderboardTable(rows, threshold) {
 }
 
 async function renderCircuito(id) {
+  const onScreen = startDraw('circuiti');
+  if (!onScreen()) return;
   $('#panel').innerHTML = `<p class="empty">${esc(tr('Caricamento…'))}</p>`;
   let board = [];
   try {
     [, board] = await Promise.all([loadCircuits(), apiFetch(`/seasons/${id}/leaderboard`).catch(() => [])]);
   } catch (err) { toast(`${tr('Errore')}: ${err.message}`); }
+  if (!onScreen()) return;
   const c = _circuits.find((x) => String(x.id) === String(id));
   if (!c) { _openId = null; return renderCircuiti(); }
 

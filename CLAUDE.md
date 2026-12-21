@@ -114,7 +114,7 @@ critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
 ESLint sul frontend, Alembic sullo schema. Test: 1081 backend (SQLite e
-PostgreSQL), 201 frontend, 45 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
+PostgreSQL), 204 frontend, 45 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -455,6 +455,11 @@ Le tendine di tutto il sito aperte hanno il tema del sito (`appearance: base-sel
 in `styles.css`), dove il browser lo permette. Restano `<select>`, con due differenze: da
 aperta il fuoco sta sull'`<option>` (si chiede con `closest('select')`, mai `matches`), e
 la larghezza segue la voce scelta, quindi in una fila di righe serve un `min-width`.
+
+**Nel back-office chi disegna una schermata comincia da `startDraw`** (`organizer-common.js`)
+e dopo ogni `await` chiede se tocca ancora a lui: con la rete lenta la scheda lasciata a
+metà si disegnava sopra quella nuova. Un riquadro caricato a parte guarda `isConnected`.
+Test in `frontend/tests/organizer-events.test.js`.
 
 ## Cosa resta — in ordine
 

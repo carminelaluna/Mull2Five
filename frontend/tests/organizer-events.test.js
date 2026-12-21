@@ -20,13 +20,15 @@ const names = (root) => [...root.querySelectorAll('.bo-event-name')].map((n) => 
 const box = () => document.querySelector('#boCancelled');
 
 /** Il back-office con questi tornei, aperto sull'elenco. */
-async function backOffice(tournaments) {
+async function backOffice(tournaments, slow = {}) {
   vi.resetModules();
   document.body.innerHTML = page;
   vi.stubGlobal('location', { ...location, pathname: '/organizer.html', search: '', origin: 'http://localhost' });
   vi.stubGlobal('CSS', { escape: String });   // jsdom non ce l'ha
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     const body = String(url).includes('/tournaments/mine') ? tournaments : [];
+    const wait = Object.keys(slow).find((path) => String(url).includes(path));
+    if (wait) await slow[wait];
     return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
   }));
   await import('../js/organizer.js');
@@ -64,4 +66,44 @@ it('chi li apre e torna all\'elenco li ritrova aperti', async () => {
 it('senza annullati la sezione non c\'è', async () => {
   await backOffice([event(23, 'completed')]);
   expect(box()).toBe(null);
+});
+
+/* Con la rete lenta la scheda lasciata a metà finiva di caricare e si disegnava
+   sopra quella nuova: "Impostazioni" accesa, e sotto i giocatori. */
+const later = () => { let done; const wait = new Promise((resolve) => { done = resolve; }); return { wait, done }; };
+const settle = () => new Promise((resolve) => { setTimeout(resolve, 30); });
+const tab = (id) => document.querySelector(`[data-tab="${id}"]`);
+
+it('una scheda che finisce di caricare tardi non copre quella aperta dopo', async () => {
+  const players = later();
+  await backOffice([event(24, 'published')], { '/registrations': players.wait });
+  document.querySelector('[data-open="24"]').click();
+  tab('impostazioni').click();
+  await vi.waitFor(() => expect(document.querySelector('#setForm')).not.toBe(null));
+  players.done();
+  await settle();
+  expect(document.querySelector('#setForm')).not.toBe(null);
+  expect(document.querySelector('#gBody')).toBe(null);
+  tab('giocatori').click();
+  await vi.waitFor(() => expect(document.querySelector('#gBody')).not.toBe(null));
+});
+
+it('tornando all\'elenco mentre il torneo carica, resta l\'elenco', async () => {
+  const players = later();
+  await backOffice([event(24, 'published')], { '/registrations': players.wait });
+  document.querySelector('[data-open="24"]').click();
+  document.querySelector('#boBack').click();
+  players.done();
+  await settle();
+  expect(names(document)).toEqual(['Torneo 24']);
+});
+
+it('premuta due volte, "Risultati" mostra la classifica una volta sola', async () => {
+  await backOffice([event(23, 'completed')]);
+  document.querySelector('[data-open="23"]').click();
+  tab('risultati').click();
+  tab('risultati').click();
+  await vi.waitFor(() => expect(document.querySelector('#panel').textContent).toContain('Classifica'));
+  await settle();
+  expect([...document.querySelectorAll('#panel h3')].filter((h) => h.textContent === 'Classifica')).toHaveLength(1);
 });
