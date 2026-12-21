@@ -5,7 +5,7 @@ tutti i giorni.
 
 ## Trovare un torneo
 
-- **Home** (rifatta il 21/12/2026, **per ora solo sullo staging**) — una mano di
+- **Home** (rifatta il 21/12/2026) — una mano di
   carte, una aperta e le altre chiuse di lato (sul telefono una sotto l'altra);
   ognuna è una frase, e le parole sottolineate si cambiano. Ci stanno solo le cose
   per giocare e il metagame, e **cambia con chi guarda**:
@@ -245,7 +245,7 @@ corso, poi dal più vicino; i conclusi stanno sotto, in "Tornei giocati":
 "oppure" e il modulo. La frase grande dice perché si entra: tornare a giocare,
 completare l'iscrizione lasciata a metà, aprire il back-office. "Registrati" dalle
 altre pagine porta a `login.html#registrati`, con la scheda già aperta. Nuova dal
-21/12/2026, **per ora solo sullo staging**. Il bottone c'è solo se il sito ha le credenziali Google
+21/12/2026. Il bottone c'è solo se il sito ha le credenziali Google
 (`GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, vedi `docs/hosting.md`).
 
 Con Google succede una di tre cose:

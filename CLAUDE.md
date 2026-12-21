@@ -446,9 +446,7 @@ Il 17 dicembre, tre punti della verifica del codice:
   non conosce, tradotta coi dizionari del sito: un tipo nuovo vuole sempre la sua frase
   in `phrase()`, ma l'app installata non resta più su "Notifica" finché non si aggiorna.
 
-Il 21 dicembre, **home e pagina di accesso nuove, solo sullo staging** finché l'utente
-non le approva: `develop` non si fonde in `main`, e una correzione urgente ci va da sola
-(`cherry-pick`). La home sono carte, ognuna una frase con le parole da cambiare
+Il 21 dicembre, **home e pagina di accesso nuove**, in produzione dallo stesso giorno. La home sono carte, ognuna una frase con le parole da cambiare
 (`js/hand.js`, `js/home-text.js`, `js/home-play.js`, `home.css`). Chi non è entrato vede
 solo Gioca e Metagame, "Organizza" solo chi organizza. Una frase nuova è un `t()` intero
 coi segnaposto, mai pezzi incollati: nelle altre lingue l'ordine delle parole cambia.
@@ -458,7 +456,7 @@ in `styles.css`), dove il browser lo permette. Restano `<select>`, con due diffe
 aperta il fuoco sta sull'`<option>` (si chiede con `closest('select')`, mai `matches`), e
 la larghezza segue la voce scelta, quindi in una fila di righe serve un `min-width`.
 
-Sempre il 21 dicembre, una passata sulle incongruenze, anche questa solo sullo staging. **Le
+Sempre il 21 dicembre, una passata sulle incongruenze. **Le
 stesse cose si scrivono in un posto solo**: le date con `dayText`/`whenText` (`js/when.js`,
 "ven 25 dic"), i posti con `seatsText`, le percentuali con `fmtPercent` (`js/catalog.js`).
 Nell'interfaccia si dice "turno", mai "round", e le etichette non hanno emoji. Le tabelle
