@@ -802,7 +802,7 @@
   "Ultimo anno": "Last year",
   "Ultimo uso": "Last used",
   "Un anno": "One year",
-  "Un CSV da un foglio di calcolo, con virgole o punti e virgola: serve almeno la colonna dell'email; nome, ID editore e pagato si riconoscono dall'intestazione. Chi non ha un account lo riceve, come al banco.": "A CSV from a spreadsheet, with commas or semicolons: at least the email column is needed; name, publisher ID and paid are recognized from the header. Anyone without an account gets one, as at the counter.",
+  "Un CSV da un foglio di calcolo, con virgole o punti e virgola: serve almeno la colonna dell'email; nome, ID editore e pagato si riconoscono dall'intestazione. Chi non ha un account lo riceve, come al banco. Le email del torneo gli arrivano solo dopo che lo ha aperto, con «Password dimenticata» e la stessa email.": "A CSV from a spreadsheet, with commas or semicolons: at least the email column is needed; name, publisher ID and paid are recognized from the header. Anyone without an account gets one, as at the counter. Tournament emails reach them only once they have opened it, with “Forgot password” and the same email.",
   "Un mese": "One month",
   "Una copia in meno": "One copy less",
   "Una copia in più": "One copy more",
@@ -2077,5 +2077,9 @@
   "ID evento Bandai Card Games+": "Bandai Card Games+ event ID",
   "Per ora non ci sono tornei in calendario. Ecco gli ultimi giocati.": "There are no tournaments on the calendar right now. Here are the latest ones played.",
   "Tutti i tornei conclusi": "All finished tournaments",
-  "Gli ultimi giocati": "Latest played"
+  "Gli ultimi giocati": "Latest played",
+  "L'email arriva a {n} su {tot}: gli altri non hanno ancora aperto un account su Mull2Five.": "The email reaches {n} of {tot}: the others haven't opened a Mull2Five account yet.",
+  "Hai raggiunto il limite di annunci per email di oggi: questo arriva in pagina e come notifica.": "You've reached today's limit for announcements by email: this one goes on the page and as a notification.",
+  "Hai già invitato {n} persone nell'ultima ora: iscrivi le altre senza email, o riprova più tardi": "You've already invited {n} people in the last hour: register the others without an email, or try again later",
+  "Hai già mandato {n} annunci per email nelle ultime 24 ore: togli la spunta dell'email, e questo arriva in pagina e come notifica": "You've already sent {n} announcements by email in the last 24 hours: untick the email box, and this one goes on the page and as a notification"
 }

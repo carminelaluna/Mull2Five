@@ -50,4 +50,5 @@ EXPOSE 8000
 # di prima — invece di scaricare a terra una porta che non si apre (29/09/2026)
 # o un sito acceso con lo schema sbagliato (23/09/2026).
 # Render assegna la porta in $PORT; con docker-compose resta la 8000.
-CMD ["sh", "-c", "python -m backend.app.prepara_database && exec uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# --no-access-log: gli indirizzi richiesti contengono i link di reset della password.
+CMD ["sh", "-c", "python -m backend.app.prepara_database && exec uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]

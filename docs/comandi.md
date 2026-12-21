@@ -101,7 +101,9 @@ provarlo: GitHub → Actions → **Stato del sito** → *Run workflow*. Deve arr
 
 ### I log
 Render → `mull2five` → **Logs**. Gli errori dell'app sono le righe `ERROR`; un
-500 ha il traceback subito sotto. Gli eventi di deploy (partito, fallito,
+500 ha il traceback subito sotto. Un avvio riuscito finisce con `Database pronto.` e
+`Application startup complete`: se mancano, si è fermato prima. Le singole richieste
+non ci sono, di proposito (gli indirizzi contengono i link di reset). Gli eventi di deploy (partito, fallito,
 riuscito) sono in **Events**.
 
 ### Riavviare
@@ -463,6 +465,11 @@ Remove-Item -Recurse -Force C:\temp\backup-m2f
 Le caselle sono tre: `info@` per l'accesso, `commercial@` per i pagamenti, la
 casella admin per tutto il resto. Le variabili `SMTP_*` sono su Render, solo in
 produzione: sullo staging sono vuote di proposito.
+
+### Un giocatore dice che non gli arriva niente
+Se l'ha iscritto il negozio (al banco o da file) e non è mai entrato, è voluto: per
+email riceve solo l'invito. Apre l'account con **Password dimenticata** e la stessa
+email, e da lì gli arriva tutto. I dettagli sono in `back-office.md`, "Annunci".
 
 ### Le email non partono
 - Su Telegram arriva "Email non partite da …"; nei log di Render c'è "Email non

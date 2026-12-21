@@ -61,7 +61,7 @@ from backend.app.schemas import (
     TimerExtendIn,
     TimerRestartIn,
 )
-from backend.app.security import get_current_user, require_organizer
+from backend.app.security import get_current_user, get_optional_user, require_organizer
 from backend.app.services.audit import write_audit
 from backend.app.services.notifications import notify_pairings_ready, notify_result_to_confirm
 from backend.app.services.pairings import (
@@ -93,6 +93,7 @@ from backend.app.services.tournament_access import (
     load_tournament_for_staff,
     owns_tournament,
     staff_role,
+    visible_tournament,
 )
 
 router = APIRouter(prefix="/tournaments", tags=["tournaments"])
@@ -104,9 +105,7 @@ def get_standings(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[StandingOut]:
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    tournament = visible_tournament(tournament_id, user, db)
     if not tournament.standings_public and not owns_tournament(tournament, user, db):
         return []
     cache_key = f"standings:{tournament_id}"
@@ -124,9 +123,7 @@ def list_rounds(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[RoundOut]:
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    tournament = visible_tournament(tournament_id, user, db)
     is_staff = owns_tournament(tournament, user, db) or is_tournament_staff(tournament_id, user.id, db)
     rounds = db.scalars(
         select(Round)
@@ -414,9 +411,7 @@ def get_bracket(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[BracketMatchOut]:
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    tournament = visible_tournament(tournament_id, user, db)
     if not tournament.pairings_public and not owns_tournament(tournament, user, db):
         return []
     return _build_bracket(tournament, db)
@@ -772,15 +767,15 @@ def meta_stats(
 
 
 @router.get("/{tournament_id}/public-meta", response_model=list[MetaStatRow])
-def public_meta_stats(tournament_id: int, db: Session = Depends(get_db)) -> list[MetaStatRow]:
+def public_meta_stats(
+    tournament_id: int, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db),
+) -> list[MetaStatRow]:
     """Metagame di un torneo concluso, per la pagina coverage e lo storico.
 
     Vincolato alla classifica pubblica: gli archetipi compaiono già lì accanto
     ai nomi, quindi chi nasconde la classifica non se li vede uscire da qui.
     """
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    tournament = visible_tournament(tournament_id, user, db)
     if tournament.status != TournamentStatus.COMPLETED or not tournament.standings_public:
         raise HTTPException(status_code=404, detail="Metagame non pubblico per questo torneo")
     return compute_meta_stats(tournament_id, db)
@@ -788,10 +783,10 @@ def public_meta_stats(tournament_id: int, db: Session = Depends(get_db)) -> list
 
 # ── #46 Bracket pubblico (SPA) ────────────────────────────────
 @router.get("/{tournament_id}/public-bracket", response_model=list[BracketMatchOut])
-def public_bracket(tournament_id: int, db: Session = Depends(get_db)) -> list[BracketMatchOut]:
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+def public_bracket(
+    tournament_id: int, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db),
+) -> list[BracketMatchOut]:
+    tournament = visible_tournament(tournament_id, user, db)
     if not tournament.pairings_public:
         return []
     return _build_bracket(tournament, db)
@@ -898,13 +893,13 @@ def reject_player_result(
 
 
 @router.get("/{tournament_id}/public-results", response_model=PublicResultsOut)
-def public_results(tournament_id: int, db: Session = Depends(get_db)) -> PublicResultsOut:
+def public_results(
+    tournament_id: int, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db),
+) -> PublicResultsOut:
     """Risultati pubblici di un torneo (storico): vincitore, classifica e — se le
     liste sono pubbliche e il torneo è concluso — le decklist. Prima della fine
     chiunque leggerebbe cosa gioca l'avversario. Nessuna autenticazione richiesta."""
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    tournament = visible_tournament(tournament_id, user, db)
 
     rows: list[PublicStandingRow] = []
     if tournament.standings_public:
@@ -935,7 +930,9 @@ def public_results(tournament_id: int, db: Session = Depends(get_db)) -> PublicR
 
 
 @router.get("/{tournament_id}/public-display", response_model=PublicDisplayOut)
-def public_display(tournament_id: int, db: Session = Depends(get_db)) -> PublicDisplayOut:
+def public_display(
+    tournament_id: int, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db),
+) -> PublicDisplayOut:
     """Dati per lo schermo pubblico in negozio (TV/proiettore) — nessuna autenticazione.
 
     Turno, timer e partite che mancano si vedono sempre: con gli abbinamenti
@@ -948,9 +945,7 @@ def public_display(tournament_id: int, db: Session = Depends(get_db)) -> PublicD
     if cached is not None:
         return cached
 
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    tournament = visible_tournament(tournament_id, user, db)
 
     latest_round = db.scalar(
         select(Round)
@@ -989,7 +984,8 @@ def public_display(tournament_id: int, db: Session = Depends(get_db)) -> PublicD
         pairings=pairings_out,
         standings=standings[:16],   # top 16 bastano per lo schermo
     )
-    cache_set(cache_key, result, ttl=10.0, in_process=True)
+    if tournament.status != TournamentStatus.DRAFT:   # la cache risponde a tutti, la bozza no
+        cache_set(cache_key, result, ttl=10.0, in_process=True)
     return result
 
 

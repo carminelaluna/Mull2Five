@@ -71,7 +71,7 @@ def _deliver(message: EmailMessage, mailbox: _Mailbox) -> None:
         # contiene l'indirizzo, che è di una persona: qui non si scrive.
         logger.warning("Destinatario rifiutato dal server di %s", mailbox.from_email)
     except OSError as exc:      # server giù, timeout, credenziali rifiutate
-        logger.warning("Email non inviata a %s: %s", message["To"], exc)
+        logger.warning("Email non inviata da %s: %s", mailbox.from_email, exc)
         # Una casella che non manda è un reset password che non arriva, e
         # nessuno se ne accorge: lo si dice, su Telegram e non per email (che
         # passerebbe dalla stessa casella). Il destinatario resta fuori: è di

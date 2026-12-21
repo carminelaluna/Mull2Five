@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from backend.app.core.cache import cache_get, cache_invalidate, cache_set
 from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
+from backend.app.core.limiter import INVITES_PER_HOUR, allow
 from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.games import online_platform
@@ -78,7 +79,12 @@ from backend.app.schemas import (
     TeamStandingOut,
     WalkInIn,
 )
-from backend.app.security import create_reset_token, get_current_user, require_organizer
+from backend.app.security import (
+    create_reset_token,
+    get_current_user,
+    get_optional_user,
+    require_organizer,
+)
 from backend.app.services.audit import write_audit
 from backend.app.services.deck_check import finish_decklist, finish_later, read_deck
 from backend.app.services.email import Sender, send_email
@@ -121,6 +127,7 @@ from backend.app.services.tournament_access import (
     load_tournament_for_staff,
     owns_tournament,
     staff_role,
+    visible_tournament,
 )
 from backend.app.services.tournament_views import (
     organizer_registration_out,
@@ -260,8 +267,11 @@ def validate_answers(
 
 
 @router.get("/{tournament_id}/fields", response_model=list[RegistrationFieldOut])
-def list_fields(tournament_id: int, db: Session = Depends(get_db)) -> list[RegistrationFieldOut]:
+def list_fields(
+    tournament_id: int, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db),
+) -> list[RegistrationFieldOut]:
     """Le domande del torneo: pubbliche, servono al modulo d'iscrizione."""
+    visible_tournament(tournament_id, user, db)
     return [_field_out(f) for f in fields_of(tournament_id, db)]
 
 
@@ -1148,10 +1158,10 @@ def set_fixed_table(
 
 
 @router.get("/{tournament_id}/teams", response_model=list[TeamOut])
-def list_teams(tournament_id: int, db: Session = Depends(get_db)) -> list[TeamOut]:
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+def list_teams(
+    tournament_id: int, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db),
+) -> list[TeamOut]:
+    tournament = visible_tournament(tournament_id, user, db)
     return _teams_of(tournament, db)
 
 
@@ -1209,21 +1219,23 @@ def set_team_seat(
 
 
 @router.get("/{tournament_id}/team-standings", response_model=list[TeamStandingOut])
-def team_standings(tournament_id: int, db: Session = Depends(get_db)) -> list[dict]:
+def team_standings(
+    tournament_id: int, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db),
+) -> list[dict]:
 
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    tournament = visible_tournament(tournament_id, user, db)
+    if not tournament.standings_public and not (user and owns_tournament(tournament, user, db)):
+        return []
     teams = {t.id: t.name for t in db.scalars(select(Team).where(Team.tournament_id == tournament.id))}
     return compute_team_standings(teams, team_matches(tournament.id, db))
 
 
 @router.get("/{tournament_id}/pods", response_model=list[PodOut])
-def list_pods(tournament_id: int, db: Session = Depends(get_db)) -> list[PodOut]:
+def list_pods(
+    tournament_id: int, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db),
+) -> list[PodOut]:
     """I pod con i posti: pubblici, si leggono al tavolo del draft."""
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    tournament = visible_tournament(tournament_id, user, db)
     return _pods_of(tournament, db)
 
 
@@ -1425,6 +1437,9 @@ def add_walk_in(
     email = payload.email.lower() if payload.email else None
     player = db.scalar(select(User).where(User.email == email)) if email else None
     if not player:
+        if email and not allow(f"{INVITES_PER_HOUR}/hour", "invites", str(organizer.id)):
+            raise Problem(429, "Hai già invitato {n} persone nell'ultima ora: iscrivi le altre senza email, "
+                               "o riprova più tardi", n=INVITES_PER_HOUR)
         # Senza email è un ospite: un indirizzo finto (.invalid) che nessuno usa
         # per entrare e a cui non parte nessuna email.
         from uuid import uuid4

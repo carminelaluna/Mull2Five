@@ -116,6 +116,17 @@ def load_tournament_for_staff(tournament_id: int, user: User, db: Session) -> To
     raise HTTPException(status_code=404, detail="Torneo non trovato")
 
 
+def visible_tournament(tournament_id: int, user: User | None, db: Session) -> Tournament:
+    """Il torneo per una rotta che risponde a chiunque. Una bozza la vede solo chi ci
+    lavora: per gli altri è come se non esistesse."""
+    tournament = db.get(Tournament, tournament_id)
+    if not tournament or (tournament.status == TournamentStatus.DRAFT and not (
+        user and (owns_tournament(tournament, user, db) or is_tournament_staff(tournament.id, user.id, db))
+    )):
+        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    return tournament
+
+
 def owns_tournament(tournament: Tournament, user: User, db: Session) -> bool:
     """Proprietario del torneo, dell'evento che lo contiene, o nello staff del
     negozio che lo organizza. Mai un giocatore: chi non è più organizzatore

@@ -14,8 +14,11 @@ from backend.app import models  # noqa: F401 — registra le tabelle su Base
 from backend.app.db import DATABASE_URL, Base
 
 config = context.config
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+# Solo da riga di comando. Quando chi chiama è l'app (che passa la connessione) i log
+# sono già i suoi: fileConfig spegneva ogni logger già creato e alzava la soglia, e dal
+# primo avvio in poi nemmeno un 500 lasciava traccia su Render (22/12/2026).
+if config.config_file_name is not None and config.attributes.get("connection") is None:
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # `DATABASE_URL` e non `settings.database_url`: è lo stesso indirizzo, ma col
 # driver normalizzato — `postgresql://` da solo manderebbe Alembic a cercare

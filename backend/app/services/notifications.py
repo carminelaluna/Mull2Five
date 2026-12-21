@@ -13,7 +13,8 @@ ingoiavano. Da qui in poi si manda e si prova con un test (test_notifications).
 
 Dal 25/11/2026 ognuna resta anche nello storico della campanella (inbox.py),
 prima di guardare se le email del torneo sono accese: quell'interruttore spegne
-le email, non la campanella.
+le email, non la campanella. Le email partono solo per chi ha aperto il suo
+account (recipients.py), la campanella per tutti.
 """
 import logging
 from collections import defaultdict
@@ -31,6 +32,7 @@ from backend.app.core.config import get_settings
 from backend.app.models import TournamentStatus
 from backend.app.services.email import Sender, event_announcement_html, send_email
 from backend.app.services.inbox import TICKETS_URL, event_url, live_url, notify
+from backend.app.services.recipients import reachable
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +120,7 @@ def notify_registration_confirmed(registration: "Registration") -> None:
         notify(object_session(registration), [registration.player_id],
                "waitlisted" if registration.waitlisted else "registered",
                context=tournament.name, url=event_url(tournament.id))
-    if not registration.player or not registration.player.email:
+    if not reachable([registration]):
         return
     if not tournament or not getattr(tournament, "email_notifications_enabled", False):
         return
@@ -133,12 +135,9 @@ def notify_pairings_ready(tournament: "Tournament", round_number: int, registrat
            context=tournament.name, detail=str(round_number), url=live_url(tournament.id))
     if not getattr(tournament, "email_notifications_enabled", False):
         return
-    for reg in registrations:
-        if reg.player and reg.player.email:
-            subject, body, html = _pairings_ready(
-                reg.player.display_name, tournament, round_number
-            )
-            send_email(reg.player.email, subject, body, html)
+    for reg in reachable(registrations):
+        subject, body, html = _pairings_ready(reg.player.display_name, tournament, round_number)
+        send_email(reg.player.email, subject, body, html)
 
 
 def notify_result_to_confirm(pairing, reporter_registration_id: int) -> None:
@@ -157,10 +156,9 @@ def notify_tournament_started(tournament: "Tournament", registrations: list) -> 
            context=tournament.name, url=live_url(tournament.id))
     if not getattr(tournament, "email_notifications_enabled", False):
         return
-    for reg in registrations:
-        if reg.player and reg.player.email:
-            subject, body, html = _tournament_started(reg.player.display_name, tournament)
-            send_email(reg.player.email, subject, body, html)
+    for reg in reachable(registrations):
+        subject, body, html = _tournament_started(reg.player.display_name, tournament)
+        send_email(reg.player.email, subject, body, html)
 
 
 def notify_tournament_cancelled(
@@ -176,8 +174,9 @@ def notify_tournament_cancelled(
     for refund, players in by_refund.items():
         notify(object_session(tournament), players, "cancelled",
                context=tournament.name, detail=refund, url=event_url(tournament.id))
+    told = {reg.id for reg in reachable(reg for reg, _, _ in notices)}
     for reg, refund, amount in notices:
-        if not reg.player or not reg.player.email:
+        if reg.id not in told:
             continue
         subject, body, html = _tournament_cancelled(reg.player.display_name, tournament, refund, amount)
         send_email(reg.player.email, subject, body, html, sender=Sender.PAYMENTS)
@@ -188,7 +187,7 @@ def deletion_notice(tournament: "Tournament", registrations: list["Registration"
     fatta. La campanella non porta da nessuna parte: la pagina non c'è più."""
     name, players = tournament.name, [reg.player_id for reg in registrations]
     emails = [(reg.player.email, *_tournament_cancelled(reg.player.display_name, tournament, None, 0.0))
-              for reg in registrations if reg.player and reg.player.email]
+              for reg in reachable(registrations)]
 
     def send(db: "Session") -> None:
         notify(db, players, "cancelled", context=name)
@@ -212,9 +211,7 @@ def notify_tournament_changed(tournament: "Tournament", registrations: list["Reg
     where = _when_and_where(tournament)
     notify(object_session(tournament), [reg.player_id for reg in registrations], "changed",
            context=tournament.name, body=where, url=event_url(tournament.id))
-    for reg in registrations:
-        if not reg.player or not reg.player.email:
-            continue
+    for reg in reachable(registrations):
         body = (f"Ciao {reg.player.display_name},\n\n"
                 f"chi organizza ha cambiato data, ora o luogo di {tournament.name}. Adesso è:\n\n"
                 f"{where}\n\n"
@@ -246,12 +243,11 @@ def _tell_left_out(tournament: "Tournament", registrations: list["Registration"]
            context=tournament.name, url=event_url(tournament.id))
     if not getattr(tournament, "email_notifications_enabled", False):
         return
-    for reg in registrations:
-        if reg.player and reg.player.email:
-            body = (f"Ciao {reg.player.display_name},\n\n{reason}\n"
-                    "Se pensi che sia un errore, scrivi a chi organizza.\n\nMull2Five")
-            html = event_announcement_html(tournament.name, title, body)
-            send_email(reg.player.email, f"{title} — {tournament.name}", body, html)
+    for reg in reachable(registrations):
+        body = (f"Ciao {reg.player.display_name},\n\n{reason}\n"
+                "Se pensi che sia un errore, scrivi a chi organizza.\n\nMull2Five")
+        html = event_announcement_html(tournament.name, title, body)
+        send_email(reg.player.email, f"{title} — {tournament.name}", body, html)
 
 
 def notify_never_started(tournament: "Tournament", managers: list["User"]) -> None:
@@ -341,7 +337,7 @@ def notify_payment_confirmed(registration: "Registration", amount: float) -> Non
         notify(object_session(registration), [registration.player_id], "paid",
                context=tournament.name, detail=f"{amount:.2f} {tournament.currency}",
                url=event_url(tournament.id))
-    if not registration.player or not registration.player.email:
+    if not reachable([registration]):
         return
     subject, body, html = _payment_confirmed(
         registration.player.display_name, tournament, amount

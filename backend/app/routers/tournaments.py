@@ -122,6 +122,7 @@ from backend.app.services.payments import (
     refund_now,
     start_checkout,
 )
+from backend.app.services.recipients import reachable_users
 from backend.app.services.registration_qr import KINDS, qr_image, registration_url
 from backend.app.services.registrations import (
     WAITLIST_PAY_HOURS,
@@ -152,6 +153,7 @@ from backend.app.services.tournament_access import (
     staff_out,
     tournament_by_ref,
     tournament_role,
+    visible_tournament,
 )
 from backend.app.services.tournament_views import (
     bounding_box,
@@ -869,16 +871,6 @@ def tournament_of_link(ref: str, db: Session = Depends(get_db)) -> Tournament:
     return tournament
 
 
-def visible_tournament(tournament_id: int, user: User | None, db: Session) -> Tournament:
-    """Il torneo per una pagina pubblica. Una bozza la vede solo chi ci lavora."""
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament or (tournament.status == TournamentStatus.DRAFT and not (
-        user and (owns_tournament(tournament, user, db) or is_tournament_staff(tournament.id, user.id, db))
-    )):
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
-    return tournament
-
-
 @router.get("/{tournament_id}", response_model=TournamentOut)
 def get_tournament(
     tournament_id: int,
@@ -1392,6 +1384,19 @@ def resolve_audience(
     return list(recipients), ", ".join(sorted(tag.name for tag in tags))
 
 
+# Bastano per un sabato con più tornei, e fermano chi scrive a raffica.
+EMAIL_ANNOUNCEMENTS_PER_DAY = 10
+
+
+def emailed_announcements(author: User, db: Session) -> int:
+    """Quanti annunci per email ha mandato nelle ultime 24 ore, su tutti i suoi tornei."""
+    return db.scalar(select(func.count(Announcement.id)).where(
+        Announcement.author_id == author.id,
+        Announcement.send_email.is_(True),
+        Announcement.created_at > datetime.now(UTC) - timedelta(days=1),
+    )) or 0
+
+
 @router.get("/{tournament_id}/announcements/audience", response_model=AnnouncementAudienceOut)
 def preview_audience(
     tournament_id: int,
@@ -1409,10 +1414,13 @@ def preview_audience(
         email_status = "no_smtp"
     elif not tournament.email_notifications_enabled:
         email_status = "tournament_off"
+    elif emailed_announcements(organizer, db) >= EMAIL_ANNOUNCEMENTS_PER_DAY:
+        email_status = "daily_limit"
     else:
         email_status = "ok"
     return AnnouncementAudienceOut(
-        recipients=len(recipients), total=total, label=label, email_status=email_status
+        recipients=len(recipients), total=total, label=label,
+        emails=len(reachable_users(recipients)), email_status=email_status,
     )
 
 
@@ -1423,14 +1431,22 @@ def create_announcement(
     organizer: User = Depends(require_organizer),
     db: Session = Depends(get_db),
 ) -> Announcement:
-    load_owned_tournament(tournament_id, organizer, db)
+    tournament = load_owned_tournament(tournament_id, organizer, db)
     recipients, label = resolve_audience(tournament_id, payload.tag_ids, organizer, db)
+    by_email = payload.send_email and tournament.email_notifications_enabled
+    if by_email:
+        # Un annuncio alla volta per chi scrive, o cento richieste insieme passano tutte.
+        db.scalar(select(User.id).where(User.id == organizer.id).with_for_update())
+        if emailed_announcements(organizer, db) >= EMAIL_ANNOUNCEMENTS_PER_DAY:
+            raise Problem(429, "Hai già mandato {n} annunci per email nelle ultime 24 ore: togli la spunta "
+                               "dell'email, e questo arriva in pagina e come notifica",
+                          n=EMAIL_ANNOUNCEMENTS_PER_DAY)
     announcement = Announcement(
         tournament_id=tournament_id,
         author_id=organizer.id,
         title=payload.title,
         body=payload.body,
-        send_email=payload.send_email,
+        send_email=by_email,
         targeted=bool(payload.tag_ids),
         audience=label,
     )
@@ -1445,9 +1461,8 @@ def create_announcement(
         )
     db.commit()
     db.refresh(announcement)
-    tournament = db.get(Tournament, tournament_id)
-    if payload.send_email and tournament and tournament.email_notifications_enabled:
-        for user in recipients:
+    if by_email:
+        for user in reachable_users(recipients):
             send_email(
                 user.email,
                 f"{tournament.name}: {payload.title}",
@@ -1455,11 +1470,10 @@ def create_announcement(
                 event_announcement_html(tournament.name, payload.title, payload.body),
             )
     # La campanella, i telefoni e i browser: anche con le email spente.
-    if tournament:
-        from backend.app.services.inbox import event_url, notify
+    from backend.app.services.inbox import event_url, notify
 
-        notify(db, [user.id for user in recipients], "announcement", context=tournament.name,
-               title=payload.title, body=payload.body, url=event_url(tournament_id))
+    notify(db, [user.id for user in recipients], "announcement", context=tournament.name,
+           title=payload.title, body=payload.body, url=event_url(tournament_id))
     return announcement
 
 
@@ -1720,7 +1734,9 @@ def registration_qr(
 ) -> Response:
     """Il QR che apre l'iscrizione al torneo, da stampare o condividere — pubblico.
 
-    Pubblico come la pagina a cui porta: contiene solo il suo indirizzo.
+    Pubblico come la pagina a cui porta: contiene solo il suo indirizzo. Anche su una
+    bozza, che chi organizza stampa prima di pubblicare: il QR lo chiede un <img>, che
+    non dice chi è entrato, e della bozza non rivela niente.
     """
     if kind not in KINDS:
         raise HTTPException(status_code=404, detail="Formato non disponibile: svg o png")
@@ -1884,9 +1900,7 @@ def my_tournament_role(
 ) -> TournamentRoleOut:
     """Che cosa può fare chi chiama su questo torneo — la UI ci costruisce sopra i
     controlli da mostrare."""
-    tournament = db.get(Tournament, tournament_id)
-    if not tournament:
-        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    tournament = visible_tournament(tournament_id, user, db)
     role = tournament_role(tournament, user, db)
     return TournamentRoleOut(
         role=role,

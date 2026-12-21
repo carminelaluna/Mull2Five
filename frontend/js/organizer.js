@@ -1399,7 +1399,7 @@ function openImportDialog(t) {
     <form method="dialog" class="modal">
       <header><div><span class="eyebrow">${esc(tr('Iscrizioni'))}</span><h2>${esc(tr('Importa da file'))}</h2></div>
         <button class="icon-button" value="cancel" formnovalidate>&times;</button></header>
-      <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr("Un CSV da un foglio di calcolo, con virgole o punti e virgola: serve almeno la colonna dell'email; nome, ID editore e pagato si riconoscono dall'intestazione. Chi non ha un account lo riceve, come al banco."))}</p>
+      <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr("Un CSV da un foglio di calcolo, con virgole o punti e virgola: serve almeno la colonna dell'email; nome, ID editore e pagato si riconoscono dall'intestazione. Chi non ha un account lo riceve, come al banco. Le email del torneo gli arrivano solo dopo che lo ha aperto, con «Password dimenticata» e la stessa email."))}</p>
       <div class="bo-grid">
         <label style="grid-column:1/-1">${esc(tr('File'))}<input id="imFile" type="file" accept=".csv,.txt,text/csv,text/plain" /></label>
         <label style="grid-column:1/-1">${esc(tr('Oppure incolla qui'))}<textarea id="imText" style="min-height:110px" placeholder="email;nome;id editore&#10;mario@example.com;Mario Rossi;1234567890"></textarea></label>
@@ -1910,7 +1910,7 @@ async function renderAnnunci() {
   /* L'email parte solo se il server ha un SMTP e il torneo ha le notifiche
      accese. Prima la casella c'era sempre e, senza una delle due, non mandava
      niente senza dirlo. */
-  function applicaEmail(stato) {
+  function applicaEmail({ email_status: stato, emails, recipients }) {
     const casella = $('#aEmail');
     const nota = $('#aEmailNote');
     casella.disabled = stato !== 'ok';
@@ -1930,8 +1930,12 @@ async function renderAnnunci() {
           aggiornaConteggio();
         } catch (err) { toast('Errore: ' + err.message); }
       });
+    } else if (stato === 'daily_limit') {
+      nota.textContent = tr('Hai raggiunto il limite di annunci per email di oggi: questo arriva in pagina e come notifica.');
     } else {
-      nota.textContent = '';
+      // Chi è stato iscritto da altri e non è mai entrato: per email non gli si scrive.
+      nota.textContent = emails < recipients
+        ? tr("L'email arriva a {n} su {tot}: gli altri non hanno ancora aperto un account su Mull2Five.", { n: emails, tot: recipients }) : '';
     }
   }
 
@@ -1947,7 +1951,7 @@ async function renderAnnunci() {
       const qs = tagIds.map(id => `tag_ids=${id}`).join('&');
       const r = await apiFetch(`/tournaments/${t.id}/announcements/audience${qs ? '?' + qs : ''}`);
       if (!onScreen()) return;
-      applicaEmail(r.email_status);
+      applicaEmail(r);
       if (box) {
         box.textContent = r.recipients === r.total
           ? tr('Lo leggono tutti gli iscritti: {tot}.', { tot: r.total })

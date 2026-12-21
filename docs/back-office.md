@@ -136,6 +136,12 @@ staging punta allo staging.
   liste".
 - **Annunci** — un messaggio a chi è iscritto, in pagina e via email o push se
   accese. Si può restringere ai portatori di certi tag: vedi sotto.
+  **Le email partono solo per chi il suo account l'ha aperto**, con una password o con
+  Google (dal 22/12/2026): vale per gli annunci e per tutte le altre del torneo. Chi è
+  stato iscritto al banco riceve l'invito ad aprirlo; chi arriva da un file nemmeno
+  quello, e lo apre con "Password dimenticata". Il modulo dice a quanti arriva. Per
+  email si mandano al massimo **10 annunci in 24 ore**, contando tutti i propri
+  tornei: poi si scrive in pagina e nella campanella. Al banco, 60 inviti all'ora.
 - **Staff** — chi ti aiuta su *questo* torneo: capojudge (uno solo) e judge. In
   fondo c'è il link alla Regia da mandare ai judge, che nel back-office non entrano.
 - **Impostazioni** — tutto il resto: struttura, turni previsti, timer, scadenza

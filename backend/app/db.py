@@ -95,6 +95,9 @@ else:
 engine = create_engine(
     DATABASE_URL,
     connect_args=connect_args,
+    # Un errore del database finisce nei log e su Telegram: senza i valori, che sono
+    # email e nomi di persone.
+    hide_parameters=True,
     pool_pre_ping=True,
     pool_size=_pool_size,
     max_overflow=_max_overflow,
@@ -222,16 +225,23 @@ def create_all() -> None:
 
 
 
+def _limit_lock_wait(connection) -> None:
+    """All'avvio un lock che non arriva è un errore da ritentare (create_all), non
+    un'attesa senza fine: l'istanza di prima è ancora accesa e serve il sito."""
+    if connection.dialect.name == "postgresql":
+        connection.execute(text("SET LOCAL lock_timeout = '5s'"))
+
+
 def apply_row_level_security() -> None:
-    """RLS su tutte le tabelle, a ogni avvio.
+    """RLS su tutte le tabelle, controllata a ogni avvio.
 
     Non e' una migrazione ed e' per questo che non sta in Alembic: vale anche
-    per le tabelle che una revisione futura aggiungera', e ripeterla non costa
-    niente. Su SQLite non esiste.
+    per le tabelle che una revisione futura aggiungera'. Su SQLite non esiste.
     """
     if _is_sqlite:
         return
     with engine.begin() as connection:
+        _limit_lock_wait(connection)
         # Con piu' worker Gunicorn partono tutti insieme: il lock (rilasciato al
         # commit) fa passare uno alla volta.
         connection.execute(text("SELECT pg_advisory_xact_lock(727274)"))
@@ -239,16 +249,24 @@ def apply_row_level_security() -> None:
 
 
 def enable_row_level_security(connection) -> None:
-    """RLS attiva su ogni tabella dello schema, senza nessuna policy.
+    """RLS accesa sulle tabelle dello schema che non ce l'hanno, senza nessuna policy.
 
     Supabase espone lo schema public via REST ai ruoli anon e authenticated:
     senza RLS chi ha la chiave pubblica del progetto leggerebbe le tabelle,
     utenti compresi. Con la RLS attiva e nessuna policy quei ruoli non vedono
     niente. L'app non ne risente: si collega col ruolo che ha creato le
     tabelle, e il proprietario la RLS non la subisce (salvo FORCE).
-    Su un PostgreSQL qualunque non cambia nulla, e ripeterla è innocuo.
+    Su un PostgreSQL qualunque non cambia nulla.
+
+    Solo dove manca: ALTER TABLE vuole la tabella tutta per sé anche quando non
+    cambia niente, e rifarlo su tutte a ogni avvio fermava il sito acceso, o
+    restava ad aspettarlo.
     """
-    for table in inspect(connection).get_table_names():
+    missing = connection.execute(text(
+        "SELECT relname FROM pg_class WHERE relkind = 'r' AND NOT relrowsecurity "
+        "AND relnamespace = current_schema()::regnamespace ORDER BY relname"
+    )).scalars().all()
+    for table in missing:
         connection.execute(text(f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY'))
 
 
@@ -266,6 +284,7 @@ def seed_store_owners() -> None:
     titolare, una volta sola: solo i negozi ancora senza staff. Il negozio di
     default resta fuori: alla registrazione ci finiscono tutti."""
     with engine.begin() as connection:
+        _limit_lock_wait(connection)
         if not _is_sqlite:
             connection.execute(text("SELECT pg_advisory_xact_lock(727275)"))
         connection.execute(
@@ -298,6 +317,7 @@ def seed_default_organization() -> None:
     """Crea l'organizzazione di default (se assente) e collega utenti/tornei orfani.
     Serializzato con lo stesso advisory lock delle migrazioni su PostgreSQL."""
     with engine.begin() as connection:
+        _limit_lock_wait(connection)
         if not _is_sqlite:
             connection.execute(text("SELECT pg_advisory_xact_lock(727275)"))
         inspector = inspect(connection)

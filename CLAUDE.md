@@ -88,6 +88,11 @@ va aggiornato quando cambia una procedura o arriva un avviso nuovo.
 - **`/assets/` è in cache per un anno, immutabile** (`main.py`): lì ci vanno solo i
   file con l'hash che crea Vite. Un file messo a mano in `frontend/public/assets/`
   resterebbe vecchio nei browser anche dopo averlo cambiato.
+- **I log si spegnevano dopo le migrazioni** (22/12/2026): il `fileConfig` di Alembic
+  disattiva ogni logger già creato. Ora gira solo da riga di comando. A log accesi:
+  `httpx` resta a WARNING (scrive gli indirizzi interi, col token di Telegram), uvicorn
+  parte con `--no-access-log`, il database con `hide_parameters`. Nei log mai email né
+  segreti. Test in `tests/test_startup.py`.
 - SQLite su `/mnt/c` è inaffidabile: il database dei test sta in `/tmp`, uno per
   processo (`tests/conftest.py`).
 - **Un orologio che si corregge all'indietro buttava fuori chi era appena
@@ -113,7 +118,7 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1088 backend (SQLite e
+ESLint sul frontend, Alembic sullo schema. Test: 1102 backend (SQLite e
 PostgreSQL), 212 frontend, 47 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
@@ -467,6 +472,17 @@ Le pagine della password sono in `js/password.js`, con lo stile dell'accesso.
 e dopo ogni `await` chiede se tocca ancora a lui: con la rete lenta la scheda lasciata a
 metà si disegnava sopra quella nuova. Un riquadro caricato a parte guarda `isConnected`.
 Test in `frontend/tests/organizer-events.test.js`.
+
+Il 22 dicembre, tre regole:
+- **Per email si scrive solo a chi ha aperto l'account** (`services/recipients.py`): chi
+  organizza iscrive indirizzi che nessuno ha verificato. Un'email nuova ai giocatori
+  passa da `reachable`; la campanella è per tutti. Annunci per email: 10 al giorno a
+  persona. Test in `tests/test_mail_recipients.py`.
+- **Una rotta pubblica sul torneo passa da `visible_tournament`**
+  (`services/tournament_access.py`), o risponde anche sulle bozze:
+  `tests/test_draft_privacy.py` le trova da solo.
+- **La RLS si accende solo dove manca**, con un `lock_timeout`: rifarla su tutte le
+  tabelle a ogni avvio voleva il blocco di ognuna mentre il sito vecchio serviva.
 
 ## Cosa resta — in ordine
 

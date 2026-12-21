@@ -812,7 +812,7 @@
   "Ultimo anno": "Letztes Jahr",
   "Ultimo uso": "Zuletzt genutzt",
   "Un anno": "Ein Jahr",
-  "Un CSV da un foglio di calcolo, con virgole o punti e virgola: serve almeno la colonna dell'email; nome, ID editore e pagato si riconoscono dall'intestazione. Chi non ha un account lo riceve, come al banco.": "Eine CSV aus einer Tabellenkalkulation, mit Kommas oder Semikolons: Mindestens die E-Mail-Spalte ist nötig; Name, Publisher-ID und bezahlt werden an der Kopfzeile erkannt. Wer kein Konto hat, bekommt eines, wie an der Kasse.",
+  "Un CSV da un foglio di calcolo, con virgole o punti e virgola: serve almeno la colonna dell'email; nome, ID editore e pagato si riconoscono dall'intestazione. Chi non ha un account lo riceve, come al banco. Le email del torneo gli arrivano solo dopo che lo ha aperto, con «Password dimenticata» e la stessa email.": "Eine CSV aus einer Tabellenkalkulation, mit Kommas oder Semikolons: Mindestens die E-Mail-Spalte ist nötig; Name, Publisher-ID und bezahlt werden an der Kopfzeile erkannt. Wer kein Konto hat, bekommt eines, wie an der Kasse. Die Turnier-E-Mails bekommt er erst, wenn er es mit „Passwort vergessen“ und derselben E-Mail geöffnet hat.",
   "Un mese": "Ein Monat",
   "Una copia in meno": "Eine Kopie weniger",
   "Una copia in più": "Eine Kopie mehr",
@@ -2086,5 +2086,9 @@
   "ID evento Bandai Card Games+": "Bandai Card Games+-Event-ID",
   "Per ora non ci sono tornei in calendario. Ecco gli ultimi giocati.": "Zurzeit stehen keine Turniere im Kalender. Das sind die zuletzt gespielten.",
   "Tutti i tornei conclusi": "Alle beendeten Turniere",
-  "Gli ultimi giocati": "Zuletzt gespielt"
+  "Gli ultimi giocati": "Zuletzt gespielt",
+  "L'email arriva a {n} su {tot}: gli altri non hanno ancora aperto un account su Mull2Five.": "Die E-Mail erreicht {n} von {tot}: Die anderen haben noch kein Mull2Five-Konto eröffnet.",
+  "Hai raggiunto il limite di annunci per email di oggi: questo arriva in pagina e come notifica.": "Du hast das heutige Limit für Ankündigungen per E-Mail erreicht: Diese erscheint auf der Seite und als Benachrichtigung.",
+  "Hai già invitato {n} persone nell'ultima ora: iscrivi le altre senza email, o riprova più tardi": "Du hast in der letzten Stunde schon {n} Personen eingeladen: Melde die anderen ohne E-Mail an oder versuche es später noch einmal",
+  "Hai già mandato {n} annunci per email nelle ultime 24 ore: togli la spunta dell'email, e questo arriva in pagina e come notifica": "Du hast in den letzten 24 Stunden schon {n} Ankündigungen per E-Mail verschickt: Entferne das Häkchen bei der E-Mail, dann erscheint diese auf der Seite und als Benachrichtigung"
 }

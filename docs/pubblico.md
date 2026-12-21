@@ -347,7 +347,8 @@ torneo iniziato), segnalazioni
 nuove e risposte — **anche con le email del torneo
 spente**: quell'interruttore spegne le email, non la campanella. Le risposte
 alle segnalazioni e i risultati da confermare, che email non ne mandano,
-arrivano solo qui (e sul telefono, con l'app).
+arrivano solo qui (e sul telefono, con l'app). A chi è stato iscritto da altri e non è
+mai entrato le email non partono: trova tutto nella campanella il giorno che entra.
 
 Il numero sulla campanella sono quelle non lette; aprire il menu le segna come
 viste, e quelle nuove restano evidenziate finché è aperto. Ogni riga porta alla

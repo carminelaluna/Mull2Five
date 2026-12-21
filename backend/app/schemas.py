@@ -1468,8 +1468,11 @@ class AnnouncementAudienceOut(BaseModel):
     recipients: int
     total: int
     label: str
+    # A quanti arriva anche per email: gli altri non hanno mai aperto il loro account.
+    emails: int = 0
     # Se "Invia anche via email" partira davvero: "ok", "tournament_off" (spenta
-    # sul torneo, si accende da qui) o "no_smtp" (manca il server di posta).
+    # sul torneo, si accende da qui), "no_smtp" (manca il server di posta) o
+    # "daily_limit" (chi scrive ne ha gia mandati troppi nelle ultime 24 ore).
     email_status: str = "ok"
 
 

@@ -28,6 +28,7 @@ from backend.app.models import (
 from backend.app.services.email import event_announcement_html, send_email
 from backend.app.services.inbox import event_url, notify
 from backend.app.services.payments import amount_due, is_settled, payment_methods
+from backend.app.services.recipients import reachable
 
 
 def reminder_body(player_name: str, tournament: Tournament, due_cents: int) -> str:
@@ -97,11 +98,7 @@ def send_event_reminders(db: Session) -> int:
         ).all()
         bells.append(([reg.player_id for reg in registrations], tournament.name,
                       tournament.start_time or "", tournament.id))
-        for reg in registrations:
-            if not tournament.email_notifications_enabled:
-                break
-            if not reg.player or not reg.player.email:
-                continue
+        for reg in reachable(registrations) if tournament.email_notifications_enabled else []:
             due = 0 if is_settled(reg, tournament) else amount_due(reg, tournament)
             body = reminder_body(reg.player.display_name, tournament, due)
             html = event_announcement_html(tournament.name, "Si gioca domani", body)

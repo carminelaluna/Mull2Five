@@ -124,8 +124,9 @@ def heartbeat(get: Callable[..., httpx.Response] = httpx.get) -> str | None:
         return state
     try:
         get(settings.heartbeat_url, timeout=10)
-    except Exception:  # noqa: BLE001
-        logger.warning("Healthchecks.io non ha ricevuto il battito", exc_info=True)
+    except Exception as exc:  # noqa: BLE001
+        # Il tipo e basta: l'indirizzo del controllo è un segreto.
+        logger.warning("Healthchecks.io non ha ricevuto il battito: %s", type(exc).__name__)
     return state
 
 

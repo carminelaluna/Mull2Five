@@ -34,6 +34,7 @@ from backend.app.services.payments import (
     payment_methods,
     refund_now,
 )
+from backend.app.services.recipients import reachable
 
 logger = logging.getLogger(__name__)
 
@@ -159,6 +160,8 @@ def promote_from_waitlist(tournament: Tournament, db: Session) -> int:
         cache_invalidate(f"my-reg:{tournament.id}:{registration.player_id}")
         notify(db, [registration.player_id], "waitlist_in", context=tournament.name,
                detail=str(WAITLIST_PAY_HOURS) if must_pay else "", url=event_url(tournament.id))
+        if not reachable([registration]):
+            continue
         try:
             send_email(
                 registration.player.email,

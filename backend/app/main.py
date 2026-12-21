@@ -59,6 +59,9 @@ if settings.secret_key_problem():
 # non arrivavano nei log di Render, e un 500 non lasciava traccia (23/11/2026).
 if not logging.getLogger().handlers:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+# A livello INFO httpx scrive l'indirizzo intero di ogni chiamata, e in quello di
+# Telegram c'è il token del bot.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 async def _db_watchdog(interval: int) -> None:
@@ -294,8 +297,10 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
     if not is_duplicate(exc):
         return await unhandled_exception_handler(request, exc)
     route = request.scope.get("route")
-    logger.warning("Riga doppia su %s %s: %s", request.method,
-                   getattr(route, "path", request.url.path), exc.orig)
+    # Il nome del vincolo e basta: il messaggio di PostgreSQL riporta il valore doppio,
+    # che può essere un'email.
+    logger.warning("Riga doppia su %s %s: %s", request.method, getattr(route, "path", request.url.path),
+                   getattr(getattr(exc.orig, "diag", None), "constraint_name", None) or type(exc.orig).__name__)
     return JSONResponse(status_code=409, content={
         "detail": "Già fatto: la richiesta è arrivata due volte, o qualcun altro l'ha "
                   "appena fatta. Ricarica la pagina per vedere com'è adesso.",
