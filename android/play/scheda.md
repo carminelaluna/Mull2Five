@@ -183,18 +183,23 @@ massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 ```
 <it-IT>
 • Se la connessione cade mentre ti iscrivi o cambi la lista, l'app te lo dice e puoi riprovare: niente domande saltate, niente lista persa.
+• Ora e batteria in alto si leggono anche con il telefono in tema chiaro.
 </it-IT>
 <en-US>
 • If the connection drops while you register or change your decklist, the app tells you and you can try again: no skipped questions, no lost list.
+• The time and battery at the top are readable when your phone uses the light theme.
 </en-US>
 <es-ES>
 • Si se corta la conexión mientras te inscribes o cambias la lista, la app te avisa y puedes reintentar: sin preguntas saltadas ni listas perdidas.
+• La hora y la batería de arriba se leen también con el móvil en tema claro.
 </es-ES>
 <fr-FR>
 • Si la connexion se coupe pendant votre inscription ou la modification de votre liste, l'app vous le dit et vous pouvez réessayer : aucune question sautée, aucune liste perdue.
+• L'heure et la batterie en haut se lisent aussi quand le téléphone est en thème clair.
 </fr-FR>
 <de-DE>
 • Wenn die Verbindung beim Anmelden oder Ändern der Liste abbricht, sagt es die App und du kannst es erneut versuchen: keine übersprungenen Fragen, keine verlorene Liste.
+• Uhrzeit und Akku oben sind auch lesbar, wenn das Handy das helle Design nutzt.
 </de-DE>
 ```
 

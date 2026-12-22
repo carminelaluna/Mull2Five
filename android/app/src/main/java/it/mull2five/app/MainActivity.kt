@@ -2,9 +2,11 @@ package it.mull2five.app
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
@@ -23,7 +25,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // L'app è sempre scura: ora e batteria vanno chiare anche col telefono in tema chiaro.
+        val dark = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) receive(intent)
         setContent { Mull2FiveTheme { AppRoot(container) } }

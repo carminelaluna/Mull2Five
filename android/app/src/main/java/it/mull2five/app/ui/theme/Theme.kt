@@ -1,10 +1,14 @@
 package it.mull2five.app.ui.theme
 
+import android.content.res.Configuration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 
 /** I colori del sito (frontend/styles.css, :root): scuro, con il lime come accento. */
@@ -60,5 +64,15 @@ private val typography = base.copy(
 
 @Composable
 fun Mull2FiveTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = typography, content = content)
+    // L'app è sempre scura, il telefono no: senza dirlo, i fogli che salgono dal
+    // basso scrivono ora e batteria in nero su nero.
+    val phone = LocalConfiguration.current
+    val night = remember(phone) {
+        Configuration(phone).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
+        }
+    }
+    CompositionLocalProvider(LocalConfiguration provides night) {
+        MaterialTheme(colorScheme = colors, typography = typography, content = content)
+    }
 }
