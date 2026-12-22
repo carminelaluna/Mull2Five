@@ -33,6 +33,8 @@ azioni, risposte corte dei comandi. **Non si risparmia sui controlli**: prima di
 si fanno tutti.
 
 **Poche azioni**
+- Per controllare, salvare, pubblicare e guardare il sito c'è `m2f` (`docs/script.md`): una
+  chiamata, attesa compresa, e poche righe in risposta. Lo schemino comincia da `m2f tocca`.
 - Prima si decide cosa serve, poi si chiede tutto insieme: più comandi in una chiamata
   sola, letture indipendenti in parallelo.
 - Un'attesa (CI, deploy, compilazione) è un comando solo in background che finisce da sé
@@ -66,6 +68,7 @@ conviene `/compact`.
 | Stesso lavoro, una parte è finita | `/compact tieni file cambiati, decisioni e cosa resta` |
 | Pausa di oltre un'ora | Prima di andare `/compact`, o al ritorno una chat nuova: dopo un'ora la storia si ripaga intera |
 | Lavoro piccolo e chiaro | Sonnet o `/effort low`, scelti **all'inizio**: cambiare modello a metà fa rileggere tutto |
+| Controllare, salvare, pubblicare | `.\m2f` nel terminale, da soli: zero token (`docs/script.md`) |
 | Capire dove vanno i limiti | `/usage`; `/context` per cosa occupa la conversazione |
 
 Una richiesta che costa poco dice dove, cosa e quando è finita, con tutto in un messaggio:

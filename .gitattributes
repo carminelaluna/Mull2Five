@@ -1,0 +1,2 @@
+# Li legge bash sotto WSL: con gli a capo di Windows non partono.
+*.sh text eol=lf

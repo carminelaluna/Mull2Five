@@ -169,6 +169,7 @@ npm run dev            # apre http://localhost:5173
 | `make install` | Solo installazione dipendenze |
 | `make lint` | Linting con ruff |
 | `make test` | Test suite Python |
+| `.\m2f` | Da Windows: controlli, commit, pubblicazione ([docs/script.md](docs/script.md)) |
 | `docker compose up --build` | Avvio completo con PostgreSQL |
 | `docker compose down` | Spegni i container |
 

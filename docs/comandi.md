@@ -21,6 +21,9 @@ password manager, e su Render e GitHub come variabili e segreti.
 - **Git Bash** serve solo per decifrare e ripristinare i backup: ha già `gpg`.
 - In PowerShell `curl` non è curl: si scrive `curl.exe`.
 
+Per il lavoro di tutti i giorni (controlli, commit, pubblicazione, stato del sito) c'è
+`.\m2f`: [`script.md`](script.md). Qui ci sono i passi uno per uno, per quando non basta.
+
 ⚠️ segna i comandi che cambiano qualcosa di vero.
 
 ---
@@ -338,12 +341,12 @@ git diff <sha-di-health>..HEAD -- backend/app/models.py migrations/versions
 ```
 
 ### Una migrazione nuova
+Dopo aver cambiato `models.py`:
 ```powershell
-wsl --cd "C:\Users\Zero\Documents\Project\Tournament Organizer" DATABASE_URL=sqlite:///./mull2five_dev.db ./.venv/bin/alembic upgrade head
+.\m2f migrazione "cosa cambia"
 ```
-```powershell
-wsl --cd "C:\Users\Zero\Documents\Project\Tournament Organizer" DATABASE_URL=sqlite:///./mull2five_dev.db ./.venv/bin/alembic revision --autogenerate -m "cosa cambia"
-```
+Confronta i modelli con un database nuovo, fatto solo dalle migrazioni. Non con
+`mull2five_dev.db`: è vecchio, ha differenze sue e finirebbero nel file.
 Rileggi il file generato, poi provala su un database **con molte righe**: lo
 staging riempito da un backup (sezione 7). Con poche righe gli errori di
 unicità non si vedono, ed è la trappola del 23/09/2026.

@@ -27,9 +27,10 @@ wsl bash -lc 'cd "/mnt/c/Users/Zero/Documents/Project/Tournament Organizer" && .
   progetto. Gira **senza `--reload`**: dopo una modifica al backend va riavviata,
   altrimenti serve codice vecchio.
 - **Frontend**: `cd frontend && npx vite` (porta 5173, inoltra `/api` alla 8000).
-- **Prima di dire che è fatto**: `pytest` (SQLite e PostgreSQL), `ruff check
-  backend tests migrations scripts`, e nel frontend `npm run lint`, `npm run test:run`,
-  `npx vite build`.
+- **Le operazioni ripetute hanno un comando**, `.\m2f <comando>` (guida: `docs/script.md`; senza
+  comando apre un menu): si usa quello, non i comandi a mano. Da Git Bash: `powershell -NoProfile -File m2f.ps1 <comando>`.
+- **Prima di dire che è fatto**: `m2f test`, cioè `pytest` (SQLite e PostgreSQL), `ruff`,
+  migrazioni, lint, test e build del sito, prove nel browser.
 - **Mai modificare i file mentre pytest gira**, e sappi che fermare il task
   Windows non ferma il pytest dentro WSL.
 - **Dopo ogni modifica**, lo schemino dei file e di cosa provare a mano: @AGENTS.md
@@ -51,7 +52,8 @@ va aggiornato quando cambia una procedura o arriva un avviso nuovo.
   TABLE` scritte a mano: una revisione nuova in `migrations/versions/`.
 - Sessione e chiamate all'API passano da `frontend/js/session.js`.
 - Non committare `reports/`, `*.db*` o dati personali: il repository è pubblico.
-- **Non pushare senza l'ok esplicito**: il push fa partire il deploy sul sito vivo.
+- **Non pushare senza l'ok esplicito**: il push fa partire il deploy sul sito vivo. Vale anche per
+  `m2f pubblica`, e `-Si` si usa solo dopo quell'ok.
 
 ## Le regole, parte per parte
 
@@ -155,7 +157,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.3** (`versionCode` 8), nel test chiuso di Google Play. Test: 1130 backend
+chiusa. L'app è alla **2.2.3** (`versionCode` 8), nel test chiuso di Google Play. Test: 1133 backend
 (SQLite e PostgreSQL), 215 frontend, 51 dell'app, 12 end-to-end.
 
 ## Cosa resta — in ordine
