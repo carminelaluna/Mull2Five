@@ -170,7 +170,7 @@ export async function renderImpostazioni() {
       ...onlineBody('s'),
       capacity: +$('#sCap').value,
       entry_fee_cents: Math.round((+$('#sFee').value || 0) * 100),
-      // Early bird, formato dei match e squadre non si mandano (25/11/2026): il
+      // Formato dei match e squadre non si mandano (25/11/2026): il
       // back-office non li offre più, e quello che un torneo ha già resta com'è.
       pay_at_event: $('#sAtEvent').checked,
       pay_stripe: $('#sStripe').checked,

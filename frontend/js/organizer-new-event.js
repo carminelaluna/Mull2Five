@@ -75,7 +75,7 @@ export function openNewEventDialog() {
           <label class="bo-check"><input id="nDeckPub" type="checkbox" checked /> Liste pubbliche a fine torneo</label>
           <label class="bo-check"><input id="nIds" type="checkbox" checked /> ${esc(tr('Patte intenzionali'))}</label>
           <label class="span-2">${esc(tr('ID evento (EventLink)'))}<input id="nSanction" maxlength="60" placeholder="${esc(tr('se è un evento ufficiale'))}" /></label>
-          <!-- Early bird, match in svizzera e formula non si scelgono più: tolti
+          <!-- Match in svizzera e formula non si scelgono più: tolti
                dalla creazione il 24/11/2026 e dalle Impostazioni il 25/11.
                Restano nascosti i due valori che il gioco o un modello possono
                portare: il formato dei match e la grandezza delle squadre. -->
