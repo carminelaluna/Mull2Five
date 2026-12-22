@@ -130,7 +130,9 @@ pannello) e **non fa backup**: per quello c'è il passo 6.
    `METRICS_TOKEN`, passato come `Authorization: Bearer …`; senza, è un 404.
 3. *Health check path*: `/health`. *Auto-Deploy*: **After CI Checks Pass**, cioè
    a ogni push su `main` ma solo con la CI verde (dal 24/11/2026; prima partiva
-   comunque, e il 23/09 è uscito un commit rosso). Lo staging: *On Commit*.
+   comunque, e il 23/09 è uscito un commit rosso). Se lo stesso commit è già verde su
+   `develop` la CI di `main` non rifà i test: risultano "skipped", e per Render sono
+   superati. Lo staging: *On Commit*.
 
    Il deploy automatico parte solo se l'app **Render** è installata sul repository
    (GitHub → *Settings → GitHub Apps*). Collegare GitHub dal pannello di Render

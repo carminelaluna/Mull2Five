@@ -57,7 +57,7 @@ function Show-RunErrors([string]$Id) {
 # mentre Render cambia versione rispondono un po' l'una e un po' l'altra.
 function Wait-Published([string]$Where, [string]$Sha) {
     $short = $Sha.Substring(0, 7); $clock = [Diagnostics.Stopwatch]::StartNew(); $seen = 0; $last = ''
-    Write-Host "  Aspetto la CI e $Where su $short (di solito 10-12 minuti)."
+    Write-Host "  Aspetto la CI e $Where su $short (di solito 3-6 minuti)."
     while ($clock.Elapsed.TotalMinutes -lt 30) {
         $runs = @(Get-Runs $Branches[$Where] $Sha)
         $broken = $runs | Where-Object { $_.status -eq 'completed' -and $_.conclusion -notin 'success', 'skipped', 'neutral' } | Select-Object -First 1

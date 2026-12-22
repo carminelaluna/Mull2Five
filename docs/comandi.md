@@ -278,6 +278,8 @@ che non erano bug del sito:
   `docs/hosting.md`, "Aggiornare le librerie".
 - `Playwright does not support chromium on ubuntuXX`: GitHub ha cambiato
   Ubuntu. Il job E2E è fissato su `ubuntu-24.04` in `ci.yml`.
+- Su `main` i test risultano **saltati** ("skipped"): è voluto, quel commit è già verde su
+  `develop`. Per rifarli tutti lo stesso: un commit nuovo, che passa da `develop`.
 
 ### I lavori pianificati non partono (⏸️, 🗄️)
 GitHub **spegne i workflow pianificati dopo 60 giorni senza commit** sul

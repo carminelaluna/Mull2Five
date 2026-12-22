@@ -52,8 +52,8 @@ Se non c'è niente da guardare a mano, 3 e 4 insieme: `.\m2f pubblica tutto "Cos
 | `.\m2f test <file>` | Solo quei test, del server o del sito (`frontend/tests/x.test.js`) | secondi |
 | `.\m2f tocca` | Per ogni file cambiato, le pagine e i file che lo usano: la base dello schemino | secondi |
 | `.\m2f commit "…"` | Un commit su `develop`, senza pubblicare | secondi |
-| ⚠️ `.\m2f pubblica staging` | Push su `develop`, attesa di CI e staging, controllo delle pagine | 10-12 min |
-| ⚠️ `.\m2f pubblica produzione` | Porta su `main` quello che è sullo staging, attesa, controllo | 10-12 min |
+| ⚠️ `.\m2f pubblica staging` | Push su `develop`, attesa di CI e staging, controllo delle pagine | 4-6 min |
+| ⚠️ `.\m2f pubblica produzione` | Porta su `main` quello che è sullo staging, attesa, controllo | 2-4 min |
 | ⚠️ `.\m2f pubblica tutto` | Prima l'uno e poi, se è verde, l'altra | 20-25 min |
 | `.\m2f sito` | Stato, tutte le pagine e le API di staging e produzione | mezzo minuto |
 | `.\m2f ci` | Le ultime CI, e di quella rossa solo l'errore. ⚠️ `-Rilancia` la rifà | secondi |
@@ -82,6 +82,11 @@ Se non c'è niente da guardare a mano, 3 e 4 insieme: `.\m2f pubblica tutto "Cos
 la forza, e chiede conferma mostrando cosa va online. Dopo, non si fida del "riuscito" di
 Render: aspetta che il sito risponda con quel commit e apre tutte le pagine. Se la CI è rossa
 stampa l'errore e si ferma lì: il sito vero resta com'era.
+
+**Per metterci meno**: più ritocchi in una pubblicazione sola, perché tre costano quanto uno. Per
+un ritocco piccolo prima del commit basta `test -Veloce`: PostgreSQL e le prove nel browser le fa
+la CI su `develop`, e senza quella verde in produzione non si va. Per schema, pagamenti e
+abbinamenti resta `test` intero.
 
 **`test`** dice cosa ha saltato: PostgreSQL se Docker è spento, le prove nel browser se la porta
 8000 è occupata (`.\m2f ferma`). Se un file cambia mentre gira, il risultato non vale e lo dice.

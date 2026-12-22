@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# suite.sh sqlite|postgres — I test del server in 8 parti insieme, e le migrazioni.
-# Lo lancia "m2f test", sotto WSL. Stampa il totale e solo gli errori.
+# suite.sh sqlite|postgres — I test del server in parti insieme (PARTS, di solito 8), e le
+# migrazioni. Lo lanciano "m2f test", sotto WSL, e la CI. Stampa il totale e solo gli errori.
 set -u
 cd "$(dirname "$0")/../.."
-py=./.venv/bin/python; parts=8; kind=${1:-sqlite}
+py=${PYTHON:-./.venv/bin/python}; parts=${PARTS:-8}; kind=${1:-sqlite}
 out=$(mktemp -d /tmp/m2f_suite.XXXXXX); box=""
 export SECRET_KEY=ci-test-secret-key-32-chars-long!!
 clean() { kill $(jobs -p) 2>/dev/null; [ -n "$box" ] && docker stop "$box" >/dev/null 2>&1; }
@@ -38,6 +38,8 @@ bad=0
 for rc in "$out"/*.rc; do
   [ "$(cat "$rc")" = 0 ] && continue
   bad=1; log=${rc%.rc}.log
+  # In CI il log intero: dopo, quel computer non c'è più.
+  [ -n "${CI:-}" ] && { cat "$log"; continue; }
   grep -hE '^(FAILED|ERROR|E  )' "$log" | cut -c1-220 | head -20 | grep . || tail -8 "$log"
 done
 count() { cat "$out"/[0-9]*.log | grep -oE "[0-9]+ $1" | awk '{n += $1} END {print n + 0}'; }

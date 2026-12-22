@@ -64,7 +64,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 **Messa online e database**
 - La produzione gira l'ultimo commit *pubblicato*, non `main`. Prima di toccare lo schema si
   ricostruisce il database com'è là, con **più righe**. Render pubblica solo a CI verde;
-  *Manual Deploy* non la guarda, lo staging nemmeno.
+  *Manual Deploy* non la guarda, lo staging nemmeno. Su `main` la CI salta i test già verdi su `develop`.
 - Le migrazioni girano prima di uvicorn (`prepara_database.py`): se falliscono, il deploy si
   ferma. La DDL ha `lock_timeout`; la RLS si accende solo dove manca. Una colonna tolta dai
   modelli si toglie dal database nella pubblicazione dopo, mai nella stessa.

@@ -7,31 +7,43 @@ on:
     branches: [main]
 
 jobs:
+  # ── Lo stesso commit, già provato? ───────────────────
+  # Su main arriva lo stesso commit che su develop è già verde: rifare gli stessi test
+  # sullo stesso codice costava dieci minuti a ogni pubblicazione. Se non risulta verde,
+  # o la domanda non riesce, si prova tutto. Render conta "saltato" come superato.
+  gia-verde:
+    name: Già verde su develop?
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      verde: ${{ steps.cerca.outputs.verde }}
+    steps:
+      - id: cerca
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs"
+          n=$(gh api "$runs?head_sha=$GITHUB_SHA&branch=develop&event=push&status=success" -q .total_count) || n=0
+          if [ "${n:-0}" -gt 0 ]; then verde=si; else verde=no; fi
+          echo "verde=$verde" | tee -a "$GITHUB_OUTPUT"
+
   # ── Backend ─────────────────────────────────────────
   backend:
     # In produzione c'e' Postgres: i test girano su entrambi i database, cosi'
     # le differenze fra i due dialetti si vedono qui e non online.
     name: Backend (${{ matrix.db }})
+    needs: [gia-verde]
+    # Su develop "gia-verde" non gira: senza !cancelled() si salterebbe anche questo.
+    if: ${{ !cancelled() && needs.gia-verde.outputs.verde != 'si' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - db: SQLite
-            database_url: sqlite:///./test.db
-          - db: PostgreSQL
-            database_url: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/mull2five_test
-
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: mull2five_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s --health-timeout 5s --health-retries 10
+          - { db: SQLite, kind: sqlite }
+          - { db: PostgreSQL, kind: postgres }
 
     steps:
       - uses: actions/checkout@v4
@@ -53,27 +65,19 @@ jobs:
         # deploy, e in `scripts/` c'e' chi tocca i dati di produzione.
         run: ruff check backend tests migrations scripts
 
-      - name: Migrations apply and match the models
-        run: |
-          alembic upgrade head
-          # Come in produzione: il database passa anche dall'avvio dell'app, che
-          # crea gli indici del carico. Su un database appena migrato il controllo
-          # non li vedrebbe, e una differenza vera resterebbe nascosta.
-          python -c "from backend.app.db import create_all; create_all()"
-          alembic check
+      - name: Tests and migrations
+        # Lo stesso script di "m2f test": i test in parti insieme, ognuna col suo
+        # database. In fila, su PostgreSQL, duravano da cinque a undici minuti.
+        run: bash scripts/comandi/suite.sh ${{ matrix.kind }}
         env:
-          DATABASE_URL: ${{ matrix.database_url }}
-          SECRET_KEY:   ci-test-secret-key-32-chars-long!!
-
-      - name: Tests
-        run: pytest --tb=short
-        env:
-          DATABASE_URL: ${{ matrix.database_url }}
-          SECRET_KEY:   ci-test-secret-key-32-chars-long!!
+          PYTHON: python
+          PARTS: 6
 
   # ── Frontend ─────────────────────────────────────────
   frontend:
     name: Frontend (Vite + Vitest)
+    needs: [gia-verde]
+    if: ${{ !cancelled() && needs.gia-verde.outputs.verde != 'si' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -108,8 +112,8 @@ jobs:
     # per lei ("Playwright does not support chromium on ubuntu26.04-x64"): gli E2E
     # non partivano più. Si torna a latest quando Playwright la supporta.
     runs-on: ubuntu-24.04
-    if: github.event_name == 'push'
-    needs: [frontend]
+    needs: [gia-verde]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.gia-verde.outputs.verde != 'si' }}
     defaults:
       run:
         working-directory: frontend
@@ -137,7 +141,12 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        # I pacchetti di sistema solo se il browser non parte: di solito ci sono già, e il
+        # 22/12/2026 scaricarli ha preso sette minuti e mezzo.
+        run: |
+          npx playwright install chromium
+          prova="require('@playwright/test').chromium.launch().then((b) => b.close())"
+          node -e "$prova" || npx playwright install-deps chromium
 
       - name: Run E2E
         run: npm run e2e

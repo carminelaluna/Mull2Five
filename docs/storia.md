@@ -23,6 +23,11 @@ sono state scritte: se il codice dice altro, vale il codice.
   andava in produzione lo stesso. Ora Render pubblica solo a CI verde
   (`autoDeployTrigger: checksPass`, e nel cruscotto *After CI Checks Pass*);
   *Manual Deploy* invece non la guarda. Lo staging si aggiorna a ogni push.
+- **Pubblicare durava mezz'ora** (22/12/2026): gli stessi test giravano sul PC, su `develop`
+  e su `main`, e su PostgreSQL in fila, fino a undici minuti. Ora la CI li divide in parti
+  (`scripts/comandi/suite.sh`, la stessa di `m2f test`) e su `main` il job `gia-verde` salta
+  quello che su `develop` è già verde per lo stesso commit; se non lo sa, prova tutto. Un
+  branch in più non aiuterebbe: il merge fa un commit nuovo, da provare un'altra volta.
 - **Un `ALTER TABLE` che aspetta un lock bloccava il deploy per sempre**
   (29/09/2026, con `0006_tag_author`): l'istanza vecchia è ancora viva e serve
   traffico, la porta non si apriva mai e Render diceva `Timed Out / no open
