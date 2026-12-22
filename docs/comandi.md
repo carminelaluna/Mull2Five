@@ -2,7 +2,7 @@
 
 Tutto quello che serve per capire e rimettere in piedi Mull2Five da soli. Ogni
 sezione parte dal sintomo e arriva al comando. Il perché delle cose sta in
-[`hosting.md`](hosting.md) e in `CLAUDE.md` (le "Trappole").
+[`hosting.md`](hosting.md) e in [`storia.md`](storia.md) (le "Trappole").
 
 **Qui non ci sono password né token**: il repository è pubblico. Stanno nel
 password manager, e su Render e GitHub come variabili e segreti.
@@ -696,5 +696,5 @@ Mai modificare file mentre pytest gira.
 - **Sullo staging**: `DATABASE_URL` sempre il progetto Supabase **separato**,
   chiavi Stripe/PayPal **di test**, `SMTP_*` **vuote**.
 - **`/assets/` è in cache per un anno**: lì solo i file con l'hash che crea Vite.
-- Il resto delle trappole, con la storia di ognuna: `CLAUDE.md`, "Trappole che
+- Il resto delle trappole, con la storia di ognuna: [`storia.md`](storia.md), "Trappole che
   sono già costate tempo".

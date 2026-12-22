@@ -53,466 +53,110 @@ va aggiornato quando cambia una procedura o arriva un avviso nuovo.
 - Non committare `reports/`, `*.db*` o dati personali: il repository è pubblico.
 - **Non pushare senza l'ok esplicito**: il push fa partire il deploy sul sito vivo.
 
-## Trappole che sono già costate tempo
+## Le regole, parte per parte
 
-- **La produzione gira l'ultimo commit *pubblicato*, non `main`.** Il 23/09/2026
-  togliere le migrazioni a mano ha rotto il sito perché la colonna
-  `users.public_id` era in un commit mai pushato. Prima di toccare lo schema:
-  ricostruisci il database com'è in produzione (`git diff <sha-live>..HEAD --
-  backend/app/models.py` per il delta) e mettici **più righe**, o gli errori di
-  unicità non si vedono.
-- **Una migrazione fallita sembrava un deploy riuscito** (23/09/2026):
-  `sync_alembic` catturava l'errore e il sito partiva lo stesso, dando 500 sugli
-  endpoint interessati. Adesso l'errore risale, e le migrazioni girano in un
-  passo a sé prima di uvicorn (`backend/app/prepara_database.py`, chiamato dal
-  `CMD` del Dockerfile): se falliscono il contenitore esce con un errore, il
-  deploy si ferma e resta su la versione di prima. In più `/health` dice se lo
-  schema è rimasto indietro, e in quel caso lo stato è `degraded`.
-- **Il deploy non aspettava la CI**: fino al 24/11/2026 un push con la CI rossa
-  andava in produzione lo stesso. Ora Render pubblica solo a CI verde
-  (`autoDeployTrigger: checksPass`, e nel cruscotto *After CI Checks Pass*);
-  *Manual Deploy* invece non la guarda. Lo staging si aggiorna a ogni push.
-- **Un `ALTER TABLE` che aspetta un lock bloccava il deploy per sempre**
-  (29/09/2026, con `0006_tag_author`): l'istanza vecchia è ancora viva e serve
-  traffico, la porta non si apriva mai e Render diceva `Timed Out / no open
-  ports`. Tre difese, tutte in piedi: le connessioni hanno
-  `idle_in_transaction_session_timeout` a un minuto, così una transazione
-  dimenticata smette di tenere i lock; `migrations/env.py` mette
-  `lock_timeout` a cinque secondi, così la DDL fallisce dicendo cosa aspetta; e
-  le migrazioni stanno fuori dall'avvio. Se ricapita: *Restart* del servizio e
-  subito *Manual Deploy* — l'istanza vecchia molla le connessioni.
-- **Lo staging che non parte di solito ha solo il database in pausa** (23/11/2026):
-  il progetto Supabase gratuito si ferma dopo una settimana senza richieste,
-  `prepara_database.py` non lo trova e Render dice *Failed service*. Supabase →
-  *Resume project*, poi *Manual Deploy*. Ora lo tiene sveglio
-  `.github/workflows/staging-keepalive.yml`, che se fallisce manda un'email.
-- **`/assets/` è in cache per un anno, immutabile** (`main.py`): lì ci vanno solo i
-  file con l'hash che crea Vite. Un file messo a mano in `frontend/public/assets/`
-  resterebbe vecchio nei browser anche dopo averlo cambiato.
-- **I log si spegnevano dopo le migrazioni** (22/12/2026): il `fileConfig` di Alembic
-  disattiva ogni logger già creato. Ora gira solo da riga di comando. A log accesi:
-  `httpx` resta a WARNING (scrive gli indirizzi interi, col token di Telegram), uvicorn
-  parte con `--no-access-log`, il database con `hide_parameters`. Nei log mai email né
-  segreti. Test in `tests/test_startup.py`.
-- SQLite su `/mnt/c` è inaffidabile: il database dei test sta in `/tmp`, uno per
-  processo (`tests/conftest.py`).
-- **Un orologio che si corregge all'indietro buttava fuori chi era appena
-  entrato**: PyJWT rifiuta un token il cui `iat` sia anche solo un millesimo
-  avanti. Erano i rossi intermittenti della suite — sempre un 401, ogni volta su
-  un test diverso. `SCARTO_OROLOGIO` in `backend/app/security.py` concede
-  sessanta secondi.
-- **L'indirizzo di chi visita si chiede solo a `visitor_ip`** (`core/visitor.py`),
-  mai a `request.client` né a `X-Forwarded-For`: quell'intestazione comincia con
-  quello che manda il visitatore (03/12/2026). Su Render vale `CF-Connecting-IP`.
-  Un limite nuovo con una `key_func` sua passa da lì (`tests/test_visitor_address.py`).
-  Il Wi-Fi di un negozio è **un indirizzo solo**: chi è già entrato si conta con
-  `account_or_ip`, chi deve entrare con le costanti di `core/limiter.py`, larghe nel
-  minuto e strette su dieci. Accesso e registrazione mai per account.
-- **ID e secret Google scambiati su Render** (24/11/2026): il bottone compare lo
-  stesso, ma Google rifiuta l'accesso e il secret finisce nell'URL pubblico che
-  restituisce `/api/auth/google/start`. Controllo: lì il `client_id` deve finire
-  con `.apps.googleusercontent.com`; se comincia con `GOCSPX-` è il secret.
+Il perché di ognuna, con date, incidenti e dettagli, sta in **`docs/storia.md`**. Prima di
+mettere mano a una parte si cerca lì (`grep -n "parola" docs/storia.md`) e si legge solo
+quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia là.
+
+**Messa online e database**
+- La produzione gira l'ultimo commit *pubblicato*, non `main`. Prima di toccare lo schema si
+  ricostruisce il database com'è là, con **più righe**. Render pubblica solo a CI verde;
+  *Manual Deploy* non la guarda, lo staging nemmeno.
+- Le migrazioni girano prima di uvicorn (`prepara_database.py`): se falliscono, il deploy si
+  ferma. La DDL ha `lock_timeout`; la RLS si accende solo dove manca. Una colonna tolta dai
+  modelli si toglie dal database nella pubblicazione dopo, mai nella stessa.
+- Deploy fermo su "no open ports": *Restart*, poi subito *Manual Deploy*. Staging che non parte:
+  di solito è il progetto Supabase in pausa.
+- SQLite su `/mnt/c` è inaffidabile: il database dei test sta in `/tmp`. Nei test
+  Scryfall non risponde (`scryfall_spento`, chi lo prova mette il suo finto), le email sono già
+  confermate (chi prova la conferma chiede `email_da_confermare`) e il seme del sorteggio è zero
+  (chi lo prova chiede `sorteggio_vero`).
+- In `/assets/` solo i file con l'hash di Vite. Da `public/sw.js` non passano né l'API né gli
+  altri siti.
+- Librerie Python in `requirements.lock` e `requirements-dev.lock`: una nuova va in
+  `pyproject.toml` e i due elenchi si rifanno.
+- `HEARTBEAT_URL` va incollato senza a capo. Il `client_id` di Google finisce con
+  `.apps.googleusercontent.com`: se comincia con `GOCSPX-` è il secret.
+
+**Server**
+- Nei log mai email né segreti: `httpx` a WARNING, uvicorn con `--no-access-log`, il database con
+  `hide_parameters`. Il `fileConfig` di Alembic gira solo da riga di comando.
+- L'indirizzo di chi visita si chiede solo a `visitor_ip`. Il Wi-Fi di un negozio è un
+  indirizzo solo: chi è entrato si conta con `account_or_ip`, accesso e registrazione mai per
+  account, con le costanti di `core/limiter.py`.
+- Chi chiama Stripe, PayPal o Scryfall è `def`, mai `async def`, e prima fa `db.commit()`. I
+  pagamenti passano da `stripe_call` e `paypal_client`; "pagato" online lo scrive solo
+  `_mark_paid`. Gli oggetti di Stripe non sono dizionari: `_field`, mai `.get`.
+- Elenchi con `limit`/`offset` e query costanti (`tournament_with_counts`), mai
+  `len(relazione)` in un ciclo: `tests/test_query_counts.py`.
+- Un errore con dentro un numero o un nome si alza con `Problem` (`FieldProblem` nei
+  validatori), mai con una f-string in `detail`; gli avvisi mandano `text` e `params`.
+- Nei moduli `OneLine`, `Prose`, `Day`, `WebAddress`. Gli slug da `unique_slug`. I CSV con
+  `SafeWriter` o `csvCell`.
+- Senza Redis le cache sono spente, tranne `public-display` (`in_process=True`): chi cambia
+  quello che mostra chiama `cache_invalidate(f"public-display:{id}")`.
+
+**Tornei**
+- **Il prezzo lo decide un posto solo**, `services/payments.py`: la quota per la vetrina,
+  `amount_due()` per chi è iscritto. "Segna pagato" è solo di chi gestisce, non dei judge.
+- Prima di contare i posti e iscrivere si passa da `lock_seats`. "Iscritti" si conta con
+  `counts_as_registered`/`registered_count`, i posti con `taken_seats`. Chi gioca lo decide
+  `eligible_registrations`.
+- Una rotta pubblica sul torneo passa da `visible_tournament` (una bozza è un 404). Quello che
+  cambia un torneo passa da `ensure_tournament_live` (chiuso è un 409).
+- Chi arbitra non gioca: `ensure_not_judge`, `ensure_not_player`.
+- Il sorteggio parte da `draw(tournament, …)` col seme segreto, su query con `order_by`. Il
+  tabellone lo ordina `services/bracket.py`, mai il numero del tavolo; pagine e app non lo
+  riordinano. Correggere un risultato segna il turno dopo (`rounds.outdated`), non lo rifà.
+- Una copia porta la struttura, mai i giocatori (`_add_copies`): un'impostazione in un'altra
+  tabella va aggiunta lì. Una domanda con risposte si cancella solo se è in `removed`.
+- Un torneo mai avviato con iscritti non si annulla e non muove soldi (`never_started.py`).
+- Nei link va il codice, mai l'`id`: `Tournament.ref`, `tournamentRef`, `publicId`; si legge con
+  `tournament_by_ref` e `tournamentFromUrl`. L'API e gli `url` della campanella restano a numero.
+- Un torneo sta in un circuito solo. Chi crea un torneo ha il suo negozio (`working_store`).
+
+**Persone, email e avvisi**
+- Un'email ai giocatori passa da `reachable`: solo a chi ha confermato l'indirizzo. A chi non
+  l'ha fatto si comincia con `greeting`, senza il nome. Chi passa dalla casella chiama
+  `mark_confirmed`.
+- Un dato personale nuovo va in `leave_tournaments`, nell'esportazione, in `elimina-account.html`
+  e in `privacy.html`. Liste pubbliche solo a torneo concluso; tag e sospensioni per id solo per
+  chi si è iscritto a un torneo del negozio (`known_players`).
+- Un avviso nuovo vuole la sua frase in `phrase()` di `js/inbox.js`, in `notify/Inbox.kt` e in
+  `headline()` sul server. L'interruttore delle email non spegne la campanella.
+- Un'email verificata da Google uguale a quella di un account è lo stesso account
+  (`_merge_by_email`). Chi abilita un organizzatore passa da `enable_organizer`; il ruolo sta nel
+  token, e dopo un cambio lo rinnova `syncRole`. Il ritorno dal login passa da `safeNext`.
+
+**Liste e carte**
+- Ogni lista si salva da `read_deck` e `english_deck`; quelle a metà le finisce `finish_pending`.
+  Le carte le chiede il server a Scryfall, mai il browser.
+
+**Sito**
+- Il back-office ha un file per schermata: `organizer-*.js`. Nessuna importa `organizer.js`: i pezzi
+  comuni stanno in `organizer-common.js`. Chi disegna comincia da `startDraw` e ricontrolla dopo
+  ogni `await`.
+- Un caricamento fallito si dice con `showFailure`, mai `.catch(() => [])`; dove "non c'è" è una
+  risposta, `orWhenMissing`.
+- Le stesse cose in un posto solo: `dayText`/`whenText`, `seatsText`, `fmtPercent`. "Turno", mai
+  "round"; etichette senza emoji. Una frase è un `t()` intero coi segnaposto, mai pezzi incollati.
+- **Pagine veloci**: i primi dati si chiedono dal `<head>` (`FIRST_DATA` in `vite.config.js`), con
+  lo stesso indirizzo dello script e `publicGet`; richieste insieme, mai in fila. Quello che si
+  riempie dopo ha già il suo posto (`min-height`). Un font nuovo prende un nome nuovo.
+- Le tendine restano `<select>`: da aperte il fuoco è sull'`<option>`, si chiede con `closest('select')`.
+
+**App Android** (`docs/android.md`)
+- Un endpoint che l'app usa si allarga, non si cambia: `tests/test_app_contract.py`.
+- L'accesso con Google è un giro a sé con PKCE. Il messaggio di Firebase non ha testo. BoM 35.2 va
+  col Kotlin dell'app: una più nuova va provata prima. SDK fermo alla 19.0.
+- `android.yml` gira su `develop`, non su `main`: un suo errore fermerebbe il deploy.
 
 ## Dov'è arrivato
 
-Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
-critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
-`tournament_registrations.py`, `tournament_rounds.py` più i servizi.
-**Il back-office ha un file per schermata** (22/12/2026), in `frontend/js/`:
-- `organizer.js`: avvio, navigazione, elenco degli eventi, i tornei caricati;
-- le sezioni: `organizer-manifestations.js`, `organizer-circuits.js`,
-  `organizer-community.js` (tag e sospensioni), `organizer-store.js`;
-- le schede di un torneo: `organizer-players.js` (con `organizer-teams.js`, squadre e
-  pod), `organizer-announcements.js`, `organizer-staff.js`, `organizer-settings.js`
-  (con i codici sconto e `organizer-fields.js`), `organizer-results.js`;
-- creare tornei: `organizer-new-event.js` (modulo, modelli, serie),
-  `organizer-import.js` (calendario e iscritti da file), `organizer-place.js` (sede o online);
-- `organizer-common.js`: i pezzi comuni. Una schermata non importa mai `organizer.js`:
-  i tornei, quello aperto e `render` li prende da qui, dove li mette `setOffice`.
-
-ESLint sul frontend, Alembic sullo schema. Test: 1125 backend (SQLite e
-PostgreSQL), 214 frontend, 51 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
-e se lo schema è allineato al codice.
-
-Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
-del giorno prima e link di pagamento nell'email della lista d'attesa, calendario
-mensile nella ricerca, modelli di torneo, codici sconto, win rate per
-formato e archetipo sul profilo. **Il prezzo lo decide un posto solo**:
-la quota del torneo per la vetrina, e `amount_due()` (quota meno codice sconto) per
-chi è già iscritto, in `backend/app/services/payments.py` — se una pagina mostra una cifra e il banco
-ne incassa un'altra, è perché qualcuno ha ricalcolato il prezzo altrove.
-
-Il 23 novembre 2026 è stata fatta una passata sulle prestazioni, in produzione
-con lo schema `0011`. Le pagine arrivano compresse (Gzip). Gli elenchi pubblici,
-admin e dell'API v1 si paginano con `limit`/`offset`, 500 righe di default. La
-ricerca pubblica carica in blocco i dati collegati, invece di una query per
-torneo. Le chiavi esterne su cui le pagine cercano hanno un indice. Infine
-`tests/test_query_counts.py` fallisce se le query tornano a crescere con il
-numero di righe: un elenco nuovo va scritto allo stesso modo, con
-`tournament_with_counts` o una query raggruppata, mai `len(relazione)` in un
-ciclo.
-
-Dal 24 novembre 2026 **si entra anche con Google**, in produzione con lo schema
-`0013` (tabella `user_identities`). Il giro è lato server
-(`routers/google_auth.py`, `services/google_login.py`): il token di accesso non
-passa mai dall'URL, lo si ritira con `POST /api/auth/google/finish`, e il cookie
-`m2f_google` vale solo durante l'accesso. **Un'email verificata da Google uguale
-a quella di un account esistente è lo stesso account**: Google gli si collega, e
-se l'account aveva una password questa si spegne, insieme alle sessioni e ai
-link di reset (`_merge_by_email`). Il motivo: un account con password
-si apre anche con l'email di un altro. Collegare Google dal profilo, da dentro
-l'account, la password la lascia. L'unione di due account con email diverse l'utente l'ha scartata:
-basta "Collega Google". Credenziali: progetto Google Cloud `mull2five`, due
-client (produzione e staging+localhost), `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`
-su Render; senza, il bottone non compare. Dettagli in `docs/hosting.md` e
-`docs/pubblico.md`.
-
-Sempre dal 24 novembre c'è il **QR dell'iscrizione**. Porta a
-`event.html?id=<codice>&iscriviti=1`, dove la finestra d'iscrizione si apre da sola
-(dopo il login, se serve). Lo disegna il server con `segno`
-(`services/registration_qr.py`, `GET /api/tournaments/{id}/registration-qr.svg|png`,
-pubblico come la pagina) sull'indirizzo di `SITE_URL`: un QR preso dallo staging
-punta allo staging. Si apre in due punti: nel back-office, dentro il torneo,
-"▦ QR iscrizione" porta al foglio A4 da stampare (`qr.html`); sulla pagina
-pubblica, sotto "Iscriviti", lo stesso pulsante apre una finestra col QR, "Copia
-link" e il foglio. Il ritorno dal login passa da `safeNext` in `session.js`:
-toglie una barra davanti (`/event.html?…`, da `location.pathname`) e rifiuta
-`//altro.sito`. Quando la barra veniva rifiutata, "Accedi per iscriverti"
-finiva su "Le mie iscrizioni".
-
-Sempre dal 24 novembre c'è la **lega, cioè i Circuiti** (nel codice `Season`,
-"stagione"). Nel back-office la sezione **Circuiti** (`organizer-circuits.js`)
-crea il circuito e ne sceglie i tornei fra quelli che si gestiscono, già giocati
-o in calendario, tutti insieme o uno alla volta man mano che si giocano; "Togli"
-ne toglie uno, e il torneo resta. **Un torneo sta in un circuito solo**
-(`tournaments.season_id`): sceglierlo in un altro lo sposta, e il back-office
-chiede conferma. Un circuito chiuso non prende tornei; lo gestisce chi l'ha creato
-e lo staff del suo negozio. API in `routers/seasons.py`: `/mine`, `POST
-/{id}/tournaments` (più tornei, o tutti o nessuno), `DELETE
-/{id}/tournaments/{tid}`, `DELETE /{id}`. La pagina pubblica è
-`series.html?c=<slug>`.
-
-**La classifica** la calcola `season_leaderboard`, in blocco con query costanti
-(c'è il test che lo controlla), con 30 secondi di cache che si svuota quando
-cambiano tornei o regole. Ogni tappa dà a ogni giocatore un punteggio, e il
-totale somma le tappe:
-- vittorie e pareggi (un bye è una vittoria) e i **punti presenza**, per ogni
-  torneo in cui si è giocato almeno un turno: chi è solo iscritto a una tappa
-  futura non compare;
-- il **bonus vincitore**: chi vince la finale se c'è un taglio, altrimenti il
-  primo con gli spareggi del gioco;
-- il **bonus imbattuto**, a chi vince *tutti* i match di un torneo concluso;
-  basta un pareggio per perderlo;
-- gli **scarti**, che il back-office **non offre più** dal 24/11/2026 ("non
-  serve al momento"): con più di `drop_above_tournaments` tornei *giocati* nel
-  circuito, a ognuno si tolgono i suoi `drop_worst_scores` punteggi di tappa
-  peggiori, e una tappa saltata vale 0. Il calcolo e le colonne restano, ma il
-  modulo manda sempre `drop_worst_scores: 0`: un circuito salvato da lì somma
-  tutto. Per riaccenderli basta rimettere i due campi in `organizer-circuits.js`.
-
-**Le regole della lega del negozio** sono quelle con cui parte un circuito
-nuovo dal back-office (`NEW_CIRCUIT`): vittorie e pareggi come sempre (3 e 1),
-**1 punto presenza, 1 punto bonus imbattuto, nient'altro** (bonus vincitore a
-zero, niente scarti). Bonus imbattuto e scarti sono colonne dello schema
-`0014`; sui circuiti nati prima valgono zero, e la loro classifica non è
-cambiata. Dettagli in `docs/back-office.md`, test in `tests/test_circuits.py`.
-
-Sempre il 24 novembre, una passata per l'uso di tutti i giorni:
-- **I posti di un torneo li conta una richiesta alla volta**: `lock_seats` in
-  `services/registrations.py` blocca la riga del torneo (`FOR UPDATE`) prima di
-  contare. Senza, due iscrizioni insieme sull'ultimo posto entravano tutte e
-  due. Ogni punto nuovo che conta i posti e poi iscrive va dopo `lock_seats`.
-  Su SQLite non fa niente: il test (`tests/test_concurrency.py`) gira solo su
-  PostgreSQL.
-- **Un doppio clic è un 409, non un 500**: un vincolo di unicità violato passa
-  da `integrity_error_handler` in `main.py`, senza avviso su Telegram.
-- **Tutto quello che chiama Stripe o PayPal è `def`, mai `async def`** (chiuso
-  davvero il 17/12/2026: prima le chiamate giravano ancora nel ciclo del server, e
-  con Stripe lento il sito si bloccava del tutto). Prima di chiamare si fa
-  `db.commit()`, così non restano fermi né il lock dei posti né una connessione;
-  un'iscrizione pagata online si scrive prima, e se il fornitore rifiuta si toglie.
-  Si passa da `stripe_call` e `paypal_client` (`services/payments.py`): dieci
-  secondi al massimo, e un rifiuto è un `ProviderError` (502) col motivo, non un 500.
-  "Pagato" online lo scrive solo `_mark_paid` (`routers/payments.py`): una notifica
-  ripetuta non annulla un rimborso. Test in `tests/test_slow_providers.py`.
-- `/metrics` fuori dallo sviluppo vuole `METRICS_TOKEN`, sennò è un 404; il sito
-  non parte con la `SECRET_KEY` scritta nel repository (`secret_key_problem` in
-  `core/config.py`, controllata anche da `prepara_database.py`).
-- **Il battito**: ogni cinque minuti il sito chiama il proprio `/health` dal
-  dominio e, se è `ok`, lo dice a Healthchecks.io (`HEARTBEAT_URL`). Se smette,
-  è Healthchecks.io ad avvisare su Telegram: l'unico avviso che non dipende né
-  dal sito né da GitHub. **Acceso il 25/11/2026**: controllo `mull2five.it`,
-  ogni 5 minuti più 10 di tolleranza, avvisi su Telegram e per email
-  all'indirizzo dell'account Healthchecks.io. Il valore di
-  `HEARTBEAT_URL` va incollato **senza a capo**: con l'a capo httpx rifiuta
-  l'indirizzo e il battito tace, senza che Healthchecks.io veda niente.
-- Sulle pagine di ricerca, da telefono, i filtri stanno dietro un pulsante
-  (`js/facets-toggle.js`). DMARC del dominio acceso (`p=none`), DKIM c'era già.
-
-Il 24 novembre è nata **l'app Android**, il 25 rifatta **nativa** (Kotlin e
-Jetpack Compose, in `android/`): la prima, il sito dentro Chrome (TWA), "è
-praticamente una pagina web". È **tutto il lato del giocatore**, senza rimandi
-al sito (solo privacy e termini): ricerca con tutti i filtri e "vicino a me",
-pagina del torneo e iscrizione, Scopri (negozi, circuiti, archivio delle liste
-e metagame), risultati pubblici, le mie iscrizioni con il torneo dal vivo
-(check-in, pagamento, lista, turno e tutti gli abbinamenti, risultato,
-classifica, ritiro, ID Wizards), statistiche, le mie liste con l'editor,
-segnalazioni, account (Google, profili dei figli con `X-Act-As`, esporta,
-elimina) — sulla stessa API del sito. Dal 3 dicembre chi è nello staff ci
-gestisce i tornei (`ui/manage`, la Regia sul telefono); crearli no, il back-office resta sul sito. Pacchetto `it.mull2five.app`, e `it.mull2five.app.staging` che parla
-con lo staging. **L'accesso con Google dell'app** è un giro a sé con PKCE
-(`/api/auth/google/app/start|finish|complete` in `routers/google_auth.py`):
-Chrome non passa il cookie all'app, quindi la `/callback` rimanda a
-`<pacchetto>://google?code=…` e il `code` si ritira solo col segreto dell'app.
-"Collega Google" dall'account fa lo stesso giro con un biglietto
-(`/api/auth/google/app/link` e `/link/finish`). I testi sono in `res/values*/strings.xml`; gli errori del server l'app li
-traduce con `frontend/locales`, copiati a ogni compilazione. Un endpoint che
-l'app usa (`data/Api.kt`, `Models.kt`) si allarga, non si cambia: l'app
-installata resta indietro finché non si aggiorna. I link a `/event.html` (e i
-QR) aprono l'app se `/.well-known/assetlinks.json` (`routers/site.py`) nomina
-pacchetto e impronta: `ANDROID_PACKAGE` e `ANDROID_CERT_FINGERPRINTS` su Render.
-Si compila con `android\compila.ps1` (JDK 17 e SDK da `android\strumenti.ps1`,
-in `%USERPROFILE%\.bubblewrap`); gli strumenti dell'SDK restano alla 19.0,
-perché dalla 23.0 `sdkmanager` è la "Android CLI", che non installa i pacchetti
-ed esce con 0. Tutto in `docs/android.md`.
-
-Il 25 novembre, tre richieste:
-- **Ogni organizzatore ha il suo negozio.** Un torneo creato da chi non faceva
-  parte di un negozio finiva in quello di default e usciva "a nome di
-  Mull2Five". Ora `working_store` (`services/stores.py`) gliene apre uno col
-  nome dell'account al primo torneo, evento o circuito; chi aveva già creato
-  qualcosa lo riceve all'avvio da `seed_own_stores` (`db.py`), una volta, con
-  tornei, eventi, circuiti, modelli e tag (`_OWN_ROWS`). Organizzatore lo si
-  sceglie alla registrazione (tolto il 2/12, rimesso il 14/12/2026), e senza
-  negozio il back-office si apre sul nome da dargli. Il negozio di default
-  non è più di nessuno e non compare fra i Negozi. Test in
-  `tests/test_own_store.py`. **Quando l'ultimo dello staff elimina
-  l'account il negozio chiude** (`close_store`, schema `0017`): niente nome,
-  profilo e sedi, fuori da elenco e sitemap, e i tornei in calendario si
-  annullano con rimborsi e avvisi (`cancel_closed_store_tournaments`, anche
-  nel giro dei dieci minuti). Dettagli in `docs/back-office.md`, "Negozio".
-- **Le liste si guardano come su Melee** (`js/deck-view.js`): immagini ordinate
-  per tipo e costo col sideboard a lato, testo per tipo, e una **grafica** 16:9
-  o 1:1 da scaricare, disegnata su un canvas. Le carte le chiede **il server** a
-  Scryfall (`POST /api/cards/lookup`, pubblico): la CSP non lascia al browser
-  `api.scryfall.com`, ed è per questo che prima le immagini non comparivano.
-- **La campanella**: lo storico delle notifiche (tabella `notifications`, schema
-  `0015`), in un menu a tendina in alto (`js/inbox.js`) e nell'app. Ci finisce
-  tutto quello che il sito dice da solo, **anche con le email spente**:
-  quell'interruttore spegne le email, non la campanella. Il server salva il
-  tipo e i pezzi della frase (`services/inbox.py`), la frase la scrive chi la
-  mostra: un tipo nuovo vuole la sua frase in `phrase()` di `js/inbox.js` e di
-  `notify/Inbox.kt`; l'app installata intanto usa `headline`, la frase del server.
-  Dopo 90 giorni se ne vanno (`prune`, nel giro dei
-  promemoria). **L'app** le mette fra le notifiche del telefono: WorkManager
-  chiede ogni 15 minuti quelle nuove (`GET /api/notifications?after_id=`), e
-  **con Firebase** il server la sveglia subito (`services/fcm.py`, schema
-  `0016`, tabella `device_tokens`). Il messaggio di Firebase **non ha testo**,
-  solo "c'è qualcosa": l'app scarica la campanella e scrive lei la frase, così
-  a Google non passa niente. Il telefono si sveglia finché vale la sessione con
-  cui si è registrato (`token_version`). Si accende con
-  `android/app/google-services.json` (fuori dal repository) e
-  `FCM_SERVICE_ACCOUNT` su Render; senza, resta il giro dei 15 minuti.
-  **Acceso in produzione, provato il 01/12/2026**: la risposta a una
-  segnalazione data dal sito è arrivata sul telefono in un secondo, con l'app
-  chiusa.
-  Firebase BoM 35.2: porta `kotlin-stdlib` 2.1.21, il Kotlin dell'app — una più
-  nuova va provata prima.
-
-Il 2 dicembre, dalla bacheca Trello:
-- **Il risultato da confermare suona**: quando un giocatore segna il risultato,
-  l'avversario riceve `result_to_confirm` nella campanella e sul telefono (solo
-  lì, niente email). Il test del sito legge i tipi da `KINDS`: un tipo nuovo
-  senza frase fallisce.
-- **Il contratto app-backend è nella CI**: `tests/test_app_contract.py` legge
-  `data/Api.kt` e i modelli dell'app e li confronta con lo schema OpenAPI. Una
-  chiamata sparita o un campo rinominato rompono i test del backend, non l'app
-  installata. Eccezioni volute in `ALLOWED_GAPS`, col perché.
-- **L'APK si compila su GitHub** (`.github/workflows/android.yml`), solo quando
-  cambiano `android/` o `frontend/locales/`: test dell'app e APK firmati con una
-  chiave di debug usa e getta, fra gli *Artifacts* per 14 giorni. Google Play
-  resta a `compila.ps1`. Gira su `develop`, **non su `main`**: Render pubblica a
-  check verdi, e un 429 di Maven Central ai runner ha fermato il deploy.
-
-Il 3 dicembre, privacy e classifiche:
-- **Classifica finale e tabellone**: con una Top cut il piazzamento lo decide il
-  tabellone (`rank_by_bracket` in `services/standings.py`), punti e spareggi sono
-  quelli della svizzera, e `record` conta tutte le partite. `services/bracket.py`
-  fa il tabellone classico (1 e 2 solo in finale, bye solo al primo turno): l'ordine
-  degli incontri **si ricava dal tabellone, mai dal numero del tavolo**, e
-  `/bracket` risponde già in ordine. Pagine e app non lo riordinano.
-- **Abbinamenti svizzeri** (`services/swiss.py`): il turno che costa meno, con le
-  ripetizioni evitate se si può e il caso a pari punti. Il sorteggio è riproducibile
-  (`draw`): l'anteprima a mano è il turno che poi si crea, quindi le query da cui
-  parte hanno sempre un `order_by`. I turni previsti contano anche i ritirati.
-- **Account eliminato**: `leave_tournaments` annulla le iscrizioni future (anche dei
-  figli) con le regole di `cancel_before_start`, e spariscono risposte, ID e tag.
-  Un dato personale nuovo va tolto lì, aggiunto all'esportazione e scritto in
-  `elimina-account.html` e `privacy.html`.
-- **Liste pubbliche solo a torneo concluso**; tag e sospensioni per id solo per chi
-  si è iscritto a un torneo del negozio (`known_players`). Test in
-  `test_privacy.py`, `test_top_cut.py`, `test_swiss.py`, `test_bracket.py`.
-
-Il 15 dicembre **nei link del torneo c'è un codice casuale**, non il numero:
-`tournaments.public_id`, schema `0018`. Un link nuovo si scrive con
-`Tournament.ref` (server), `tournamentRef` (`js/tournament-link.js`) o `publicId`
-(app), mai con l'`id`; chi lo legge passa da `tournament_by_ref` e
-`tournamentFromUrl`, che accettano anche il numero dei link vecchi. Col numero
-restano i percorsi dell'API e gli `url` della campanella: l'app fino alla 2.0.1
-legge solo quello. Test in `tests/test_tournament_links.py`.
-
-Sempre il 15 dicembre, **correggere un risultato non rifà il turno dopo, ma lo
-segna**: `rounds.outdated`, schema `0019`. La Regia, sul sito e nell'app, mostra
-l'avviso e "Rifai il turno" (`rounds/regenerate`); con dei risultati non si rifà
-più. Regole in `docs/regia.md`, "Rifare un turno"; test in
-`tests/test_round_redo.py` e, per l'app, `RedoRoundTest.kt`.
-
-Sempre il 15 dicembre, **i nomi delle carte diventano inglesi quando la lista si
-salva**: `english_deck` in `services/card_names.py`, da cui passa ogni strada (giocatore,
-staff, liste salvate, app). Legge i nomi stampati in ogni lingua e gli errori di
-battitura; nel dubbio la riga resta com'è, e senza Scryfall la lista si salva lo
-stesso. Un punto nuovo che salva una lista passa da lì. Scryfall tronca le ricerche
-oltre i mille caratteri, e `/cards/collection` non trova "Fire // Ice" intero: si
-chiede la prima metà. Nei test Scryfall è spento (`scryfall_spento` in
-`conftest.py`). Regole in `docs/pubblico.md`, "Le mie liste"; test in
-`tests/test_card_names.py`.
-
-Sempre il 15 dicembre, una passata sul giorno del torneo:
-- **Chi gioca lo decide `eligible_registrations`** (`services/pairings.py`): pagamento
-  (`is_settled`: pagato, o niente da pagare), check-in e lista contano per entrare; chi
-  ha già avuto un tavolo resta. `missing_to_play` dice chi resta fuori e perché, e
-  l'avvio lo mostra prima (`GET /{id}/start-check`, `js/start-check.js`).
-- **"Iscritti" si conta in un modo solo**: `counts_as_registered` / `registered_count`;
-  i posti occupati sono `taken_seats` (`services/registrations.py`). Niente `count`
-  nuovi sulle iscrizioni.
-- **Una bozza è un 404** per chi non ci lavora (`visible_tournament`). Un torneo chiuso
-  si riapre (`POST /{id}/reopen`), e lì i risultati li corregge solo l'organizzatore.
-- Avvisi nuovi nella campanella: `changed` (data, ora o luogo) e `removed`.
-- Una richiesta sopra i 2 MB è un 413 (`core/body_limit.py`); un errore senza testo lo
-  scrive `statusMessage` in `session.js`, perché su HTTP/2 `statusText` è vuoto.
-- **Gli oggetti di Stripe non sono dizionari**: niente `.get`, si legge con `_field`
-  (`routers/payments.py`). I test con un dizionario al loro posto non lo vedono.
-Test in `tests/test_tournament_day.py`.
-
-Sempre il 15 dicembre, **le partite che mancano alla fine del turno** ("Partite ancora in
-gioco: 3 su 8") in Regia, sugli schermi in sala, nelle Iscrizioni e nell'app: il conto è
-`js/tables-left.js`, `Round.tablesLeft` nell'app, `matches_left` in `public-display`. Un bye
-non conta, un risultato solo proposto sì. `public-display` dà turno, timer e conto anche con
-gli abbinamenti privati, mai i nomi. L'app è alla **2.2.3** (`versionCode` 8; note di
-rilascio in `android/play/scheda.md`); dalla 2.2.0 le liste con le immagini delle carte
-(`ui/DeckView.kt`) e il link a Scryfall, che il server dà in `url` di `/api/cards/lookup`.
-**EventLink non si automatizza** senza il permesso di Wizards: il perché è in `TODO.md`.
-
-Il 16 dicembre, dopo una simulazione di tornei veri, le regole nuove:
-- **Chi arbitra un torneo non ci gioca**: `ensure_not_judge` ed `ensure_not_player`
-  (`services/tournament_access.py`). Ogni strada nuova che iscrive, o che nomina un
-  judge, passa da lì. Squalificare toglie dal torneo (`docs/regia.md`).
-- **Una copia porta la struttura, mai i giocatori**: `_add_copies` in `tournaments.py`
-  copia anche le domande. Un'impostazione tenuta in un'altra tabella va aggiunta lì.
-- Gli slug nascono solo da `unique_slug` (`services/slugs.py`): tagliati, senza accenti.
-- **Gli avvisi e gli errori dei moduli il sito li traduce a pezzi**: il server manda
-  `text` e `params` (`services/warnings.py`, `core/validation.py`) oltre alla frase
-  italiana intera, che è quella dell'app. Una frase nuova va nei quattro dizionari:
-  lo controlla `tests/test_judges_and_copies.py`. Un errore con dentro un numero o un
-  nome si alza con `Problem` (`core/problems.py`; `FieldProblem` nei validatori), mai
-  con una f-string in `detail`: `tests/test_error_translations.py` le trova tutte.
-- **I pagamenti li segna solo chi gestisce il torneo** (`mark-paid`), non i judge. Chi
-  torna dopo un rimborso: "Reintegra", poi "Segna pagato", che riparte da un incasso al
-  banco (`_collect_again`) e lascia nel registro quello vecchio.
-- **`public-display` sta in cache nel processo** anche senza Redis (`in_process=True` in
-  `core/cache.py`). Chi cambia quello che gli schermi mostrano chiama
-  `cache_invalidate(f"public-display:{id}")`. Le altre cache restano spente senza Redis.
-- Nei moduli: `OneLine` per i nomi, `Prose` per i testi, `Day` per le date, `WebAddress`
-  per i siti (`schemas.py`). Test in `tests/test_desk_and_inputs.py`.
-
-Sempre il 16 dicembre, **il sito sull'iPhone**: `iphone.html` spiega come aggiungerlo
-alla schermata Home, e la campanella accende le notifiche a sito chiuso
-(`js/push.js`, `services/browser_push.py`, schema `0020`). Ci arriva tutto quello che
-finisce nella campanella, con la frase già scritta dal server: un tipo nuovo vuole la
-sua anche in `headline()`. Il server chiama solo i servizi di notifica veri
-(`PUSH_HOSTS` in `core/webpush.py`), perché l'indirizzo lo scrive il browser. Servono
-`VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` su Render: senza, il pulsante non c'è
-(`docs/hosting.md`). Da `public/sw.js` non passano né l'API né gli altri siti.
-
-Sempre il 16 dicembre, **un giocatore chiede di organizzare dal profilo** (Account →
-"Chiedi di organizzare"): la richiesta è una segnalazione con `tickets.kind` =
-`organizer` (schema `0021`), e l'admin la accetta da Segnalazioni → Ricevute. Chi
-abilita un account passa da `enable_organizer` (`services/organizer_requests.py`), che
-chiude la richiesta e avvisa. Il ruolo sta nel token: dopo un cambio lo rinnova
-`syncRole` (`session.js`). Test in `tests/test_organizer_accounts.py`.
-
-Il 17 dicembre, tre punti della verifica del codice:
-- **Chi chiama Scryfall salvando una lista passa da `read_deck`**
-  (`services/deck_check.py`), dopo un `db.commit()`: aspettando il proprio turno si
-  teneva occupata una connessione, e con sedici liste insieme il sito si fermava per
-  tutti. Quello che non si fa in tempo a tradurre lo finisce un thread dopo la risposta.
-- **Un torneo mai avviato non si annulla più da solo se ha iscritti**: dopo tre
-  giorni va fra i conclusi, senza rimborsi né avvisi ai giocatori, e il giorno prima
-  chi lo gestisce lo sa (`services/never_started.py`, tipo `not_started`). Da quel
-  giro i soldi non si muovono mai. Un concluso senza turni ha la classifica vuota.
-- **Una domanda d'iscrizione con delle risposte si cancella solo se la pagina la
-  nomina** in `removed` (`PUT /{id}/fields`). Un caricamento fallito non è un elenco
-  vuoto: mai `.catch(() => [])` su quello che poi si salva.
-- **Una lista coi nomi a metà lo dice il database**: `names_pending` su `decklists` e
-  `saved_decks` (schema `0022`). Il thread che la finisce muore a ogni deploy, e anche
-  Scryfall giù lasciava la lista in italiano per sempre: la riprende `finish_pending`
-  (`services/deck_check.py`), dal giro di `main.py` un minuto dopo l'avvio e poi ogni
-  dieci, per i tornei degli ultimi sette giorni.
-- **La frase di un avviso la manda anche il server**: `headline` e `headline_params` in
-  `GET /api/notifications`. L'app (dalla 2.2.1, `versionCode` 6) la usa per i tipi che
-  non conosce, tradotta coi dizionari del sito: un tipo nuovo vuole sempre la sua frase
-  in `phrase()`, ma l'app installata non resta più su "Notifica" finché non si aggiorna.
-
-Il 21 dicembre, **home e pagina di accesso nuove**, in produzione dallo stesso giorno. La home sono carte, ognuna una frase con le parole da cambiare
-(`js/hand.js`, `js/home-text.js`, `js/home-play.js`, `home.css`). Chi non è entrato vede
-solo Gioca e Metagame, "Organizza" solo chi organizza. Una frase nuova è un `t()` intero
-coi segnaposto, mai pezzi incollati: nelle altre lingue l'ordine delle parole cambia.
-Dettagli in `docs/pubblico.md`, "Home".
-Le tendine di tutto il sito aperte hanno il tema del sito (`appearance: base-select`,
-in `styles.css`), dove il browser lo permette. Restano `<select>`, con due differenze: da
-aperta il fuoco sta sull'`<option>` (si chiede con `closest('select')`, mai `matches`), e
-la larghezza segue la voce scelta, quindi in una fila di righe serve un `min-width`.
-
-Sempre il 21 dicembre, una passata sulle incongruenze. **Le
-stesse cose si scrivono in un posto solo**: le date con `dayText`/`whenText` (`js/when.js`,
-"ven 25 dic"), i posti con `seatsText`, le percentuali con `fmtPercent` (`js/catalog.js`).
-Nell'interfaccia si dice "turno", mai "round", e le etichette non hanno emoji. Le tabelle
-pubbliche da telefono diventano schede (`.events-table`, `.decks-table`, `.history-table`).
-Le pagine della password sono in `js/password.js`, con lo stile dell'accesso.
-
-**Nel back-office chi disegna una schermata comincia da `startDraw`** (`organizer-common.js`)
-e dopo ogni `await` chiede se tocca ancora a lui: con la rete lenta la scheda lasciata a
-metà si disegnava sopra quella nuova. Un riquadro caricato a parte guarda `isConnected`.
-Test in `frontend/tests/organizer-events.test.js`.
-
-Il 22 dicembre, tre regole:
-- **Dei tornei si scrive per email solo a chi ha confermato l'indirizzo**
-  (`services/recipients.py`, `users.email_confirmed_at`, schema `0023`): chi organizza ne
-  iscrive di mai verificati, e chi si registra può scrivere quello di un altro. Un'email
-  nuova ai giocatori passa da `reachable`; la campanella è per tutti. La conferma è
-  morbida: l'account funziona subito, e il link lo manda `send_confirmation`
-  (`services/email_confirmation.py`). Un'altra strada che passa dalla casella chiama
-  `mark_confirmed`; un'email a chi non ha confermato comincia con `greeting`, senza il
-  nome, che è un testo a piacere. Nei test chi si registra è già confermato: chi prova la
-  conferma chiede `email_da_confermare`. Annunci per email: 10 al giorno a persona. Test
-  in `tests/test_email_confirmation.py` e `tests/test_mail_recipients.py`.
-- **Una rotta pubblica sul torneo passa da `visible_tournament`**
-  (`services/tournament_access.py`), o risponde anche sulle bozze:
-  `tests/test_draft_privacy.py` le trova da solo.
-- **La RLS si accende solo dove manca**, con un `lock_timeout`: rifarla su tutte le
-  tabelle a ogni avvio voleva il blocco di ognuna mentre il sito vecchio serviva.
-
-Sempre il 22 dicembre, la stessa regola in ogni punto (`tests/test_same_rule_everywhere.py`):
-- **Un caricamento fallito si dice con `showFailure`** (`js/load-failed.js`), con "Riprova":
-  mai `.catch(() => [])` su un elenco che si mostra o da cui si decide. Dove "non c'è" è una
-  risposta (401, 403, 404) c'è `orWhenMissing`.
-- **Quello che cambia un torneo passa da `ensure_tournament_live`**: a torneo chiuso è un 409,
-  e il pulsante non si mostra.
-- **Il sorteggio parte da `draw(tournament, …)`**, col seme segreto `draw_seed` (schema `0024`),
-  mai dal solo `id`. Nei test il seme è zero; chi lo prova chiede `sorteggio_vero`.
-- Un CSV si scrive con `SafeWriter` (`core/csv_text.py`) o `csvCell` nel sito.
-- **Le librerie Python stanno in `requirements.lock`** (Docker) e `requirements-dev.lock` (CI):
-  una dipendenza nuova va in `pyproject.toml` e i due elenchi si rifanno (`docs/hosting.md`).
+Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
+chiusa. L'app è alla **2.2.3** (`versionCode` 8), nel test chiuso di Google Play. Test: 1130 backend
+(SQLite e PostgreSQL), 215 frontend, 51 dell'app, 12 end-to-end.
 
 ## Cosa resta — in ordine
 

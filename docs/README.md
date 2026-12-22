@@ -13,6 +13,7 @@ Una guida per parte del sito. Non è la documentazione dell'API (quella è su
 | [La messa online](hosting.md) | Render, Supabase, variabili d'ambiente, backup e ripristino |
 | [L'app Android](android.md) | L'app nativa del giocatore: compilarla, firmarla, pubblicarla su Google Play |
 | [**I comandi**](comandi.md) | Quando qualcosa non va: dal sintomo (o dall'avviso su Telegram) al comando |
+| [La storia](storia.md) | Perché le regole sono così: incidenti, date e dettagli di ogni parte |
 
 ## Le tre parti in due righe
 

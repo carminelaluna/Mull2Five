@@ -25,7 +25,7 @@ Le pagine pubblicate (`frontend/privacy.html`, `termini.html`, `cookie.html`, e
   account suo (`docs/pubblico.md`, "Le mie iscrizioni"). Chiedere se basta, e
   da che età serve altro.
 - **Unione degli account con Google**: un'email verificata da Google uguale a
-  quella di un account esistente diventa lo stesso account (CLAUDE.md, "si
+  quella di un account esistente diventa lo stesso account (`docs/storia.md`, "si
   entra anche con Google"). Chiedere se va scritto nei termini.
 
 ## 2. Pagamenti
