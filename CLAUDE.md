@@ -118,7 +118,7 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1102 backend (SQLite e
+ESLint sul frontend, Alembic sullo schema. Test: 1112 backend (SQLite e
 PostgreSQL), 212 frontend, 47 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
@@ -147,9 +147,9 @@ passa mai dall'URL, lo si ritira con `POST /api/auth/google/finish`, e il cookie
 `m2f_google` vale solo durante l'accesso. **Un'email verificata da Google uguale
 a quella di un account esistente è lo stesso account**: Google gli si collega, e
 se l'account aveva una password questa si spegne, insieme alle sessioni e ai
-link di reset (`_merge_by_email`). Il motivo: la registrazione con password non
-verifica l'email. Collegare Google dal profilo, da dentro l'account, la password
-la lascia. L'unione di due account con email diverse l'utente l'ha scartata:
+link di reset (`_merge_by_email`). Il motivo: un account con password
+si apre anche con l'email di un altro. Collegare Google dal profilo, da dentro
+l'account, la password la lascia. L'unione di due account con email diverse l'utente l'ha scartata:
 basta "Collega Google". Credenziali: progetto Google Cloud `mull2five`, due
 client (produzione e staging+localhost), `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`
 su Render; senza, il bottone non compare. Dettagli in `docs/hosting.md` e
@@ -474,10 +474,16 @@ metà si disegnava sopra quella nuova. Un riquadro caricato a parte guarda `isCo
 Test in `frontend/tests/organizer-events.test.js`.
 
 Il 22 dicembre, tre regole:
-- **Per email si scrive solo a chi ha aperto l'account** (`services/recipients.py`): chi
-  organizza iscrive indirizzi che nessuno ha verificato. Un'email nuova ai giocatori
-  passa da `reachable`; la campanella è per tutti. Annunci per email: 10 al giorno a
-  persona. Test in `tests/test_mail_recipients.py`.
+- **Dei tornei si scrive per email solo a chi ha confermato l'indirizzo**
+  (`services/recipients.py`, `users.email_confirmed_at`, schema `0023`): chi organizza ne
+  iscrive di mai verificati, e chi si registra può scrivere quello di un altro. Un'email
+  nuova ai giocatori passa da `reachable`; la campanella è per tutti. La conferma è
+  morbida: l'account funziona subito, e il link lo manda `send_confirmation`
+  (`services/email_confirmation.py`). Un'altra strada che passa dalla casella chiama
+  `mark_confirmed`; un'email a chi non ha confermato comincia con `greeting`, senza il
+  nome, che è un testo a piacere. Nei test chi si registra è già confermato: chi prova la
+  conferma chiede `email_da_confermare`. Annunci per email: 10 al giorno a persona. Test
+  in `tests/test_email_confirmation.py` e `tests/test_mail_recipients.py`.
 - **Una rotta pubblica sul torneo passa da `visible_tournament`**
   (`services/tournament_access.py`), o risponde anche sulle bozze:
   `tests/test_draft_privacy.py` le trova da solo.

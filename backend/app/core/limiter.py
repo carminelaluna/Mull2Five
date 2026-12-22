@@ -18,6 +18,9 @@ EMAIL_LINK_LIMIT = "10/minute;30/10 minutes"  # link spediti per email
 
 # Quante persone nuove un organizzatore invita per email iscrivendole al banco.
 INVITES_PER_HOUR = 60
+# Quante volte al giorno un account si fa rimandare il link di conferma: l'indirizzo
+# può essere di un altro.
+CONFIRMATIONS_PER_DAY = 5
 
 # Nei test le richieste partono tutte dallo stesso "indirizzo" e in pochi secondi:
 # con il limite acceso una suite lunga si spegne da sola a metà.

@@ -44,6 +44,7 @@ KINDS = (
     "not_started",    # a chi gestisce un torneo mai avviato: domani si chiude, o detail = "closed"
     "ticket_new",     # una segnalazione da leggere: title è l'oggetto
     "ticket_reply",   # una risposta a una segnalazione
+    "confirm_email",  # l'email della registrazione da confermare; context è l'indirizzo
 )
 # Le pagine a cui porta una notifica, relative: il sito e l'app le aprono a modo loro.
 # Col numero del torneo, non col codice degli altri link: l'app già installata

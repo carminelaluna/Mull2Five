@@ -1933,9 +1933,9 @@ async function renderAnnunci() {
     } else if (stato === 'daily_limit') {
       nota.textContent = tr('Hai raggiunto il limite di annunci per email di oggi: questo arriva in pagina e come notifica.');
     } else {
-      // Chi è stato iscritto da altri e non è mai entrato: per email non gli si scrive.
+      // Chi non ha confermato la sua email, o non è mai entrato: per email non gli si scrive.
       nota.textContent = emails < recipients
-        ? tr("L'email arriva a {n} su {tot}: gli altri non hanno ancora aperto un account su Mull2Five.", { n: emails, tot: recipients }) : '';
+        ? tr("L'email arriva a {n} su {tot}: gli altri non hanno ancora confermato la loro email.", { n: emails, tot: recipients }) : '';
     }
   }
 

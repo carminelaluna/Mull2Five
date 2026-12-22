@@ -19,7 +19,7 @@ import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { mountInbox } from './inbox.js';
 import { syncPush } from './push.js';
-import { getSession, refreshSession, watchAccount } from './session.js';
+import { SIGNED_UP_KEY, getSession, refreshSession, watchAccount } from './session.js';
 
 watchAccount();   // subito: se l'account cambia, la pagina si ricarica
 
@@ -125,6 +125,15 @@ function bottomBar() {
   }
 }
 
+/* Appena registrati: la pagina su cui si arriva dice che c'è un link da aprire. */
+async function sayConfirmEmail() {
+  const email = sessionStorage.getItem(SIGNED_UP_KEY);
+  if (!email || !document.querySelector('#toast')) return;
+  sessionStorage.removeItem(SIGNED_UP_KEY);
+  const { toast } = await import('./catalog.js');
+  toast(tr("Account aperto. Per confermare l'email apri il link che ti abbiamo mandato a {email}.", { email }), 9000);
+}
+
 function countVisit() {
   if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
   const body = JSON.stringify({ path: location.pathname, referrer: document.referrer, width: window.innerWidth });
@@ -201,6 +210,7 @@ onReady(() => {
   fitHeader();
   countVisit();
   privacyNotice();
+  sayConfirmEmail();
   refreshSession();   // il token si rinnova da solo finché si usa il sito
   syncPush();         // e il server sa in che lingua e a chi mandare le notifiche
   // Le pagine con una CTA fissa nell'HTML la segnano con data-sticky-cta. Con la

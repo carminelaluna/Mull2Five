@@ -7,7 +7,14 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_invalidate
 from backend.app.core.config import get_settings
-from backend.app.core.limiter import ACCESS_LIMIT, EMAIL_LINK_LIMIT, SIGNUP_LIMIT, limiter
+from backend.app.core.limiter import (
+    ACCESS_LIMIT,
+    CONFIRMATIONS_PER_DAY,
+    EMAIL_LINK_LIMIT,
+    SIGNUP_LIMIT,
+    allow,
+    limiter,
+)
 from backend.app.core.lockout import is_locked, record_failed
 from backend.app.core.lockout import reset as lockout_reset
 from backend.app.core.problems import Problem
@@ -48,11 +55,13 @@ from backend.app.security import (
     password_needs_rehash,
     signup_role,
     verify_email_change_token,
+    verify_email_confirm_token,
     verify_password,
     verify_reset_token,
 )
 from backend.app.services import google_login
 from backend.app.services.email import Sender, send_email
+from backend.app.services.email_confirmation import greeting, mark_confirmed, send_confirmation
 from backend.app.services.registrations import leave_tournaments
 from backend.app.services.stores import leave_stores
 
@@ -87,6 +96,7 @@ def register(request: Request, payload: UserCreate, db: Session = Depends(get_db
     db.add(user)
     db.commit()
     db.refresh(user)
+    send_confirmation(db, user)
     return TokenOut(access_token=create_access_token(user))
 
 
@@ -152,7 +162,7 @@ def forgot_password(
         send_email(
             user.email,
             "Mull2Five — Reimposta la tua password",
-            f"Ciao {user.display_name},\n\n"
+            f"{greeting(user)}\n\n"
             f"per reimpostare la password apri questo link (valido 30 minuti):\n{reset_url}\n\n"
             "Se non hai richiesto tu il reset, ignora questa email.",
             sender=Sender.ACCOUNT,
@@ -175,6 +185,7 @@ def reset_password(
         raise HTTPException(status_code=400, detail="Il link non è valido o è scaduto: chiedine uno nuovo.")
     user.password_hash = hash_password(payload.new_password)
     user.token_version = (user.token_version or 0) + 1   # fuori chi aveva la sessione aperta
+    mark_confirmed(db, user)   # il link è arrivato alla sua casella
     db.commit()
     lockout_reset(user.email)   # sblocca eventuale lockout precedente
     return {"detail": "Password aggiornata. Ora puoi accedere."}
@@ -224,8 +235,7 @@ def change_email(
     request: Request, payload: ChangeEmailIn,
     user: User = Depends(get_current_user), db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    """Chiede di cambiare email. La registrazione non verifica l'indirizzo, il
-    cambio sì: vale solo dopo il clic sul link che arriva alla casella nuova.
+    """Chiede di cambiare email. Il cambio vale solo dopo il clic sul link che arriva alla casella nuova.
     Altrimenti chiunque avesse una sessione aperta potrebbe portarsi via
     l'account, e un'email altrui diventerebbe sua anche per l'accesso con Google."""
     _own_account_with_password(request, user, payload.password)
@@ -250,9 +260,18 @@ def change_email(
 @router.post("/confirm-email")
 @limiter.limit(ACCESS_LIMIT)
 def confirm_email(request: Request, payload: ConfirmEmailIn, db: Session = Depends(get_db)) -> dict[str, str]:
-    """Il clic sul link della nuova casella: da qui l'account usa quell'email.
-    Il link vale una volta sola, perché porta l'email di prima. All'indirizzo
+    """Il clic su uno dei due link: quello della registrazione, che conferma
+    l'indirizzo, o quello della nuova casella, da cui l'account usa quell'email.
+    Il secondo vale una volta sola, perché porta l'email di prima. All'indirizzo
     vecchio arriva un avviso: se il cambio non l'ha chiesto chi lo legge, lo sa."""
+    signup = verify_email_confirm_token(payload.token)
+    if signup:
+        user = db.get(User, signup[0])
+        if not user or not user.is_active or user.email != signup[1]:
+            raise HTTPException(status_code=400, detail="Link non valido o scaduto")
+        mark_confirmed(db, user)
+        db.commit()
+        return {"detail": "Email confermata: da adesso ti scriviamo dei tuoi tornei."}
     checked = verify_email_change_token(payload.token)
     user = db.get(User, checked[0]) if checked else None
     if not checked or not user or not user.is_active or user.email != checked[1]:
@@ -261,6 +280,7 @@ def confirm_email(request: Request, payload: ConfirmEmailIn, db: Session = Depen
     if db.scalar(select(User.id).where(User.email == new_email)):
         raise HTTPException(status_code=409, detail="Questa email è già usata da un altro account")
     user.email = new_email
+    mark_confirmed(db, user)
     db.commit()
     lockout_reset(old_email)
     send_email(
@@ -272,6 +292,24 @@ def confirm_email(request: Request, payload: ConfirmEmailIn, db: Session = Depen
         sender=Sender.ACCOUNT,
     )
     return {"detail": "Email aggiornata: da adesso accedi con quella nuova."}
+
+
+@router.post("/me/confirm-email")
+@limiter.limit("3/minute", key_func=account_or_ip)
+def resend_confirmation(
+    request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Rimanda il link che conferma l'email della registrazione."""
+    if request.headers.get("X-Act-As"):
+        raise HTTPException(status_code=400, detail="Si cambia dal proprio account, non da un profilo gestito")
+    if user.email_confirmed:
+        return {"detail": "La tua email è già confermata."}
+    if not allow(f"{CONFIRMATIONS_PER_DAY}/day", "confirm-email", str(user.id)):
+        raise HTTPException(status_code=429, detail="Per oggi ti abbiamo mandato il link abbastanza volte: "
+                                                    "guarda anche nella posta indesiderata")
+    if not send_confirmation(db, user):
+        raise HTTPException(status_code=503, detail="In questo momento non riusciamo a mandare email: riprova più tardi")
+    return {"detail": "Ti abbiamo mandato un link: aprilo per confermare la tua email."}
 
 
 @router.get("/me/publisher-ids")
@@ -387,6 +425,7 @@ def export_my_data(
             "display_name": user.display_name,
             "role": user.role,
             "created_at": user.created_at.isoformat(),
+            "email_confirmed_at": user.email_confirmed_at.isoformat() if user.email_confirmed_at else None,
             "terms_accepted_at": user.terms_accepted_at.isoformat() if user.terms_accepted_at else None,
         },
         "linked_accounts": [
@@ -456,6 +495,7 @@ def delete_my_account(
     user.email = f"deleted-{user.id}@anon.invalid"
     user.display_name = "Utente eliminato"
     user.password_hash = None
+    user.email_confirmed_at = None
     user.is_active = False
     user.token_version = (user.token_version or 0) + 1
     db.commit()

@@ -56,6 +56,7 @@ export function phrase(n) {
       : tr('Mai avviato: domani il sito lo chiude');
     case 'ticket_new': return tr('Nuova segnalazione');
     case 'ticket_reply': return tr('Nuova risposta a una segnalazione');
+    case 'confirm_email': return tr('Conferma la tua email: apri il link che ti abbiamo mandato');
     default: return tr('Notifica');
   }
 }

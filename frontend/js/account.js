@@ -188,7 +188,24 @@ async function setupCredentials() {
     emailNow.textContent = tr('Adesso accedi con {email}. Quella nuova vale dopo il clic sul link che le mandiamo.', { email });
   };
   showEmail(session.email);
-  own('/auth/me').then((me) => showEmail(me.email)).catch(() => {});
+  own('/auth/me').then((me) => { showEmail(me.email); showConfirm(me); }).catch(() => {});
+
+  const again = document.querySelector('#confirmAgain');
+  function showConfirm(me) {
+    document.querySelector('#confirmState').textContent = tr(
+      'Apri il link che abbiamo mandato a {email}. Fino ad allora dei tuoi tornei ti avvisa solo la campanella.', { email: me.email });
+    document.querySelector('#confirmInfo').hidden = again.hidden = me.email_confirmed;
+  }
+  again.addEventListener('click', async () => {
+    busy(again, true);
+    try {
+      toast(tr((await own('/auth/me/confirm-email', { method: 'POST' })).detail), 6000);
+    } catch (err) {
+      toast(err.message, 6000);
+    } finally {
+      busy(again, false);
+    }
+  });
 
   function wire(buttonId, dialogId, formId, errorId, submitId, send) {
     const dialog = document.querySelector(dialogId);

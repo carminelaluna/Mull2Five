@@ -131,6 +131,27 @@ def verify_email_change_token(token: str) -> tuple[int, str, str] | None:
         return None
 
 
+def create_email_confirm_token(user: User) -> str:
+    """Il link che conferma l'email della registrazione, valido 7 giorni. Porta
+    l'indirizzo: se intanto l'account ne ha un altro, non vale più."""
+    settings = get_settings()
+    expires = datetime.now(UTC) + timedelta(days=7)
+    payload = {"sub": str(user.id), "purpose": "email-confirm", "email": user.email, "exp": expires}
+    return jwt.encode(payload, settings.secret_key, algorithm="HS256")
+
+
+def verify_email_confirm_token(token: str) -> tuple[int, str] | None:
+    """(user_id, email) se il link è valido, altrimenti None."""
+    settings = get_settings()
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"], leeway=SCARTO_OROLOGIO)
+        if payload.get("purpose") != "email-confirm":
+            return None
+        return int(payload.get("sub", "0")), str(payload["email"])
+    except (jwt.PyJWTError, ValueError, KeyError):
+        return None
+
+
 def _session_claims(token: str) -> tuple[int, int] | None:
     """(user_id, versione dei token) di una sessione, o None se il token non vale."""
     try:

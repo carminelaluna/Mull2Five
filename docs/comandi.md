@@ -471,6 +471,14 @@ Se l'ha iscritto il negozio (al banco o da file) e non è mai entrato, è voluto
 email riceve solo l'invito. Apre l'account con **Password dimenticata** e la stessa
 email, e da lì gli arriva tutto. I dettagli sono in `back-office.md`, "Annunci".
 
+Lo stesso vale per chi si è registrato e non ha aperto il link di conferma: lo rimanda da
+**Account → Rimanda il link**, o si conferma scegliendo la password con **Password
+dimenticata**. Per vedere se ha confermato (vuoto = no):
+
+```sql
+select email, email_confirmed_at from users where email = 'qualcuno@esempio.it';
+```
+
 ### Le email non partono
 - Su Telegram arriva "Email non partite da …"; nei log di Render c'è "Email non
   inviata".

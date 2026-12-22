@@ -1437,6 +1437,9 @@ def add_walk_in(
     email = payload.email.lower() if payload.email else None
     player = db.scalar(select(User).where(User.email == email)) if email else None
     if not player:
+        if email and get_settings().smtp_host and not organizer.email_confirmed:
+            raise HTTPException(status_code=409, detail="Per invitare per email conferma prima la tua, dal tuo "
+                                                        "account: intanto iscrivi senza email")
         if email and not allow(f"{INVITES_PER_HOUR}/hour", "invites", str(organizer.id)):
             raise Problem(429, "Hai già invitato {n} persone nell'ultima ora: iscrivi le altre senza email, "
                                "o riprova più tardi", n=INVITES_PER_HOUR)

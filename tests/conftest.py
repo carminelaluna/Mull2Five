@@ -7,10 +7,12 @@ I load test in tests/load/ vengono esclusi (vedi pyproject.toml).
 """
 import os
 import tempfile
+from datetime import UTC, datetime
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 from sqlalchemy.orm import sessionmaker
 
 # Il database dei test sta nella cartella temporanea di sistema, non nel repo.
@@ -103,6 +105,32 @@ def scryfall_spento(monkeypatch):
 
     monkeypatch.setattr(httpx, "get", offline(httpx.get))
     monkeypatch.setattr(httpx, "post", offline(httpx.post))
+
+
+def _confirm(_mapper, _connection, user):
+    if user.password_hash and user.email_confirmed_at is None:
+        user.email_confirmed_at = datetime.now(UTC)
+
+
+@pytest.fixture(autouse=True)
+def email_gia_confermate():
+    """Chi si registra nei test ha già confermato l'email: quasi tutti parlano
+    d'altro, e contano le email che partono. Chi prova la conferma chiede
+    `email_da_confermare`."""
+    from backend.app.models import User
+
+    event.listen(User, "before_insert", _confirm)
+    yield
+    if event.contains(User, "before_insert", _confirm):
+        event.remove(User, "before_insert", _confirm)
+
+
+@pytest.fixture
+def email_da_confermare(email_gia_confermate):
+    """La registrazione com'è davvero: l'email aspetta il clic sul link."""
+    from backend.app.models import User
+
+    event.remove(User, "before_insert", _confirm)
 
 
 @pytest.fixture

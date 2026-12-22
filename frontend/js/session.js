@@ -14,6 +14,8 @@ import { t as tr } from './i18n.js';
 export const TOKEN_KEY = 'mull2five-jwt-v1';
 // C'è se questo browser riceve le notifiche a sito chiuso (push.js).
 export const PUSH_KEY = 'mull2five-push';
+// L'email di chi si è appena registrato, finché una pagina non gli dice del link.
+export const SIGNED_UP_KEY = 'mull2five-signed-up';
 const API = '/api';
 // Il token vale tre giorni: dopo mezza giornata se ne chiede uno nuovo.
 const REFRESH_AFTER_SECONDS = 12 * 3600;

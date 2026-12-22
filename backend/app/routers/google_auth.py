@@ -88,6 +88,7 @@ from backend.app.security import (
 )
 from backend.app.services import google_login
 from backend.app.services.email import Sender, send_email
+from backend.app.services.email_confirmation import mark_confirmed
 from backend.app.services.google_login import GoogleAccount, GoogleLoginError
 
 router = APIRouter(prefix="/auth/google", tags=["auth"])
@@ -198,6 +199,8 @@ def _user_by_email(db: Session, email: str) -> User | None:
 
 def _attach(db: Session, user: User, account: GoogleAccount) -> None:
     """Collega l'account Google all'utente. Uno per utente, e uno solo utente per account."""
+    if account.email == user.email:
+        mark_confirmed(db, user)   # Google l'indirizzo l'ha verificato
     current = _identity_of(db, user.id)
     if current is not None:
         if current.subject == account.subject:
@@ -213,8 +216,8 @@ def _attach(db: Session, user: User, account: GoogleAccount) -> None:
 def _merge_by_email(db: Session, user: User, account: GoogleAccount) -> bool:
     """Google entra nell'account che ha la sua stessa email. Dice se c'era una password.
 
-    La registrazione con password non verifica l'email: chiunque può aprire un account
-    con l'indirizzo di un altro. Google invece l'indirizzo l'ha verificato, quindi chi
+    Un account con password si apre anche con l'indirizzo di un altro, prima che
+    qualcuno lo confermi. Google invece l'indirizzo l'ha verificato, quindi chi
     arriva da lì è il padrone dell'email. La password che c'era la toglie, e con lei le
     sessioni aperte e i link di reset già spediti (vanno tutti con `token_version`):
     se era sua, se ne sceglie una nuova con «Password dimenticata».

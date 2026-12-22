@@ -249,6 +249,17 @@ altre pagine porta a `login.html#registrati`, con la scheda già aperta. Nuova d
 21/12/2026. Il bottone c'è solo se il sito ha le credenziali Google
 (`GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, vedi `docs/hosting.md`).
 
+**L'email si conferma** (dal 22/12/2026). Chi si registra con la password riceve un
+link, valido 7 giorni, che apre `confirm-email.html`. **L'account funziona subito**:
+ci si iscrive, si manda la lista e si gioca anche senza averlo aperto, perché in negozio
+un'email in ritardo non deve lasciare fuori nessuno. Finché l'indirizzo non è confermato,
+però, dei tornei avvisa solo la campanella, e chi organizza non invita per email. Lo
+ricordano un avviso dopo la registrazione, una riga nella campanella e la scheda
+Account, dove "Rimanda il link" lo manda di nuovo (5 volte al giorno). Confermano
+l'indirizzo anche la password scelta col link, il cambio di email e Google con la
+stessa email. Chi aveva già un account il 22/12/2026 non deve fare niente. Se qualcuno
+ha aperto un account col proprio indirizzo, lo si riprende con "Password dimenticata".
+
 Con Google succede una di tre cose:
 
 - **l'account Google è già collegato** a un account di qui: si entra in quello;
@@ -256,8 +267,8 @@ Con Google succede una di tre cose:
   al banco dall'organizzatore): si entra in quello e Google gli resta collegato.
   Nessun doppione. **Se l'account aveva una password, questa si spegne**, e con
   lei le sessioni aperte e i link di reset già spediti; arriva un'email che lo
-  spiega. Il motivo: la registrazione con la password non verifica l'email, e
-  chi avesse aperto un account con l'indirizzo di un altro resterebbe dentro con
+  spiega. Il motivo: un account con la password si apre anche prima di
+  confermare l'email, e chi avesse aperto un account con l'indirizzo di un altro resterebbe dentro con
   la sua password. Chi la vuole ancora ne sceglie una nuova da "Password
   dimenticata". Succede solo alla prima unione: dopo, Google è già collegato;
 - **nessun account**: un ultimo passo chiede nome, età minima, termini e tipo di
@@ -284,8 +295,7 @@ Nella scheda **Account** del profilo (`account.html`, `js/account.js`), che ha a
   (`POST /api/auth/me/email`). **Il cambio non è immediato**: arriva un link
   alla casella nuova, valido 24 ore, e solo il clic su "Conferma email" in
   `confirm-email.html` lo fa (`POST /api/auth/confirm-email`); alla casella
-  vecchia arriva un avviso. Il motivo è lo stesso dell'unione con Google: la
-  registrazione non verifica l'email, il cambio sì, altrimenti una sessione
+  vecchia arriva un avviso. Il motivo: altrimenti una sessione
   rubata basterebbe a portarsi via l'account. Si conferma col pulsante e non
   all'apertura, perché alcune caselle aprono da sole i link per controllarli.
   Il link vale una volta: porta l'email di prima. Chi non ha una password

@@ -3,6 +3,7 @@ import { busy, clearErrors, fieldError } from './form-state.js';
 import { sentence, strong } from './home-text.js';
 import { t } from './i18n.js';
 import {
+  SIGNED_UP_KEY,
   apiRequest,
   completeGoogleSignup,
   finishGoogleLogin,
@@ -123,6 +124,7 @@ onReady(() => {
         body: JSON.stringify({ display_name: name, email, password, role, age_confirmed: true, terms_accepted: true }),
       });
       setToken(access_token);
+      sessionStorage.setItem(SIGNED_UP_KEY, email);   // lo dice la prossima pagina (site.js)
       goOn();
     } catch (err) {
       if (err.status === 409) fieldError(document.querySelector('#regEmail'), 'Questa email ha già un account: accedi.');

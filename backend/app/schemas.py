@@ -193,6 +193,7 @@ class UserOut(BaseModel):
     role: str
     # L'indirizzo del profilo pubblico (player.html?p=…): l'email non ci finisce.
     public_id: str = ""
+    email_confirmed: bool = False
 
     model_config = {"from_attributes": True}
 

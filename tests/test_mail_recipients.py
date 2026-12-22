@@ -1,16 +1,16 @@
 """
 test_mail_recipients.py — A chi il sito scrive per email.
 
-Chi organizza può iscrivere chiunque scrivendone l'indirizzo: a chi il suo account
-non l'ha mai aperto non parte niente, tranne l'invito ad aprirlo. Le persone e gli
+Chi organizza può iscrivere chiunque scrivendone l'indirizzo: a chi non l'ha
+mai confermato non parte niente, tranne l'invito ad aprire l'account. Le persone e gli
 indirizzi sono inventati.
 """
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from backend.app.core.clock import local_today
-from backend.app.models import Notification, User, UserIdentity
+from backend.app.models import Notification, User
 from backend.app.routers.tournaments import EMAIL_ANNOUNCEMENTS_PER_DAY
 from tests.test_notifications import sent  # noqa: F401 — la fixture
 from tests.test_tournament_day import _join, _tournament, _user
@@ -53,9 +53,10 @@ def test_an_announcement_is_emailed_only_to_opened_accounts(client, org, tid, se
     assert db_session.query(Notification).filter_by(kind="announcement").count() == 6
 
 
-def test_who_uses_only_google_has_an_opened_account(client, org, tid, sent, db_session):  # noqa: F811
+def test_who_confirmed_without_a_password_is_written_to(client, org, tid, sent, db_session):  # noqa: F811
+    """Chi entra solo con Google: l'indirizzo l'ha verificato lui."""
     player = db_session.query(User).filter_by(email="tizio0@example.com").one()
-    db_session.add(UserIdentity(user_id=player.id, provider="google", subject="prova-1", email=player.email))
+    player.email_confirmed_at = datetime.now(UTC)
     db_session.commit()
     _announce(client, tid, org)
     assert _to(sent) == ["posta-vera@example.com", "tizio0@example.com"]

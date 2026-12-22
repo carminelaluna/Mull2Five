@@ -52,6 +52,12 @@
       <div id="actingBar"></div>
       <section id="accountSection">
         <div class="panel account-actions">
+          <!-- Finché l'email della registrazione non è confermata: lo riempie account.js -->
+          <div id="confirmInfo" hidden>
+            <strong>Email da confermare</strong>
+            <p class="muted" id="confirmState"></p>
+          </div>
+          <button class="secondary" id="confirmAgain" type="button" hidden>Rimanda il link</button>
           <div>
             <strong>Email</strong>
             <p class="muted" id="emailNow"></p>

@@ -1,6 +1,6 @@
 /**
- * confirm-email.js — Il link che arriva alla nuova email: un clic, e l'account
- * usa quell'indirizzo. Si conferma col pulsante e non all'apertura, perché
+ * confirm-email.js — Il link che arriva per email, alla registrazione o quando si
+ * cambia indirizzo: un clic, e l'indirizzo è confermato. Si conferma col pulsante e non all'apertura, perché
  * alcune caselle aprono da sole i link per controllarli.
  */
 import { apiRequest, getToken, setToken } from './session.js';
@@ -12,7 +12,7 @@ const error = document.querySelector('#confirmError');
 const ok = document.querySelector('#confirmOk');
 
 if (!token) {
-  error.textContent = tr('Link non valido: manca il codice. Chiedi di nuovo il cambio dal tuo account.');
+  error.textContent = tr('Link non valido: manca il codice. Chiedine uno nuovo dal tuo account.');
   button.disabled = true;
 }
 

@@ -456,6 +456,9 @@ class User(Base):
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Quando ha accettato termini e informativa privacy alla registrazione.
     terms_accepted_at: Mapped[datetime | None] = mapped_column(UtcDateTime(timezone=True), nullable=True)
+    # Quando ha dimostrato che l'email è sua (services/email_confirmation.py). Vuoto:
+    # il sito non gli scrive dei tornei.
+    email_confirmed_at: Mapped[datetime | None] = mapped_column(UtcDateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
     # Profilo gestito (un minore): niente email né password, lo iscrive e lo segue
     # l'account del genitore.
@@ -476,6 +479,10 @@ class User(Base):
     def kind(self) -> str:
         """account, profilo gestito da un genitore, o ospite senza account."""
         return "guest" if self.is_guest else "profile" if self.guardian_id else "account"
+
+    @property
+    def email_confirmed(self) -> bool:
+        return self.email_confirmed_at is not None
 
 
 class UserIdentity(Base):

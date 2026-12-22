@@ -61,6 +61,7 @@ _FIXED = {
     "withdrawn": "Chi organizza ti ha ritirato dal torneo",
     "ticket_new": "Nuova segnalazione",
     "ticket_reply": "Nuova risposta a una segnalazione",
+    "confirm_email": "Conferma la tua email: apri il link che ti abbiamo mandato",
 }
 _CANCELLED = {
     "refunded": "Torneo annullato: il rimborso è partito",
