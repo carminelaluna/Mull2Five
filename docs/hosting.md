@@ -312,7 +312,8 @@ aggiunge gli strumenti dei test). `pyproject.toml` dice solo le versioni minime.
 elenco ogni deploy prendeva quelle uscite quel giorno, mai provate.
 
 Dopo aver toccato `pyproject.toml`, o una volta al mese per gli aggiornamenti di
-sicurezza, da WSL nella cartella del progetto:
+sicurezza: `.\m2f librerie` dice cosa cambierebbe, `.\m2f librerie -Applica` lo fa. A mano,
+da WSL nella cartella del progetto:
 
 ```bash
 python3 -m venv ~/.cache/m2f-lock && ~/.cache/m2f-lock/bin/pip install pip-tools

@@ -2,6 +2,8 @@
 # librerie.sh guarda|applica — Rifà i due elenchi delle librerie in una copia, e dice cosa
 # cambia. Lo lancia "m2f librerie", sotto WSL.
 set -euo pipefail
+export CUSTOM_COMPILE_COMMAND="vedi docs/hosting.md, Aggiornare le librerie"   # in testa agli elenchi
+export PIP_DISABLE_PIP_VERSION_CHECK=1
 cd "$(dirname "$0")/../.."
 tool=~/.cache/m2f-lock; copy=$(mktemp -d); trap 'rm -rf "$copy"' EXIT
 [ -x "$tool/bin/pip-compile" ] || { python3 -m venv "$tool"; "$tool/bin/pip" install -q pip-tools; }
@@ -17,5 +19,6 @@ changes=$(join -a1 -a2 -e '(manca)' -o 0,1.2,2.2 <(versions requirements-dev.loc
 echo "$changes"
 [ "${1:-guarda}" = applica ] || { echo "  Niente è cambiato. Per farlo: m2f librerie -Applica"; exit 0; }
 cp "$copy/requirements.lock" "$copy/requirements-dev.lock" .
+echo "  Elenchi riscritti. Le installo in .venv (anche dieci minuti, se è indietro)..."
 ./.venv/bin/pip install -q --require-hashes -r requirements-dev.lock
 echo "  Fatto. Adesso: m2f test"

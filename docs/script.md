@@ -63,7 +63,7 @@ Se non c'è niente da guardare a mano, 3 e 4 insieme: `.\m2f pubblica tutto "Cos
 | `.\m2f ferma` | Ferma API, Vite e i pytest rimasti appesi di questo progetto | secondi |
 | `.\m2f migrazione` | Cosa cambia nello schema rispetto a quello che è online | secondi |
 | `.\m2f migrazione "…"` | Scrive una migrazione nuova, da rileggere | secondi |
-| `.\m2f librerie` | Le librerie Python da aggiornare, una volta al mese. ⚠️ `-Applica` riscrive i due elenchi | un minuto |
+| `.\m2f librerie` | Le librerie Python da aggiornare, una volta al mese. ⚠️ `-Applica` riscrive i due elenchi e installa | un minuto; `-Applica` anche dieci |
 | `.\m2f app` | I test dell'app Android | 1-5 min |
 | `.\m2f app staging` | L'app di prova. `-Installa` la mette sul telefono collegato | circa 5 min |
 | `.\m2f app produzione` | Il pacchetto per Google Play: chiede la password della chiave, poi controlla la versione | circa 5 min |
