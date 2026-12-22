@@ -9,6 +9,7 @@ classifica in standings.py.
 import math
 import random
 from collections import Counter
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -19,7 +20,9 @@ from backend.app.games import ALLOWED_SCORES, get_game
 from backend.app.models import (
     DecklistStatus,
     Pairing,
+    PairingResultReport,
     Registration,
+    ResultReportStatus,
     Round,
     Team,
     Tournament,
@@ -54,18 +57,21 @@ BRACKET_PHASES = ("elimination", "topcut")
 NO_ROUNDS = "Evento di sola iscrizione: non ci sono turni. Quando è finito, chiudilo."
 
 
-def draw(*parts: int) -> random.Random:
-    """Un sorteggio riproducibile.
+def draw(tournament: Tournament, *parts: int) -> random.Random:
+    """Un sorteggio riproducibile, che da fuori non si può rifare.
 
     Al primo turno non c'è una classifica e l'ordine è arbitrario: va bene
     qualunque, purché si possa rifare. Con random.shuffle globale la stessa
     situazione dava abbinamenti diversi a ogni chiamata — impossibile da
     verificare, e la suite falliva a caso su un test diverso ogni volta.
     Seminando dal torneo (e da cosa c'è già) l'esito resta arbitrario ma
-    ricostruibile.
+    ricostruibile dal sito. Il seme di partenza è `draw_seed`, segreto: con i
+    soli numeri del torneo, che sono pubblici come questo codice, il primo turno
+    si calcolava prima di avviarlo. I tornei di prima non ce l'hanno, e il loro
+    sorteggio resta quello che era.
     """
     seme = 0
-    for parte in parts:
+    for parte in (tournament.draw_seed or 0, tournament.id, *parts):
         seme = seme * 1_000_003 + int(parte)
     return random.Random(seme)
 
@@ -83,12 +89,17 @@ def _already_seated(tournament: Tournament, db: Session) -> set[int]:
     return {rid for row in rows for rid in row if rid}
 
 
-def eligible_registrations(tournament: Tournament, db: Session) -> list[Registration]:
+def eligible_registrations(
+    tournament: Tournament, db: Session, seated: set[int] | None = None,
+) -> list[Registration]:
     """Chi gioca il prossimo turno.
 
-    Check-in e lista si guardano per entrare in torneo, non a ogni turno: una
-    lista ricaricata con un errore a torneo iniziato faceva sparire il giocatore
-    dai turni dopo, senza che nessuno lo sapesse.
+    Pagamento, check-in e lista si guardano per entrare in torneo, non a ogni
+    turno: una lista ricaricata con un errore, o un rimborso chiesto a torneo
+    iniziato, facevano sparire il giocatore dai turni dopo, senza che nessuno lo
+    sapesse. Dai tavoli si toglie chi si ritira, e quello si vede.
+
+    `seated` è per chi rifà un turno: lì i tavoli di prima sono già cancellati.
     """
     registrations = db.scalars(
         select(Registration)
@@ -103,16 +114,16 @@ def eligible_registrations(tournament: Tournament, db: Session) -> list[Registra
         # un turno deve essere il turno che poi si crea.
         .order_by(Registration.id)
     ).all()
-    seated = _already_seated(tournament, db)
+    seated = _already_seated(tournament, db) | (seated or set())
     return [
         registration
         for registration in registrations
         if not registration.dropped
         and not registration.waitlisted
-        and is_settled(registration, tournament)
         and (
             registration.id in seated
-            or ((not tournament.check_in_required or registration.checked_in)
+            or (is_settled(registration, tournament)
+                and (not tournament.check_in_required or registration.checked_in)
                 and (not tournament.decklist_required or _has_valid_deck(registration)))
         )
     ]
@@ -130,6 +141,7 @@ def missing_to_play(tournament: Tournament, db: Session) -> dict[str, list[str]]
             selectinload(Registration.discount_code),
         )
     ).all()
+    seated = _already_seated(tournament, db)
     mancanze: dict[str, list[str]] = {}
 
     def segna(motivo: str, registration: Registration) -> None:
@@ -139,6 +151,8 @@ def missing_to_play(tournament: Tournament, db: Session) -> dict[str, list[str]]
     for registration in registrations:
         if registration.dropped:
             continue                      # si è ritirato: non è una cosa da sistemare
+        if registration.id in seated:
+            continue                      # sta già giocando
         if registration.waitlisted:
             segna("in lista d'attesa", registration)
         elif not is_settled(registration, tournament):
@@ -167,11 +181,13 @@ def why_not_eligible(tournament: Tournament, db: Session) -> str:
 Seat = tuple[int, Registration, Registration | None]
 
 
-def plan_round(tournament: Tournament, db: Session) -> tuple[str, list[Seat]]:
+def plan_round(
+    tournament: Tournament, db: Session, seated: set[int] | None = None,
+) -> tuple[str, list[Seat]]:
     """La fase e i tavoli del prossimo turno, senza salvare niente."""
     if tournament.structure == TournamentStructure.REGISTRATION_ONLY:
         raise HTTPException(status_code=409, detail=NO_ROUNDS)
-    eligible = eligible_registrations(tournament, db)
+    eligible = eligible_registrations(tournament, db, seated)
     if len(eligible) < 2:
         raise HTTPException(status_code=409, detail="Servono almeno due giocatori idonei")
 
@@ -210,8 +226,10 @@ def bracket_is_over(phase: str, seats: list[Seat]) -> bool:
     return phase in BRACKET_PHASES and sum(1 + (b is not None) for _, _, b in seats) < 2
 
 
-def create_round_for_tournament(tournament: Tournament, db: Session) -> RoundOut:
-    phase, seats = plan_round(tournament, db)
+def create_round_for_tournament(
+    tournament: Tournament, db: Session, seated: set[int] | None = None,
+) -> RoundOut:
+    phase, seats = plan_round(tournament, db, seated)
     if bracket_is_over(phase, seats):
         tournament.status = TournamentStatus.COMPLETED
         db.add(tournament)
@@ -293,7 +311,7 @@ def swiss_round(tournament: Tournament, players: list[Registration], db: Session
     primo a caso, poi contro chi ha gli stessi punti (swiss.py)."""
     if not tournament.rounds:
         shuffled = players[:]
-        draw(tournament.id, len(shuffled)).shuffle(shuffled)
+        draw(tournament, len(shuffled)).shuffle(shuffled)
         return [shuffled[i:i + 2] for i in range(0, len(shuffled), 2)]
 
     by_id = {registration.id: registration for registration in players}
@@ -303,7 +321,7 @@ def swiss_round(tournament: Tournament, players: list[Registration], db: Session
         {row.registration_id: row.points for row in table},
         previous_opponents(tournament.id, db),
         players_with_bye(tournament.id, db),
-        draw(tournament.id, len(tournament.rounds), len(players)),
+        draw(tournament, len(tournament.rounds), len(players)),
     )
     return [[by_id[rid] for rid in pair if rid is not None] for pair in pairs]
 
@@ -316,7 +334,7 @@ def bracket_seeds(tournament: Tournament, players: list[Registration], phase: st
         return [row.registration_id for row in calculate_standings(tournament.id, db, final=False)
                 if row.registration_id in ids]
     seeds = sorted(registration.id for registration in players)
-    draw(tournament.id, len(seeds)).shuffle(seeds)
+    draw(tournament, len(seeds)).shuffle(seeds)
     return seeds
 
 
@@ -428,7 +446,7 @@ def team_round_groups(tournament: Tournament, eligible: list[Registration], db: 
     played = team_matches(tournament.id, db)
     if not tournament.rounds:
         ordered = [team for team, _ in teams]
-        draw(tournament.id, len(ordered)).shuffle(ordered)
+        draw(tournament, len(ordered)).shuffle(ordered)
     else:
         table = compute_team_standings({t.id: t.name for t, _ in teams}, played)
         pairs = swiss_pairs(
@@ -436,7 +454,7 @@ def team_round_groups(tournament: Tournament, eligible: list[Registration], db: 
             {row["team_id"]: row["points"] for row in table},
             Counter(frozenset((m.a, m.b)) for m in played if m.b is not None),
             {m.a for m in played if m.b is None},
-            draw(tournament.id, len(tournament.rounds), len(table)),
+            draw(tournament, len(tournament.rounds), len(table)),
         )
         ordered = [by_id[tid][0] for pair in pairs for tid in pair if tid is not None]
     groups: list[list[Registration]] = []
@@ -517,12 +535,27 @@ def decklists_locked(tournament: Tournament) -> bool:
     return tournament.decklist_locked
 
 
+def close_open_reports(pairing_id: int, db: Session) -> None:
+    """Le proposte di risultato ancora aperte su un tavolo non valgono più: ne è
+    arrivata una nuova, o il risultato c'è. Una rimasta aperta si poteva
+    confermare dopo, e scriveva il punteggio vecchio sopra quello giusto."""
+    for report in db.scalars(select(PairingResultReport).where(
+        PairingResultReport.pairing_id == pairing_id,
+        PairingResultReport.status.in_([ResultReportStatus.PENDING, ResultReportStatus.CONFLICT]),
+    )):
+        report.status = ResultReportStatus.SUPERSEDED
+        report.resolved_at = datetime.now(UTC)
+
+
 def apply_pairing_result(
     tournament_id: int,
     pairing: Pairing,
     payload: PairingResultIn,
     db: Session,
+    confirmed: PairingResultReport | None = None,
 ) -> None:
+    """Il risultato definitivo di un tavolo. `confirmed` è la proposta accettata,
+    se veniva da lì: le altre ancora aperte su quel tavolo si chiudono."""
     latest_round_number = db.scalar(
         select(func.max(Round.number)).where(Round.tournament_id == tournament_id)
     )
@@ -540,6 +573,9 @@ def apply_pairing_result(
         pairing.result = "B"
     else:
         pairing.result = "D"
+    close_open_reports(pairing.id, db)
+    if confirmed:
+        confirmed.status = ResultReportStatus.CONFIRMED
     db.commit()
 
 

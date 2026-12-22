@@ -266,10 +266,13 @@ gh run rerun <id-del-run> --failed
 ### La CI è rossa
 `gh run view <id> --log-failed` dice quale job e quale test. I job sono quattro:
 Backend su SQLite, Backend su PostgreSQL, Frontend, E2E (a ogni push, su `develop` e su `main`).
-Gli stessi controlli si lanciano in locale (sezione 12). Due rossi già visti
+Gli stessi controlli si lanciano in locale (sezione 12). Tre rossi già visti
 che non erano bug del sito:
 - `ModuleNotFoundError: No module named 'tests'`: un test importa da un altro.
   Lo risolve `pythonpath = ["."]` in `pyproject.toml`.
+- `test_locked_dependencies` rosso, o `THESE PACKAGES DO NOT MATCH THE HASHES`: è
+  cambiato `pyproject.toml` senza rifare `requirements.lock`. I comandi sono in
+  `docs/hosting.md`, "Aggiornare le librerie".
 - `Playwright does not support chromium on ubuntuXX`: GitHub ha cambiato
   Ubuntu. Il job E2E è fissato su `ubuntu-24.04` in `ci.yml`.
 

@@ -8,6 +8,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { toast, updateAuthNav } from './catalog.js';
 import { esc } from './escape.js';
+import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
 import { apiRequest, requireSession, syncRole } from './session.js';
 
@@ -88,10 +89,10 @@ function render() {
 }
 
 async function load() {
-  const [mine, inbox] = await Promise.all([
-    apiFetch('/tickets/mine').catch(() => []),
-    apiFetch('/tickets/inbox').catch(() => []),
-  ]);
+  let mine, inbox;
+  try {
+    [mine, inbox] = await Promise.all([apiFetch('/tickets/mine'), apiFetch('/tickets/inbox')]);
+  } catch (err) { showFailure($('#ticketList'), err, load); return; }
   _tickets = { mine: mine || [], inbox: inbox || [] };
   // La scheda "Ricevute" esiste solo per chi organizza o tiene il sito.
   $('[data-box="inbox"]').hidden = !_tickets.inbox.length;
@@ -112,7 +113,10 @@ async function openDialog() {
   $('#tkError').textContent = '';
   $('#tkSubject').value = '';
   $('#tkBody').value = '';
-  const miei = await apiFetch('/tournaments/me/registrations').catch(() => []);
+  let miei = [];
+  try { miei = await apiFetch('/tournaments/me/registrations'); } catch (err) {
+    $('#tkError').textContent = tr('I tuoi tornei non si sono caricati: {errore}', { errore: err.message });
+  }
   const scelte = (miei || []).map((r) => r.tournament);
   $('#tkTournament').innerHTML = scelte.length
     ? scelte.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')

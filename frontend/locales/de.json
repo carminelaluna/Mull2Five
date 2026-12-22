@@ -2101,5 +2101,10 @@
   "Per oggi ti abbiamo mandato il link abbastanza volte: guarda anche nella posta indesiderata": "Für heute haben wir dir den Link oft genug geschickt: Sieh auch im Spam-Ordner nach",
   "In questo momento non riusciamo a mandare email: riprova più tardi": "Wir können gerade keine E-Mails verschicken: Versuche es später noch einmal",
   "Ti abbiamo mandato un link: aprilo per confermare la tua email.": "Wir haben dir einen Link geschickt: Öffne ihn, um deine E-Mail zu bestätigen.",
-  "Per invitare per email conferma prima la tua, dal tuo account: intanto iscrivi senza email": "Um per E-Mail einzuladen, bestätige zuerst deine eigene über dein Konto: Melde so lange ohne E-Mail an"
+  "Per invitare per email conferma prima la tua, dal tuo account: intanto iscrivi senza email": "Um per E-Mail einzuladen, bestätige zuerst deine eigene über dein Konto: Melde so lange ohne E-Mail an",
+  "Non si è caricato: {errore}": "Nicht geladen: {errore}",
+  "Il modulo non si è caricato: {errore}": "Das Formular wurde nicht geladen: {errore}",
+  "I tuoi tornei non si sono caricati: {errore}": "Deine Turniere wurden nicht geladen: {errore}",
+  "Le sedi non si sono caricate: {errore}": "Die Standorte wurden nicht geladen: {errore}",
+  "Le tue liste non si sono caricate: puoi iscriverti lo stesso e mandarla dopo.": "Deine Decklisten wurden nicht geladen: Du kannst dich trotzdem anmelden und sie später senden."
 }

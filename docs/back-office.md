@@ -134,7 +134,7 @@ staging punta allo staging.
   messaggio dice quali sono cambiati. Per sistemarne una vecchia basta aprirla con
   **Modifica** e salvarla di nuovo. I dettagli sono in `pubblico.md`, "Le mie
   liste".
-- **Annunci** — un messaggio a chi è iscritto, in pagina e via email o push se
+- **Annunci** — un messaggio a chi è iscritto (chi si è ritirato non lo riceve più), in pagina e via email o push se
   accese. Si può restringere ai portatori di certi tag: vedi sotto.
   **Le email partono solo per chi ha confermato la sua** (dal 22/12/2026): vale per gli
   annunci e per tutte le altre del torneo. Chi si registra riceve un link, e chi entra con
@@ -169,6 +169,14 @@ nessuno sparisce; se qualcuno l'ha usato **resta, chiuso**, perché cancellarlo
 cambierebbe il prezzo a chi si era già iscritto con quello sconto. Chiuso vuol
 dire che non ne entrano altri. Li crea e li ritira solo chi gestisce il torneo,
 non i judge.
+
+**A torneo chiuso i Giocatori si guardano e basta**: niente check-in, ritiri, tavoli
+fissi, importazione né iscrizioni al banco, e i pulsanti non ci sono. Si può ancora
+aggiungere una lista che manca, per l'archivio. Per il resto si riapre il torneo dalla
+Regia.
+
+**Se un elenco non si carica, la pagina lo dice** ("Non si è caricato: …") con il
+pulsante **Riprova**: una lista vuota vuol dire che è vuota davvero.
 
 ## Manifestazioni
 

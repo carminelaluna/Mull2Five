@@ -90,6 +90,7 @@ from backend.app.services.deck_check import finish_decklist, finish_later, read_
 from backend.app.services.email import Sender, send_email
 from backend.app.services.notifications import notify_registration_confirmed, notify_removed
 from backend.app.services.pairings import (
+    close_open_reports,
     decklists_locked,
     draw,
     eligible_registrations,
@@ -122,6 +123,7 @@ from backend.app.services.stores import active_suspension
 from backend.app.services.tournament_access import (
     JUDGES,
     ensure_not_judge,
+    ensure_tournament_live,
     load_owned_tournament,
     load_registration_for_tournament,
     load_tournament_for_staff,
@@ -898,6 +900,7 @@ def _close_match_against(tournament: Tournament, registration_id: int, round_id:
     pairing.match_wins_b = 2 if perde_a else 0
     pairing.draws = 0
     pairing.result = "B" if perde_a else "A"
+    close_open_reports(pairing.id, db)
     db.add(pairing)
 
 
@@ -991,8 +994,7 @@ def set_check_in(
     db: Session = Depends(get_db),
 ) -> OrganizerRegistrationOut:
     tournament = load_owned_tournament(tournament_id, organizer, db)
-    if tournament.status in {TournamentStatus.COMPLETED, TournamentStatus.CANCELLED}:
-        raise HTTPException(status_code=409, detail="Un torneo chiuso non si può modificare")
+    ensure_tournament_live(tournament)
     registration = load_registration_for_tournament(tournament_id, registration_id, db)
     registration.checked_in = checked_in
     db.commit()
@@ -1009,6 +1011,7 @@ def set_drop(
     db: Session = Depends(get_db),
 ) -> OrganizerRegistrationOut:
     tournament = load_owned_tournament(tournament_id, organizer, db)
+    ensure_tournament_live(tournament)
     registration = load_registration_for_tournament(tournament_id, registration_id, db)
     changed = registration.dropped != dropped
     if changed and not dropped:
@@ -1049,6 +1052,7 @@ def bulk_check_in(
     """Check-in di tutti quelli spuntati: al banco la fila non aspetta un clic
     per volta. Chi si è ritirato resta fuori."""
     tournament = load_tournament_for_staff(tournament_id, user, db)
+    ensure_tournament_live(tournament)
     fatti, saltati = 0, []
     for registration in _selected(tournament.id, payload.registration_ids, db):
         if registration.dropped:
@@ -1077,6 +1081,7 @@ def bulk_drop(
     come ritirata, come fa già l'annullamento del giocatore.
     """
     tournament = load_owned_tournament(tournament_id, organizer, db)
+    ensure_tournament_live(tournament)
     removed, saltati = [], []
     for registration in _selected(tournament.id, payload.registration_ids, db):
         if registration.payment and registration.payment.status == PaymentStatus.PAID:
@@ -1148,6 +1153,7 @@ def set_fixed_table(
     vicino all'uscita): dal turno dopo i suoi match si giocano lì."""
 
     tournament = load_tournament_for_staff(tournament_id, user, db)
+    ensure_tournament_live(tournament)
     registration = load_registration_for_tournament(tournament_id, registration_id, db)
     registration.fixed_table = payload.table
     write_audit(db, tournament.id, user.id, "fixed_table",
@@ -1257,7 +1263,7 @@ def create_pods(
     if len(players) < 2:
         raise HTTPException(status_code=409, detail="Servono almeno due giocatori pronti a giocare")
     # Riproducibile: rifare i pod sullo stesso torneo dà lo stesso sorteggio.
-    draw(tournament.id, len(players)).shuffle(players)
+    draw(tournament, len(players)).shuffle(players)
     count = math.ceil(len(players) / payload.pod_size)
     base, extra = divmod(len(players), count)
     for reg in db.scalars(select(Registration).where(Registration.tournament_id == tournament.id)):
@@ -1686,9 +1692,14 @@ def submit_decklist_for_registration(
     db: Session = Depends(get_db),
 ) -> DecklistOut:
     """L'organizzatore/staff carica la decklist per conto di un iscritto (deck check
-    al banco). Non soggetto al lock delle liste, a differenza dell'invio del giocatore."""
+    al banco). Non soggetto al lock delle liste, a differenza dell'invio del giocatore.
+
+    A torneo chiuso si aggiunge solo una lista che manca, per l'archivio: quelle
+    consegnate sono il verbale, e per cambiarle si riapre il torneo."""
     tournament = load_tournament_for_staff(tournament_id, user, db)
     registration = load_registration_for_tournament(tournament_id, registration_id, db)
+    if registration.decklist_for((payload.format or "").strip()):
+        ensure_tournament_live(tournament)
     return _store_decklist(registration, tournament, payload, user, db)
 
 

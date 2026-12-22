@@ -12,6 +12,7 @@ import { renderDeck } from './deck-view.js';
 import { cityInput } from './city-input.js';
 import { bindDeckName, deckNamePicker, deckNameValue, fillDeckNames, focusDeckName } from './deck-name.js';
 import { esc } from './escape.js';
+import { orWhenMissing, showFailure } from './load-failed.js';
 import { bindFormatPicker, formatOptions, formatPicker, formatValue, setFormatValue } from './formats.js';
 import { gameInfo, gameLabel, loadGames, tiebreakerColumns } from './games.js';
 import './payment-options.js';   // nasconde Stripe e PayPal se sul sito sono spenti
@@ -38,6 +39,7 @@ let _byesEditable = false;   // i bye si assegnano prima dell'inizio, e solo se 
 let _tab = 'giocatori';      // sezione attiva DENTRO un evento
 let _tagEventId = null;      // da quale evento pescare i giocatori in Community
 let _tournaments = [];
+let _loadError = null;       // l'ultimo caricamento dei tornei non è riuscito
 let _activeId = null;        // evento aperto; null = lista eventi
 let _showCancelled = false;  // gli annullati, in fondo alla lista, partono chiusi
 
@@ -111,7 +113,8 @@ async function init() {
   if (linked) openEvent(linked.id);
   // Un organizzatore nuovo parte dal nome del suo negozio, e lo può saltare:
   // sennò il negozio nasce col primo torneo, col nome dell'account.
-  else if (!section && session.role === 'organizer' && !_myStores.size && !_tournaments.length) {
+  // Se il caricamento non è riuscito non lo sappiamo: niente "apri il tuo negozio" a chi ce l'ha.
+  else if (!_loadError && !section && session.role === 'organizer' && !_myStores.size && !_tournaments.length) {
     document.querySelector('.bo-nav-item[data-section="negozio"]').click();
   } else {
     render();
@@ -137,12 +140,20 @@ const isClosed = (t) => ['completed', 'cancelled'].includes(t.status);
 let _warnings = {};
 
 async function loadTournaments() {
-  const [tournaments, warnings, stores] = await Promise.all([
-    apiFetch('/tournaments/mine?working=true').catch(() => []),
-    // Solo chi organizza ha avvisi: a un judge l'endpoint dice di no, ed e giusto.
-    apiFetch('/tournaments/warnings/mine').catch(() => ({})),
-    apiFetch('/organizations/memberships').catch(() => []),
-  ]);
+  let loaded;
+  try {
+    loaded = await Promise.all([
+      apiFetch('/tournaments/mine?working=true'),
+      // Solo chi organizza ha avvisi: a un judge l'endpoint dice di no, ed e giusto.
+      apiFetch('/tournaments/warnings/mine').catch(orWhenMissing({})),
+      apiFetch('/organizations/memberships').catch(orWhenMissing([])),
+    ]);
+  } catch (err) {
+    _loadError = err;   // resta l'elenco di prima, e la lista degli eventi lo dice
+    return;
+  }
+  _loadError = null;
+  const [tournaments, warnings, stores] = loaded;
   _myStores = new Map((stores || []).map((s) => [s.slug, s.role]));
   // I tornei li crea il titolare: lo decide il server, qui si tolgono i pulsanti.
   const current = (stores || []).find((s) => s.current);
@@ -319,10 +330,14 @@ function stopConsole() {
   _console = null;
 }
 
+async function reloadTournaments() { await loadTournaments(); render(); }
+
 function render() {
   if (_tab !== 'regia' || !_activeId) stopConsole();
   renderCrumb();   // può cambiare scheda: prima di dire quale è aperta
   setScreen(_section !== 'eventi' ? _section : _activeId ? tabScreen(_activeId, _tab) : 'eventi');
+  // Senza i tornei nessuna sezione è vera, tranne il negozio che ne fa a meno.
+  if (_loadError && !_tournaments.length && _section !== 'negozio') return showFailure($('#panel'), _loadError, reloadTournaments);
   if (_section === 'manifestazioni') return renderManifestazioni();
   if (_section === 'circuiti')  return renderCircuiti();
   if (_section === 'community') return renderTag();
@@ -441,6 +456,7 @@ function renderEventList() {
   const cancelled = _tournaments.filter(t => t.status === 'cancelled');
 
   $('#panel').innerHTML = `
+    <div id="boFailed"></div>
     <div class="bo-head">
       <h2>${esc(tr('I tuoi eventi'))}</h2>
       ${_canCreate ? `<div class="row-actions">
@@ -466,6 +482,7 @@ function renderEventList() {
         <div class="bo-event-list">${cancelled.map(eventCard).join('')}</div>
       </details>` : ''}`;
 
+  if (_loadError) showFailure($('#boFailed'), _loadError, reloadTournaments);
   // Chi torna da un annullato ritrova l'elenco come l'aveva lasciato.
   $('#boCancelled')?.addEventListener('toggle', (e) => { _showCancelled = e.target.open; });
   $('#boNew')?.addEventListener('click', openNewEventDialog);
@@ -683,8 +700,12 @@ const onlineBody = (prefix) => $(`#${prefix}Online`).checked
 
 async function fillLocationChoices(selectSel, wrapSel, venueWrapSel, current) {
   let locations = [];
-  try { locations = await myLocations(); } catch { return; }
+  try { locations = await myLocations(); } catch (err) {
+    if (err.status !== 404) toast(tr('Le sedi non si sono caricate: {errore}', { errore: err.message }));
+    return;
+  }
   const select = $(selectSel);
+  if (select) select.dataset.ready = '1';   // prima, "nessuna sede" non è una scelta
   if (!select || !locations.length) return;   // nessuna sede: resta solo il luogo scritto
   select.innerHTML = `<option value="">${esc(tr('Altro luogo (scrivilo sotto)'))}</option>`
     + locations.map((loc) => `<option value="${loc.id}"${loc.id === current ? ' selected' : ''}>${esc(loc.label)}</option>`).join('');
@@ -907,13 +928,13 @@ async function renderGiocatori() {
   try {
     const loaded = await Promise.all([
       fetchAllRegs(t.id),
-      apiFetch(`/tournaments/${t.id}/penalties`).catch(() => []),
-      apiFetch(`/tournaments/${t.id}/fields`).catch(() => []),
+      apiFetch(`/tournaments/${t.id}/penalties`),
+      apiFetch(`/tournaments/${t.id}/fields`),
     ]);
     if (!onScreen()) return;   // anche i dati: potrebbero essere di un altro torneo
     [_players, _penalties, _fields] = loaded;
   } catch (err) {
-    if (onScreen()) $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+    if (onScreen()) showFailure($('#panel'), err, renderGiocatori);
     return;
   }
   drawGiocatori(t);
@@ -950,6 +971,8 @@ function contactLine(r) {
 }
 
 function playerRow(r) {
+  // A torneo chiuso si guardano: il server non cambia più check-in, ritiri e liste.
+  const closed = isClosed(activeT());
   const name = r.player?.display_name || r.player_email;
   const paid = ['paid', 'confirmed'].includes(r.payment_status);
   // Niente da incassare (torneo gratuito, o un codice che copre tutto): non si segna pagato.
@@ -977,7 +1000,7 @@ function playerRow(r) {
   const answers = answersLine(r).replace('<br>', '');
 
   return `<tr data-reg="${r.id}">
-    <td class="pick-cell"><input type="checkbox" class="pick" data-pick="${r.id}"
+    <td class="pick-cell"><input type="checkbox" class="pick"${closed ? ' disabled' : ''} data-pick="${r.id}"
       data-paid="${paid ? '1' : ''}" aria-label="${esc(tr('Seleziona {nome}', { nome: name }))}" /></td>
     <td>
       ${cell(
@@ -1003,14 +1026,14 @@ function playerRow(r) {
     <td>
       ${cell(
         r.checked_in ? `<span class="pill ok">${esc(tr('Presente'))}</span>` : '<span class="muted">—</span>',
-        `<button class="mini-button" data-act="checkin" data-val="${!r.checked_in}" type="button">${esc(r.checked_in ? tr('Annulla') : tr('Check-in'))}</button>`,
+        closed ? '' : `<button class="mini-button" data-act="checkin" data-val="${!r.checked_in}" type="button">${esc(r.checked_in ? tr('Annulla') : tr('Check-in'))}</button>`,
       )}
     </td>
     <td>
       ${cell(
         `<span class="pill ${DECK_BADGE[deck] || 'warn'}">${esc(tr(DECK_LABELS[deck] || deck))}</span>`,
         `${hasDeck ? `<button class="mini-button" data-act="deck-view" type="button">${esc(tr('Vedi'))}</button>` : ''}
-         <button class="mini-button" data-act="deck-edit" type="button">${esc(hasDeck ? tr('Modifica') : tr('Carica'))}</button>`,
+         ${closed && hasDeck ? '' : `<button class="mini-button" data-act="deck-edit" type="button">${esc(hasDeck ? tr('Modifica') : tr('Carica'))}</button>`}`,
         deckNotes,
       )}
     </td>
@@ -1022,16 +1045,16 @@ function playerRow(r) {
       )}
     </td>
     <td>
-      ${cell('', `<button class="mini-button" data-act="drop" data-val="${!r.dropped}" type="button">${esc(r.dropped ? tr('Reintegra') : tr('Ritira'))}</button>
+      ${cell('', `${closed ? '' : `<button class="mini-button" data-act="drop" data-val="${!r.dropped}" type="button">${esc(r.dropped ? tr('Reintegra') : tr('Ritira'))}</button>`}
         ${_byesEditable ? `<select data-byes title="${esc(tr('Bye assegnati: salta i primi turni e li vince'))}">
           ${[0, 1, 2, 3].map((n) => `<option value="${n}"${(r.byes || 0) === n ? ' selected' : ''}>${esc(tr('{n} bye', { n }))}</option>`).join('')}
         </select>` : ''}
-        <details class="row-menu"><summary class="mini-button" title="${esc(tr('Altre azioni'))}">⋯</summary>
+        ${closed && !(_suspendSlug && r.player_id) ? '' : `<details class="row-menu"><summary class="mini-button" title="${esc(tr('Altre azioni'))}">⋯</summary>
           <div class="row-menu-list">
-            <button class="mini-button" data-act="fixed-table" type="button">${esc(r.fixed_table ? tr('Cambia tavolo fisso') : tr('Tavolo fisso…'))}</button>
+            ${closed ? '' : `<button class="mini-button" data-act="fixed-table" type="button">${esc(r.fixed_table ? tr('Cambia tavolo fisso') : tr('Tavolo fisso…'))}</button>`}
             ${_suspendSlug && r.player_id ? `<button class="mini-button" data-act="suspend" type="button">${esc(tr('Sospendi dal negozio'))}</button>` : ''}
           </div>
-        </details>`)}
+        </details>`}`)}
     </td>
   </tr>`;
 }
@@ -1101,10 +1124,10 @@ function drawGiocatori(t) {
         <h3 style="margin:0">${esc(tr('Giocatori ({n})', { n: _players.length }))}</h3>
         <div class="row-actions">
           <button class="secondary" id="gCsv" type="button">${esc(tr('Esporta CSV'))}</button>
-          <button class="secondary" id="gImport" type="button">${esc(tr('Importa da file'))}</button>
+          ${isClosed(t) ? '' : `<button class="secondary" id="gImport" type="button">${esc(tr('Importa da file'))}</button>`}
           ${['draft', 'published'].includes(t.status) && t.entry_fee_cents > 0
             ? `<button class="secondary" id="gUnpaid" type="button">${esc(tr('Togli chi non ha pagato'))}</button>` : ''}
-          <button class="primary" id="gWalkIn" type="button">${esc(tr('+ Iscrivi al banco'))}</button>
+          ${isClosed(t) ? '' : `<button class="primary" id="gWalkIn" type="button">${esc(tr('+ Iscrivi al banco'))}</button>`}
         </div>
       </div>
       <div class="profile-stats" style="margin-bottom:14px">
@@ -1143,7 +1166,7 @@ function drawGiocatori(t) {
       </div>
 <div class="table-scroll">      <table class="bo players">
         <thead><tr>
-          <th class="pick-cell"><input type="checkbox" id="gPickAll" aria-label="${esc(tr('Seleziona tutti'))}" /></th>
+          <th class="pick-cell"><input type="checkbox" id="gPickAll"${isClosed(t) ? ' disabled' : ''} aria-label="${esc(tr('Seleziona tutti'))}" /></th>
           <th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Pagamento'))}</th><th>${esc(tr('Check-in'))}</th><th>${esc(tr('Lista'))}</th><th>${esc(tr('Penalità'))}</th><th></th>
         </tr></thead>
         <tbody id="gBody">${rows}</tbody>
@@ -1153,7 +1176,7 @@ function drawGiocatori(t) {
     <div id="podsBox"></div>`;
 
   bindBulkActions(t);
-  $('#gWalkIn').addEventListener('click', () => openWalkInDialog(t.id));
+  $('#gWalkIn')?.addEventListener('click', () => openWalkInDialog(t.id));
   renderTeams(t);
   renderPods(t);
   $('#gCsv').addEventListener('click', () => downloadPlayersCsv(t));
@@ -1168,7 +1191,7 @@ function drawGiocatori(t) {
       toast(tr('Bye aggiornati.'));
     } catch (err) { toast('Errore: ' + err.message); }
   }));
-  $('#gImport').addEventListener('click', () => openImportDialog(t));
+  $('#gImport')?.addEventListener('click', () => openImportDialog(t));
   $('#gUnpaid')?.addEventListener('click', () => dropUnpaid(t));
   $('#ctlSaveControls').addEventListener('click', () => saveDecklistControls(t.id));
   $('#gFilter').addEventListener('input', (e) => {
@@ -1258,7 +1281,8 @@ async function renderTeams(t) {
   const box = $('#teamsBox');
   if (!box) return;
   if ((t.team_size || 1) < 2) { box.innerHTML = ''; return; }
-  const teams = await apiFetch(`/tournaments/${t.id}/teams`).catch(() => []);
+  let teams;
+  try { teams = await apiFetch(`/tournaments/${t.id}/teams`); } catch (err) { showFailure(box, err, () => renderTeams(t)); return; }
   if (!box.isConnected) return;
   const editable = t.can_manage && ['draft', 'published'].includes(t.status);
   const seats = Array.from({ length: t.team_size }, (_, i) => i + 1);
@@ -1323,7 +1347,8 @@ async function renderPods(t) {
   if (!box) return;
   const draftLike = /draft/i.test(t.format || '') || t.pod_size > 0;
   if (!draftLike || registrationOnly(t)) { box.innerHTML = ''; return; }
-  const pods = await apiFetch(`/tournaments/${t.id}/pods`).catch(() => []);
+  let pods;
+  try { pods = await apiFetch(`/tournaments/${t.id}/pods`); } catch (err) { showFailure(box, err, () => renderPods(t)); return; }
   if (!box.isConnected) return;
   const editable = t.can_manage && ['draft', 'published'].includes(t.status);
   box.innerHTML = `<div class="panel" style="margin-top:16px">
@@ -1847,7 +1872,7 @@ async function renderAnnunci() {
       }),
     ]);
   } catch (err) {
-    if (onScreen()) $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+    if (onScreen()) showFailure($('#panel'), err, renderAnnunci);
     return;
   }
   if (!onScreen()) return;
@@ -1998,9 +2023,15 @@ async function renderRisultati() {
   if (!onScreen()) return;
   // Arrivando da un'altra scheda; aggiornando questa, i risultati restano in vista.
   if (!$('#metaBox')) $('#panel').innerHTML = '<p class="empty">Caricamento…</p>';
-  await renderReport(onScreen);
+  if (!await renderReport(onScreen)) return;
   await renderOfficial(onScreen);
   await renderClassifica(onScreen);
+}
+
+/** Un riquadro dei risultati che non è arrivato: gli altri restano. */
+function failedPanel(err) {
+  $('#panel').insertAdjacentHTML('afterbegin', '<div class="panel" style="margin-bottom:16px"></div>');
+  showFailure($('#panel').firstElementChild, err, renderRisultati);
 }
 
 /* ── Report ufficiale ────────────────────────────────────
@@ -2013,7 +2044,10 @@ async function renderOfficial(onScreen) {
   const t = activeT();
   if (!onScreen() || !t || !(OFFICIAL_TYPES.has(t.event_type) || t.sanction_id || t.invites)) return;
   let report;
-  try { report = await apiFetch(`/tournaments/${t.id}/official-report`); } catch { return; }
+  try { report = await apiFetch(`/tournaments/${t.id}/official-report`); } catch (err) {
+    if (onScreen()) failedPanel(err);
+    return;
+  }
   if (!onScreen()) return;
   const done = report.status === 'completed';
   const rows = report.rows.map((r) => `<tr>
@@ -2064,15 +2098,20 @@ async function renderOfficial(onScreen) {
 async function renderClassifica(onScreen) {
   const t = activeT();
   if (!onScreen() || !t) return;
-  let standings = [];
-  let regs = [];
+  let standings;
+  let regs;
+  let teamRows;
   try {
-    [standings, regs] = await Promise.all([
+    [standings, regs, teamRows] = await Promise.all([
       apiFetch(`/tournaments/${t.id}/standings`).then((s) => s || []),
       // I premi non stanno nella classifica pubblica: vengono dagli iscritti.
-      t.can_manage ? fetchAllRegs(t.id).catch(() => []) : [],
+      t.can_manage ? fetchAllRegs(t.id) : [],
+      (t.team_size || 1) > 1 ? apiFetch(`/tournaments/${t.id}/team-standings`) : [],
     ]);
-  } catch (err) { toast('Errore: ' + err.message); }
+  } catch (err) {
+    if (onScreen()) failedPanel(err);
+    return;
+  }
   const prizeOf = new Map(regs.map((r) => [r.id, r]));
   // Ogni gioco ha i suoi spareggi, nell'ordine in cui contano.
   const columns = tiebreakerColumns((await gameInfo(t.game))?.tiebreakers);
@@ -2087,7 +2126,6 @@ async function renderClassifica(onScreen) {
     </tr>`).join('') || `<tr><td colspan="${5 + columns.length}" class="muted">Nessun dato: genera un turno e inserisci i risultati.</td></tr>`;
   let teamHtml = '';
   if ((t.team_size || 1) > 1) {
-    const teamRows = await apiFetch(`/tournaments/${t.id}/team-standings`).catch(() => []);
     teamHtml = `<div class="panel" style="margin-bottom:16px"><h3>${esc(tr('Classifica a squadre'))}</h3>
       <table class="bo"><thead><tr><th>#</th><th>${esc(tr('Squadra'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th><th>OMW%</th><th>${esc(tr('Posti vinti'))}</th></tr></thead>
       <tbody>${teamRows.map((r) => `<tr><td>${r.position}</td><td><strong>${esc(r.name)}</strong></td><td>${r.points}</td><td>${esc(r.record)}</td><td>${fmtPercent(r.opponent_match_win_percentage)}</td><td>${r.seat_wins}</td></tr>`).join('')
@@ -2131,9 +2169,14 @@ async function togglePrize(t, button) {
 
 /* ── REPORT ──────────────────────────────────────────── */
 async function renderReport(onScreen) {
-  let reports = [];
-  try { reports = (await apiFetch('/tournaments/reports/mine')) || []; } catch (err) { toast('Errore: ' + err.message); }
-  if (!onScreen()) return;
+  let reports;
+  try {
+    reports = await apiFetch('/tournaments/reports/mine').catch(orWhenMissing([]));
+  } catch (err) {
+    if (onScreen()) showFailure($('#panel'), err, renderRisultati);
+    return false;
+  }
+  if (!onScreen()) return false;
   const totRev = reports.reduce((s, r) => s + r.revenue_cents, 0);
   const totPlayers = reports.reduce((s, r) => s + r.registrations, 0);
   const rows = reports.map(r => `
@@ -2157,6 +2200,7 @@ async function renderReport(onScreen) {
   $('#repCsv').addEventListener('click', () => downloadReportCsv(reports));
   $('#panel').querySelectorAll('[data-meta]').forEach(btn =>
     btn.addEventListener('click', () => loadMetaStats(btn.dataset.meta)));
+  return true;
 }
 
 /* #41 Statistiche meta: archetipi più giocati + win rate per archetipo. */
@@ -2213,12 +2257,11 @@ function downloadPlayersCsv(t) {
 
 /* Genera e scarica il report incassi in CSV (lato client). */
 function downloadReportCsv(reports) {
-  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const header = ['Torneo', 'Formato', 'Data', 'Iscritti', 'Paganti', 'Incasso', 'Valuta'];
   const lines = [header.join(',')];
   for (const r of reports) {
     lines.push([r.tournament_name, r.format, r.starts_on, r.registrations, r.paid_count,
-                (r.revenue_cents / 100).toFixed(2), r.currency].map(cell).join(','));
+                (r.revenue_cents / 100).toFixed(2), r.currency].map(csvCell).join(','));
   }
   const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -2240,16 +2283,22 @@ async function renderTag() {
   try { await myStore(); } catch (err) {
     if (!onScreen()) return;
     if (err.status === 404) return renderTagNoStore();
+    showFailure($('#panel'), err, renderTag);
+    return;
   }
-  let tags = [];
-  try { tags = await apiFetch('/tags'); } catch (err) { toast('Errore: ' + err.message); }
 
   // Community e una sezione di primo livello: non eredita nessun evento attivo.
   // Da quale evento pescare i giocatori si sceglie qui, in chiaro.
   if (!_tagEventId) _tagEventId = _tournaments[0] ? String(_tournaments[0].id) : null;
   const t = _tournaments.find(x => String(x.id) === String(_tagEventId));
-  let regs = [];
-  if (t) { try { regs = await fetchAllRegs(t.id); } catch { regs = []; } }
+  let tags;
+  let regs;
+  try {
+    [tags, regs] = await Promise.all([apiFetch('/tags'), t ? fetchAllRegs(t.id) : []]);
+  } catch (err) {
+    if (onScreen()) showFailure($('#panel'), err, renderTag);
+    return;
+  }
   if (!onScreen()) return;
 
   const tagRows = tags.map(tag => `
@@ -2371,7 +2420,8 @@ async function renderSuspensions() {
     return;
   }
   const base = `/organizations/${encodeURIComponent(store.slug)}/suspensions`;
-  const list = await apiFetch(base).catch(() => []);
+  let list;
+  try { list = await apiFetch(base); } catch (err) { showFailure(box, err, renderSuspensions); return; }
   if (!box.isConnected) return;
   const state = (s) => {
     if (s.active) return `<span class="pill warn">${esc(tr('In corso'))}</span>`;
@@ -2464,7 +2514,7 @@ async function renderManifestazioni() {
   $('#panel').innerHTML = '<p class="empty">Caricamento…</p>';
   try { _events = await apiFetch('/events/mine') || []; }
   catch (err) {
-    if (onScreen()) $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+    if (onScreen()) showFailure($('#panel'), err, renderManifestazioni);
     return;
   }
   if (!onScreen()) return;
@@ -2562,7 +2612,11 @@ async function renderManifestazione(eventId) {
   try {
     if (!_events.length) _events = await apiFetch('/events/mine') || [];
     staff = await apiFetch(`/events/${eventId}/staff`) || [];
-  } catch (err) { toast('Errore: ' + err.message); }
+  } catch (err) {
+    if (err.status === 404) { _openEventId = null; return renderManifestazioni(); }
+    if (onScreen()) showFailure($('#panel'), err, () => renderManifestazione(eventId));
+    return;
+  }
 
   if (!onScreen()) return;
   const ev = _events.find((e) => String(e.id) === String(eventId));
@@ -2876,7 +2930,8 @@ async function renderImpostazioni() {
       starts_on: $('#sDate').value,
       start_time: $('#sTime').value || null,
       // 0 toglie la sede; con una sede il luogo scritto si svuota e vale il suo.
-      location_id: $('#sOnline').checked ? 0 : +$('#sLocation').value || 0,
+      // Senza l'elenco delle sedi non si manda niente: il torneo tiene la sua.
+      location_id: $('#sOnline').checked ? 0 : $('#sLocation').dataset.ready ? +$('#sLocation').value || 0 : undefined,
       venue: $('#sLocation').value || $('#sOnline').checked ? '' : $('#sVenue').value.trim(),
       city: $('#sLocation').value || $('#sOnline').checked ? '' : $('#sTCity').value.trim(),
       ...onlineBody('s'),
@@ -2929,7 +2984,8 @@ async function renderDiscountCodes(t) {
   if (!t.entry_fee_cents) { box.innerHTML = ''; return; }   // gratis: niente da scontare
 
   const draw = async () => {
-    const codes = await apiFetch(`/tournaments/${t.id}/discount-codes`).catch(() => []);
+    let codes;
+    try { codes = await apiFetch(`/tournaments/${t.id}/discount-codes`); } catch (err) { showFailure(box, err, draw); return; }
     if (!box.isConnected) return;
     const chiuso = (c) => c.max_uses && c.uses >= c.max_uses;
     box.innerHTML = `<div class="panel">
@@ -3008,7 +3064,7 @@ async function renderStaff() {
       apiFetch(`/tournaments/${t.id}/my-role`).then((r) => r?.role || 'none'),
     ]);
   } catch (err) {
-    if (onScreen()) $('#panel').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+    if (onScreen()) showFailure($('#panel'), err, renderStaff);
     return;
   }
   if (!onScreen()) return;

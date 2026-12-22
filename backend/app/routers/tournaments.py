@@ -10,7 +10,6 @@ Chi si iscrive sta in tournament_registrations.py, il torneo mentre si gioca in
 tournament_rounds.py, e quello che si calcola senza rispondere a una richiesta
 sotto backend/app/services/.
 """
-import csv
 import io
 import json
 from datetime import UTC, date, datetime, time, timedelta
@@ -24,6 +23,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from backend.app.core.cache import cache_invalidate
 from backend.app.core.clock import local_today, local_zone
 from backend.app.core.config import get_settings
+from backend.app.core.csv_text import SafeWriter
 from backend.app.core.problems import Problem
 from backend.app.core.tenant import requested_org
 from backend.app.core.validation import LABELS
@@ -1362,7 +1362,8 @@ def resolve_audience(
     base = (
         select(User)
         .join(Registration, Registration.player_id == User.id)
-        .where(Registration.tournament_id == tournament_id)
+        # Chi non è più nel torneo non riceve quello che si scrive a chi c'è.
+        .where(Registration.tournament_id == tournament_id, Registration.dropped.is_(False))
     )
     if not tag_ids:
         return list(db.scalars(base).all()), ""
@@ -1408,7 +1409,8 @@ def preview_audience(
     tournament = load_owned_tournament(tournament_id, organizer, db)
     recipients, label = resolve_audience(tournament_id, list(tag_ids), organizer, db)
     total = db.scalar(
-        select(func.count(Registration.id)).where(Registration.tournament_id == tournament_id)
+        select(func.count(Registration.id))
+        .where(Registration.tournament_id == tournament_id, Registration.dropped.is_(False))
     ) or 0
     if not get_settings().smtp_host:
         email_status = "no_smtp"
@@ -1578,6 +1580,8 @@ def request_refund(
     registration.payment.refund_requested_at = datetime.now(UTC)
     db.commit()
     db.refresh(registration.payment)
+    cache_invalidate(f"registrations:{tournament_id}")
+    cache_invalidate(f"my-reg:{tournament_id}:{user.id}")
     return registration.payment
 
 
@@ -1700,7 +1704,7 @@ def official_report_csv(
 ) -> Response:
     report = official_report(load_tournament_for_staff(tournament_id, user, db), db)
     buffer = io.StringIO()
-    writer = csv.writer(buffer, delimiter=";")
+    writer = SafeWriter(buffer, delimiter=";")
     writer.writerow(["Posizione", "Giocatore", report.publisher_id_label, "Record", "Punti", "Invito"])
     for row in report.rows:
         writer.writerow([row.position, row.name, row.publisher_id, row.record, row.points, "sì" if row.invited else ""])
@@ -1792,7 +1796,7 @@ def export_results_csv(
     ).all()
 
     buffer = io.StringIO()
-    writer = csv.writer(buffer)
+    writer = SafeWriter(buffer)
     writer.writerow(["# Torneo", tournament.name, tournament.format, str(tournament.starts_on)])
     writer.writerow([])
     writer.writerow(["## Iscritti"])

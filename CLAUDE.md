@@ -118,8 +118,8 @@ Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
 `tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
 back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
-ESLint sul frontend, Alembic sullo schema. Test: 1112 backend (SQLite e
-PostgreSQL), 212 frontend, 47 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
+ESLint sul frontend, Alembic sullo schema. Test: 1130 backend (SQLite e
+PostgreSQL), 214 frontend, 47 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -489,6 +489,18 @@ Il 22 dicembre, tre regole:
   `tests/test_draft_privacy.py` le trova da solo.
 - **La RLS si accende solo dove manca**, con un `lock_timeout`: rifarla su tutte le
   tabelle a ogni avvio voleva il blocco di ognuna mentre il sito vecchio serviva.
+
+Sempre il 22 dicembre, la stessa regola in ogni punto (`tests/test_same_rule_everywhere.py`):
+- **Un caricamento fallito si dice con `showFailure`** (`js/load-failed.js`), con "Riprova":
+  mai `.catch(() => [])` su un elenco che si mostra o da cui si decide. Dove "non c'è" è una
+  risposta (401, 403, 404) c'è `orWhenMissing`.
+- **Quello che cambia un torneo passa da `ensure_tournament_live`**: a torneo chiuso è un 409,
+  e il pulsante non si mostra.
+- **Il sorteggio parte da `draw(tournament, …)`**, col seme segreto `draw_seed` (schema `0024`),
+  mai dal solo `id`. Nei test il seme è zero; chi lo prova chiede `sorteggio_vero`.
+- Un CSV si scrive con `SafeWriter` (`core/csv_text.py`) o `csvCell` nel sito.
+- **Le librerie Python stanno in `requirements.lock`** (Docker) e `requirements-dev.lock` (CI):
+  una dipendenza nuova va in `pyproject.toml` e i due elenchi si rifanno (`docs/hosting.md`).
 
 ## Cosa resta — in ordine
 

@@ -4,11 +4,14 @@ email.py — L'invio delle email.
 L'invio parte su un thread a parte: un server SMTP lento non deve far aspettare
 chi si sta iscrivendo a un torneo. Nei test (EMAIL_ASYNC=false) si invia invece
 subito, così quello che si verifica è successo davvero.
+
+La coda sta in memoria: quando il sito si spegne, a ogni deploy, prima si finisce
+di mandare (`finish_sending`, chiamata da main.py).
 """
 import logging
 import smtplib
 import ssl
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from email.message import EmailMessage
 from enum import StrEnum
@@ -22,6 +25,9 @@ logger = logging.getLogger(__name__)
 FAILURE_ALERT_SECS = 3600
 # Poche email per volta: sono avvisi, non una newsletter.
 _sender = ThreadPoolExecutor(max_workers=2, thread_name_prefix="email")
+_queued: set[Future] = set()
+# Render ne aspetta trenta fra l'avviso di spegnimento e la chiusura forzata.
+SHUTDOWN_SECS = 20
 
 
 class Sender(StrEnum):
@@ -107,10 +113,21 @@ def send_email(
         message.add_alternative(html_body, subtype="html")
 
     if settings.email_async:
-        _sender.submit(_deliver, message, mailbox)
+        queued = _sender.submit(_deliver, message, mailbox)
+        _queued.add(queued)
+        queued.add_done_callback(_queued.discard)
     else:
         _deliver(message, mailbox)
     return True
+
+
+def finish_sending(timeout: float = SHUTDOWN_SECS) -> int:
+    """Aspetta che la coda si svuoti. Quante ne restano fuori: un server di posta
+    lento non può tenere acceso il sito, ma si deve sapere."""
+    left = len(wait(set(_queued), timeout=timeout).not_done)
+    if left:
+        logger.error("Il sito si spegne con %d email ancora da mandare: vanno perse", left)
+    return left
 
 
 def event_announcement_html(event_name: str, title: str, body: str) -> str:

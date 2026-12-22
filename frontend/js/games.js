@@ -9,12 +9,12 @@ import { t } from './i18n.js';
 
 let catalog = null;
 
-/** L'elenco dei giochi, chiesto una volta per pagina. */
+/** L'elenco dei giochi, chiesto una volta per pagina: se non arriva, si richiede. */
 export function loadGames() {
   catalog ??= Promise.resolve()
     .then(() => fetch('/api/games'))
-    .then((r) => (r.ok ? r.json() : []))
-    .catch(() => []);
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .catch(() => { catalog = null; return []; });
   return catalog;
 }
 

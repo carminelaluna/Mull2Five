@@ -49,6 +49,7 @@ from backend.app.routers import (
     tournaments,
 )
 from backend.app.services import site_watch
+from backend.app.services.email import finish_sending
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -246,6 +247,7 @@ async def lifespan(app: FastAPI):
     finally:
         for task in tasks:
             task.cancel()
+        await asyncio.to_thread(finish_sending)
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)

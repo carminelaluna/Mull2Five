@@ -25,6 +25,10 @@ except Exception:  # noqa: BLE001 — dipendenza opzionale
     _ENABLED = False
 
 
+# Pagine statiche, indirizzi che non esistono, metodi inventati.
+OTHER = "altro"
+METHODS = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
+
 if _ENABLED:
     REQUEST_COUNT = Counter(
         "mull2five_http_requests_total",
@@ -40,10 +44,14 @@ if _ENABLED:
 
 
 def _route_template(request: Request) -> str:
-    """Usa il path-template della route (/tournaments/{id}) per evitare
-    esplosione di label (cardinalità) sui path con id variabili."""
-    route = request.scope.get("route")
-    return getattr(route, "path", request.url.path)
+    """Il modello della rotta (/tournaments/{id}), mai l'indirizzo chiesto: ogni
+    etichetta nuova resta in memoria fino al riavvio, e chi prova indirizzi a
+    caso ne creava a migliaia. Quello che non è una rotta sta sotto una sola."""
+    return getattr(request.scope.get("route"), "path", OTHER)
+
+
+def _method(request: Request) -> str:
+    return request.method if request.method in METHODS else OTHER
 
 
 async def metrics_middleware(request: Request, call_next):
@@ -58,8 +66,9 @@ async def metrics_middleware(request: Request, call_next):
     finally:
         path = _route_template(request)
         elapsed = time.perf_counter() - start
-        REQUEST_COUNT.labels(request.method, path, str(status)).inc()
-        REQUEST_LATENCY.labels(request.method, path).observe(elapsed)
+        method = _method(request)
+        REQUEST_COUNT.labels(method, path, str(status)).inc()
+        REQUEST_LATENCY.labels(method, path).observe(elapsed)
 
 
 def metrics_response() -> Response:

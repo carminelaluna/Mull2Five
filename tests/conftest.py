@@ -107,6 +107,32 @@ def scryfall_spento(monkeypatch):
     monkeypatch.setattr(httpx, "post", offline(httpx.post))
 
 
+def _still(_mapper, _connection, tournament):
+    if tournament.draw_seed is None:
+        tournament.draw_seed = 0
+
+
+@pytest.fixture(autouse=True)
+def sorteggio_fermo():
+    """I tornei nuovi nascono con un seme a caso: qui è sempre zero, o un test che
+    guarda chi entra in Top per spareggio passerebbe un giorno sì e uno no. Chi
+    prova il seme chiede `sorteggio_vero`."""
+    from backend.app.models import Tournament
+
+    event.listen(Tournament, "before_insert", _still)
+    yield
+    if event.contains(Tournament, "before_insert", _still):
+        event.remove(Tournament, "before_insert", _still)
+
+
+@pytest.fixture
+def sorteggio_vero(sorteggio_fermo):
+    """Il seme del sorteggio a caso, come sul sito."""
+    from backend.app.models import Tournament
+
+    event.remove(Tournament, "before_insert", _still)
+
+
 def _confirm(_mapper, _connection, user):
     if user.password_hash and user.email_confirmed_at is None:
         user.email_confirmed_at = datetime.now(UTC)

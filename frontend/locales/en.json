@@ -2092,5 +2092,10 @@
   "Per oggi ti abbiamo mandato il link abbastanza volte: guarda anche nella posta indesiderata": "We've sent you the link enough times for today: check your spam folder too",
   "In questo momento non riusciamo a mandare email: riprova più tardi": "We can't send emails right now: try again later",
   "Ti abbiamo mandato un link: aprilo per confermare la tua email.": "We sent you a link: open it to confirm your email.",
-  "Per invitare per email conferma prima la tua, dal tuo account: intanto iscrivi senza email": "To invite people by email, first confirm yours from your account: meanwhile, register them without an email"
+  "Per invitare per email conferma prima la tua, dal tuo account: intanto iscrivi senza email": "To invite people by email, first confirm yours from your account: meanwhile, register them without an email",
+  "Non si è caricato: {errore}": "This didn't load: {errore}",
+  "Il modulo non si è caricato: {errore}": "The form didn't load: {errore}",
+  "I tuoi tornei non si sono caricati: {errore}": "Your tournaments didn't load: {errore}",
+  "Le sedi non si sono caricate: {errore}": "The venues didn't load: {errore}",
+  "Le tue liste non si sono caricate: puoi iscriverti lo stesso e mandarla dopo.": "Your decklists didn't load: you can still register and send yours later."
 }

@@ -304,6 +304,27 @@ E `APP_ENV=staging`, che tiene lo staging fuori dai motori di ricerca: una copia
 risponde `Disallow: /` e manda `X-Robots-Tag: noindex` (`core/config.py`,
 `is_copy`).
 
+### Aggiornare le librerie
+
+Le librerie Python si installano da `requirements.lock`, con le versioni esatte e la
+loro impronta: lo stesso elenco lo prova la CI (`requirements-dev.lock`, che ci
+aggiunge gli strumenti dei test). `pyproject.toml` dice solo le versioni minime. Senza
+elenco ogni deploy prendeva quelle uscite quel giorno, mai provate.
+
+Dopo aver toccato `pyproject.toml`, o una volta al mese per gli aggiornamenti di
+sicurezza, da WSL nella cartella del progetto:
+
+```bash
+python3 -m venv ~/.cache/m2f-lock && ~/.cache/m2f-lock/bin/pip install pip-tools
+~/.cache/m2f-lock/bin/pip-compile --upgrade --strip-extras --generate-hashes -o requirements.lock pyproject.toml
+~/.cache/m2f-lock/bin/pip-compile --upgrade --strip-extras --generate-hashes --allow-unsafe --extra dev -c requirements.lock -o requirements-dev.lock pyproject.toml
+./.venv/bin/pip install --require-hashes -r requirements-dev.lock
+```
+
+Poi la suite, lo staging, e solo dopo `main`. Senza `--upgrade` cambiano solo le righe
+che servono. Una dipendenza scritta solo in `pyproject.toml` la trova
+`tests/test_locked_dependencies.py`.
+
 ### Pagamenti: al banco in produzione, online sullo staging
 
 Deciso il 23/11/2026: la produzione si prova in una fumetteria prima che il legale

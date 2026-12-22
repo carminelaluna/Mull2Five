@@ -40,9 +40,13 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements*.lock
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        # Le versioni esatte, le stesse che vanno in produzione.
+        run: |
+          pip install --require-hashes -r requirements-dev.lock
+          pip install --no-deps -e .
 
       - name: Lint (ruff)
         # Anche `migrations` e `scripts`: una revisione sbagliata rompe un
@@ -117,10 +121,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements*.lock
 
       - name: Install backend
         working-directory: .
-        run: pip install -e .
+        run: pip install --require-hashes -r requirements.lock
 
       - uses: actions/setup-node@v4
         with:

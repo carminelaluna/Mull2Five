@@ -31,8 +31,10 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential curl postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml README.md ./
-RUN pip install --no-cache-dir .
+# Le versioni esatte, le stesse provate dalla CI (docs/hosting.md, "Aggiornare le
+# librerie"): prima ogni deploy prendeva le ultime uscite quel giorno.
+COPY requirements.lock ./
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock
 
 COPY backend ./backend
 COPY alembic.ini ./

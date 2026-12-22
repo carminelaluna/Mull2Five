@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from enum import StrEnum
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     Date,
     Float,
@@ -120,6 +121,7 @@ class ResultReportStatus(StrEnum):
     PENDING = "pending"
     CONFIRMED = "confirmed"
     CONFLICT = "conflict"
+    SUPERSEDED = "superseded"   # ne è arrivata un'altra, o il risultato c'è già
 
 
 DECKLIST_LOCK_MINUTES = 30   # default: liste chiuse 30 minuti prima dell'inizio
@@ -570,6 +572,10 @@ class DeviceToken(Base):
     last_seen_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
 
 
+def new_draw_seed() -> int:
+    return secrets.randbits(62)
+
+
 class Tournament(Base):
     __tablename__ = "tournaments"
     __table_args__ = (Index("idx_tournaments_event_type", "event_type"),)
@@ -667,6 +673,10 @@ class Tournament(Base):
     # il compito che lo manda gira ogni ora, e senza questa data ogni passaggio
     # rimanderebbe la stessa email a tutti gli iscritti.
     reminder_sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime(timezone=True), nullable=True)
+    # Il seme dei sorteggi (`draw` in services/pairings.py). Non esce mai dal
+    # server: chi lo sa calcola gli abbinamenti prima degli altri. Vuoto sui
+    # tornei nati prima, che tengono il sorteggio di allora.
+    draw_seed: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=new_draw_seed)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
 
     location: Mapped["Location | None"] = relationship()

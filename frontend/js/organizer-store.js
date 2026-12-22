@@ -9,6 +9,7 @@
 import { toast } from './catalog.js';
 import { cityInput } from './city-input.js';
 import { esc } from './escape.js';
+import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
 import { $, apiFetch, fmtDate, session, startDraw } from './organizer-common.js';
 
@@ -52,19 +53,28 @@ export async function renderNegozio() {
   } catch (err) {
     if (!onScreen()) return;
     if (err.status === 404) return renderNoStore(onScreen);
-    toast('Errore: ' + err.message);
+    showFailure($('#panel'), err, renderNegozio);
+    return;
   }
   if (!onScreen()) return;
   if (!org) { $('#panel').innerHTML = '<p class="empty">Nessun negozio configurato.</p>'; return; }
   const slug = encodeURIComponent(org.slug);
   const owner = org.my_role === 'owner';
-  const [locations, members, stores, apiKeys, payments] = await Promise.all([
-    myLocations().catch(() => []),
-    apiFetch(`/organizations/${slug}/members`).catch(() => []),
-    apiFetch('/organizations/memberships').catch(() => []),
-    owner ? apiFetch(`/organizations/${slug}/api-keys`).catch(() => []) : [],
-    owner ? apiFetch(`/organizations/${slug}/payments`).catch(() => null) : null,
-  ]);
+  let loaded;
+  try {
+    loaded = await Promise.all([
+      myLocations(),
+      apiFetch(`/organizations/${slug}/members`),
+      apiFetch('/organizations/memberships'),
+      owner ? apiFetch(`/organizations/${slug}/api-keys`) : [],
+      // Gli incassi chiedono a Stripe: se non risponde, il resto del negozio si vede.
+      owner ? apiFetch(`/organizations/${slug}/payments`).catch((err) => ({ failed: err })) : null,
+    ]);
+  } catch (err) {
+    if (onScreen()) showFailure($('#panel'), err, renderNegozio);
+    return;
+  }
+  const [locations, members, stores, apiKeys, payments] = loaded;
   if (!onScreen()) return;
 
   $('#panel').innerHTML = `${storeSwitcher(stores)}
@@ -108,6 +118,7 @@ export async function renderNegozio() {
   bindStaffPanel(org, members);
   bindApiPanel(org);
   bindPaymentsPanel(org);
+  if (payments?.failed) showFailure($('#paymentsFailed'), payments.failed, renderNegozio);
 
   $('#sGeocode').addEventListener('click', async () => {
     const q = [$('#sAddr').value, $('#sCity').value].filter(Boolean).join(', ');
@@ -154,7 +165,11 @@ async function storeChanged() {
 }
 
 async function renderNoStore(onScreen) {
-  const stores = await apiFetch('/organizations/memberships').catch(() => []);
+  let stores;
+  try { stores = await apiFetch('/organizations/memberships'); } catch (err) {
+    if (onScreen()) showFailure($('#panel'), err, renderNegozio);
+    return;
+  }
   if (!onScreen()) return;
   $('#panel').innerHTML = `${storeSwitcher(stores, true)}
   <div class="panel">
@@ -470,6 +485,7 @@ function bindAnalyticsPanel() {
    con Stripe Connect) e la sua email PayPal. Li gestisce il titolare. */
 function paymentsPanel(org, pay) {
   if (org.my_role !== 'owner' || !pay) return '';
+  if (pay.failed) return '<div class="panel" id="paymentsFailed"></div>';
   const [stateLabel, stateClass] = {
     none: [tr('Non collegato'), ''], pending: [tr('Da completare'), 'warn'], active: [tr('Attivo'), 'ok'],
   }[pay.stripe_status] || ['', ''];

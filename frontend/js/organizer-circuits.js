@@ -8,6 +8,7 @@
  */
 import { toast, tournamentsText } from './catalog.js';
 import { esc } from './escape.js';
+import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
 import { $, apiFetch, fmtDate, startDraw } from './organizer-common.js';
 
@@ -59,7 +60,7 @@ export async function renderCircuiti() {
   $('#panel').innerHTML = `<p class="empty">${esc(tr('Caricamento…'))}</p>`;
   try { await loadCircuits(); }
   catch (err) {
-    if (onScreen()) $('#panel').innerHTML = `<p class="empty">${esc(tr('Errore'))}: ${esc(err.message)}</p>`;
+    if (onScreen()) showFailure($('#panel'), err, renderCircuiti);
     return;
   }
   if (!onScreen()) return;
@@ -201,10 +202,15 @@ async function renderCircuito(id) {
   const onScreen = startDraw('circuiti');
   if (!onScreen()) return;
   $('#panel').innerHTML = `<p class="empty">${esc(tr('Caricamento…'))}</p>`;
-  let board = [];
+  let board;
   try {
-    [, board] = await Promise.all([loadCircuits(), apiFetch(`/seasons/${id}/leaderboard`).catch(() => [])]);
-  } catch (err) { toast(`${tr('Errore')}: ${err.message}`); }
+    [, board] = await Promise.all([loadCircuits(), apiFetch(`/seasons/${id}/leaderboard`)]);
+  } catch (err) {
+    // Il circuito che non c'è più: si torna all'elenco, come quando lo si elimina.
+    if (err.status === 404) { _openId = null; return renderCircuiti(); }
+    if (onScreen()) showFailure($('#panel'), err, () => renderCircuito(id));
+    return;
+  }
   if (!onScreen()) return;
   const c = _circuits.find((x) => String(x.id) === String(id));
   if (!c) { _openId = null; return renderCircuiti(); }

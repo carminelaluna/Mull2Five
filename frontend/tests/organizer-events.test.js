@@ -107,3 +107,50 @@ it('premuta due volte, "Risultati" mostra la classifica una volta sola', async (
   await settle();
   expect([...document.querySelectorAll('#panel h3')].filter((h) => h.textContent === 'Classifica')).toHaveLength(1);
 });
+
+/* Senza rete l'elenco vuoto diceva "Nessun evento in corso": un negozio pensava
+   di aver perso i tornei. */
+it('se il caricamento non riesce lo dice, e da lì si riprova', async () => {
+  let down = true;
+  vi.resetModules();
+  document.body.innerHTML = page;
+  vi.stubGlobal('location', { ...location, pathname: '/organizer.html', search: '', origin: 'http://localhost' });
+  vi.stubGlobal('CSS', { escape: String });
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    const mine = String(url).includes('/tournaments/mine');
+    if (down && mine) return { ok: false, status: 503, json: async () => ({}) };
+    const body = mine ? [event(24, 'running')] : [];
+    return { ok: true, status: 200, json: async () => body };
+  }));
+  await import('../js/organizer.js');
+  const panel = () => document.querySelector('#panel');
+  await vi.waitFor(() => expect(panel().querySelector('[data-retry]')).not.toBe(null));
+  expect(panel().textContent).toContain('Il sito si sta riavviando');
+  expect(panel().textContent).not.toContain('Nessun evento in corso');
+  down = false;
+  panel().querySelector('[data-retry]').click();
+  await vi.waitFor(() => expect(names(document)).toEqual(['Torneo 24']));
+  expect(panel().querySelector('[data-retry]')).toBe(null);
+});
+
+it('a torneo chiuso i giocatori si guardano, non si cambiano', async () => {
+  const player = { id: 5, player: { display_name: 'Ada Prova' }, player_email: 'ada@example.com',
+    payment_status: 'paid', decklist_status: 'valid', checked_in: true, tags: [] };
+  const missing = { ...player, id: 6, decklist_status: 'missing' };
+  for (const [status, acts] of [
+    ['running', ['checkin', 'deck-view', 'deck-edit', 'penalty', 'drop', 'fixed-table']],
+    ['completed', ['deck-view', 'penalty']],
+  ]) {
+    await backOffice([event(24, status)]);
+    const plain = fetch.getMockImplementation();
+    fetch.mockImplementation(async (url) => (String(url).includes('/registrations?')
+      ? { ok: true, status: 200, json: async () => [player, missing] } : plain(url)));
+    document.querySelector('[data-open="24"]').click();
+    tab('giocatori').click();
+    await vi.waitFor(() => expect(document.querySelector('#gBody [data-reg="5"]')).not.toBe(null));
+    const shown = (id) => [...document.querySelectorAll(`[data-reg="${id}"] [data-act]`)].map((b) => b.dataset.act);
+    expect(shown(5)).toEqual(acts);
+    expect(shown(6)).toContain('deck-edit');   // una lista che manca si aggiunge sempre
+    expect(document.querySelector('#gWalkIn') !== null).toBe(status === 'running');
+  }
+});

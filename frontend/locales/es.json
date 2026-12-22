@@ -2095,5 +2095,10 @@
   "Per oggi ti abbiamo mandato il link abbastanza volte: guarda anche nella posta indesiderata": "Hoy ya te hemos enviado el enlace varias veces: mira también en el correo no deseado",
   "In questo momento non riusciamo a mandare email: riprova più tardi": "Ahora mismo no podemos enviar correos: inténtalo más tarde",
   "Ti abbiamo mandato un link: aprilo per confermare la tua email.": "Te hemos enviado un enlace: ábrelo para confirmar tu correo.",
-  "Per invitare per email conferma prima la tua, dal tuo account: intanto iscrivi senza email": "Para invitar por correo, confirma antes el tuyo desde tu cuenta: mientras tanto, inscribe sin correo"
+  "Per invitare per email conferma prima la tua, dal tuo account: intanto iscrivi senza email": "Para invitar por correo, confirma antes el tuyo desde tu cuenta: mientras tanto, inscribe sin correo",
+  "Non si è caricato: {errore}": "No se ha cargado: {errore}",
+  "Il modulo non si è caricato: {errore}": "El formulario no se ha cargado: {errore}",
+  "I tuoi tornei non si sono caricati: {errore}": "Tus torneos no se han cargado: {errore}",
+  "Le sedi non si sono caricate: {errore}": "Las sedes no se han cargado: {errore}",
+  "Le tue liste non si sono caricate: puoi iscriverti lo stesso e mandarla dopo.": "Tus listas no se han cargado: puedes inscribirte igualmente y enviarla después."
 }

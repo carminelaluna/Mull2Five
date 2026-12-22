@@ -933,6 +933,18 @@ dialog::backdrop {
   color: var(--muted);
 }
 
+/* Un elenco che non è arrivato (js/load-failed.js): si dice, e si riprova da lì. */
+.load-failed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.load-failed p {
+  margin: 0;
+}
+
 /* ── Sidebar user profile ───────────────────────────── */
 
 .sidebar-user {

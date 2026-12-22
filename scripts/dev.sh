@@ -11,7 +11,8 @@ fi
 
 source .venv/bin/activate
 pip install --upgrade pip
-pip install -e ".[dev]"
+pip install --require-hashes -r requirements-dev.lock
+pip install --no-deps -e .
 
 if [ ! -f ".env" ]; then
   cp .env.example .env

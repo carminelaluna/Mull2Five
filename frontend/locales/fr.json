@@ -2098,5 +2098,10 @@
   "Per oggi ti abbiamo mandato il link abbastanza volte: guarda anche nella posta indesiderata": "Nous vous avons assez envoyé le lien pour aujourd'hui : regardez aussi dans les indésirables",
   "In questo momento non riusciamo a mandare email: riprova più tardi": "Impossible d'envoyer des emails pour le moment : réessayez plus tard",
   "Ti abbiamo mandato un link: aprilo per confermare la tua email.": "Nous vous avons envoyé un lien : ouvrez-le pour confirmer votre email.",
-  "Per invitare per email conferma prima la tua, dal tuo account: intanto iscrivi senza email": "Pour inviter par email, confirmez d'abord le vôtre depuis votre compte : en attendant, inscrivez sans email"
+  "Per invitare per email conferma prima la tua, dal tuo account: intanto iscrivi senza email": "Pour inviter par email, confirmez d'abord le vôtre depuis votre compte : en attendant, inscrivez sans email",
+  "Non si è caricato: {errore}": "Le chargement a échoué : {errore}",
+  "Il modulo non si è caricato: {errore}": "Le formulaire ne s'est pas chargé : {errore}",
+  "I tuoi tornei non si sono caricati: {errore}": "Tes tournois ne se sont pas chargés : {errore}",
+  "Le sedi non si sono caricate: {errore}": "Les lieux ne se sont pas chargés : {errore}",
+  "Le tue liste non si sono caricate: puoi iscriverti lo stesso e mandarla dopo.": "Tes listes ne se sont pas chargées : tu peux quand même t'inscrire et l'envoyer plus tard."
 }

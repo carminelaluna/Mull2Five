@@ -60,6 +60,7 @@ from backend.app.security import (
     verify_reset_token,
 )
 from backend.app.services import google_login
+from backend.app.services.audit import forget_names
 from backend.app.services.email import Sender, send_email
 from backend.app.services.email_confirmation import greeting, mark_confirmed, send_confirmation
 from backend.app.services.registrations import leave_tournaments
@@ -456,6 +457,9 @@ def export_my_data(
     }
 
 
+DELETED_NAME = "Utente eliminato"
+
+
 @router.delete("/me", status_code=200)
 def delete_my_account(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
@@ -465,6 +469,9 @@ def delete_my_account(
     # I profili dei minori gestiti se ne vanno con l'account del genitore.
     profiles = db.scalars(select(User).where(User.guardian_id == user.id)).all()
     people = [user.id, *(p.id for p in profiles)]
+    # I registri dei tornei lo nominano ("Nome Cognome: 1 bye"). Prima di lasciarli:
+    # un'iscrizione in calendario può sparire, e il torneo non si troverebbe più.
+    forget_names([user, *profiles], DELETED_NAME, db)
     # Prima i tornei in calendario, finché l'account è ancora il suo: il posto
     # torna agli altri e chi ha pagato chiede il rimborso.
     leave_tournaments(people, db)
@@ -490,10 +497,10 @@ def delete_my_account(
     leave_stores(user, db)
     for profile in profiles:
         profile.email = f"deleted-{profile.id}@anon.invalid"
-        profile.display_name = "Utente eliminato"
+        profile.display_name = DELETED_NAME
         profile.is_active = False
     user.email = f"deleted-{user.id}@anon.invalid"
-    user.display_name = "Utente eliminato"
+    user.display_name = DELETED_NAME
     user.password_hash = None
     user.email_confirmed_at = None
     user.is_active = False

@@ -71,6 +71,7 @@ from backend.app.services.pairings import (
     bracket_is_over,
     bracket_matches_results,
     calculate_standings,
+    close_open_reports,
     create_round_for_tournament,
     eligible_registrations,
     ensure_allowed_score,
@@ -509,6 +510,7 @@ def report_result(
         if not pairing.player_b_registration_id:
             raise HTTPException(status_code=409, detail="Il risultato di un bye è automatico")
         ensure_allowed_score(payload, pairing, db)
+        close_open_reports(pairing.id, db)   # ne resta aperta una sola: questa
         db.add(PairingResultReport(
             pairing_id=pairing.id,
             reported_by_user_id=user.id,
@@ -563,12 +565,8 @@ def confirm_staff_report(
         pairing,
         PairingResultIn(match_wins_a=report.match_wins_a, match_wins_b=report.match_wins_b,
                         draws=report.draws),
-        db,
+        db, confirmed=report,
     )
-    report.status = ResultReportStatus.CONFIRMED
-    report.resolved_at = datetime.now(UTC)
-    db.add(report)
-    db.commit()
     db.refresh(pairing.round)
     _invalidate_round_caches(tournament_id)
     return round_out(pairing.round, latest_result_reports(tournament_id, db))
@@ -634,6 +632,7 @@ def correct_pairing_result(
     pairing.draws = payload.draws
     pairing.result = "A" if payload.match_wins_a > payload.match_wins_b else ("B" if payload.match_wins_b > payload.match_wins_a else "D")
     new = f"{payload.match_wins_a}-{payload.match_wins_b}"
+    close_open_reports(pairing.id, db)
     _mark_outdated_round(pairing, old_result, old, db)
     write_audit(db, tournament_id, organizer.id, "correct_result",
                  f"Tavolo {pairing.table_number} round {pairing.round.number}: {old} → {new}")
@@ -704,7 +703,7 @@ def regenerate_round(
     db.delete(latest)
     db.flush()
     db.expire(tournament, ["rounds"])
-    result = create_round_for_tournament(tournament, db)
+    result = create_round_for_tournament(tournament, db, seated=set(before))
     if round_format:
         db.get(Round, result.id).format = result.format = round_format
         db.commit()
@@ -810,6 +809,9 @@ def report_player_result(
         existing.match_wins_a = payload.match_wins_a
         existing.match_wins_b = payload.match_wins_b
         existing.draws = payload.draws
+        # Dopo un rifiuto la proposta corretta torna da confermare.
+        existing.status = ResultReportStatus.PENDING
+        existing.note, existing.resolved_at = "", None
         existing.created_at = datetime.now(UTC)
         db.add(existing)
     else:
@@ -855,12 +857,8 @@ def confirm_player_result(
             match_wins_b=report.match_wins_b,
             draws=report.draws,
         ),
-        db,
+        db, confirmed=report,
     )
-    report.status = ResultReportStatus.CONFIRMED
-    report.resolved_at = datetime.now(UTC)
-    db.add(report)
-    db.commit()
     db.refresh(pairing.round)
     _invalidate_round_caches(tournament_id)
     return round_out(pairing.round, latest_result_reports(tournament_id, db))
@@ -1153,7 +1151,8 @@ def latest_result_reports(tournament_id: int, db: Session) -> dict[int, dict]:
         select(PairingResultReport)
         .join(Pairing)
         .join(Round)
-        .where(Round.tournament_id == tournament_id)
+        .where(Round.tournament_id == tournament_id,
+               PairingResultReport.status != ResultReportStatus.SUPERSEDED)
         .options(
             selectinload(PairingResultReport.reporter).selectinload(Registration.player),
         )

@@ -36,11 +36,13 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
   fa lo stesso dalla 2.1.0.
 - **Avvia torneo** dice chi resterebbe fuori e perché, e chiede conferma. Pagamento,
   check-in e lista contano per entrare: chi ha già avuto un tavolo resta negli
-  abbinamenti anche se poi la sua lista non è più valida.
+  abbinamenti anche se poi la sua lista non è più valida o se chiede un rimborso
+  (dal 22/12/2026). Dai tavoli si esce solo con il ritiro.
 - **↩ Riapri torneo** — solo per l'organizzatore, su un torneo chiuso: torna in corso
   con i turni e i risultati di prima, e le liste dei mazzi tornano private finché
   non lo si richiude (dal 15/12/2026; nell'app dalla 2.1.0). A torneo chiuso un risultato
-  lo corregge solo l'organizzatore, e la correzione finisce nel registro.
+  lo corregge solo l'organizzatore, e la correzione finisce nel registro. Check-in,
+  ritiri, tavoli fissi e liste già consegnate non si cambiano più: prima si riapre.
 - **Se la rete cade** la Regia tiene gli ultimi dati, dice di che ora sono e riprova
   da sola ogni quattro secondi.
 
@@ -152,6 +154,9 @@ match resta scritto nel turno dopo: lì si usa **🚫 non presentato**.
 
 ## Come si abbina un turno
 
+Il sorteggio parte da un numero segreto del torneo (`draw_seed`, dal 22/12/2026):
+rifatto uguale dà gli stessi tavoli, ma da fuori non si può calcolare prima.
+
 In svizzera, dal 03/12/2026 (`services/swiss.py`), le regole in ordine sono:
 
 1. nessuno rigioca contro lo stesso avversario, se si può evitare;
@@ -213,6 +218,9 @@ subito in classifica: il tavolo mostra "Proposto 2 – 1" e resta lì finché ch
 tiene il tabellone preme **Conferma**. Chi ha proposto non può confermare da
 solo. Se nello staff non c'è nessuno scorekeeper non cambia niente: i judge
 scrivono direttamente.
+
+Su un tavolo vale **una proposta alla volta**: una nuova sostituisce quella di prima,
+e quando il risultato è scritto le proposte rimaste non si possono più confermare.
 
 ## Chi può fare cosa
 

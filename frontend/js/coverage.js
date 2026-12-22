@@ -12,6 +12,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, esc, fmtDate, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
+import { orWhenMissing } from './load-failed.js';
 import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
 const $ = (s) => document.querySelector(s);
@@ -265,7 +266,7 @@ async function load() {
     return;
   }
   // Il metagame può mancare (archetipi non compilati): la scheda regge lo stesso.
-  const meta = await apiGet(`/tournaments/${tid}/public-meta`).catch(() => []);
+  const meta = await apiGet(`/tournaments/${tid}/public-meta`).catch(orWhenMissing([]));
 
   _data = {
     name: results.name,

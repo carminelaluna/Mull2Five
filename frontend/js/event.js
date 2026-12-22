@@ -6,6 +6,7 @@ import { capital, whenText } from './when.js';
 import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js';
 import { earlyBirdOn, feeNow, fmtDate, fmtMoney, toast, updateAuthNav, placeLabel } from './catalog.js';
 import { busy } from './form-state.js';
+import { orWhenMissing, showFailure } from './load-failed.js';
 import { decksFor, deckOptions, deckSegments, withRenamed } from './saved-decks.js';
 import { showResults } from './results.js';
 import { apiRequest, getSession } from './session.js';
@@ -91,7 +92,7 @@ async function loadEvent() {
     // La lista completa iscritti è riservata all'organizzatore: per il giocatore
     // usiamo il conteggio pubblico (registered_players) e la sua iscrizione.
     const myReg = session
-      ? await apiFetch(`/tournaments/${tid}/my-registration`).catch(() => null)
+      ? await apiFetch(`/tournaments/${tid}/my-registration`).catch(orWhenMissing(null))
       : null;
     const spots  = Math.max(t.capacity - (t.registered_players || 0), 0);
     // Chi ha annullato prima dell'inizio può iscriversi di nuovo.
@@ -224,20 +225,31 @@ async function loadEvent() {
         const handles = await apiFetch('/auth/me/handles').catch(() => ({}));
         document.querySelector('#regHandle').value = handles[platform.code] || '';
       }
-      // Chi gestisce i profili dei figli sceglie chi iscrive (X-Act-As vuota: l'account).
-      const profiles = await apiFetch('/auth/me/profiles', { headers: { 'X-Act-As': '' } }).catch(() => []);
+      // Quello che cambia l'iscrizione deve esserci tutto: senza le domande
+      // dell'organizzatore, i profili dei figli o i modi di pagare ci si iscriveva
+      // lo stesso, nel modo sbagliato.
+      let profiles, fields, online;
+      try {
+        [profiles, fields, { online }] = await Promise.all([
+          // I profili dei figli: si sceglie chi si iscrive (X-Act-As vuota: l'account).
+          apiFetch('/auth/me/profiles', { headers: { 'X-Act-As': '' } }),
+          apiFetch(`/tournaments/${t.id}/fields`),
+          apiFetch('/payments/options'),
+        ]);
+      } catch (err) {
+        toast(tr('Il modulo non si è caricato: {errore}', { errore: err.message }), 6000);
+        return;
+      }
       const acting = actingAs();
       document.querySelector('#regWhoWrap').style.display = profiles.length ? '' : 'none';
       document.querySelector('#regWho').innerHTML = `<option value="">${esc(tr('Me stesso'))}</option>`
         + profiles.map((p) => `<option value="${p.id}"${acting?.id === p.id ? ' selected' : ''}>${esc(p.display_name)}</option>`).join('');
       // Le domande in più che l'organizzatore ha messo al torneo.
-      const fields = await apiFetch(`/tournaments/${t.id}/fields`).catch(() => []);
       document.querySelector('#regFields').innerHTML = fields.map(fieldInput).join('');
       await fillRegDecks(t);
       // Su un torneo gratuito un campo "codice sconto" è solo una domanda in più.
       document.querySelector('#regDiscountWrap').style.display = feeNow(t) ? '' : 'none';
       // Come si paga: solo i modi che il torneo accetta. Gratis, niente da scegliere.
-      const { online } = await apiFetch('/payments/options').catch(() => ({ online: false }));
       // In lista d'attesa non si paga: lo si farà se il posto arriva.
       const methods = feeNow(t) && !full ? paymentMethods(t, online) : [];
       document.querySelector('#regPaymentWrap').style.display = methods.length ? '' : 'none';
@@ -267,7 +279,7 @@ async function loadEvent() {
     }
 
   } catch (err) {
-    document.querySelector('#eventDetail').innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+    showFailure(document.querySelector('#eventDetail'), err, loadEvent);
   }
 }
 
@@ -367,9 +379,16 @@ async function sendPicked(box, t, headers = {}) {
 async function fillRegDecks(t) {
   const box = document.querySelector('#regDecks');
   const who = document.querySelector('#regWho')?.value || '';
-  _decks = t.decklist_required && !t.decklist_locked
-    ? decksFor(await apiFetch('/decks', { headers: { 'X-Act-As': who } }).catch(() => []), { game: t.game })
-    : [];
+  try {
+    _decks = t.decklist_required && !t.decklist_locked
+      ? decksFor(await apiFetch('/decks', { headers: { 'X-Act-As': who } }), { game: t.game })
+      : [];
+  } catch {
+    _decks = [];
+    box.style.display = '';
+    box.innerHTML = `<p class="muted-text" style="margin:0">${esc(tr('Le tue liste non si sono caricate: puoi iscriverti lo stesso e mandarla dopo.'))}</p>`;
+    return;
+  }
   box.style.display = _decks.length ? '' : 'none';
   box.innerHTML = _decks.length
     ? deckPickers(t, tr('Nessuna, la carico dopo'))
@@ -402,8 +421,10 @@ async function openDeckSend(t, reg) {
   box.innerHTML = `<p class="muted-text" style="margin:0">${esc(tr('Caricamento…'))}</p>`;
   submit.disabled = true;
   submit.style.display = '';
-  document.querySelector('#deckSendDialog').showModal();
-  _decks = decksFor(await apiFetch('/decks').catch(() => []), { game: t.game });
+  if (!document.querySelector('#deckSendDialog').open) document.querySelector('#deckSendDialog').showModal();
+  try {
+    _decks = decksFor(await apiFetch('/decks'), { game: t.game });
+  } catch (err) { showFailure(box, err, () => openDeckSend(t, reg)); return; }
   box.innerHTML = _decks.length
     ? deckPickers(t, tr('— Scegli una lista —'), new Set(reg.decklist_formats || []))
     : `<p class="muted-text" style="margin:0">${esc(tr('Non hai ancora liste salvate.'))}
