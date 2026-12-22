@@ -18,6 +18,8 @@ const BACKEND = process.platform === 'win32'
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
+  // Una prova alla volta: il database è un file SQLite solo per tutte.
+  workers: 1,
   retries: 1,
   reporter: 'html',
 

@@ -614,6 +614,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
      si aggiornano per conto loro e la schermata si ridisegna quando arrivano. */
   let derivedPending = null;
   function refreshDerived() {
+    if (!alive) return;
     clearTimeout(derivedPending);
     derivedPending = setTimeout(async () => {
       const [s, b] = await Promise.all([
@@ -627,6 +628,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   }
 
   function render() {
+    if (!alive) return;   // la risposta è arrivata dopo che si è cambiata scheda
     const round = activeRound();
     const tabs = el('tabs');
     tabs.innerHTML = rounds.map((r) =>
@@ -844,6 +846,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     tournamentId: tid,
     destroy() {
       alive = false;
+      clearTimeout(derivedPending);
       host.querySelector('.dc-dialog')?.close();
       host.querySelector('.hand-dialog')?.close();
       clearInterval(poll);

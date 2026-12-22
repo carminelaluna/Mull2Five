@@ -47,6 +47,20 @@ describe('la Regia', () => {
     await vi.waitFor(() => expect(offline().style.display).toBe('none'));
   });
 
+  it('cambiata scheda subito dopo un risultato, non si disegna più', async () => {
+    const { host } = await regia();
+    const menu = host.querySelector('select[data-action="result"]');
+    menu.value = '2-0';
+    menu.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url).endsWith('/result'))).toBe(true));
+    view.destroy();
+    fetch.mockClear();
+    // La classifica si rilegge poco più di mezzo secondo dopo il risultato.
+    await new Promise((resolve) => { setTimeout(resolve, 800); });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(host.innerHTML).toBe('');
+  });
+
   it('non ridisegna il menu del risultato mentre lo si usa', async () => {
     const { host, net } = await regia();
     const menu = host.querySelector('select[data-action="result"]');

@@ -497,3 +497,17 @@ stato tolto. Nel back-office le righe si impilano: `people` per persone, tappe, 
 `slim` per classifiche e incassi, `players` per gli iscritti, che hanno sette colonne (fino a 1000px).
 L'intestazione sparisce, quindi il nome della colonna sta in `data-label`. Scorre ancora, apposta, solo
 la griglia dei matchup.
+
+## Trenta persone insieme, e il back-office nel browser (23/12/2026)
+
+- `tests/test_thirty_players.py`, solo su PostgreSQL: un server vero con 5 connessioni al database
+  (più 5), come in produzione, e i limiti di richieste accesi con un indirizzo solo, come il Wi-Fi di
+  un negozio. Trenta persone si registrano, si iscrivono a 28 posti, fanno il check-in, guardano il
+  tavolo e scrivono i risultati, ogni volta tutte nello stesso istante. Non misura i tempi: cadrebbe a
+  caso su un computer carico.
+- `frontend/e2e/back-office.spec.js`: la giornata di un organizzatore, la correzione di un risultato,
+  annunci e impostazioni, e i pulsanti dentro lo schermo da telefono. Le prove nel browser girano una
+  alla volta (`workers: 1`), perché il database è un file SQLite solo.
+- La prima ha trovato un errore: cambiando scheda subito dopo un risultato, la Regia si ridisegnava
+  su una pagina che non c'era più. Chi disegna dopo un'attesa guarda `alive`.
+- I test del sito hanno 20 secondi, non 5: il primo di un file ne carica tutti i moduli.

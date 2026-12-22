@@ -4,9 +4,7 @@
  * contro il backend FastAPI (vedi webServer in playwright.config.js).
  */
 import { test, expect } from '@playwright/test';
-
-const TOKEN_KEY = 'mull2five-jwt-v1';
-const uniqueEmail = () => `e2e_${Date.now()}_${Math.floor(Math.random() * 1e4)}@test.it`;
+import { TOKEN_KEY, clean, loginAsOrganizer, uniqueEmail } from './helpers.js';
 
 /* Registra un account nuovo dal modulo, come farebbe una persona: età minima
    e termini vanno spuntati, altrimenti il modulo si ferma con l'errore sul campo. */
@@ -23,28 +21,7 @@ async function register(page, { name, email, role = 'player' }) {
   await page.click('#formRegister button[type="submit"]');
 }
 
-/* Un organizzatore con il negozio già aperto, fatto dall'API, che entra dal login. */
-async function loginAsOrganizer(page, name) {
-  const email = uniqueEmail();
-  const created = await page.request.post('/api/auth/register', {
-    data: { display_name: name, email, password: 'password123', role: 'organizer', age_confirmed: true, terms_accepted: true },
-  });
-  expect(created.status()).toBe(201);
-  const opened = await page.request.post('/api/organizations/mine', {
-    headers: { Authorization: `Bearer ${(await created.json()).access_token}` }, data: { name: `Negozio di ${name}` },
-  });
-  expect(opened.status()).toBe(201);
-  await page.goto('/login.html');
-  await page.fill('#loginEmail', email);
-  await page.fill('#loginPassword', 'password123');
-  await page.click('#formLogin button[type="submit"]');
-}
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/index.html');
-  // L'avviso privacy si chiude una volta: qui è già chiuso, così non copre i pulsanti.
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('mull2five-privacy-notice-v1', '1'); });
-});
+test.beforeEach(({ page }) => clean(page));
 
 test('home pubblica: solo giocare e metagame, e i tornei arrivano', async ({ page }) => {
   await page.goto('/index.html');
