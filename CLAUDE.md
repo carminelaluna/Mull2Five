@@ -130,7 +130,7 @@ critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
   i tornei, quello aperto e `render` li prende da qui, dove li mette `setOffice`.
 
 ESLint sul frontend, Alembic sullo schema. Test: 1125 backend (SQLite e
-PostgreSQL), 214 frontend, 47 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
+PostgreSQL), 214 frontend, 51 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.
 
 Il 5 ottobre 2026 sono state chiuse le ultime idee in coda al TODO: promemoria
@@ -397,7 +397,7 @@ Sempre il 15 dicembre, **le partite che mancano alla fine del turno** ("Partite 
 gioco: 3 su 8") in Regia, sugli schermi in sala, nelle Iscrizioni e nell'app: il conto è
 `js/tables-left.js`, `Round.tablesLeft` nell'app, `matches_left` in `public-display`. Un bye
 non conta, un risultato solo proposto sì. `public-display` dà turno, timer e conto anche con
-gli abbinamenti privati, mai i nomi. L'app è alla **2.2.2** (`versionCode` 7; note di
+gli abbinamenti privati, mai i nomi. L'app è alla **2.2.3** (`versionCode` 8; note di
 rilascio in `android/play/scheda.md`); dalla 2.2.0 le liste con le immagini delle carte
 (`ui/DeckView.kt`) e il link a Scryfall, che il server dà in `url` di `/api/cards/lookup`.
 **EventLink non si automatizza** senza il permesso di Wizards: il perché è in `TODO.md`.

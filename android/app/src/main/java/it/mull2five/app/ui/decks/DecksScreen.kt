@@ -316,8 +316,8 @@ class DeckEditorViewModel(private val c: AppContainer, id: Int) : ViewModel() {
             messageIsError = true
             return
         }
-        viewModelScope.launch {
-            targets = c.attempt { c.api.myRegistrations() }.getOrDefault(emptyList()).filter { (t, r) ->
+        act {
+            targets = c.api.myRegistrations().filter { (t, r) ->
                 t.status == "published" && !t.decklistLocked && !r.dropped && t.game == game
             }
         }

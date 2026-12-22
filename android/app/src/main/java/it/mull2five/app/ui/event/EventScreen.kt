@@ -99,6 +99,24 @@ data class RegisterForm(
     val handle: String,
 )
 
+/**
+ * Prepara il modulo. Le domande dell'organizzatore e i modi di pagare devono
+ * arrivare: senza, ci si iscriverebbe senza rispondere, e l'errore risale. L'ID e
+ * il nome in gioco riempiono solo i campi: se mancano, si scrivono a mano.
+ */
+internal suspend fun registerForm(
+    t: Tournament,
+    fields: suspend () -> List<RegistrationField>,
+    online: suspend () -> Boolean,
+    publisherId: suspend () -> String?,
+    handle: suspend () -> String?,
+) = RegisterForm(
+    fields = fields(),
+    methods = if (t.entryFeeNowCents > 0) t.paymentMethods(online()) else emptyList(),
+    publisherId = publisherId().orEmpty(),
+    handle = if (t.isOnline) handle().orEmpty() else "",
+)
+
 /** La pagina di un torneo (event.html): cosa, dove, quanto, e l'iscrizione. */
 class EventViewModel(private val c: AppContainer, private val id: Int, openRegistration: Boolean) : ViewModel() {
     var state by mutableStateOf<Load<EventData>>(Load.Loading)
@@ -106,6 +124,10 @@ class EventViewModel(private val c: AppContainer, private val id: Int, openRegis
     var form by mutableStateOf<RegisterForm?>(null)
         private set
     var preparing by mutableStateOf(false)
+        private set
+
+    /** Perché il modulo non si è aperto: si riprova dal pulsante "Iscriviti". */
+    var prepareError by mutableStateOf<String?>(null)
         private set
     var submitting by mutableStateOf(false)
         private set
@@ -167,19 +189,18 @@ class EventViewModel(private val c: AppContainer, private val id: Int, openRegis
         if (preparing) return
         preparing = true
         notice = null
+        prepareError = null
         viewModelScope.launch {
-            // Come event.js: quello che manca si salta, l'iscrizione resta possibile.
-            val fields = c.attempt { c.api.fields(id) }.getOrDefault(emptyList())
-            val online = c.attempt { c.api.paymentOptions() }.getOrNull()?.online ?: false
-            val ids = c.attempt { c.api.publisherIds() }.getOrDefault(emptyMap())
-            val handles = if (t.isOnline) c.attempt { c.api.handles() }.getOrDefault(emptyMap()) else emptyMap()
-            formError = null
-            form = RegisterForm(
-                fields = fields,
-                methods = if (t.entryFeeNowCents > 0) t.paymentMethods(online) else emptyList(),
-                publisherId = ids[t.game].orEmpty(),
-                handle = handles[t.onlinePlatform].orEmpty(),
-            )
+            c.attempt {
+                registerForm(
+                    t,
+                    fields = { c.api.fields(id) },
+                    online = { c.api.paymentOptions().online },
+                    publisherId = { c.attempt { c.api.publisherIds() }.getOrNull()?.get(t.game) },
+                    handle = { c.attempt { c.api.handles() }.getOrNull()?.get(t.onlinePlatform) },
+                )
+            }.onSuccess { formError = null; form = it }
+                .onFailure { prepareError = c.messageOf(it) }
             preparing = false
         }
     }
@@ -391,6 +412,9 @@ private fun EventBody(
 
         Spacer(Modifier.height(16.dp))
         Action(data, vm, onLogin, onOpenMine)
+        vm.prepareError?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp))
+        }
         vm.notice?.let {
             Text(it.asString(), color = Brand.Green, modifier = Modifier.padding(top = 12.dp))
         }

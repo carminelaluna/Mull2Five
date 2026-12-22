@@ -210,16 +210,16 @@ class MyTournamentViewModel(private val c: AppContainer, private val id: Int) : 
 
     fun setGameHandle(value: String) = act(R.string.mine_updated) { c.api.setGameHandle(id, value.trim()) }
 
-    fun openDecks(t: Tournament, hasDeck: Boolean) {
-        viewModelScope.launch {
-            // In modifica si riparte dalla lista già consegnata, non da un foglio bianco.
-            val sent = if (hasDeck) {
-                t.decklistFormats.associateWith { format -> c.attempt { c.api.submittedDeck(id, format) }.getOrNull() }
-            } else emptyMap()
-            currentDecks = sent.mapValues { it.value?.rawText.orEmpty() }
-            currentName = sent.values.firstNotNullOfOrNull { it?.archetype }.orEmpty()
-            decks = c.attempt { c.api.decks() }.getOrDefault(emptyList()).filter { it.game == t.game }
-        }
+    /**
+     * In modifica si riparte dalla lista già consegnata. Se non si carica il foglio
+     * non si apre: bianco, inviandolo si perderebbe quella di prima.
+     */
+    fun openDecks(t: Tournament, hasDeck: Boolean) = act {
+        val sent = if (hasDeck) t.decklistFormats.associateWith { c.api.submittedDeck(id, it) } else emptyMap()
+        val saved = c.api.decks().filter { it.game == t.game }
+        currentDecks = sent.mapValues { it.value?.rawText.orEmpty() }
+        currentName = sent.values.firstNotNullOfOrNull { it?.archetype }.orEmpty()
+        decks = saved
     }
 
     suspend fun deckNames(game: String, format: String): List<String> =

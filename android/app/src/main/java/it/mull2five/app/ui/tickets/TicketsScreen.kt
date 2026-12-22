@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -260,6 +261,10 @@ class NewTicketViewModel(private val c: AppContainer, profileRequest: Boolean) :
     var body by mutableStateOf("")
     var tournaments by mutableStateOf<List<Tournament>>(emptyList())
         private set
+
+    /** I propri tornei non sono arrivati: senza dirlo, si potrebbe scrivere solo al sito. */
+    var loadError by mutableStateOf<UiText?>(null)
+        private set
     var busy by mutableStateOf(false)
         private set
     var error by mutableStateOf<UiText?>(null)
@@ -269,16 +274,20 @@ class NewTicketViewModel(private val c: AppContainer, profileRequest: Boolean) :
     val created = _created.receiveAsFlow()
 
     init {
-        if (!profileRequest) {
-            // Come tickets.js: si scrive all'organizzatore di un torneo a cui si è iscritti, o al sito.
-            viewModelScope.launch {
-                tournaments = c.attempt { c.api.myRegistrations() }.getOrDefault(emptyList())
-                    .map { it.tournament }.sortedByDescending { it.startsOn }
+        if (!profileRequest) loadTournaments()
+    }
+
+    /** Come tickets.js: si scrive all'organizzatore di un torneo a cui si è iscritti, o al sito. */
+    fun loadTournaments() {
+        loadError = null
+        viewModelScope.launch {
+            c.attempt { c.api.myRegistrations() }.onSuccess { mine ->
+                tournaments = mine.map { it.tournament }.sortedByDescending { it.startsOn }
                 if (tournaments.isNotEmpty()) {
                     scope = "organizer"
                     tournament = tournaments.first()
                 }
-            }
+            }.onFailure { loadError = UiText.Raw(c.messageOf(it)) }
         }
     }
 
@@ -326,6 +335,10 @@ fun NewTicketScreen(profileRequest: Boolean, onBack: () -> Unit, onCreated: (Int
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(stringResource(R.string.ticket_to), style = MaterialTheme.typography.labelLarge)
+            vm.loadError?.let {
+                Notice(it, isError = true)
+                OutlinedButton(onClick = vm::loadTournaments) { Text(stringResource(R.string.retry)) }
+            }
             if (vm.tournaments.isNotEmpty()) {
                 Choice(stringResource(R.string.ticket_scope_organizer), selected = vm.scope == "organizer") { vm.scope = "organizer" }
             }

@@ -30,7 +30,8 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   **manifestazione**, al **negozio** e al **circuito**, "Classifica e
   risultati" da quando è partito, e **l'iscrizione**: Wizards Account o nome
   in gioco se il gioco li vuole, le domande dell'organizzatore, il codice
-  sconto e il modo di pagare. Il pagamento online apre Stripe o PayPal in una
+  sconto e il modo di pagare. Se le domande non si caricano il modulo non si
+  apre e lo dice (dalla 2.2.3), così nessuno si iscrive senza rispondere. Il pagamento online apre Stripe o PayPal in una
   scheda di Chrome dentro l'app; tornati, la pagina si ricarica da sola.
 - **Scopri** — i **negozi** (cerca, vicino a me, Premium) con la loro pagina:
   sedi, tornei in programma e giocati; i **circuiti** con regole, classifica e

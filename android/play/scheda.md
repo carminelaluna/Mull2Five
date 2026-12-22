@@ -178,6 +178,26 @@ Tutte **no**.
 Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
 massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 
+### 2.2.3 (versionCode 8)
+
+```
+<it-IT>
+• Se la connessione cade mentre ti iscrivi o cambi la lista, l'app te lo dice e puoi riprovare: niente domande saltate, niente lista persa.
+</it-IT>
+<en-US>
+• If the connection drops while you register or change your decklist, the app tells you and you can try again: no skipped questions, no lost list.
+</en-US>
+<es-ES>
+• Si se corta la conexión mientras te inscribes o cambias la lista, la app te avisa y puedes reintentar: sin preguntas saltadas ni listas perdidas.
+</es-ES>
+<fr-FR>
+• Si la connexion se coupe pendant votre inscription ou la modification de votre liste, l'app vous le dit et vous pouvez réessayer : aucune question sautée, aucune liste perdue.
+</fr-FR>
+<de-DE>
+• Wenn die Verbindung beim Anmelden oder Ändern der Liste abbricht, sagt es die App und du kannst es erneut versuchen: keine übersprungenen Fragen, keine verlorene Liste.
+</de-DE>
+```
+
 ### 2.2.2 (versionCode 7)
 
 ```
