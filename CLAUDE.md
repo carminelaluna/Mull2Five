@@ -32,6 +32,7 @@ wsl bash -lc 'cd "/mnt/c/Users/Zero/Documents/Project/Tournament Organizer" && .
   `npx vite build`.
 - **Mai modificare i file mentre pytest gira**, e sappi che fermare il task
   Windows non ferma il pytest dentro WSL.
+- **Dopo ogni modifica**, lo schemino dei file e di cosa provare a mano: @AGENTS.md
 
 ## Come funziona il sito
 
