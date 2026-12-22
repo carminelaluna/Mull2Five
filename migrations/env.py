@@ -26,6 +26,18 @@ if config.config_file_name is not None and config.attributes.get("connection") i
 config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 target_metadata = Base.metadata
 
+# Colonne che il codice non usa più e il database ha ancora. Si tolgono in due
+# pubblicazioni: prima il codice, poi la migrazione, perché durante il deploy la
+# versione vecchia le legge ancora. La migrazione che le toglie svuota anche qui.
+RETIRED_COLUMNS = frozenset({
+    ("tournaments", "early_bird_cents"), ("tournaments", "early_bird_until"),    # dal 22/12/2026
+})
+
+
+def still_compared(obj, name, type_, reflected, compare_to) -> bool:
+    """Il confronto con i modelli (`alembic check`) salta solo le colonne ritirate."""
+    return not (type_ == "column" and reflected and (obj.table.name, name) in RETIRED_COLUMNS)
+
 
 def non_aspettare_i_lock(connection) -> None:
     """Un `ALTER TABLE` che non ottiene il lock deve fallire, non appendersi.
@@ -49,7 +61,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        compare_type=True,
+        compare_type=True, include_object=still_compared,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -60,7 +72,7 @@ def run_migrations_online() -> None:
     connection = config.attributes.get("connection", None)
     if connection is not None:
         context.configure(connection=connection, target_metadata=target_metadata, compare_type=True,
-                          render_as_batch=connection.dialect.name == "sqlite")
+                          include_object=still_compared, render_as_batch=connection.dialect.name == "sqlite")
         with context.begin_transaction():
             non_aspettare_i_lock(connection)
             context.run_migrations()
@@ -74,7 +86,7 @@ def run_migrations_online() -> None:
     with engine.connect() as conn:
         # SQLite non sa cambiare una colonna al volo: batch mode riscrive la tabella.
         context.configure(connection=conn, target_metadata=target_metadata, compare_type=True,
-                          render_as_batch=conn.dialect.name == "sqlite")
+                          include_object=still_compared, render_as_batch=conn.dialect.name == "sqlite")
         with context.begin_transaction():
             non_aspettare_i_lock(conn)
             context.run_migrations()

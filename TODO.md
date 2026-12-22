@@ -370,7 +370,8 @@ Erano le vecchie note di sviluppo (`suggestions.md`). Tutte in piedi, con i test
 - [x] Early bird: fatto e poi tolto del tutto il 22/12/2026, non serve. Resta da fare
       una migrazione che toglie `tournaments.early_bird_cents` e `early_bird_until`:
       va in una pubblicazione successiva, perché durante il deploy la versione vecchia
-      le legge ancora.
+      le legge ancora. La stessa migrazione svuota
+      `RETIRED_COLUMNS` in `migrations/env.py`.
 - [x] Codici sconto: per torneo, percentuale o importo, con scadenza e numero di usi.
       Si scrivono all'iscrizione e restano attaccati all'iscritto, quindi ritirare un
       codice non cambia il prezzo a chi l'ha già usato (si chiude, non si cancella).
