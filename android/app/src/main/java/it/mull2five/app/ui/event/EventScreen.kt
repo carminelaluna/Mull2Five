@@ -353,11 +353,6 @@ private fun EventBody(
                 InfoRow(
                     Icons.Filled.ShoppingCart,
                     feeText(t),
-                    detail = if (t.earlyBirdOn) stringResource(
-                        R.string.event_early_bird,
-                        Formats.date(t.earlyBirdUntil.orEmpty()),
-                        Formats.money(t.entryFeeCents, t.currency),
-                    ) else null,
                 )
                 InfoRow(
                     Icons.Filled.Person,

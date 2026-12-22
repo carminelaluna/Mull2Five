@@ -609,12 +609,6 @@ class Tournament(Base):
     start_time: Mapped[str | None] = mapped_column(String(5), nullable=True)  # "HH:MM"
     capacity: Mapped[int] = mapped_column(Integer)
     entry_fee_cents: Mapped[int] = mapped_column(Integer, default=0)
-    # Early bird: quota ridotta per chi si iscrive entro una certa data (quel
-    # giorno compreso). Nulle tutt'e due = nessuno sconto. Quanto si paga adesso
-    # lo dice entry_fee_now() in services/payments.py: è l'unico posto, perché un
-    # importo calcolato in due modi finisce per divergere proprio sul pagamento.
-    early_bird_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    early_bird_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     currency: Mapped[str] = mapped_column(String(3), default="EUR")
     status: Mapped[str] = mapped_column(String(32), default=TournamentStatus.DRAFT)
     structure: Mapped[str] = mapped_column(String(32), default=TournamentStructure.SWISS)

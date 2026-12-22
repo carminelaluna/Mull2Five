@@ -6,7 +6,7 @@
  * me" torna dal server, perché le distanze le calcola lui.
  */
 import {
-  FORMATS, apiGet, askPosition, earlyBirdOn, esc, feeNow, fmtMoney, forgetPosition, savedPosition, seatsText, typeLabel,
+  FORMATS, apiGet, askPosition, esc, feeNow, fmtMoney, forgetPosition, savedPosition, seatsText, typeLabel,
 } from './catalog.js';
 import { matching, dayText, firstWindow, latest, sentence, whenText, whereText, word } from './home-text.js';
 import { t as tr } from './i18n.js';
@@ -78,7 +78,6 @@ function row(t) {
       <span class="ev-seats${!inside && free <= 5 ? ' few' : ''}">${esc(inside ? tr('Sei iscritto') : seatsText(t))}</span>
       <span class="ev-fee">${esc(fee)}</span>${ARROW}</summary>
     <div class="ev-more"><span>${esc(t.format)}, ${esc(tr(typeLabel(t.event_type)))}</span>
-      ${earlyBirdOn(t) ? `<span>${esc(tr('Poi {prezzo}', { prezzo: fmtMoney(t.entry_fee_cents) }))}</span>` : ''}
       <span class="ev-act"><a class="btn quiet" href="event.html?id=${ref}">${esc(tr('Dettagli'))}</a>${act}</span></div></details>`;
 }
 

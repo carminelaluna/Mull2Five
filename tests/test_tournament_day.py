@@ -261,11 +261,12 @@ def test_the_income_report_sums_what_was_paid(client, org, players, db_session):
     assert (row["paid_count"], row["revenue_cents"]) == (1, 1200)
 
 
-def test_the_fee_cannot_go_under_the_early_bird(client, org):
-    tid = _tournament(client, org, entry_fee_cents=2000, early_bird_cents=1500,
-                      early_bird_until=str(local_today() + timedelta(days=2)))
-    assert client.patch(f"/api/tournaments/{tid}", headers=org, json={"entry_fee_cents": 1000}).status_code == 422
-    assert client.patch(f"/api/tournaments/{tid}", headers=org, json={"entry_fee_cents": 1800}).status_code == 200
+def test_the_installed_app_reads_the_same_fee(client, org):
+    """L'app legge il prezzo da `entry_fee_now_cents`: senza, ogni torneo sembrerebbe gratis."""
+    tid = _tournament(client, org, entry_fee_cents=2000)
+    client.patch(f"/api/tournaments/{tid}", headers=org, json={"entry_fee_cents": 1800})
+    seen = client.get(f"/api/tournaments/{tid}").json()
+    assert (seen["entry_fee_cents"], seen["entry_fee_now_cents"]) == (1800, 1800)
 
 
 def test_a_bye_is_not_a_win_for_the_deck(client, org, players, db_session):

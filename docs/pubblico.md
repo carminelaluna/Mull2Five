@@ -138,10 +138,7 @@ posto torna libero e la pagina dice perché. Chi preme **Paga** una seconda volt
 chiude la pagina Stripe di prima; chi ha già pagato, o ha un rimborso, non paga di
 nuovo.
 
-La quota scritta sul pulsante è quella di adesso: se il negozio ha messo una
-quota **early bird**, fino a quella data si paga meno, e la pagina lo dice con
-la data e il prezzo pieno accanto. Conta il giorno in cui si paga: chi si
-iscrive in tempo e paga al banco dopo quella data paga la quota piena. Chi ha
+La quota è una sola, quella scritta sul pulsante. Chi ha
 un **codice sconto** lo scrive nel modulo d'iscrizione: un codice scaduto,
 esaurito o di un altro torneo blocca l'iscrizione subito, invece di far credere
 a uno sconto che al banco non c'è. Da lì in poi quel prezzo è suo, anche se
@@ -204,8 +201,8 @@ per "Esci da tutti i dispositivi".
 `my-registrations.html`, la scheda Iscrizioni del profilo. In cima il torneo in
 corso, poi dal più vicino; i conclusi stanno sotto, in "Tornei giocati":
 
-- i tornei a cui sei iscritto, con la quota che devi davvero — early bird e
-  codice sconto già contati, col codice accanto — lo stato del pagamento e il
+- i tornei a cui sei iscritto, con la quota che devi davvero — il
+  codice sconto è già contato, col codice accanto — lo stato del pagamento e il
   check-in;
 - il **tuo abbinamento** del turno in corso, quante **partite mancano** alla fine
   del turno e, richiudibili, **tutti gli

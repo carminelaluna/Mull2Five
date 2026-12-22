@@ -12,7 +12,6 @@ import time
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import date
 
 import httpx
 import stripe
@@ -20,7 +19,6 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
 from backend.app.core.problems import Problem
 from backend.app.models import Organization, Payment, PaymentStatus, Registration, Tournament
@@ -129,28 +127,14 @@ def payment_methods(tournament) -> list[str]:
     return methods
 
 
-def entry_fee_now(tournament, today: date | None = None) -> int:
-    """Quanto costa iscriversi adesso: la quota early bird finché è aperta, poi
-    quella piena.
-
-    Un solo posto dove si decide il prezzo. Il giorno di scadenza è compreso, e
-    il giorno è quello del negozio (core/clock), non UTC: alle 00:30 in Italia
-    l'early bird di ieri è finito, e per UTC sarebbe ancora aperto.
-    """
-    if tournament.early_bird_cents is None or tournament.early_bird_until is None:
-        return tournament.entry_fee_cents
-    oggi = today or local_today()
-    return tournament.early_bird_cents if oggi <= tournament.early_bird_until else tournament.entry_fee_cents
-
-
 def amount_due(registration, tournament=None) -> int:
-    """Quanto deve pagare questo iscritto: la quota di adesso, meno il suo codice.
+    """Quanto deve pagare questo iscritto: la quota del torneo, meno il suo codice.
 
     Il codice resta attaccato all'iscrizione (`discount_code_id`), quindi il
     conto torna uguale anche settimane dopo, anche se intanto quel codice è
     stato esaurito o cancellato: chi si è iscritto con lo sconto lo tiene.
     """
-    base = entry_fee_now(tournament or registration.tournament)
+    base = (tournament or registration.tournament).entry_fee_cents
     code = getattr(registration, "discount_code", None)
     if code is None:
         return base

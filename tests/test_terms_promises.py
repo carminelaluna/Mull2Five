@@ -1,7 +1,7 @@
 """
 test_terms_promises.py — Quello che i termini d'uso promettono, il sito lo fa.
 
-I termini aggiornati il 24/11/2026 promettono quattro cose che il codice non
+I termini aggiornati il 24/11/2026 promettono tre cose che il codice non
 faceva:
 
 1. chi annulla più di 24 ore prima e aveva pagato online riceve il rimborso:
@@ -11,10 +11,7 @@ faceva:
    chi deve pagare online: anche nei tornei al banco o gratuiti il promosso
    tornava in coda ogni 6 ore, veniva ripromosso subito (era sempre il primo) e
    riceveva di nuovo l'email "completa il pagamento";
-3. l'early bird vale fino alla data indicata: qui il codice era già giusto
-   (conta il giorno in cui si paga, regola confermata il 24/11/2026), e il
-   test fissa la regola;
-4. i dati dei pagamenti restano per il tempo richiesto dalla legge fiscale:
+3. i dati dei pagamenti restano per il tempo richiesto dalla legge fiscale:
    eliminare un torneo cancellava anche i pagamenti incassati.
 """
 from datetime import UTC, datetime, timedelta
@@ -268,30 +265,7 @@ def test_the_clock_stops_once_the_tournament_is_not_open_anymore(client, db_sess
     assert email_inviate == []
 
 
-# ── 3. L'early bird conta il giorno in cui si paga ─────────────────────────
-# Regola scelta il 24/11/2026: "vale fino alla data indicata" vuol dire pagando
-# entro quella data. Chi si iscrive in tempo e paga al banco dopo, paga la piena.
-
-def test_the_early_bird_counts_the_day_you_pay_not_the_day_you_sign_up(client, db_session, monkeypatch):
-    org = _utente(client, "eb-org@example.com", role="organizer")
-    tid = _torneo(client, org, entry_fee_cents=2500, early_bird_cents=1500,
-                  early_bird_until=str(local_today() + timedelta(days=3)))
-    player = _utente(client, "eb-a@example.com")
-    rid = _iscrivi(client, tid, player, payment_method="at_event")["id"]
-    assert client.get(f"/api/tournaments/{tid}/my-registration", headers=player).json()["amount_due_cents"] == 1500
-
-    # Cinque giorni dopo l'early bird è finito, anche per chi si era iscritto in
-    # tempo: la pagina, il suo conto e il banco dicono la stessa cifra.
-    monkeypatch.setattr(payments_service, "local_today", lambda: local_today() + timedelta(days=5))
-    assert client.get(f"/api/tournaments/{tid}").json()["entry_fee_now_cents"] == 2500
-    assert client.get(f"/api/tournaments/{tid}/my-registration", headers=player).json()["amount_due_cents"] == 2500
-    pagata = client.post(f"/api/tournaments/{tid}/registrations/{rid}/mark-paid", headers=org)
-    assert pagata.status_code == 200, pagata.text
-    db_session.expire_all()
-    assert db_session.scalar(select(Payment.amount_cents).where(Payment.registration_id == rid)) == 2500
-
-
-# ── 4. Un torneo con pagamenti incassati non perde le ricevute ─────────────
+# ── 3. Un torneo con pagamenti incassati non perde le ricevute ─────────────
 
 def test_deleting_a_tournament_keeps_the_payments_collected(client, db_session):
     org = _utente(client, "ricevute-org@example.com", role="organizer")

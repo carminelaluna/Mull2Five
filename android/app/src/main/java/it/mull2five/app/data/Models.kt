@@ -55,7 +55,6 @@ data class Tournament(
     val capacity: Int = 0,
     @SerialName("entry_fee_cents") val entryFeeCents: Int = 0,
     @SerialName("entry_fee_now_cents") val entryFeeNowCents: Int = 0,
-    @SerialName("early_bird_until") val earlyBirdUntil: String? = null,
     val currency: String = "EUR",
     val status: String = "published",
     val structure: String = "",
@@ -83,9 +82,6 @@ data class Tournament(
     @SerialName("online_link") val onlineLink: String = "",
 ) {
     val place: String get() = listOf(venue, cityBeyond(venue, city).orEmpty()).filter { it.isNotBlank() }.joinToString(", ")
-
-    /** Lo sconto early bird è aperto: la quota piena va detta, o sembra il prezzo di sempre. */
-    val earlyBirdOn: Boolean get() = earlyBirdUntil != null && entryFeeNowCents < entryFeeCents
 
     /** I tornei vetrina importati dal Locator di Wizards: ci si iscrive altrove. */
     val isShowcase: Boolean get() = source == "wizards"

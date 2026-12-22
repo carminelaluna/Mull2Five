@@ -58,16 +58,14 @@ negozio ha delle sedi, ne scegli una e luogo e città li eredita da lì. Le
 opzioni avanzate tengono pagamenti, visibilità, ID EventLink e patte
 intenzionali. Le liste diventano pubbliche a fine torneo, se non si toglie la
 spunta (dal 02/12/2026). **"Solo iscrizioni"** non si sceglie più, dallo stesso
-giorno: un torneo nato così resta com'è. **Early bird**, **match in svizzera** e
+giorno: un torneo nato così resta com'è. **Match in svizzera** e
 **formula** non si scelgono più: tolti dalla creazione il 24/11/2026 e dalle
 Impostazioni il 25/11. Il torneo nasce con il formato dei match del gioco (o
 quello del modello) e individuale; cambiando gioco dalle Impostazioni, il
 formato dei match torna quello del nuovo gioco (lo decide il backend).
 
-Il backend sa ancora fare tutte e tre le cose, e un torneo che le aveva prima
-le tiene: la quota early bird (ridotta per chi paga entro una data, dopo la
-quale si torna a quella piena, contando il giorno in cui si paga) resta sulla
-pagina pubblica e al banco, e un torneo a squadre resta a squadre. Per
+Il backend sa ancora fare tutt'e due le cose, e un torneo che le aveva prima
+le tiene: uno a squadre resta a squadre. Per
 riaccenderle basta rimettere i campi nel modulo e nelle Impostazioni
 (`organizer.js`, `openNewEventDialog` e `renderImpostazioni`).
 

@@ -30,7 +30,6 @@ from backend.app.schemas import (
 from backend.app.services.payments import (
     ONLINE_METHODS,
     amount_due,
-    entry_fee_now,
     online_payments_enabled,
 )
 from backend.app.services.registrations import counts_as_registered
@@ -149,9 +148,7 @@ def tournament_out(
     segments = related.segments.get(tournament.id, [])
     return TournamentOut.model_validate(tournament).model_copy(update={
         "registered_players": registered,
-        # Quanto si paga adesso: lo stesso conto che fa il checkout, o la pagina
-        # mostrerebbe una cifra e l'incasso ne userebbe un'altra.
-        "entry_fee_now_cents": entry_fee_now(tournament),
+        "entry_fee_now_cents": tournament.entry_fee_cents,
         "online_link": "",      # lo vedono solo iscritti e staff: vedi my_tournaments
         "organizer_name": organizer.display_name if organizer else None,
         **inherited,

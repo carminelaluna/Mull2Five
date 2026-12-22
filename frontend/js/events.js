@@ -12,7 +12,7 @@ import { dayText } from './when.js';
 import { morph } from './motion.js';
 import {
   DATE_RANGES, DISTANCES, EVENT_TYPES, FORMATS, RELS,
-  apiGet, askPosition, earlyBirdOn, esc, feeNow, fmtMoney, savedPosition, seatsText, typeLabel,
+  apiGet, askPosition, esc, feeNow, fmtMoney, savedPosition, seatsText, typeLabel,
   updateAuthNav, placeLabel } from './catalog.js';
 import { monthKey, monthRange, renderMonth } from './month-grid.js';
 import { tournamentRef } from './tournament-link.js';
@@ -283,7 +283,7 @@ function renderRows(events, state) {
       <td class="col-format">${esc(t.format)}</td>
       <td class="col-where">${t.is_online ? '<span class="online-badge">Online</span>' : esc(placeLabel(t) || t.organization_name || '—')}
         ${t.distance_km != null ? `<span class="col-sub dist-badge">${t.distance_km} km</span>` : ''}</td>
-      <td class="col-fee">${feeNow(t) ? fmtMoney(feeNow(t)) : 'Gratis'}${earlyBirdOn(t) ? ` <s>${fmtMoney(t.entry_fee_cents)}</s>` : ''}
+      <td class="col-fee">${feeNow(t) ? fmtMoney(feeNow(t)) : 'Gratis'}
         <span class="col-sub">${esc(seatsText(t))}</span></td>
     </tr>`).join('');
   // Il nome è un link vero (tastiera, nuova scheda); il resto della riga fa lo stesso.

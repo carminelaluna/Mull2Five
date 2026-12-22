@@ -4,7 +4,7 @@ import { bestOfLabel, gameInfo, gameLabel } from './games.js';
 import { t as tr } from './i18n.js';
 import { capital, whenText } from './when.js';
 import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js';
-import { earlyBirdOn, feeNow, fmtDate, fmtMoney, toast, updateAuthNav, placeLabel } from './catalog.js';
+import { feeNow, fmtMoney, toast, updateAuthNav, placeLabel } from './catalog.js';
 import { busy } from './form-state.js';
 import { orWhenMissing, showFailure } from './load-failed.js';
 import { decksFor, deckOptions, deckSegments, withRenamed } from './saved-decks.js';
@@ -179,13 +179,7 @@ async function loadEvent() {
             ${(t.team_size || 1) > 1 ? fact(tr('Formula'), esc(tr('Squadre da {n}', { n: t.team_size }))) : ''}
             ${fact(tr('Livello (REL)'), esc(t.rules_enforcement_level || 'Regular'))}
             <div><dt>${esc(tr('Quota'))}</dt>
-            <dd>${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}
-              ${earlyBirdOn(t)
-                // Senza la data lo sconto sembra il prezzo di sempre, e chi
-                // rimanda scopre la differenza al banco.
-                ? `<span class="badge ok">${esc(tr('Early bird fino al {data}', { data: fmtDate(t.early_bird_until) }))}</span>
-                   <span class="col-sub">${esc(tr('poi'))} ${fmtMoney(t.entry_fee_cents)}</span>`
-                : ''}</dd></div>
+            <dd>${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}</dd></div>
             ${imported
               ? (t.capacity ? fact(tr('Posti'), t.capacity) : '')
               // Gli iscritti, non i posti liberi: "Posti 0 / 64" su un torneo

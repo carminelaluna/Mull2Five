@@ -219,11 +219,6 @@ class TournamentCreate(BaseModel):
     start_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     capacity: int = Field(gt=1, le=MAX_PLAYERS)
     entry_fee_cents: int = Field(ge=0, le=MAX_FEE_CENTS)
-    # Early bird: la quota di chi si iscrive presto e l'ultimo giorno in cui vale
-    # (quel giorno compreso). Servono tutt'e due: da solo, nessuno dei due dice
-    # quanto costa iscriversi oggi.
-    early_bird_cents: int | None = Field(default=None, ge=0)
-    early_bird_until: date | None = None
     currency: str = "EUR"
     status: Literal["draft", "published"] = "published"
     structure: str = Field(default="swiss", pattern="^(swiss|single_elimination|swiss_topcut|registration_only)$")
@@ -287,20 +282,6 @@ class TournamentCreate(BaseModel):
         return self
 
     @model_validator(mode="after")
-    def _early_bird(self):
-        """Uno sconto che non sconta, o che scade dopo il torneo, è un errore di
-        battitura che il giocatore scoprirebbe pagando."""
-        if self.early_bird_cents is None and self.early_bird_until is None:
-            return self
-        if self.early_bird_cents is None or self.early_bird_until is None:
-            raise ValueError("L'early bird vuole la quota ridotta e il giorno in cui scade")
-        if self.early_bird_cents >= self.entry_fee_cents:
-            raise ValueError("La quota early bird dev'essere più bassa di quella piena")
-        if self.early_bird_until > self.starts_on:
-            raise ValueError("L'early bird non può scadere dopo il torneo")
-        return self
-
-    @model_validator(mode="after")
     def _require_payment_method(self):
         # Almeno un metodo di pagamento deve essere abilitato alla creazione
         if not (self.pay_at_event or self.pay_stripe or self.pay_paypal):
@@ -347,9 +328,6 @@ class TournamentUpdate(BaseModel):
     start_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     capacity: int | None = Field(default=None, gt=1, le=MAX_PLAYERS)
     entry_fee_cents: int | None = Field(default=None, ge=0, le=MAX_FEE_CENTS)
-    # Early bird: si tolgono mettendoli a zero e a nulla (vedi _apply_settings).
-    early_bird_cents: int | None = Field(default=None, ge=0)
-    early_bird_until: date | None = None
     pay_at_event: bool | None = None
     pay_stripe: bool | None = None
     pay_paypal: bool | None = None
@@ -428,10 +406,7 @@ class TournamentOut(BaseModel):
     start_time: str | None = None
     capacity: int
     entry_fee_cents: int
-    early_bird_cents: int | None = None
-    early_bird_until: date | None = None
-    # Quanto costa iscriversi oggi: la ridotta finché l'early bird è aperto, poi
-    # la piena. Il giocatore guarda questo, non le due quote.
+    # Uguale alla quota. Resta perché l'app Android legge il prezzo da qui.
     entry_fee_now_cents: int = 0
     currency: str
     status: str

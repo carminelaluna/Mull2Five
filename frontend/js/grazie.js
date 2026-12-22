@@ -44,8 +44,8 @@ function icsFile(t) {
 
 function steps(t, reg) {
   const out = [];
-  // Quella che deve lui: l'early bird e il suo codice sconto sono già contati
-  // nell'iscrizione. La quota del torneo direbbe un'altra cifra.
+  // Quella che deve lui: il suo codice sconto è già contato nell'iscrizione.
+  // La quota del torneo direbbe un'altra cifra.
   const fee = fmtMoney(reg.amount_due_cents ?? feeNow(t));
   if (reg.waitlisted) {
     out.push(['⏳', tr("Sei in lista d'attesa: se si libera un posto passi tra gli iscritti e te lo diciamo.")]);

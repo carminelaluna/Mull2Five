@@ -982,7 +982,6 @@ def reopen_tournament(
 # spareggi o pagamenti già fatti. Nome, descrizione, luogo e timer restano liberi.
 LOCKED_AFTER_START = frozenset({
     "game", "format", "best_of", "starts_on", "start_time", "capacity", "entry_fee_cents",
-    "early_bird_cents", "early_bird_until",
     "pay_at_event", "pay_stripe", "pay_paypal", "structure", "swiss_rounds", "top_cut_size",
     "decklist_required", "check_in_required", "team_size", "is_online",
 })
@@ -1045,28 +1044,6 @@ def _apply_settings(tournament: Tournament, requested: dict, organizer: User, db
         active = taken_seats(tournament.id, db)
         if changes["capacity"] < active:
             raise Problem(409, "Ci sono già {n} iscritti: la capienza non può scendere sotto", n=active)
-
-    # Anche quota e data: abbassando la quota sotto quella ridotta, chi si iscriveva
-    # presto pagava di più.
-    early_bird = changes.get("early_bird_cents", tournament.early_bird_cents) is not None
-    if {"early_bird_cents", "early_bird_until"} & set(changes) or (
-        early_bird and {"entry_fee_cents", "starts_on"} & set(changes)
-    ):
-        # Zero vuol dire "togli lo sconto", come lo zero della sede: vanno via
-        # tutt'e due insieme, o entry_fee_now resterebbe senza una delle due.
-        if changes.get("early_bird_cents") == 0:
-            changes["early_bird_cents"] = None
-            changes["early_bird_until"] = None
-        else:
-            quota = changes.get("entry_fee_cents", tournament.entry_fee_cents)
-            ridotta = changes.get("early_bird_cents", tournament.early_bird_cents)
-            scadenza = changes.get("early_bird_until", tournament.early_bird_until)
-            if ridotta is None or scadenza is None:
-                raise HTTPException(status_code=422, detail="L'early bird vuole la quota ridotta e il giorno in cui scade")
-            if ridotta >= quota:
-                raise HTTPException(status_code=422, detail="La quota early bird dev'essere più bassa di quella piena")
-            if scadenza > changes.get("starts_on", tournament.starts_on):
-                raise HTTPException(status_code=422, detail="L'early bird non può scadere dopo il torneo")
 
     if "entry_fee_cents" in changes:
         already_paid = db.scalar(
@@ -1863,7 +1840,7 @@ def my_reports(
     """Report incassi/presenze per tutti i tornei dell'organizzatore.
 
     L'incasso è la somma dei pagamenti, non i paganti per la quota piena: con
-    early bird e codici sconto quel conto dava più di quanto si era preso."""
+    i codici sconto quel conto dava più di quanto si era preso."""
     tournaments = db.scalars(
         select(Tournament).where(managed_tournaments(organizer, db))
     ).all()

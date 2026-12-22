@@ -64,7 +64,6 @@
     <string name="event_full">Completo</string>
     <string name="event_places">%1$d/%2$d plazas</string>
     <string name="event_organized_by">Organizado por %1$s</string>
-    <string name="event_early_bird">Precio early bird hasta el %1$s, luego %2$s</string>
     <plurals name="event_players_of">
         <item quantity="one">%1$d inscrito de %2$d plazas</item>
         <item quantity="other">%1$d inscritos de %2$d plazas</item>
