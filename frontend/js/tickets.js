@@ -50,7 +50,7 @@ function scheda(t) {
   const stato = STATI[t.status] || STATI.open;
   const aperta = t.id === _aperta;
   return `<article class="panel" style="margin-bottom:12px">
-    <div class="tile-meta" style="justify-content:space-between">
+    <div class="tile-meta" style="justify-content:space-between;align-items:flex-start">
       <div>
         <strong>${esc(t.subject)}</strong>
         <div class="muted" style="font-size:.82rem">

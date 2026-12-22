@@ -52,7 +52,7 @@ export async function renderManifestazioni() {
         </div>
       </div>
       <div class="bo-event-actions row-actions">
-        <button class="mini-button" data-edit-event="${e.id}" type="button">✏ ${esc(tr('Modifica'))}</button>
+        <button class="mini-button" data-edit-event="${e.id}" type="button">${esc(tr('Modifica'))}</button>
       </div>
     </article>`;
 
@@ -182,7 +182,7 @@ async function renderManifestazione(eventId) {
           <span class="pill ${ev.is_public ? 'ok' : 'warn'}">${esc(ev.is_public ? tr('pubblica') : tr('privata'))}</span></span>
       </div>
       <div class="bo-crumb-actions">
-        <button class="mini-button" id="evEdit" type="button">✏ ${esc(tr('Modifica'))}</button>
+        <button class="mini-button" id="evEdit" type="button">${esc(tr('Modifica'))}</button>
         ${ev.is_public ? `<a class="mini-button" href="event-page.html?e=${esc(ev.slug)}" target="_blank" rel="noopener">${esc(tr('Pagina pubblica'))} ↗</a>` : ''}
       </div>
     </div>

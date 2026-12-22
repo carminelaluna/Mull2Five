@@ -421,6 +421,11 @@ dialog.deck-view-dialog { max-width: min(1100px, 94vw); width: 100%; }
 }
 .tile-title { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .tile-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; color: var(--muted); font-size: 0.82rem; }
+/* Uno stato in un riquadro: back-office e segnalazioni. */
+.pill { padding: 2px 7px; border: 1px solid var(--line, #2a2a31); border-radius: 999px; font-size: 0.72rem; }
+.pill.ok { border-color: var(--teal, #3e8e7e); background: rgba(62, 142, 126, 0.18); }
+.pill.warn { border-color: var(--warn, #e0a23c); background: rgba(224, 162, 60, 0.16); }
+.pill.danger { border-color: var(--danger, #ef6a5e); background: rgba(239, 106, 94, 0.16); }
 .tile-foot {
   display: flex;
   justify-content: space-between;
