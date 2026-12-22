@@ -74,7 +74,14 @@ export function fmtMoney(cents) {
 }
 
 export async function apiGet(path) {
-  const token = getToken();
+  return read(path, getToken());
+}
+
+/** Come apiGet ma senza dire chi è: per le risposte uguali per tutti, che le pagine
+    chiedono già dal <head> (FIRST_DATA in vite.config.js). */
+export const publicGet = (path) => read(path, null);
+
+async function read(path, token) {
   const r = await request(API + path, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });

@@ -17,7 +17,7 @@ from collections.abc import Callable
 from datetime import timedelta
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -176,7 +176,13 @@ def event_page(request: Request, db: Session = Depends(get_db)) -> Response:
         # Come GET /api/tournaments/{id}: la pagina e la sua anteprima dicono gli stessi numeri.
         return tournament_head(
             tournament_out(tournament, registered_count(tournament.id, db), db), tournament.location, base)
-    return _page(request, "event.html", head)
+    page = _page(request, "event.html", head)
+    # I dati del torneo si chiedono insieme agli script, non dopo: è l'indirizzo che usa
+    # tournamentOfPage (js/tournament-link.js), e la risposta non dipende da chi è entrato.
+    ref = quote(request.query_params.get("id", ""), safe="")
+    if ref:
+        page.headers["Link"] = f"</api/tournaments/by-ref/{ref}/detail>; rel=preload; as=fetch; crossorigin"
+    return page
 
 
 @router.api_route("/store.html", methods=["GET", "HEAD"], include_in_schema=False)

@@ -6,7 +6,7 @@
  * i circuiti in cui è in classifica; "Organizza" compare solo a chi organizza.
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { FORMATS, apiGet, esc, getSession, updateAuthNav } from './catalog.js';
+import { FORMATS, apiGet, esc, getSession, publicGet, updateAuthNav } from './catalog.js';
 import { cardFromHash, mountHand } from './hand.js';
 import { loadPlay } from './home-play.js';
 import { roundPlan, sentence, strong, word } from './home-text.js';
@@ -28,7 +28,7 @@ async function loadMeta() {
   let days = 0;
   let formats = [];
   for (const window of META_WINDOWS) {
-    formats = (await apiGet(`/decklists/meta?days=${window}`)).formats || [];
+    formats = (await publicGet(`/decklists/meta?days=${window}`)).formats || [];
     if (formats.length) { days = window; break; }
   }
   if (!formats.length) { noMeta(); return; }

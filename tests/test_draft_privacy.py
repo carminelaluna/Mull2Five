@@ -40,10 +40,12 @@ def test_a_draft_answers_nobody_from_outside(client, draft):
         found = [path for path in _routes()
                  if client.get(path.replace("{tournament_id}", str(tid)), headers=headers).status_code == 200]
         assert found == []
+        assert client.get(f"/api/tournaments/by-ref/{tid}/detail", headers=headers).status_code == 404
 
 
 def test_who_works_on_it_still_sees_everything(client, draft):
     tid, org = draft
+    assert client.get(f"/api/tournaments/by-ref/{tid}/detail", headers=org).status_code == 200
     # La prima richiesta è di chi ci lavora: la risposta non deve restare in cache per gli altri.
     for path in ("public-display", "public-results", "fields", "teams", "pods", "standings", "rounds"):
         assert client.get(f"/api/tournaments/{tid}/{path}", headers=org).status_code == 200, path

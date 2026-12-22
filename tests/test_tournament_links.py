@@ -59,6 +59,15 @@ def test_un_link_sbagliato_e_un_404(client, ref):
     assert client.get(f"/api/tournaments/by-ref/{ref}").status_code == 404
 
 
+def test_la_pagina_del_torneo_lo_chiede_intero_in_una_volta(client):
+    org = _organizer(client)
+    first = _tournament(client, org)
+    page = client.get(f"/api/tournaments/by-ref/{first['public_id']}/detail")
+    assert page.status_code == 200
+    assert page.json() == client.get(f"/api/tournaments/{first['id']}").json()
+    assert client.get("/api/tournaments/by-ref/abcdefghjk/detail").status_code == 404
+
+
 def test_senza_codice_i_link_portano_il_numero(client, db_session):
     """Un torneo creato dalla versione vecchia del sito durante un deploy."""
     tid = _tournament(client, _organizer(client))["id"]

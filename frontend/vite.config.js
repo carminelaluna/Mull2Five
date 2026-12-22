@@ -12,10 +12,34 @@ const siteUrl = {
   transformIndexHtml: (html) => html.replaceAll('__SITE_URL__', SITE_URL),
 };
 
+/* I primi dati di una pagina si chiedono subito, senza aspettare tutti gli script: i giochi
+   dove si usa js/games.js, e quelli qui sotto. Solo risposte uguali per tutti, chieste dagli
+   script con publicGet e lo stesso indirizzo, o il browser le scarica due volte. Il font no:
+   provato, su una rete da telefono ruba il posto al CSS e la pagina si vede più tardi. */
+const FIRST_DATA = {
+  '/index.html': ['/api/tournaments?status=published&days=90', '/api/decklists/meta?days=30'],
+  '/decklists.html': ['/api/decklists/meta?days=90'],
+};
+const usesGames = (chunk, bundle, seen = new Set()) => {
+  if (!chunk || chunk.type !== 'chunk' || seen.has(chunk.fileName)) return false;
+  seen.add(chunk.fileName);
+  return chunk.moduleIds.some((id) => id.endsWith('/js/games.js'))
+    || chunk.imports.some((name) => usesGames(bundle[name], bundle, seen));
+};
+const firstData = {
+  name: 'first-data',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html, { path, chunk, bundle }) => (bundle
+      ? [...(usesGames(chunk, bundle) ? ['/api/games'] : []), ...(FIRST_DATA[path] || [])] : [])
+      .map((href) => ({ tag: 'link', attrs: { rel: 'preload', href, as: 'fetch', crossorigin: '' }, injectTo: 'head' })),
+  },
+};
+
 export default defineConfig({
   root: '.',
   publicDir: 'public',   // asset statici: brand/, icone, site.webmanifest, sw.js
-  plugins: [siteUrl],
+  plugins: [siteUrl, firstData],
 
   server: {
     port: 5173,

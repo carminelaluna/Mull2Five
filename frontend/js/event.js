@@ -11,7 +11,7 @@ import { decksFor, deckOptions, deckSegments, withRenamed } from './saved-decks.
 import { showResults } from './results.js';
 import { apiRequest, getSession } from './session.js';
 import { stickyCta } from './site.js';
-import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
+import { tournamentFromUrl, tournamentOfPage, tournamentRef } from './tournament-link.js';
 
 const params = new URLSearchParams(location.search);
 // Di ritorno da Stripe o PayPal senza aver pagato: non è iscritto.
@@ -80,20 +80,21 @@ const fact = (label, value) => `<div><dt>${esc(label)}</dt> <dd>${value}</dd></d
 async function loadEvent() {
   if (!params.get('id')) { document.querySelector('#eventDetail').innerHTML = '<p class="empty">ID torneo mancante.</p>'; return; }
   try {
-    const tid = await tournamentFromUrl('id');
     const session = getSession();
     if (PAYMENT_CANCELLED && session) {
       // Prima di leggere l'iscrizione: il posto tenuto per lui si libera subito.
-      await apiFetch(`/tournaments/${tid}/my-registration/abandon-payment`, { method: 'POST' }).catch(() => null);
+      const cancelled = await tournamentFromUrl('id');
+      await apiFetch(`/tournaments/${cancelled}/my-registration/abandon-payment`, { method: 'POST' }).catch(() => null);
       cleanAddress();
       toast(tr('Pagamento annullato: non sei iscritto. Puoi riprovare quando vuoi.'), 6000);
     }
-    const t = await apiFetch(`/tournaments/${tid}`);
+    const t = await tournamentOfPage('id');
     // La lista completa iscritti è riservata all'organizzatore: per il giocatore
     // usiamo il conteggio pubblico (registered_players) e la sua iscrizione.
-    const myReg = session
-      ? await apiFetch(`/tournaments/${tid}/my-registration`).catch(orWhenMissing(null))
-      : null;
+    const [myReg, game] = await Promise.all([
+      session ? apiFetch(`/tournaments/${t.id}/my-registration`).catch(orWhenMissing(null)) : null,
+      gameInfo(t.game),
+    ]);
     const spots  = Math.max(t.capacity - (t.registered_players || 0), 0);
     // Chi ha annullato prima dell'inizio può iscriversi di nuovo.
     const isReg  = !!myReg && !(myReg.dropped && t.status === 'published');
@@ -104,7 +105,6 @@ async function loadEvent() {
     const canReg = session && !isReg && t.registration_mode === 'open' && aperto;
     // Pieno: ci si mette in fila, e il posto arriva da solo se qualcuno rinuncia.
     const full = spots === 0;
-    const game = await gameInfo(t.game);
     const platform = t.is_online ? (game?.online_platforms || []).find((p) => p.code === t.online_platform) : null;
     // Tornei vetrina dal Wizards Event Locator: ci si iscrive presso il negozio.
     const imported = t.source === 'wizards';

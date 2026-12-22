@@ -871,6 +871,19 @@ def tournament_of_link(ref: str, db: Session = Depends(get_db)) -> Tournament:
     return tournament
 
 
+@router.get("/by-ref/{ref}/detail", response_model=TournamentOut)
+def get_tournament_of_link(
+    ref: str,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> TournamentOut:
+    """Il torneo di un link, intero: la sua pagina lo chiede in una volta sola."""
+    tournament = tournament_by_ref(ref, db)
+    if not tournament:
+        raise HTTPException(status_code=404, detail="Torneo non trovato")
+    return get_tournament(tournament.id, user, db)
+
+
 @router.get("/{tournament_id}", response_model=TournamentOut)
 def get_tournament(
     tournament_id: int,

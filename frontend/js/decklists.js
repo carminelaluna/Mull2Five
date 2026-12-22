@@ -12,7 +12,7 @@
  * ricerca è un link da condividere.
  */
 import './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { apiGet, esc, fmtDate, fmtPercent, getSession, toast, updateAuthNav } from './catalog.js';
+import { apiGet, publicGet, esc, fmtDate, fmtPercent, getSession, toast, updateAuthNav } from './catalog.js';
 import { apiRequest } from './session.js';
 import { bindCardPreview } from './card-preview.js';
 import { renderDeck } from './deck-view.js';
@@ -443,7 +443,7 @@ async function saveOpenDeck() {
 async function mostPlayedFormat() {
   const days = new URLSearchParams(location.search).get('days') ?? DEFAULT_DAYS;
   try {
-    const meta = await apiGet(`/decklists/meta?${new URLSearchParams({ days })}`);
+    const meta = await publicGet(`/decklists/meta?${new URLSearchParams({ days })}`);
     return meta.formats?.[0]?.format || '';
   } catch {
     return '';
@@ -465,6 +465,7 @@ async function init() {
   updateAuthNav();
   const { deck } = readState();
   if (deck !== null) showDeckHeading(deck);
+  else $('#metaPanel').hidden = false;   // vuoto tiene il suo posto (app.css): l'elenco non salta giù
   $('#deckPick').addEventListener('change', (e) => update({ deck: e.target.value }));
   // Insieme, non una dopo l'altra: la pagina le aspetta tutte e due.
   const [games, mostPlayed] = await Promise.all([loadGames(), deck === null ? mostPlayedFormat() : '']);

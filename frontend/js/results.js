@@ -34,6 +34,9 @@ export function decksNote(results) {
 }
 
 export async function showResults(box, tournamentId) {
+  // Tabellone e metagame partono insieme alla classifica: si disegnano dopo, ma non la aspettano.
+  const bracket = apiGet(`/tournaments/${tournamentId}/public-bracket`).catch(() => []);
+  const meta = apiGet(`/tournaments/${tournamentId}/public-meta`).catch(() => []);
   let results;
   try { results = await apiGet(`/tournaments/${tournamentId}/public-results`); } catch (err) {
     box.innerHTML = `<div class="panel"><p class="empty">${esc(err.message)}</p></div>`;
@@ -58,8 +61,8 @@ export async function showResults(box, tournamentId) {
   box.querySelectorAll('[data-deck]').forEach((row) => row.addEventListener('click', () => {
     showDeck(results.standings.find((s) => String(s.registration_id) === row.dataset.deck), results);
   }));
-  await loadBracket(tournamentId, box);
-  await loadMeta(tournamentId, box);
+  drawBracket((await bracket) || [], box);
+  drawMeta((await meta) || [], box);
 }
 
 /** La finestra della lista: la crea la prima volta. */
@@ -102,9 +105,7 @@ function addPanel(box, html) {
 }
 
 /* Il tabellone della Top 8, se gli abbinamenti sono pubblici. */
-async function loadBracket(tournamentId, box) {
-  let matches;
-  try { matches = (await apiGet(`/tournaments/${tournamentId}/public-bracket`)) || []; } catch { return; }
+function drawBracket(matches, box) {
   if (!matches.length) return;
   const byRound = {};
   for (const m of matches) (byRound[m.round_number] ||= []).push(m);
@@ -120,9 +121,7 @@ async function loadBracket(tournamentId, box) {
 }
 
 /* Metagame del torneo: quanti hanno giocato cosa, e com'è andata. */
-async function loadMeta(tournamentId, box) {
-  let rows;
-  try { rows = (await apiGet(`/tournaments/${tournamentId}/public-meta`)) || []; } catch { return; }
+function drawMeta(rows, box) {
   if (!rows.length) return;
   const max = Math.max(...rows.map((r) => r.players));
   const body = rows.map((r) => `

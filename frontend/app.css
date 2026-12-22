@@ -110,6 +110,10 @@ a.inbox-item:hover { background: var(--panel-2); }
 }
 
 .public-main { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+/* Mentre i dati arrivano la pagina non si sposta: il piè di pagina comincia già sotto
+   lo schermo, e i riquadri che si riempiono dopo hanno il loro posto. */
+.public-main, .home-main { min-height: calc(100svh - 100px); }
+.archive-meta:empty, .event-results:has(> .empty:only-child) { min-height: 70svh; }
 
 .public-hero {
   padding: clamp(24px,5vw,56px) 0;
@@ -1867,6 +1871,12 @@ input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--danger); 
 .bottom-bar { display: none; }
 .footer-lang { display: none; }
 @media (max-width: 760px) {
+  /* Già prima che site.js metta la barra: o l'header si restringe a pagina disegnata, e
+     tutto sale. Senza script la barra non arriva, e il menu resta. */
+  @media (scripting: enabled) {
+    .public-header:has(> .public-nav a) > :is(.public-nav, .lang-select) { display: none; }
+    .public-header:has(> .public-nav a) > .public-auth { margin-left: auto; }
+  }
   body.has-bottom-bar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   body.has-bottom-bar .public-header .public-nav,
   body.has-bottom-bar .public-header .lang-select { display: none; }

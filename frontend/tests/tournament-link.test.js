@@ -2,7 +2,7 @@
  * tournament-link.test.js — Il torneo nei link: il codice, e i numeri di prima.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isTournament, tournamentFromUrl, tournamentRef } from '../js/tournament-link.js';
+import { isTournament, tournamentFromUrl, tournamentOfPage, tournamentRef } from '../js/tournament-link.js';
 
 const CODE = 'k7m2qx9dfa';
 
@@ -66,5 +66,13 @@ describe('il torneo dall\'indirizzo', () => {
     expect(fetched).not.toHaveBeenCalled();
     open('/display.html?t=999', { status: 404, body: { detail: 'Torneo non trovato' } });
     await expect(tournamentFromUrl('t')).rejects.toThrow('Torneo non trovato');
+  });
+
+  it('per la pagina si chiede intero, con una richiesta sola', async () => {
+    const spy = open('/event.html?id=24&iscriviti=1', { body: { id: 24, public_id: CODE, name: 'Modern' } });
+    expect((await tournamentOfPage('id')).name).toBe('Modern');
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0]).toContain('/tournaments/by-ref/24/detail');
+    expect(address()).toBe(`/event.html?id=${CODE}&iscriviti=1`);
   });
 });

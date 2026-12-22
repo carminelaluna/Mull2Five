@@ -6,7 +6,7 @@
  * me" torna dal server, perché le distanze le calcola lui.
  */
 import {
-  FORMATS, apiGet, askPosition, esc, feeNow, fmtMoney, forgetPosition, savedPosition, seatsText, typeLabel,
+  FORMATS, apiGet, askPosition, esc, feeNow, fmtMoney, forgetPosition, publicGet, savedPosition, seatsText, typeLabel,
 } from './catalog.js';
 import { matching, dayText, firstWindow, latest, sentence, whenText, whereText, word } from './home-text.js';
 import { t as tr } from './i18n.js';
@@ -30,7 +30,7 @@ async function fetchTournaments() {
   const at = savedPosition();
   const query = 'status=published&days=90';
   const [all, near] = await Promise.all([
-    apiGet(`/tournaments?${query}`),
+    publicGet(`/tournaments?${query}`),
     at ? apiGet(`/tournaments?${query}&near_lat=${at.lat}&near_lng=${at.lng}`).catch(() => []) : [],
   ]);
   const far = new Map(near.map((t) => [t.id, t.distance_km]));

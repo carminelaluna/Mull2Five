@@ -207,6 +207,9 @@
   .hand-card.on .hand-in { display: flex; }
   .hand-in .say { font-size: 31px; line-height: 1.26; }
   .home-main .hand-body { margin-top: 22px; }
+  /* Il posto della frase e di tre tornei, finché non arrivano. */
+  .hand-in:has(.wait) .say { min-height: 5em; }
+  .hand-body:has(> .wait) { min-height: 300px; }
   .ev summary { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 14px 0; }
   .home-main .ev.past { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 14px 0; }
   .ev-what { order: -2; }

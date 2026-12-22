@@ -415,8 +415,10 @@ async def static_cache_headers(request: Request, call_next):
 
     Gli asset in /assets/ hanno l'hash del contenuto nel nome (build Vite): se
     cambiano, cambia il nome, quindi si possono cache-are per sempre. Le pagine
-    HTML e tutto il resto (icone, font, sw.js) non hanno hash: una build nuova
-    deve vedersi subito, quindi restano senza cache lunga."""
+    HTML e tutto il resto (icone, sw.js) non hanno hash: una build nuova deve
+    vedersi subito, quindi restano senza cache lunga. Font e logo sì, perché ogni
+    pagina li richiedeva: un font nuovo prende un nome nuovo, un logo cambiato si
+    vede dal caricamento dopo."""
     response = await call_next(request)
     # Le risposte a chi è collegato sono sue: nessuna cache le tiene, o il prossimo
     # account sullo stesso computer potrebbe riceverle.
@@ -428,8 +430,18 @@ async def static_cache_headers(request: Request, call_next):
         return response
     if request.url.path.startswith("/assets/"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif response.status_code == 200 and request.url.path.startswith("/fonts/"):
+        response.headers["Cache-Control"] = "public, max-age=2592000"
+    elif response.status_code == 200 and request.url.path.startswith("/brand/"):
+        response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=604800"
     else:
         response.headers["Cache-Control"] = "no-cache"
+    # Le pagine si chiedono già quando il puntatore si ferma sul link (Chrome e simili):
+    # solo l'HTML, senza eseguirlo. Il tipo del file lo vuole così il browser.
+    if response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["Speculation-Rules"] = '"/speculation-rules.json"'
+    elif request.url.path == "/speculation-rules.json" and response.status_code == 200:
+        response.headers["Content-Type"] = "application/speculationrules+json"
     return response
 
 
