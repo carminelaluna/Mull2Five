@@ -33,6 +33,8 @@
       .bo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
       /* un'etichetta su due righe non sposta le caselle della sua fila */
       .bo-grid > label { grid-template-rows:1fr auto; }
+      /* il pulsante in fila coi campi sta accanto alle caselle, non è alto anche le etichette */
+      .bo-grid > button { align-self:end; min-height:45px; }
       table.bo { width:100%; border-collapse:collapse; }
       table.bo th, table.bo td { padding:8px 10px; border-bottom:1px solid var(--line,#2a2a31); text-align:left; font-size:.92rem; }
       table.bo th { color:var(--muted,#9a9aa5); text-transform:uppercase; font-size:.72rem; letter-spacing:.06em; }

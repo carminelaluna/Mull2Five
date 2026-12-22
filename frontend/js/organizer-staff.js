@@ -62,7 +62,7 @@ export async function renderStaff() {
       <h3>${esc(tr('Staff della tappa'))}</h3>
       <p class="muted" style="margin-top:0;font-size:.85rem">
         L'organizzatore nomina il capojudge, uno solo per torneo; il capojudge nomina
-        i judge. Chi ha un incarico sulla manifestazione lo ha gia qui e non compare
+        i judge. Chi ha un incarico sulla manifestazione lo ha già qui e non compare
         in questo elenco.</p>
       <table class="bo"><thead><tr><th>${esc(tr('Persona'))}</th><th>${esc(tr('Ruolo'))}</th><th></th></tr></thead>
         <tbody>${rows}</tbody></table>

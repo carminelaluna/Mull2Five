@@ -210,7 +210,7 @@ async function renderManifestazione(eventId) {
       <h3>${esc(tr('Staff della manifestazione'))}</h3>
       <p class="muted" style="margin-top:0;font-size:.85rem">
         Vale su tutte le tappe. Se qualcuno ha anche un incarico su un singolo
-        torneo, conta il piu alto dei due.</p>
+        torneo, conta il più alto dei due.</p>
       <table class="bo"><thead><tr><th>${esc(tr('Persona'))}</th><th>${esc(tr('Ruolo'))}</th><th></th></tr></thead>
         <tbody>${staffRows}</tbody></table>
       <form id="evStaffForm" class="bo-grid" style="margin-top:12px">
