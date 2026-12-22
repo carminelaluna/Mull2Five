@@ -42,8 +42,8 @@ export async function renderTag() {
   const tagRows = tags.map(tag => `
     <tr>
       <td><span class="player-tag" style="color:${esc(tag.color)}">${esc(tag.name)}</span></td>
-      <td class="muted">${esc(tag.description || '—')}</td>
-      <td>${tag.player_count}</td>
+      <td class="muted ${tag.description ? 'full' : 'blank'}">${esc(tag.description || '—')}</td>
+      <td data-label="${esc(tr('Giocatori'))}">${tag.player_count}</td>
       <td class="row-actions">
         <button class="mini-button" data-drop-tag="${tag.id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Elimina'))}</button>
       </td>
@@ -60,7 +60,7 @@ export async function renderTag() {
   $('#panel').innerHTML = `
     <div class="panel" style="margin-bottom:16px">
       <h3>${esc(tr('Tag del negozio'))}</h3>
-      <table class="bo"><thead><tr><th>Tag</th><th>${esc(tr('Descrizione'))}</th><th>${esc(tr('Giocatori'))}</th><th></th></tr></thead>
+      <table class="bo people"><thead><tr><th>Tag</th><th>${esc(tr('Descrizione'))}</th><th>${esc(tr('Giocatori'))}</th><th></th></tr></thead>
         <tbody>${tagRows}</tbody></table>
       <form id="newTag" class="bo-grid" style="margin-top:12px">
         <label class="span-2">Nome<input id="tgName" required maxlength="60" placeholder="Habitué" /></label>
@@ -168,8 +168,8 @@ async function renderSuspensions() {
   };
   const rows = list.map((s) => `<tr>
       <td>${esc(s.display_name)}<br><small class="muted">${esc(s.email)}</small></td>
-      <td>${esc(s.reason)}</td>
-      <td>${esc(fmtDate(s.created_at))} → ${s.ends_on ? esc(fmtDate(s.ends_on)) : esc(tr('finché non la revochi'))}
+      <td class="full">${esc(s.reason)}</td>
+      <td class="full">${esc(fmtDate(s.created_at))} → ${s.ends_on ? esc(fmtDate(s.ends_on)) : esc(tr('finché non la revochi'))}
         ${s.created_by_name ? `<br><small class="muted">${esc(tr('da {nome}', { nome: s.created_by_name }))}</small>` : ''}</td>
       <td>${state(s)}</td>
       <td class="row-actions">${s.active ? `<button class="mini-button" data-lift="${s.id}" type="button">${esc(tr('Revoca'))}</button>` : ''}</td>
@@ -181,7 +181,7 @@ async function renderSuspensions() {
       <button class="secondary" id="suspNew" type="button">${esc(tr('Sospendi un giocatore'))}</button>
     </div>
     <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Chi è sospeso non si iscrive agli eventi del negozio. Il motivo lo vede solo lo staff; il giocatore sa fino a quando.'))}</p>
-    <table class="bo"><thead><tr><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Motivo'))}</th><th>${esc(tr('Periodo'))}</th><th></th><th></th></tr></thead>
+    <table class="bo people"><thead><tr><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Motivo'))}</th><th>${esc(tr('Periodo'))}</th><th></th><th></th></tr></thead>
       <tbody>${rows}</tbody></table>
   </div>`;
   $('#suspNew').addEventListener('click', () => openSuspendDialog(store.slug, null, renderSuspensions));

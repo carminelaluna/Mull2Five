@@ -61,7 +61,8 @@
       .table-scroll { overflow-x:auto; }
       /* Senza un riquadro che scorre, i 760px minimi di una tabella allargano la pagina. */
       :not(.table-scroll) > table.bo { min-width:0; }
-      /* Persone e tappe, su telefono e tablet: chi è su una riga, ruolo e pulsanti sotto. A scorrere di
+      table.bo.people .pill { white-space:nowrap; }
+      /* Persone, tappe e tag, su telefono e tablet: chi è su una riga, ruolo e pulsanti sotto. A scorrere di
          lato, "Rimuovi" resterebbe fuori dallo schermo. */
       @media (max-width: 860px) {
         table.bo.people { display:block; }
@@ -70,6 +71,9 @@
         table.bo.people tr { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 0; border-bottom:1px solid var(--line,#2a2a31); }
         table.bo.people td { padding:0; border:0; }
         table.bo.people td:first-child, table.bo.people td.full { flex:1 0 100%; min-width:0; overflow-wrap:anywhere; }
+        /* L'intestazione non c'è: un numero da solo dice cosa conta, e un trattino non serve. */
+        table.bo.people td[data-label]::before { content:attr(data-label) ' '; color:var(--muted,#9a9aa5); }
+        table.bo.people td.blank { display:none; }
         table.bo.people td.row-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; margin-left:auto; }
         table.bo.people td.row-actions > * + * { margin-left:0; }
       }
