@@ -132,7 +132,7 @@ function playerRow(r) {
         `${answers ? `<div class="cell-note">${answers}</div>` : ''}${tags ? `<div class="cell-note">${tags}</div>` : ''}`,
       )}
     </td>
-    <td>
+    <td data-label="${esc(tr('Pagamento'))}">
       ${cell(
         `<span class="pill ${paid || free ? 'ok' : 'warn'}">${esc(free ? tr('Gratis') : tr(PAYMENT_LABELS[r.payment_status] || r.payment_status))}</span>`,
         r.payment_status === 'refund_requested'
@@ -141,13 +141,13 @@ function playerRow(r) {
           : paid || free ? '' : `<button class="mini-button" data-act="pay" type="button">${esc(tr('Segna pagato'))}</button>`,
       )}
     </td>
-    <td>
+    <td data-label="${esc(tr('Check-in'))}">
       ${cell(
         r.checked_in ? `<span class="pill ok">${esc(tr('Presente'))}</span>` : '<span class="muted">—</span>',
         closed ? '' : `<button class="mini-button" data-act="checkin" data-val="${!r.checked_in}" type="button">${esc(r.checked_in ? tr('Annulla') : tr('Check-in'))}</button>`,
       )}
     </td>
-    <td>
+    <td data-label="${esc(tr('Lista'))}">
       ${cell(
         `<span class="pill ${DECK_BADGE[deck] || 'warn'}">${esc(tr(DECK_LABELS[deck] || deck))}</span>`,
         `${hasDeck ? `<button class="mini-button" data-act="deck-view" type="button">${esc(tr('Vedi'))}</button>` : ''}
@@ -155,7 +155,7 @@ function playerRow(r) {
         deckNotes,
       )}
     </td>
-    <td>
+    <td data-label="${esc(tr('Penalità'))}">
       ${cell(
         `${pen.length ? `<span class="pill warn">${pen.length}</span>` : '<span class="muted">—</span>'}
          ${r.prior_penalties ? `<span class="pill" title="${esc(tr('Penalità prese in altri tornei'))}">${esc(r.prior_penalties === 1 ? tr('1 precedente') : tr('{n} precedenti', { n: r.prior_penalties }))}</span>` : ''}`,

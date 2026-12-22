@@ -86,7 +86,7 @@ const SHELL = `
 
   <div class="badge warn" data-el="offline" role="status" style="display:none;margin-bottom:12px"></div>
 
-  <div class="badge warn" data-el="closedBanner" style="display:none;margin-bottom:12px">
+  <div class="badge warn" data-el="closedBanner" style="display:none;margin-bottom:12px;white-space:normal;border-radius:14px">
     Torneo chiuso: risultati e classifica restano consultabili, ma non si generano altri turni.
   </div>
 

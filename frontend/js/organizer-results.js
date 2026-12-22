@@ -114,12 +114,12 @@ async function renderClassifica(onScreen) {
   const columns = tiebreakerColumns((await gameInfo(t.game))?.tiebreakers);
   const rows = standings.map(s => `
     <tr>
-      <td>${s.position}</td>
-      <td><strong>${esc(s.name)}</strong></td>
-      <td>${s.points}</td>
-      <td>${esc(s.record)}</td>
-      ${columns.map((c) => `<td>${fmtPercent(s[c.key])}</td>`).join('')}
-      ${t.can_manage ? `<td>${prizeCell(prizeOf.get(s.registration_id))}</td>` : ''}
+      <td class="rank">${s.position}</td>
+      <td class="full"><strong>${esc(s.name)}</strong></td>
+      <td data-label="${esc(tr('Punti'))}">${s.points}</td>
+      <td data-label="${esc(tr('V/S/P'))}">${esc(s.record)}</td>
+      ${columns.map((c) => `<td data-label="${esc(c.label)}">${fmtPercent(s[c.key])}</td>`).join('')}
+      ${t.can_manage ? `<td class="act">${prizeCell(prizeOf.get(s.registration_id))}</td>` : ''}
     </tr>`).join('') || `<tr><td colspan="${5 + columns.length}" class="muted">Nessun dato: genera un turno e inserisci i risultati.</td></tr>`;
   let teamHtml = '';
   if ((t.team_size || 1) > 1) {
@@ -129,7 +129,7 @@ async function renderClassifica(onScreen) {
         || `<tr><td colspan="6" class="muted">${esc(tr('Nessun incontro concluso.'))}</td></tr>`}</tbody></table></div>`;
   }
   const html = `${teamHtml}<div class="panel" style="margin-bottom:16px"><h3>${esc(tr('Classifica'))}</h3>
-    <table class="bo"><thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th>
+    <table class="bo slim"><thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th>
       ${columns.map((c) => `<th>${esc(c.label)}</th>`).join('')}${t.can_manage ? `<th>${esc(tr('Premio'))}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>`;
   if (!onScreen()) return;
   $('#panel').insertAdjacentHTML('afterbegin', html);
@@ -178,11 +178,11 @@ async function renderReport(onScreen) {
   const totPlayers = reports.reduce((s, r) => s + r.registrations, 0);
   const rows = reports.map(r => `
     <tr>
-      <td><strong>${esc(r.tournament_name)}</strong><br><small class="muted">${esc(r.format)} · ${fmtDate(r.starts_on)}</small></td>
-      <td>${r.registrations}</td>
-      <td>${r.paid_count}</td>
-      <td>${money(r.revenue_cents, r.currency)}</td>
-      <td><button class="secondary" data-meta="${r.tournament_id}" type="button">📊 Meta</button></td>
+      <td class="full"><strong>${esc(r.tournament_name)}</strong><br><small class="muted">${esc(r.format)} · ${fmtDate(r.starts_on)}</small></td>
+      <td data-label="${esc(tr('Iscritti'))}">${r.registrations}</td>
+      <td data-label="${esc(tr('Paganti'))}">${r.paid_count}</td>
+      <td data-label="${esc(tr('Incasso'))}">${money(r.revenue_cents, r.currency)}</td>
+      <td class="act"><button class="secondary" data-meta="${r.tournament_id}" type="button">📊 Meta</button></td>
     </tr>`).join('') || '<tr><td colspan="5" class="muted">Nessun torneo.</td></tr>';
   $('#panel').innerHTML = `
     <div class="bo-grid" style="margin-bottom:14px">
@@ -192,7 +192,7 @@ async function renderReport(onScreen) {
     </div>
     <div class="panel"><h3 style="display:flex;justify-content:space-between;align-items:center">Report incassi
       <button class="secondary" id="repCsv" type="button">${esc(tr('Scarica CSV'))}</button></h3>
-      <table class="bo"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Iscritti'))}</th><th>${esc(tr('Paganti'))}</th><th>${esc(tr('Incasso'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <table class="bo slim"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Iscritti'))}</th><th>${esc(tr('Paganti'))}</th><th>${esc(tr('Incasso'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div id="metaBox"></div>`;
   $('#repCsv').addEventListener('click', () => downloadReportCsv(reports));
   $('#panel').querySelectorAll('[data-meta]').forEach(btn =>
