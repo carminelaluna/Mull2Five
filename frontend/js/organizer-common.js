@@ -1,10 +1,12 @@
 /**
  * organizer-common.js — I pezzi che tutte le sezioni del back-office usano.
  *
- * Stanno qui perche il back-office e diviso in piu file (organizer.js e
- * organizer-store.js) e questi servono a tutti: la sessione, la chiamata
- * all'API che porta al login se scade, e tre formattatori.
+ * Il back-office ha un file per schermata (organizer-*.js), aperto da organizer.js.
+ * Qui sta quello che serve a più di uno: la sessione, la chiamata all'API che porta
+ * al login se scade, i tornei caricati, le etichette, gli iscritti e i CSV.
  */
+import { esc } from './escape.js';
+import { t as tr } from './i18n.js';
 import { apiRequest, requireSession } from './session.js';
 
 // Pagina riservata: senza sessione valida si va al login, e poi si torna qui.
@@ -35,3 +37,77 @@ export function startDraw(name) {
 export const $ = (s) => document.querySelector(s);
 export const money = (c, cur = 'EUR') => ((c || 0) / 100).toLocaleString('it-IT', { style: 'currency', currency: cur });
 export const fmtDate = (d) => d ? d.substring(0, 10).split('-').reverse().join('/') : '—';
+
+/* I tornei caricati e quello aperto li tiene organizer.js, che importa tutte le
+   schermate: se loro importassero lui, gli import girerebbero in tondo. All'avvio
+   dà qui le funzioni per leggerli, ricaricarli e ridisegnare. */
+let _office = null;
+
+export function setOffice(office) { _office = office; }
+
+export const tournaments = () => _office.tournaments();
+export const activeId = () => _office.activeId();
+export const activeT = () => tournaments().find((t) => String(t.id) === String(activeId()));
+export const inMyStores = (slug) => _office.inMyStores(slug);
+export const loadTournaments = () => _office.loadTournaments();
+export const render = () => _office.render();
+export const openEvent = (id, tab) => _office.openEvent(id, tab);
+export const renderWarnings = (t) => _office.renderWarnings(t);
+
+/** Il nome della schermata di una scheda, per setScreen e startDraw. */
+export const tabScreen = (id, tab) => `${id}/${tab}`;
+
+export const isClosed = (t) => ['completed', 'cancelled'].includes(t.status);
+
+/* Non si sceglie più (tolto il 02/12/2026): resta per i tornei nati così. */
+export const registrationOnly = (t) => t?.structure === 'registration_only';
+
+const STATUS_LABEL = {
+  draft: 'Bozza', published: 'Aperto', running: 'In corso',
+  completed: 'Concluso', cancelled: 'Annullato',
+};
+export const statusLabel = (s) => STATUS_LABEL[s] || s;
+// Il colore dice cosa guardare: in corso adesso, o bozza che nessuno vede. Il resto è normale.
+export const statusTone = (s) => ({ running: 'ok', draft: 'warn' }[s] || '');
+
+/** Un avviso nella lingua di chi legge: il server manda la frase e i suoi valori. */
+export const warningText = (w) => (w.text ? tr(w.text, w.params) : w.message);
+
+/** Il contatore sulle schede conta solo gli avvisi veri: le note restano dentro
+    il torneo, altrimenti i badge si accendono ovunque e si smette di guardarli. */
+export function warnChip(list) {
+  const real = (list || []).filter(w => w.level === 'warn');
+  if (!real.length) return '';
+  return `<span class="warn-chip" title="${esc(real.map(warningText).join('\n'))}">⚠ ${esc(real.length === 1 ? tr('1 avviso') : tr('{n} avvisi', { n: real.length }))}</span>`;
+}
+
+/** Tutti gli iscritti di un torneo, una pagina alla volta. */
+export async function fetchAllRegs(tid) {
+  const all = [];
+  for (let page = 1; page < 100; page++) {
+    const batch = await apiFetch(`/tournaments/${tid}/registrations?page=${page}&page_size=200`);
+    if (!Array.isArray(batch) || !batch.length) break;
+    all.push(...batch);
+    if (batch.length < 200) break;
+  }
+  return all;
+}
+
+/* Una cella CSV. Le risposte le scrivono i giocatori: un testo che comincia
+   con = + - @ un foglio di calcolo lo eseguirebbe come formula, quindi si
+   apre con un apice e resta testo. */
+export function csvCell(value) {
+  let s = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+export function downloadCsv(filename, rows) {
+  const blob = new Blob(['\ufeff' + rows.map((row) => row.map(csvCell).join(',')).join('\n')],
+    { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}

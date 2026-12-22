@@ -116,8 +116,19 @@ va aggiornato quando cambia una procedura o arriva un avviso nuovo.
 
 Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
 critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
-`tournament_registrations.py`, `tournament_rounds.py` più i servizi; il
-back-office in `organizer.js`, `organizer-store.js`, `organizer-common.js`.
+`tournament_registrations.py`, `tournament_rounds.py` più i servizi.
+**Il back-office ha un file per schermata** (22/12/2026), in `frontend/js/`:
+- `organizer.js`: avvio, navigazione, elenco degli eventi, i tornei caricati;
+- le sezioni: `organizer-manifestations.js`, `organizer-circuits.js`,
+  `organizer-community.js` (tag e sospensioni), `organizer-store.js`;
+- le schede di un torneo: `organizer-players.js` (con `organizer-teams.js`, squadre e
+  pod), `organizer-announcements.js`, `organizer-staff.js`, `organizer-settings.js`
+  (con i codici sconto e `organizer-fields.js`), `organizer-results.js`;
+- creare tornei: `organizer-new-event.js` (modulo, modelli, serie),
+  `organizer-import.js` (calendario e iscritti da file), `organizer-place.js` (sede o online);
+- `organizer-common.js`: i pezzi comuni. Una schermata non importa mai `organizer.js`:
+  i tornei, quello aperto e `render` li prende da qui, dove li mette `setOffice`.
+
 ESLint sul frontend, Alembic sullo schema. Test: 1130 backend (SQLite e
 PostgreSQL), 214 frontend, 47 dell'app Android, 12 end-to-end. `/health` dice quale commit sta girando
 e se lo schema è allineato al codice.

@@ -289,8 +289,9 @@ Una guida per parte, in [`docs/`](docs/README.md): il
   (il torneo come oggetto), `tournament_registrations.py` (chi gioca),
   `tournament_rounds.py` (il torneo mentre si gioca) e i servizi sotto
   `backend/app/services/` per quello che si calcola senza rispondere a una
-  richiesta. Il back-office è diviso allo stesso modo fra `organizer.js`,
-  `organizer-store.js` e `organizer-common.js`.
+  richiesta. Il back-office è diviso allo stesso modo: un file per
+  schermata (`organizer-*.js`), aperto da `organizer.js`, con i pezzi comuni in
+  `organizer-common.js`.
 - **Il lint non è facoltativo**: `ruff` dietro al backend, `npm run lint`
   (ESLint) davanti. `no-undef` è il motivo per cui c'è: in JavaScript un nome
   sbagliato dentro un template literal si vede solo aprendo quella pagina.

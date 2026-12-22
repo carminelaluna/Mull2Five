@@ -69,7 +69,8 @@ le tiene: la quota early bird (ridotta per chi paga entro una data, dopo la
 quale si torna a quella piena, contando il giorno in cui si paga) resta sulla
 pagina pubblica e al banco, e un torneo a squadre resta a squadre. Per
 riaccenderle basta rimettere i campi nel modulo e nelle Impostazioni
-(`organizer.js`, `openNewEventDialog` e `renderImpostazioni`).
+(`openNewEventDialog` in `organizer-new-event.js`, `renderImpostazioni` in
+`organizer-settings.js`).
 
 **★ Modello** mette da parte le impostazioni di un torneo col nome che gli dai;
 poi "Parti da un modello", in cima a "Nuovo evento", le rimette nel modulo.
