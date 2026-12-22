@@ -73,8 +73,8 @@ tutti i giorni.
     nullo). Lo stesso pulsante c'è nella finestra della lista.
   - gli archetipi sono un **mosaico** (dal mockup 07 di `ESEMPI/`): una tessera
     per ciascuno dei dieci più giocati, più grande quanto più si gioca
-    (`mosaicLayout` in `js/mosaic.js`, griglia di 12 colonne, due sul
-    telefono). Ogni tessera dice la quota, liste, Top 8 e vittorie, e una
+    (`mosaicLayout` in `js/mosaic.js`, griglia di 12 colonne, due
+    dove il riquadro è stretto: telefono, o filtri a lato su uno schermo medio). Ogni tessera dice la quota, liste, Top 8 e vittorie, e una
     barra per ciascuno degli ultimi otto tornei con i suoi Top 8 (`spark` e `stages`). Un clic apre in
     una nuova scheda **tutte le liste di quel mazzo** (dal 16/12/2026):
     `decklists.html?deck=…`, la stessa pagina col nome del mazzo in cima e senza

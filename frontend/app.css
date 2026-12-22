@@ -637,11 +637,11 @@ html[data-online-payments="off"] .pay-online { display: none; }
   .facets-toggle[aria-expanded="true"]::after { content: "▴"; }
   /* Ogni riga diventa una scheda: quello che si cerca per primo sta in alto, il
      resto sotto, su due colonne. La classifica del circuito resta una tabella. */
-  :is(.events-table, .decks-table) thead { display: none; }
-  :is(.events-table, .decks-table) tr { display: grid; gap: 4px 14px; padding: 14px 8px; border-bottom: 1px solid var(--line); }
-  :is(.events-table, .decks-table) tr:last-child { border-bottom: 0; }
-  :is(.events-table, .decks-table) td { border: 0; padding: 0; }
-  :is(.events-table, .decks-table) td[colspan] { grid-column: 1 / -1; }
+  .events-table thead { display: none; }
+  .events-table tr { display: grid; gap: 4px 14px; padding: 14px 8px; border-bottom: 1px solid var(--line); }
+  .events-table tr:last-child { border-bottom: 0; }
+  .events-table td { border: 0; padding: 0; }
+  .events-table td[colspan] { grid-column: 1 / -1; }
   .events-table tr { grid-template-columns: minmax(0, 1fr) auto; }
   .events-table .col-fee { grid-column: 2; grid-row: 1 / span 2; text-align: right; font-weight: 600; }
   .events-table .col-fee .col-sub { justify-content: flex-end; margin-top: 4px; }
@@ -650,6 +650,15 @@ html[data-online-payments="off"] .pay-online { display: none; }
   .events-table .col-when .col-sub { display: inline; margin-left: 6px; color: inherit; font-size: inherit; }
   .events-table .col-format { display: none; }   /* sta già nella riga sotto il nome */
   .events-table .col-where .col-sub { display: inline; margin-left: 6px; }
+}
+/* Le liste passano alle schede prima degli eventi: coi filtri a lato la tabella, che ha
+   sei colonne, allargava la pagina fino a 925 pixel. */
+@media (max-width: 960px) {
+  .decks-table thead { display: none; }
+  .decks-table tr { display: grid; gap: 4px 14px; padding: 14px 8px; border-bottom: 1px solid var(--line); }
+  .decks-table tr:last-child { border-bottom: 0; }
+  .decks-table td { border: 0; padding: 0; }
+  .decks-table td[colspan] { grid-column: 1 / -1; }
   .decks-table tr { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
   .decks-table .col-pos { grid-row: 1 / span 2; align-self: start; }
   .decks-table .col-name { grid-column: 2; }
@@ -1235,6 +1244,9 @@ img.mana { width: 15px; height: 15px; vertical-align: middle; }
    Sopra i risultati il metagame delle stesse liste: archetipi e carte più
    giocate, cliccabili per filtrare. */
 .archive-meta { margin-bottom: 16px; }
+/* Il mosaico guarda la larghezza del suo riquadro, non quella dello schermo: con i
+   filtri a lato il riquadro è stretto anche su uno schermo medio. */
+#metaPanel { container: metagame / inline-size; }
 .archive-meta-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
 .archive-meta-head h3 { margin: 0; }
 .archive-meta-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
@@ -1275,15 +1287,15 @@ table.meta-table { min-width: 0; }
 .archive-meta[hidden] + .archive-meta[hidden] + .filter-summary { margin-top: 0; }
 /* Il mosaico del Metagame (decklists.js, mosaic.js): ogni archetipo è una tessera,
    più grande quanto più si gioca. La griglia ha 12 colonne; colonne e righe di
-   ogni tessera arrivano da mosaicLayout() come --span e --rows. Sul telefono le
-   colonne diventano due. Un clic apre le liste del mazzo in una nuova scheda. */
+   ogni tessera arrivano da mosaicLayout() come --span e --rows. Dove il riquadro è
+   stretto le colonne diventano due. Un clic apre le liste del mazzo in una nuova scheda. */
 .mosaic-note { margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; }
 .mosaic {
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 118px;
   grid-auto-flow: dense; gap: 10px; margin-bottom: 22px;
 }
 .mosaic-tile {
-  position: relative; isolation: isolate; overflow: hidden;
+  position: relative; isolation: isolate; overflow: hidden; container: mosaic-tile / inline-size;
   display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0;
   grid-column: span var(--span, 3); grid-row: span var(--rows, 1);
   padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
@@ -1320,7 +1332,7 @@ table.meta-table { min-width: 0; }
 .mosaic-tile:hover .tile-open, .mosaic-tile:focus-visible .tile-open { border-color: var(--tone); color: var(--tone); }
 .tile-main { display: grid; gap: 3px; min-width: 0; }
 .tile-name {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
   font-family: var(--font-display); font-size: 0.98rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.015em;
 }
 .tile--lead .tile-name { max-width: 90%; font-size: clamp(1.5rem, 2.4vw, 2.1rem); font-weight: 850; letter-spacing: -0.035em; }
@@ -1337,7 +1349,8 @@ table.meta-table { min-width: 0; }
 .tile--wide .tile-share b { font-size: 1.6rem; }
 .tile-share small { color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
 .tile-meta { min-width: 0; overflow: hidden; color: var(--muted); font-size: 0.72rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-.tile--small .tile-meta { display: none; }
+.tile-bottom .tile-meta { display: block; overflow: visible; white-space: normal; }
+.tile--small .tile-bottom .tile-meta { display: none; }
 .tile-spark { display: flex; flex: none; align-items: flex-end; gap: 2px; width: 46px; height: 20px; margin-left: auto; }
 .tile-spark i { flex: 1; min-width: 2px; border-radius: 1px; background: var(--tone); opacity: 0.85; }
 .tile-spark i.is-zero { background: rgba(255, 255, 255, 0.14); opacity: 1; }
@@ -1398,7 +1411,7 @@ table.meta-table { min-width: 0; }
   .mosaic-tile { animation: none; transition: none; }
   .mosaic-tile:hover { transform: none; }
 }
-@media (max-width: 700px) {
+@container metagame (max-width: 640px) {
   .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 112px; gap: 8px; }
   .mosaic-tile { grid-column: span 1; grid-row: span 1; padding: 11px 12px; }
   .mosaic-tile.tile--lead { grid-column: span 2; grid-row: span 2; }
@@ -1408,8 +1421,18 @@ table.meta-table { min-width: 0; }
   .tile--tall .tile-name, .tile--wide .tile-name { font-size: 0.98rem; }
   .tile--tall .tile-spark { width: 46px; height: 20px; }
   .tile--tall .tile-bottom { flex-wrap: nowrap; gap: 6px; }
-  .mosaic-tile:not(.tile--lead) .tile-meta,
+  .mosaic-tile:not(.tile--lead) .tile-bottom .tile-meta,
   .mosaic-tile:not(.tile--lead) .tile-share small { display: none; }
+}
+/* Tessera stretta: il nome più piccolo invece che tagliato, e le barre al posto di "del meta". */
+@container mosaic-tile (max-width: 170px) {
+  .tile--small .tile-share small { display: none; }
+}
+@container mosaic-tile (max-width: 132px) {
+  .tile--small .tile-name, .tile--tall .tile-name, .tile--wide .tile-name { font-size: 0.9rem; }
+}
+@container mosaic-tile (max-width: 122px) {
+  .tile--small .tile-name, .tile--tall .tile-name, .tile--wide .tile-name { font-size: 0.8rem; }
 }
 /* Il nome del giocatore porta al suo profilo: si vede che è un link solo al passaggio. */
 .player-link { color: inherit; text-decoration: none; }

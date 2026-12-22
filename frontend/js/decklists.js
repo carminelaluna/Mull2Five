@@ -230,11 +230,12 @@ function mosaicTiles(meta, state) {
     const size = i === 0 ? 'lead' : rowsSpan === 2 ? 'tall' : cols >= 6 ? 'wide' : 'small';
     const lead = i === 0 && rows.length > 1;
     // Un pezzo per numero, così una lista sola o una vittoria sola si dicono al singolare.
+    // Va a capo fra un pezzo e l'altro, mai fra il numero e la sua parola.
     const facts = [
       row.lists === 1 ? tr('1 lista') : tr('{n} liste', { n: row.lists }),
       tr('{n} top 8', { n: row.top8 }),
       row.wins === 1 ? tr('1 vittoria') : tr('{n} vittorie', { n: row.wins }),
-    ].join(' · ');
+    ].map((fact) => fact.replace(/ /g, '\u00a0')).join(' · ');
     return `<a class="mosaic-tile tile--${size}" target="_blank" rel="noopener" data-pattern="${i % 10}"
         href="${esc(deckListsHref({ deck: deckOf(row), format: state.format, days: state.days }))}"
         aria-label="${esc(tr('Apri le liste di {a} in una nuova scheda: {s}% del meta', { a: row.archetype, s: row.share.toLocaleString(getLang()) }))}"
