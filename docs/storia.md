@@ -488,3 +488,12 @@ invece di 1,8, e lo spostamento (CLS) nei Negozi passa da 0,99 a 0,01.
   ferma su un link. La scarica e basta, senza eseguirla: le visite non si contano due volte.
 - Da telefono il menu in alto sparisce già nel CSS, non quando arriva `site.js`: la testata si
   stringeva a pagina disegnata e tirava su tutto.
+
+## Tabelle che scorrevano di lato (22/12/2026)
+
+`styles.css` dava a ogni tabella `min-width: 760px`: su telefono e tablet i pulsanti in fondo alla riga
+restavano fuori dallo schermo, e fuori da un `.table-scroll` si allargava la pagina intera. Il minimo è
+stato tolto. Nel back-office le righe si impilano: `people` per persone, tappe, sedi, squadre e chiavi,
+`slim` per classifiche e incassi, `players` per gli iscritti, che hanno sette colonne (fino a 1000px).
+L'intestazione sparisce, quindi il nome della colonna sta in `data-label`. Scorre ancora, apposta, solo
+la griglia dei matchup.

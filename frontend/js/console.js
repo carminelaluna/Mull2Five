@@ -108,7 +108,7 @@ const SHELL = `
     <button class="primary" data-el="start" type="button" style="display:none">${esc(tr('▶ Avvia torneo'))}</button>
     <button class="secondary" data-el="startHand" type="button" style="display:none" title="${esc(tr('Il primo turno lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>
     <button class="secondary" data-el="genRound" type="button">${esc(tr('Genera il turno successivo'))}</button>
-    <button class="secondary" data-el="handRound" type="button">${esc(tr('✎ Turno successivo a mano'))}</button>
+    <button class="secondary" data-el="handRound" type="button">${esc(tr('Turno successivo a mano'))}</button>
     <button class="secondary" data-el="closeTournament" type="button" style="display:none">${esc(tr('Chiudi torneo'))}</button>
     <button class="secondary" data-el="reopen" type="button" style="display:none">${esc(tr('↩ Riapri torneo'))}</button>
   </div>`;
@@ -631,7 +631,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const tabs = el('tabs');
     tabs.innerHTML = rounds.map((r) =>
       `<button class="ctl-tab${String(r.id) === String(activeRoundId) ? ' active' : ''}" data-round="${r.id}" type="button">${esc(roundName(r))}</button>`
-    ).join('') + `<button class="ctl-tab judge${judgeView ? ' active' : ''}" data-el="judgeToggle" type="button">⚖ Judge</button>`;
+    ).join('') + `<button class="ctl-tab judge${judgeView ? ' active' : ''}" data-el="judgeToggle" type="button">Judge</button>`;
 
     tabs.querySelectorAll('[data-round]').forEach((b) =>
       b.addEventListener('click', () => { activeRoundId = b.dataset.round; render(); renderLifecycle(); }));
@@ -640,7 +640,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const box = el('standings');
     if (box) {
       box.innerHTML = standings.length
-        ? `<div class="table-scroll"><table class="bo">
+        ? `<div class="table-scroll ctl-standings"><table class="bo">
              <thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('Record'))}</th></tr></thead>
              <tbody>${standings.map((s) => `<tr>
                <td>${s.position ?? '—'}</td><td>${esc(s.name || '')}${s.dropped ? ` <span class="muted">${esc(tr('ritirato'))}</span>` : ''}</td>
@@ -669,7 +669,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
 
 
     const pairingTools = judgeView ? '' : [
-      canEditPairings(round) && `<button class="mini-button" data-action="hand-edit" type="button">${esc(tr('✎ Cambia gli abbinamenti'))}</button>`,
+      canEditPairings(round) && `<button class="mini-button" data-action="hand-edit" type="button">${esc(tr('Cambia gli abbinamenti'))}</button>`,
       canRedo(round) && round !== warnedRound() && `<button class="mini-button" data-action="redo" type="button" title="${esc(tr('Rifà gli abbinamenti di questo turno con i risultati e gli iscritti di adesso'))}">↻ ${esc(redoLabel(round))}</button>`,
     ].filter(Boolean).join('');
     tables.innerHTML = (pairingTools && `<div class="ctl-row">${pairingTools}</div>`) + (pairings.length

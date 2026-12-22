@@ -179,17 +179,17 @@ function leaderboardTable(rows, threshold) {
   const discarded = rows.some((r) => r.discarded);
   const body = rows.slice(0, 20).map((r) => `
     <tr>
-      <td>${r.position}</td>
-      <td><strong>${esc(r.player_name)}</strong>
+      <td class="rank">${r.position}</td>
+      <td class="full"><strong>${esc(r.player_name)}</strong>
         ${threshold != null && r.points >= threshold ? `<span class="pill ok">${esc(tr('qualificato'))}</span>` : ''}</td>
-      <td><strong>${r.points}</strong></td>
-      <td>${r.wins}/${r.losses}/${r.draws}</td>
-      <td>${r.tournaments_played}</td>
-      <td>${r.titles || ''}</td>
-      ${undefeated ? `<td>${r.undefeated || ''}</td>` : ''}
-      ${discarded ? `<td>${r.discarded ? `−${r.discarded}` : ''}</td>` : ''}
+      <td data-label="${esc(tr('Punti'))}"><strong>${r.points}</strong></td>
+      <td data-label="${esc(tr('V/S/P'))}">${r.wins}/${r.losses}/${r.draws}</td>
+      <td data-label="${esc(tr('Tappe'))}">${r.tournaments_played}</td>
+      <td class="${r.titles ? '' : 'blank'}" data-label="${esc(tr('Vinti'))}">${r.titles || ''}</td>
+      ${undefeated ? `<td class="${r.undefeated ? '' : 'blank'}" data-label="${esc(tr('Imbattuto'))}">${r.undefeated || ''}</td>` : ''}
+      ${discarded ? `<td class="${r.discarded ? '' : 'blank'}" data-label="${esc(tr('Scarti'))}">${r.discarded ? `−${r.discarded}` : ''}</td>` : ''}
     </tr>`).join('');
-  return `<div class="table-scroll"><table class="bo">
+  return `<div class="table-scroll"><table class="bo slim">
     <thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th>
       <th>${esc(tr('Tappe'))}</th><th>${esc(tr('Vinti'))}</th>
       ${undefeated ? `<th>${esc(tr('Imbattuto'))}</th>` : ''}
@@ -256,7 +256,7 @@ async function renderCircuito(id) {
 
     <div class="panel" style="margin-bottom:16px">
       <h3>${esc(tr('Tornei del circuito'))} (${inside.length})</h3>
-      <table class="bo"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Stato'))}</th><th></th></tr></thead>
+      <table class="bo people"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Stato'))}</th><th></th></tr></thead>
         <tbody>${inside.map(stage).join('')
           || `<tr><td colspan="3" class="muted">${esc(tr('Nessun torneo: sceglili qui sotto.'))}</td></tr>`}</tbody></table>
     </div>

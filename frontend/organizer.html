@@ -47,7 +47,7 @@
       /* Celle a due piani: lo stato sopra, le azioni sotto, alla stessa altezza in
          ogni colonna, così etichette e pulsanti stanno sulla stessa linea. */
       table.bo.players td { vertical-align:top; }
-      .cell { display:grid; grid-template-rows:24px auto; row-gap:6px; }
+      .cell { display:grid; grid-template-rows:minmax(24px, auto) auto; row-gap:6px; }
       .cell-top, .cell-bottom { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
       .cell-top { min-height:24px; }
       .cell-bottom { min-height:34px; }
@@ -59,9 +59,9 @@
       table.bo .mini-button, table.bo select { white-space:nowrap; }
       table.bo.players .cell-bottom { flex-wrap:nowrap; }
       .table-scroll { overflow-x:auto; }
-      /* Senza un riquadro che scorre, i 760px minimi di una tabella allargano la pagina. */
-      :not(.table-scroll) > table.bo { min-width:0; }
-      table.bo.people .pill { white-space:nowrap; }
+      table.bo .pill { white-space:nowrap; }
+      /* Email e codici lunghi vanno a capo: da soli allargherebbero la tabella, e con lei la finestra. */
+      :is(.bo-dialog, .ctl-standings) td { overflow-wrap:anywhere; }
       /* Persone, tappe e tag, su telefono e tablet: chi è su una riga, ruolo e pulsanti sotto. A scorrere di
          lato, "Rimuovi" resterebbe fuori dallo schermo. */
       @media (max-width: 860px) {
@@ -69,17 +69,18 @@
         table.bo.people thead { display:none; }
         table.bo.people tbody { display:block; }
         table.bo.people tr { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 0; border-bottom:1px solid var(--line,#2a2a31); }
-        table.bo.people td { padding:0; border:0; }
+        table.bo.people td { max-width:100%; padding:0; border:0; }
         table.bo.people td:first-child, table.bo.people td.full { flex:1 0 100%; min-width:0; overflow-wrap:anywhere; }
         /* L'intestazione non c'è: un numero da solo dice cosa conta, e un trattino non serve. */
         table.bo.people td[data-label]::before { content:attr(data-label) ' '; color:var(--muted,#9a9aa5); }
         table.bo.people td.blank { display:none; }
+        table.bo.people td select { width:auto; max-width:100%; }
         table.bo.people td.row-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; margin-left:auto; }
         table.bo.people td.row-actions > * + * { margin-left:0; }
       }
       /* Giocatori, su telefono e tablet: nome e azioni sopra, i quattro stati sotto, ognuno col suo titolo.
-         Dell'intestazione resta "Seleziona tutti". */
-      @media (max-width: 860px) {
+         Dell'intestazione resta "Seleziona tutti". Con le sette colonne serve più posto che per le persone. */
+      @media (max-width: 1000px) {
         .table-scroll:has(> table.players) { overflow:visible; }
         .bo-wrap table.bo.players { display:block; min-width:0; overflow:visible; }
         table.bo.players :is(thead, tbody) { display:block; }
@@ -96,7 +97,7 @@
         table.bo.players tr[data-reg] > td:last-child .cell-top { display:none; }
         table.bo.players tr[data-reg] > td:last-child .cell-bottom { justify-content:flex-end; }
         table.bo.players td[data-label]::before { content:attr(data-label); display:block; margin-bottom:4px; color:var(--muted,#9a9aa5); font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; }
-        table.bo.players .cell { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; }
+        table.bo.players .cell { grid-template-columns:minmax(0,1fr); }
         table.bo.players .cell-bottom { flex-wrap:wrap; min-height:0; }
       }
       @media (max-width: 640px) {
@@ -106,7 +107,7 @@
         /* A torneo chiuso resta solo "⋯": sta accanto al nome, non su una riga sua. */
         table.bo.players tr[data-reg]:not(:has([data-act="drop"])) > td:last-child { position:absolute; right:0; top:10px; }
         table.bo.players tr[data-reg]:not(:has([data-act="drop"])) > td:nth-child(2) { padding-right:50px; }
-        /* Classifica e incassi: sul tablet ci stanno, sul telefono il pulsante resterebbe fuori. */
+        /* Classifiche e incassi: sul tablet ci stanno, sul telefono numeri e pulsanti resterebbero fuori. */
         table.bo.slim thead { display:none; }
         table.bo.slim tbody { display:block; }
         table.bo.slim tr { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:12px 0; border-bottom:1px solid var(--line,#2a2a31); }
@@ -115,6 +116,7 @@
         table.bo.slim td.rank { flex:0 0 22px; color:var(--muted,#9a9aa5); }
         table.bo.slim td.rank + td.full { flex-basis:calc(100% - 34px); }
         table.bo.slim td[data-label]::before { content:attr(data-label) ' '; color:var(--muted,#9a9aa5); }
+        table.bo.slim td.blank { display:none; }
         table.bo.slim td.act { margin-left:auto; }
       }
       /* Menu "⋯" delle azioni meno usate: la riga resta corta e allineata. */

@@ -112,11 +112,11 @@ sito. Li può scrivere l'organizzatore o il capojudge.
   Regia: il torneo parte senza il primo turno, che si scrive dalla Regia. I
   giocatori ricevono "torneo iniziato", ma non vedono nessun abbinamento finché
   non lo si salva.
-- **✎ Turno successivo a mano** — apre il turno nuovo, già riempito come lo
+- **Turno successivo a mano** — apre il turno nuovo, già riempito come lo
   abbinerebbe il sito. Niente è salvato finché non si preme "Salva abbinamenti":
   solo allora il turno esiste e parte l'avviso. Con turni svizzeri in più del
   previsto chiede conferma, come "Genera".
-- **✎ Cambia gli abbinamenti** — riscrive il turno in corso. C'è solo
+- **Cambia gli abbinamenti** — riscrive il turno in corso. C'è solo
   sull'ultimo turno e finché nessun tavolo ha un risultato, anche solo segnato
   da un giocatore. L'avviso arriva a chi cambia tavolo o avversario; un tavolo
   con gli stessi due giocatori tiene il suo judge e il tempo extra.

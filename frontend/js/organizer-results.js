@@ -48,15 +48,15 @@ async function renderOfficial(onScreen) {
   if (!onScreen()) return;
   const done = report.status === 'completed';
   const rows = report.rows.map((r) => `<tr>
-      <td>${r.position}</td>
-      <td><strong>${esc(r.name)}</strong></td>
-      <td>${r.publisher_id ? `<span class="handle">${esc(r.publisher_id)}</span>`
+      <td class="rank">${r.position}</td>
+      <td class="full"><strong>${esc(r.name)}</strong></td>
+      <td data-label="${esc(report.publisher_id_label)}">${r.publisher_id ? `<span class="handle">${esc(r.publisher_id)}</span>`
         : `<form class="toolbar" data-fix-id="${r.registration_id}">
             <input required maxlength="80" placeholder="${esc(tr('manca'))}" style="width:150px" />
             <button class="mini-button" type="submit">${esc(tr('Salva'))}</button></form>`}</td>
-      <td>${esc(r.record)}</td>
-      <td>${r.points}</td>
-      <td>${r.invited ? `<span class="pill ok">🎟 ${esc(tr('Invito'))}</span>` : ''}</td>
+      <td data-label="${esc(tr('V/S/P'))}">${esc(r.record)}</td>
+      <td data-label="${esc(tr('Punti'))}">${r.points}</td>
+      <td class="act">${r.invited ? `<span class="pill ok">${esc(tr('Invito'))}</span>` : ''}</td>
     </tr>`).join('') || `<tr><td colspan="6" class="muted">${esc(tr('Ancora nessun giocatore in classifica.'))}</td></tr>`;
   const missing = report.missing_ids.length
     ? `<div class="bo-warning warn" style="margin-bottom:8px"><span class="bo-warning-icon" aria-hidden="true">⚠</span>
@@ -71,7 +71,7 @@ async function renderOfficial(onScreen) {
       · ${esc(!report.invites ? tr('nessun invito') : report.invites === 1 ? tr('invito al primo classificato') : tr('inviti ai primi {n}', { n: report.invites }))}
       ${done ? '' : ` · ${esc(tr('gli inviti si assegnano a torneo concluso'))}`}</p>
     ${missing}
-    <div class="table-scroll"><table class="bo"><thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th>
+    <div class="table-scroll"><table class="bo slim"><thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th>
       <th>${esc(report.publisher_id_label)}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('Punti'))}</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table></div>
   </div>`);
@@ -124,8 +124,8 @@ async function renderClassifica(onScreen) {
   let teamHtml = '';
   if ((t.team_size || 1) > 1) {
     teamHtml = `<div class="panel" style="margin-bottom:16px"><h3>${esc(tr('Classifica a squadre'))}</h3>
-      <table class="bo"><thead><tr><th>#</th><th>${esc(tr('Squadra'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th><th>OMW%</th><th>${esc(tr('Posti vinti'))}</th></tr></thead>
-      <tbody>${teamRows.map((r) => `<tr><td>${r.position}</td><td><strong>${esc(r.name)}</strong></td><td>${r.points}</td><td>${esc(r.record)}</td><td>${fmtPercent(r.opponent_match_win_percentage)}</td><td>${r.seat_wins}</td></tr>`).join('')
+      <table class="bo slim"><thead><tr><th>#</th><th>${esc(tr('Squadra'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th><th>OMW%</th><th>${esc(tr('Posti vinti'))}</th></tr></thead>
+      <tbody>${teamRows.map((r) => `<tr><td class="rank">${r.position}</td><td class="full"><strong>${esc(r.name)}</strong></td><td data-label="${esc(tr('Punti'))}">${r.points}</td><td data-label="${esc(tr('V/S/P'))}">${esc(r.record)}</td><td data-label="OMW%">${fmtPercent(r.opponent_match_win_percentage)}</td><td data-label="${esc(tr('Posti vinti'))}">${r.seat_wins}</td></tr>`).join('')
         || `<tr><td colspan="6" class="muted">${esc(tr('Nessun incontro concluso.'))}</td></tr>`}</tbody></table></div>`;
   }
   const html = `${teamHtml}<div class="panel" style="margin-bottom:16px"><h3>${esc(tr('Classifica'))}</h3>
@@ -182,7 +182,7 @@ async function renderReport(onScreen) {
       <td data-label="${esc(tr('Iscritti'))}">${r.registrations}</td>
       <td data-label="${esc(tr('Paganti'))}">${r.paid_count}</td>
       <td data-label="${esc(tr('Incasso'))}">${money(r.revenue_cents, r.currency)}</td>
-      <td class="act"><button class="secondary" data-meta="${r.tournament_id}" type="button">📊 Meta</button></td>
+      <td class="act"><button class="secondary" data-meta="${r.tournament_id}" type="button">Meta</button></td>
     </tr>`).join('') || '<tr><td colspan="5" class="muted">Nessun torneo.</td></tr>';
   $('#panel').innerHTML = `
     <div class="bo-grid" style="margin-bottom:14px">
@@ -210,13 +210,13 @@ async function loadMetaStats(tid) {
   if (!stats.length) { box.innerHTML = '<div class="panel muted">Nessun dato meta per questo torneo.</div>'; return; }
   const rows = stats.map(s => `
     <tr>
-      <td><strong>${esc(s.archetype)}</strong></td>
-      <td>${s.players}</td>
-      <td>${s.wins}/${s.losses}/${s.draws}</td>
-      <td>${fmtPercent(s.win_rate)}</td>
+      <td class="full"><strong>${esc(s.archetype)}</strong></td>
+      <td data-label="${esc(tr('Giocatori'))}">${s.players}</td>
+      <td data-label="${esc(tr('V/S/P'))}">${s.wins}/${s.losses}/${s.draws}</td>
+      <td data-label="${esc(tr('% vittorie'))}">${fmtPercent(s.win_rate)}</td>
     </tr>`).join('');
   box.innerHTML = `<div class="panel"><h3>${esc(tr('Statistiche meta'))}</h3>
-    <table class="bo"><thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('% vittorie'))}</th></tr></thead>
+    <table class="bo slim"><thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('% vittorie'))}</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 

@@ -146,6 +146,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 - **Pagine veloci**: i primi dati si chiedono dal `<head>` (`FIRST_DATA` in `vite.config.js`), con
   lo stesso indirizzo dello script e `publicGet`; richieste insieme, mai in fila. Quello che si
   riempie dopo ha già il suo posto (`min-height`). Un font nuovo prende un nome nuovo.
+- Una tabella con pulsanti o molte colonne non scorre di lato: `people` (righe fino a 860px) o `slim`
+  (fino a 640px), col titolo della colonna in `data-label`.
 - Le tendine restano `<select>`: da aperte il fuoco è sull'`<option>`, si chiede con `closest('select')`.
 
 **App Android** (`docs/android.md`)

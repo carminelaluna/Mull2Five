@@ -227,7 +227,7 @@ async function renderDiscountCodes(t) {
       ${codes.length ? `<div class="table-wrap"><table class="split-table">
         <thead><tr><th>${esc(tr('Codice'))}</th><th>${esc(tr('Sconto'))}</th><th>${esc(tr('Usi'))}</th><th></th></tr></thead>
         <tbody>${codes.map((c) => `<tr>
-          <td><strong>${esc(c.code)}</strong>${chiuso(c) ? ` <span class="badge">${esc(tr('chiuso'))}</span>` : ''}
+          <td style="overflow-wrap:anywhere"><strong>${esc(c.code)}</strong>${chiuso(c) ? ` <span class="badge">${esc(tr('chiuso'))}</span>` : ''}
             ${c.valid_until ? `<span class="col-sub">${esc(tr('fino al'))} ${fmtDate(c.valid_until)}</span>` : ''}</td>
           <td>${c.percent_off ? `${c.percent_off}%` : money(c.cents_off)}</td>
           <td>${c.uses}${c.max_uses ? ` / ${c.max_uses}` : ''}</td>

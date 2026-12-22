@@ -527,13 +527,13 @@ function openPenaltyDialog(tid, reg) {
   // Lo storico negli altri tornei: chi arbitra ora capisce se è recidivo.
   apiFetch(`/tournaments/${tid}/registrations/${reg.id}/penalty-history`).then((rows) => {
     $('#pHistory').innerHTML = rows.length
-      ? `<table class="bo"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Turno'))}</th><th>${esc(tr('Tipo'))}</th><th>${esc(tr('Nota'))}</th><th>Judge</th></tr></thead><tbody>
+      ? `<table class="bo slim"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Turno'))}</th><th>${esc(tr('Tipo'))}</th><th>${esc(tr('Nota'))}</th><th>Judge</th></tr></thead><tbody>
         ${rows.map((p) => `<tr>
-          <td>${esc(p.tournament_name)}<br><small class="muted">${esc(fmtDate(p.starts_on))}${p.store_name ? ' · ' + esc(p.store_name) : ''}</small></td>
-          <td>${p.round_number ?? '—'}</td>
+          <td class="full">${esc(p.tournament_name)}<br><small class="muted">${esc(fmtDate(p.starts_on))}${p.store_name ? ' · ' + esc(p.store_name) : ''}</small></td>
+          <td data-label="${esc(tr('Turno'))}">${p.round_number ?? '—'}</td>
           <td><span class="pill warn">${esc(PENALTY_LABEL[p.kind] || p.kind)}</span></td>
-          <td>${esc(p.note || '—')}</td>
-          <td><small class="muted">${esc(p.judge_name || '—')}</small></td>
+          <td class="${p.note ? 'full' : 'blank'}">${esc(p.note || '—')}</td>
+          <td data-label="Judge"><small class="muted">${esc(p.judge_name || '—')}</small></td>
         </tr>`).join('')}</tbody></table>`
       : `<p class="muted">${esc(tr('Nessuna penalità negli altri tornei.'))}</p>`;
   }).catch((err) => { $('#pHistory').innerHTML = `<p class="muted">${esc(err.message)}</p>`; });

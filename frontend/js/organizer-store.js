@@ -353,13 +353,13 @@ async function renderOrganizers() {
     host.innerHTML = `<p class="muted" style="margin:0">${esc(tr('Nessun account può organizzare, oltre agli admin.'))}</p>`;
     return;
   }
-  host.innerHTML = `<div class="table-scroll"><table class="bo"><thead><tr><th>${esc(tr('Nome'))}</th><th>Email</th>
+  host.innerHTML = `<div class="table-scroll"><table class="bo people"><thead><tr><th>${esc(tr('Nome'))}</th><th>Email</th>
       <th>${esc(tr('Tornei creati'))}</th><th>${esc(tr('Ancora aperti'))}</th><th></th></tr></thead>
     <tbody>${people.map((p) => `<tr>
       <td>${esc(p.display_name)}</td>
-      <td class="muted">${esc(p.email)}</td>
-      <td>${p.tournaments}</td>
-      <td>${p.open_tournaments}</td>
+      <td class="muted full">${esc(p.email)}</td>
+      <td data-label="${esc(tr('Tornei creati'))}">${p.tournaments}</td>
+      <td data-label="${esc(tr('Ancora aperti'))}">${p.open_tournaments}</td>
       <td class="row-actions"><button class="mini-button" data-organizer-drop="${p.id}" type="button"
         style="color:var(--danger,#ef6a5e)">${esc(tr('Rendi giocatore'))}</button></td>
     </tr>`).join('')}</tbody></table></div>`;
@@ -572,15 +572,15 @@ function apiPanel(org, keys) {
   const rows = keys.map((k) => `<tr>
       <td><strong>${esc(k.name)}</strong></td>
       <td><span class="handle">${esc(k.prefix)}…</span></td>
-      <td class="muted">${esc(when(k.created_at))}${k.created_by ? ` · ${esc(k.created_by)}` : ''}</td>
-      <td class="muted">${k.last_used_at ? esc(when(k.last_used_at)) : esc(tr('mai'))}</td>
+      <td class="muted full" data-label="${esc(tr('Creata'))}">${esc(when(k.created_at))}${k.created_by ? ` · ${esc(k.created_by)}` : ''}</td>
+      <td class="muted" data-label="${esc(tr('Ultimo uso'))}">${k.last_used_at ? esc(when(k.last_used_at)) : esc(tr('mai'))}</td>
       <td class="row-actions"><button class="mini-button" data-revoke-key="${k.id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Revoca'))}</button></td>
     </tr>`).join('') || `<tr><td colspan="5" class="muted">${esc(tr('Nessuna chiave.'))}</td></tr>`;
   const base = `${location.origin}/api/v1`;
   return `<div class="panel" style="margin-top:16px">
     <h3>${esc(tr('API per il sito del negozio'))}</h3>
     <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Con una chiave il tuo sito, un bot o un overlay di streaming leggono tornei, iscritti, abbinamenti e classifiche del negozio. Sola lettura, senza email né dati di pagamento.'))}</p>
-    <div class="table-scroll"><table class="bo"><thead><tr><th>${esc(tr('Nome'))}</th><th>${esc(tr('Chiave'))}</th>
+    <div class="table-scroll"><table class="bo people"><thead><tr><th>${esc(tr('Nome'))}</th><th>${esc(tr('Chiave'))}</th>
       <th>${esc(tr('Creata'))}</th><th>${esc(tr('Ultimo uso'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <form id="apiKeyForm" class="toolbar" style="margin-top:12px">
       <input id="apiKeyName" aria-label="${esc(tr('A cosa serve, es. Sito del negozio'))}" required maxlength="80" placeholder="${esc(tr('A cosa serve, es. Sito del negozio'))}" style="width:280px" />
@@ -664,8 +664,8 @@ function locationsPanel(locations) {
   const rows = locations.map((loc) => `
     <tr>
       <td><strong>${esc(loc.name)}</strong>${loc.notes ? `<div class="muted" style="font-size:.82rem">${esc(loc.notes)}</div>` : ''}</td>
-      <td class="muted">${esc([loc.address, loc.city].filter(Boolean).join(', ') || '—')}</td>
-      <td>${loc.latitude != null ? esc(tr('Sì')) : `<span class="muted">${esc(tr('No: non esce nella ricerca per distanza'))}</span>`}</td>
+      <td class="muted ${loc.address || loc.city ? 'full' : 'blank'}">${esc([loc.address, loc.city].filter(Boolean).join(', ') || '—')}</td>
+      <td data-label="${esc(tr('Coordinate'))}">${loc.latitude != null ? esc(tr('Sì')) : `<span class="muted">${esc(tr('No: non esce nella ricerca per distanza'))}</span>`}</td>
       <td class="row-actions">
         <button class="mini-button" data-edit-loc="${loc.id}" type="button">${esc(tr('Modifica'))}</button>
         <button class="mini-button" data-drop-loc="${loc.id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Elimina'))}</button>
@@ -675,7 +675,7 @@ function locationsPanel(locations) {
   return `<div class="panel" style="margin-top:16px">
     <h3>${esc(tr('Sedi'))}</h3>
     <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Dove si gioca: un secondo punto vendita, una sala per gli eventi grandi. Ogni torneo sceglie la sua sede e ne prende indirizzo e posizione sulla mappa.'))}</p>
-    <table class="bo"><thead><tr><th>${esc(tr('Sede'))}</th><th>${esc(tr('Indirizzo'))}</th><th>${esc(tr('Coordinate'))}</th><th></th></tr></thead>
+    <table class="bo people"><thead><tr><th>${esc(tr('Sede'))}</th><th>${esc(tr('Indirizzo'))}</th><th>${esc(tr('Coordinate'))}</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table>
     <form id="locForm" class="bo-grid" style="margin-top:12px">
       <input type="hidden" id="lId" />

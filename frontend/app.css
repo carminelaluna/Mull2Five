@@ -22,7 +22,6 @@
 body:not(.banner-ready):has(> .public-header, > * > .public-header)::before { content: ""; display: block; height: 36px; }
 
 .table-scroll { overflow-x: auto; }
-.data-table { min-width: 0; }
 
 .public-header {
   display: flex;
@@ -783,8 +782,6 @@ tr:hover > .col-name .row-link, h2 > .row-link:hover { color: var(--accent); }
 .bo-event-actions { flex-shrink: 0; }
 
 .bo-dialog { max-width: min(760px, 94vw); width: 100%; }
-/* Nelle finestre le tabelle stanno nella larghezza della finestra (il minimo di 760px è per le pagine). */
-.bo-dialog table { min-width: 0; }
 .bo-check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 /* Scheda Impostazioni: un pannello per argomento, il salvataggio sempre a portata. */
 .settings-form { display: grid; gap: 16px; }
@@ -1259,9 +1256,6 @@ img.mana { width: 15px; height: 15px; vertical-align: middle; }
 .archive-meta-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
 .archive-meta-head h3 { margin: 0; }
 .archive-meta-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-/* La colonna dei risultati si stringe con la pagina: il minimo di 760px la faceva uscire. */
-table.results-table { min-width: 0; }
-table.meta-table { min-width: 0; }
 .meta-table th, .meta-table td { padding: 8px 6px; }
 .meta-table .num { width: 1%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .link-button { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
@@ -2289,6 +2283,8 @@ table.bo.players .row-menu > summary { height: 36px; min-height: 0; padding-bloc
   .public-main { padding: 20px 20px 32px; }
   .section-heading { margin: 8px 0 14px; gap: 10px; }
   .page-pick :is(input, select) { width: 100%; }
+  /* Quattro colonne ci stanno anche su un telefono, se margini e intestazioni non sprecano posto. */
+  html table:is(.bo, .data-table, .split-table) :is(th, td) { padding-inline: 5px; letter-spacing: 0; }
   /* Una tabella del back-office scorre dentro il suo riquadro, non la pagina. */
   .bo-wrap table.bo { display: block; min-width: 0; overflow-x: auto; }
   .bo-head { flex-wrap: wrap; gap: 10px; }
@@ -2299,4 +2295,7 @@ table.bo.players .row-menu > summary { height: 36px; min-height: 0; padding-bloc
   /* I numeri del profilo a due a due: in colonna occupavano tutto lo schermo. */
   .stats-grid:has(> .metric) { grid-template-columns: 1fr 1fr; gap: 10px; }
   .metric { padding: 14px; }
+}
+@media (max-width: 400px) {
+  html table:is(.bo, .data-table, .split-table) th { font-size: .66rem; }
 }

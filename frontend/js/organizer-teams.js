@@ -45,11 +45,11 @@ export async function renderTeams(t, players, reload) {
       </form>` : ''}
     </div>
     <p class="muted" style="margin:0 0 8px;font-size:.85rem">${esc(tr("A ogni turno il posto A gioca contro il posto A della squadra avversaria, e così via: vince l'incontro chi vince più posti. Giocano solo le squadre complete."))}</p>
-    <div class="table-scroll"><table class="bo">
+    <div class="table-scroll"><table class="bo people">
       <thead><tr><th>${esc(tr('Squadra'))}</th>${seats.map((s) => `<th>${esc(tr('Posto {x}', { x: SEAT_LETTER(s) }))}</th>`).join('')}<th></th></tr></thead>
       <tbody>${teams.map((team) => `<tr>
         <td><strong>${esc(team.name)}</strong> ${team.complete ? '' : `<span class="pill warn">${esc(tr('incompleta'))}</span>`}</td>
-        ${seats.map((s) => `<td>${seatCell(team, s)}</td>`).join('')}
+        ${seats.map((s) => `<td data-label="${esc(tr('Posto {x}', { x: SEAT_LETTER(s) }))}">${seatCell(team, s)}</td>`).join('')}
         <td class="row-actions">${editable ? `<button class="mini-button danger" data-drop-team="${team.id}" type="button">${esc(tr('Elimina'))}</button>` : ''}</td>
       </tr>`).join('') || `<tr><td colspan="${seats.length + 2}" class="muted">${esc(tr('Nessuna squadra: aggiungine una.'))}</td></tr>`}</tbody>
     </table></div>
