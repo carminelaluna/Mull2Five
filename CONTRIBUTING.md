@@ -58,7 +58,8 @@ frontend/                → app online unica (tutto via backend, niente localSt
     app.js               → home pubblica (lista tornei, ricerca)
     login-public.js      → login/registrazione (JWT)
     my-registrations.js  → iscrizioni giocatore + storico + push
-    organizer.js         → back-office (tornei, iscritti, liste, annunci, penalità…)
+    organizer.js         → back-office: avvio, navigazione, elenco degli eventi
+    organizer-*.js       → back-office, un file per schermata (iscritti, annunci, staff…)
     control.js           → console Regia (timer, risultati, genera round)
     event.js / player.js → pagina evento pubblica / profilo giocatore
     push.js              → Web Push (subscribe/unsubscribe)

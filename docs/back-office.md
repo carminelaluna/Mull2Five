@@ -67,7 +67,8 @@ formato dei match torna quello del nuovo gioco (lo decide il backend).
 Il backend sa ancora fare tutt'e due le cose, e un torneo che le aveva prima
 le tiene: uno a squadre resta a squadre. Per
 riaccenderle basta rimettere i campi nel modulo e nelle Impostazioni
-(`organizer.js`, `openNewEventDialog` e `renderImpostazioni`).
+(`openNewEventDialog` in `organizer-new-event.js`, `renderImpostazioni` in
+`organizer-settings.js`).
 
 **★ Modello** mette da parte le impostazioni di un torneo col nome che gli dai;
 poi "Parti da un modello", in cima a "Nuovo evento", le rimette nel modulo.
