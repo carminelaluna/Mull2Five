@@ -59,6 +59,20 @@
       table.bo .mini-button, table.bo select { white-space:nowrap; }
       table.bo.players .cell-bottom { flex-wrap:nowrap; }
       .table-scroll { overflow-x:auto; }
+      /* Senza un riquadro che scorre, i 760px minimi di una tabella allargano la pagina. */
+      :not(.table-scroll) > table.bo { min-width:0; }
+      /* Persone e tappe, su telefono e tablet: chi è su una riga, ruolo e pulsanti sotto. A scorrere di
+         lato, "Rimuovi" resterebbe fuori dallo schermo. */
+      @media (max-width: 860px) {
+        table.bo.people { display:block; }
+        table.bo.people thead { display:none; }
+        table.bo.people tbody { display:block; }
+        table.bo.people tr { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 0; border-bottom:1px solid var(--line,#2a2a31); }
+        table.bo.people td { padding:0; border:0; }
+        table.bo.people td:first-child, table.bo.people td.full { flex:1 0 100%; min-width:0; overflow-wrap:anywhere; }
+        table.bo.people td.row-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; margin-left:auto; }
+        table.bo.people td.row-actions > * + * { margin-left:0; }
+      }
       /* Menu "⋯" delle azioni meno usate: la riga resta corta e allineata. */
       .row-menu { position:relative; display:inline-block; }
       .row-menu > summary { list-style:none; cursor:pointer; }

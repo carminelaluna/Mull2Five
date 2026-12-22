@@ -64,7 +64,7 @@ export async function renderStaff() {
         L'organizzatore nomina il capojudge, uno solo per torneo; il capojudge nomina
         i judge. Chi ha un incarico sulla manifestazione lo ha già qui e non compare
         in questo elenco.</p>
-      <table class="bo"><thead><tr><th>${esc(tr('Persona'))}</th><th>${esc(tr('Ruolo'))}</th><th></th></tr></thead>
+      <table class="bo people"><thead><tr><th>${esc(tr('Persona'))}</th><th>${esc(tr('Ruolo'))}</th><th></th></tr></thead>
         <tbody>${rows}</tbody></table>
 
       ${possoNominare ? `

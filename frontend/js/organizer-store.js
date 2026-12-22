@@ -243,7 +243,7 @@ function staffPanel(org, members) {
       : owner ? `<button class="mini-button" data-member-drop="${m.user_id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Togli'))}</button>` : '';
     return `<tr>
       <td>${esc(m.display_name)}${me ? ` <span class="muted">(${esc(tr('tu'))})</span>` : ''}</td>
-      <td class="muted">${esc(m.email)}</td>
+      <td class="muted full">${esc(m.email)}</td>
       <td>${role}</td>
       <td class="row-actions">${action}</td>
     </tr>`;
@@ -251,7 +251,7 @@ function staffPanel(org, members) {
   return `<div class="panel" style="margin-top:16px">
     <h3>${esc(tr('Staff del negozio'))}</h3>
     <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr("Chi fa parte dello staff gestisce tutti i tornei del negozio; crearli, e decidere chi è nello staff, spetta al titolare. Per i judge di un solo torneo c'è la scheda Staff del torneo."))}</p>
-    <table class="bo"><thead><tr><th>${esc(tr('Nome'))}</th><th>Email</th><th>${esc(tr('Ruolo'))}</th><th></th></tr></thead>
+    <table class="bo people"><thead><tr><th>${esc(tr('Nome'))}</th><th>Email</th><th>${esc(tr('Ruolo'))}</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table>
     ${owner ? `<form id="memberForm" class="bo-grid" style="margin-top:12px">
       <label class="span-2">Email<input id="mEmail" type="email" required placeholder="${esc(tr('email del suo account'))}" /></label>

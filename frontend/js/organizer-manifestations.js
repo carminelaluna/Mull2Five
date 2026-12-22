@@ -198,12 +198,12 @@ async function renderManifestazione(eventId) {
 
     <div class="panel" style="margin-bottom:16px">
       <h3>${esc(tr('Tappe'))} (${dentro.length})</h3>
-      <table class="bo"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Stato'))}</th><th></th></tr></thead>
+      <table class="bo people"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Stato'))}</th><th></th></tr></thead>
         <tbody>${dentro.map((t) => tappa(t, true)).join('')
           || '<tr><td colspan="3" class="muted">Nessuna tappa.</td></tr>'}</tbody></table>
       ${fuori.length ? `
         <h4 style="margin:16px 0 6px;font-size:.9rem">Tornei liberi</h4>
-        <table class="bo"><tbody>${fuori.map((t) => tappa(t, false)).join('')}</tbody></table>` : ''}
+        <table class="bo people"><tbody>${fuori.map((t) => tappa(t, false)).join('')}</tbody></table>` : ''}
     </div>
 
     <div class="panel" style="margin-bottom:16px">
@@ -211,7 +211,7 @@ async function renderManifestazione(eventId) {
       <p class="muted" style="margin-top:0;font-size:.85rem">
         Vale su tutte le tappe. Se qualcuno ha anche un incarico su un singolo
         torneo, conta il più alto dei due.</p>
-      <table class="bo"><thead><tr><th>${esc(tr('Persona'))}</th><th>${esc(tr('Ruolo'))}</th><th></th></tr></thead>
+      <table class="bo people"><thead><tr><th>${esc(tr('Persona'))}</th><th>${esc(tr('Ruolo'))}</th><th></th></tr></thead>
         <tbody>${staffRows}</tbody></table>
       <form id="evStaffForm" class="bo-grid" style="margin-top:12px">
         <label>Email<input id="evStaffEmail" type="email" required placeholder="judge@email.com" /></label>
