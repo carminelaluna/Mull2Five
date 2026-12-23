@@ -9,7 +9,9 @@ I colori sono quelli del marchio; cambia come si usano. Tre regole:
 
 - **Il colore è una superficie.** Ogni parte del sito ha il suo, pieno, dietro al titolo e
   sulla voce accesa del menu: lime per giocare, verde acqua il metagame, ambra i circuiti,
-  verde i negozi, bianco le pagine di chi è entrato. Lo dice `data-suit` sul `<body>`. Sulla
+  verde i negozi, bianco le pagine di chi è entrato. Lo dice `data-suit` sul `<body>`. La
+  piastra è un riquadro tondo, largo quanto il contenuto e in fila con le carte; a tutta
+  larghezza ci sono solo le parti della home. Sulla
   piastra i ruoli dei colori si rovesciano (`--ink`, `--accent`…): i pezzi dentro non hanno
   regole loro. Back-office e Regia non hanno piastra.
 - **Un torneo è una carta** (`eventTile` in `js/catalog.js`): nome e costo in alto, il giorno

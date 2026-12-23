@@ -2,7 +2,7 @@
 
 /* ── La pagina del torneo: la carta, grande ────────────────── */
 
-.event-detail-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0 32px; padding-top: 34px; padding-bottom: 40px; }
+.event-detail-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0 32px; padding-top: 30px; padding-bottom: 44px; }
 .event-main { grid-row: span 2; }
 .event-detail-header.plate h1 { margin: 10px 0 20px -.04em; font-size: clamp(2.5rem, 6.4vw, 5.8rem); }
 .event-type { margin: 0; font-size: 1.05rem; font-weight: 650; }
@@ -19,7 +19,7 @@
 .event-actions .badge.warn { color: var(--amber); }
 .event-actions .badge.event-state:not(.warn) { justify-content: flex-end; padding-inline: 0; background: none; color: var(--ink); font-size: 1.35rem; font-weight: 780; }
 .event-actions .secondary-link { justify-content: center; min-height: 40px; }
-.event-seats { position: absolute; right: 0; bottom: 0; margin: 0; padding: 8px 18px; border-radius: 12px; background: var(--white); color: var(--black); font-weight: 600; translate: 0 50%; }
+.event-seats { position: absolute; right: var(--plate-x); bottom: 0; margin: 0; padding: 8px 18px; border-radius: 12px; background: var(--white); color: var(--black); font-weight: 600; translate: 0 50%; }
 .event-seats b { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .event-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 44px; }
 .event-info-grid .panel + .panel { margin-top: 0; }
@@ -32,12 +32,12 @@
 .locator-note { margin: 8px 0 0; font-size: .92rem; }
 .sticky-cta { display: none; }
 @media (max-width: 760px) {
-  .event-detail-header { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 24px 0 44px; }
+  .event-detail-header { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px var(--plate-x) 44px; }
   .event-detail-header.plate h1 { margin-block: 8px 14px; }
   .event-main { grid-row: auto; }
   .event-cost { text-align: left; }
   .event-actions .badge.event-state:not(.warn) { justify-content: flex-start; min-height: 0; padding-block: 0; }
-  .event-seats { right: auto; left: 0; }
+  .event-seats { right: auto; left: var(--plate-x); }
   .event-facts dl { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {

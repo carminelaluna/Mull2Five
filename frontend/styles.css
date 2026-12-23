@@ -20,7 +20,7 @@
 :root {
   color-scheme: dark;
   /* I colori del marchio, che non cambiano mai di posto. */
-  --black: #0d0d0f; --felt: #16161a; --felt-2: #1f1f25; --felt-3: #2a2a31;
+  --black: #0d0d0f; --felt: #1b1b21; --felt-2: #24242b; --felt-3: #30303a;
   --lime: #c6ff3d; --aqua: #35c7bf; --leaf: #7bd66f; --amber: #e8a13c; --coral: #ef6a5e; --white: #fff;
   /* I ruoli, che una piastra riscrive (vedi "Le piastre"). */
   --bg: var(--black); --panel: var(--felt); --panel-2: var(--felt-2); --line: var(--felt-3);
@@ -35,6 +35,7 @@
   --r-card: 16px; --r-box: 12px; --r-ctl: 10px; --r-tag: 6px;
   --rail: 0px;                                     /* quanto occupa la colonna a sinistra */
   --side: clamp(16px, 3.4vw, 48px);                /* il margine del contenuto */
+  --plate-x: clamp(18px, 2.4vw, 34px);             /* e quello dentro una piastra */
   --shadow: 0 24px 60px rgba(0, 0, 0, .6);
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --spring: linear(0, .009, .034 1.2%, .13 2.6%, .285 4.3%, .505 6.7%, .704 9.3%, .849 12.1%, .941 15%, .994 18.3%, 1.017 21.5%, 1.024 25%, 1.021 30.5%, 1.004 43%, .999 57%, 1);
@@ -294,25 +295,27 @@ a.inbox-item:hover { background: var(--felt-3); }
 /* ── La pagina e le piastre ────────────────────────────────── */
 
 .public-main { width: 100%; max-width: 1640px; min-width: 0; min-height: calc(100svh - 100px); padding: 0 var(--side) 48px; }
-.public-main > :first-child:not(.section-heading, .plate, .profile-head, :has(> :is(.plate, .profile-head):first-child)) { margin-top: 28px; }
+.public-main > :first-child:not(.section-heading, .plate, .profile-head, :where(#coverPage), :has(> :is(.plate, .profile-head):first-child)) { margin-top: 28px; }
 .public-footer { margin-top: 56px; padding: 28px var(--side) 34px; background: var(--felt); color: var(--muted); font-size: .9rem; }
 .public-footer nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 6px; }
 .public-footer a { display: inline-block; padding: 6px 0; color: var(--ink); text-decoration: none; }
 .public-footer a:hover { text-decoration: underline; }
 .public-footer p { margin: 0; }
 
-/* La piastra: il titolo della pagina sul colore pieno, da bordo a bordo. Dentro i ruoli dei
+/* La piastra: il titolo della pagina sul colore pieno, in un riquadro largo quanto il contenuto
+   e tondo come le carte (a tutta larghezza restano solo le parti della home). Dentro i ruoli dei
    colori si rovesciano, così testi, pulsanti e collegamenti si leggono senza regole loro. */
 .plate, .public-main > .section-heading:has(h1), :where(#coverPage) > .section-heading, .profile-head { --bg: var(--suit); --ink: var(--black); --muted: rgba(13, 13, 15, .76); --soft: rgba(13, 13, 15, .6); --line: rgba(13, 13, 15, .2);
   --panel: rgba(13, 13, 15, .1); --panel-2: rgba(13, 13, 15, .13); --accent: var(--black); --accent-ink: var(--suit); --accent-dim: rgba(13, 13, 15, .14); --teal: var(--black);
-  position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 32px; margin: 0 0 32px; padding: clamp(30px, 5vw, 64px) 0 clamp(20px, 2.4vw, 32px);
-  border-image: conic-gradient(var(--suit) 0 0) fill 0 / 0 / 0 100vw; color: var(--ink); }
+  position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 32px; margin: 16px 0 28px; padding: clamp(22px, 3vw, 40px) var(--plate-x) clamp(18px, 2vw, 28px);
+  border-radius: 22px; background: var(--suit); color: var(--ink); }
 :is(.plate, .public-main > .section-heading, :where(#coverPage) > .section-heading, .profile-head) h1 { margin: 4px 0 0 -.04em; font-size: clamp(2.7rem, 7.2vw, 6.4rem); overflow-wrap: anywhere; }
 :is(.plate, .public-main > .section-heading:has(h1), .profile-head) .eyebrow { color: var(--ink); font-size: 1.05rem; }
 :is(.plate, .public-main > .section-heading:has(h1), .profile-head) .chips { margin: 0; }
 :is(.plate, .public-main > .section-heading:has(h1), .profile-head) .secondary-link { color: var(--ink); text-decoration: underline; }
 .public-main > .section-heading:has(h1) > :is(input, select) { width: min(420px, 100%); border-color: transparent; }
 .section-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin: 28px 0 16px; }
+:where(#coverPage) > .section-heading { margin: 16px 0 28px; }
 .section-heading h2 { margin: 0; font-size: 1.7rem; }
 
 /* ── Le carte ──────────────────────────────────────────────── */
@@ -341,7 +344,7 @@ a.inbox-item:hover { background: var(--felt-3); }
 .tc-text .few { color: var(--amber); font-weight: 650; }
 .tc-text > span > span { display: block; }
 /* Il riquadro in basso a destra, come forza e costituzione: iscritti su posti. */
-.tc-pt { flex: none; min-width: 62px; margin: 0 -5px 0 auto; padding: 5px 10px; border-radius: 8px; background: var(--type); color: var(--black); font-size: 1.08rem; font-weight: 780; line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; }
+.tc-pt { flex: none; min-width: 62px; margin: 0 12px 0 auto; padding: 5px 10px; border-radius: 8px; background: var(--type); color: var(--black); font-size: 1.08rem; font-weight: 780; line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; }
 .tc-act { position: relative; z-index: 1; padding: 0 10px 10px; }
 .tc-act .btn { width: 100%; min-height: 42px; border-radius: 9px; background: var(--felt-3); color: var(--white); }
 .tc-act .btn:hover { background: var(--white); color: var(--black); }

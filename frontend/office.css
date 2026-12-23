@@ -200,7 +200,7 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
 /* ── La Regia ──────────────────────────────────────────────── */
 
 .page-pick { align-items: center; margin-top: 0; }
-.public-main > .page-pick:has(h1) { padding: 0; border-image: none; margin-bottom: 22px; --ink: var(--white); --muted: #9a9aa5; --panel: var(--felt); --panel-2: var(--felt-2); --line: var(--felt-3); --accent: var(--lime); --accent-ink: var(--black); --accent-dim: rgba(198, 255, 61, .14); --teal: var(--aqua); color: var(--white); }
+.public-main > .page-pick:has(h1) { padding: 0; border-radius: 0; background: none; margin: 0 0 22px; --ink: var(--white); --muted: #9a9aa5; --panel: var(--felt); --panel-2: var(--felt-2); --line: var(--felt-3); --accent: var(--lime); --accent-ink: var(--black); --accent-dim: rgba(198, 255, 61, .14); --teal: var(--aqua); color: var(--white); }
 .public-main > .page-pick h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); white-space: nowrap; }
 .page-pick :is(input, select) { max-width: 420px; background-color: var(--felt) !important; }
 @media (max-width: 640px) { .page-pick :is(input, select) { width: 100%; max-width: none; } }
