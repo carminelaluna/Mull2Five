@@ -99,6 +99,25 @@ describe('il tabellone', () => {
     expect(el('genRound').className).toBe('primary');
   });
 
+  it('al primo risultato i pulsanti sopra i tavoli si spengono, ma restano', async () => {
+    const { host, card, tap } = await regia();
+    const tools = () => [...host.querySelectorAll('.ctl-pairing-tools button')].map((b) => [b.dataset.action, b.disabled]);
+    expect(tools()).toEqual([['hand-edit', false], ['redo', false]]);
+    tap(1, '2-0');
+    await vi.waitFor(() => expect(card(1).classList.contains('is-done')).toBe(true));
+    expect(tools()).toEqual([['hand-edit', true], ['redo', true]]);
+  });
+
+  it('vista judge: un tavolo che finisce adesso resta al suo posto, uno già finito no', async () => {
+    const { el, card, tap } = await regia();
+    el('judgeToggle').click();
+    tap(1, '2-0');
+    await vi.waitFor(() => expect(card(1).classList.contains('is-done')).toBe(true));
+    el('judgeToggle').click(); el('judgeToggle').click();   // si riapre: ora è finito da prima
+    expect(card(1)).toBe(null);
+    expect(card(2)).not.toBe(null);
+  });
+
   it('finiti i turni previsti il pulsante in evidenza è Chiudi torneo', async () => {
     const { el, tap } = await regia({ number: 1, tables: [table(1, 'Ada', 'Bruno')], tournament: { swiss_rounds: 1 } });
     expect(el('closeTournament').className).toBe('secondary');

@@ -534,9 +534,12 @@ la griglia dei matchup.
 
 L'elenco dei tavoli è diventato un tabellone: una scheda per tavolo (`console-tables.js`) e il
 punteggio sulla riga di chi vince. Prima si sceglieva e poi si salvava; ora il primo tocco scrive,
-quindi una scheda che si muove sotto il dito segna il tavolo sbagliato. Le protezioni sono quattro:
+quindi una scheda che si muove sotto il dito segna il tavolo sbagliato. Le protezioni sono cinque:
 
 - **Altezza costante**: una scheda segnata è alta come una da segnare, anche coi nomi lunghi.
+- **Niente sparisce sopra o fra le schede**: "Cambia gli abbinamenti" e "Rifai il turno" si toglievano
+  al primo risultato, e tutti i tavoli salivano di 50 pixel; nella vista judge spariva il tavolo intero.
+  Ora si spengono, e il tavolo resta. Le prove guardavano solo l'altezza: va guardata la posizione.
 - **Niente ridisegno a dito giù** (`pressing`, `drawLater`): si aspetta che il tocco finisca. Se
   l'HTML dei tavoli non è cambiato non si riscrive, e il fuoco della tastiera torna dov'era.
 - **Pulsanti spenti** su quel tavolo mentre il risultato parte: un secondo tocco non conta.

@@ -69,8 +69,9 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
 ## Rifare un turno
 
 **↻ Rifai il turno N** (nel tabellone "Rifai le semifinali", "Rifai la finale")
-sta sopra i tavoli dell'ultimo turno, finché nessuno ha un risultato. Lo vedono
-l'organizzatore e il capojudge. Rifà gli abbinamenti con i risultati e gli
+sta sopra i tavoli dell'ultimo turno. Si usa finché nessuno ha un risultato, poi
+si spegne: resta lì perché le schede non si spostino. Lo vedono l'organizzatore e
+il capojudge. Rifà gli abbinamenti con i risultati e gli
 iscritti di adesso: serve dopo una correzione, dopo un ritiro, o per buttare un
 turno scritto a mano. Chiede conferma, perché:
 
@@ -124,8 +125,8 @@ sito. Li può scrivere l'organizzatore o il capojudge.
   solo allora il turno esiste e parte l'avviso. Con turni svizzeri in più del
   previsto chiede conferma, come "Genera".
 - **Cambia gli abbinamenti** — riscrive il turno in corso. C'è solo
-  sull'ultimo turno e finché nessun tavolo ha un risultato, anche solo segnato
-  da un giocatore. L'avviso arriva a chi cambia tavolo o avversario; un tavolo
+  sull'ultimo turno, e si spegne appena un tavolo ha un risultato, anche solo
+  segnato da un giocatore. L'avviso arriva a chi cambia tavolo o avversario; un tavolo
   con gli stessi due giocatori tiene il suo judge e il tempo extra.
 
 Nella finestra si sceglie chi sta a ogni posto: scegliere un giocatore già
@@ -142,7 +143,8 @@ squadre gli abbinamenti li fa solo il sito.
 ## La vista judge
 
 Un interruttore in alto: apre gli stessi strumenti della bandierina, ma su
-tutti i tavoli insieme. Su ogni tavolo:
+tutti i tavoli ancora aperti. Un tavolo che finisce mentre la vista è aperta resta
+al suo posto, e sparisce quando la si riapre. Su ogni tavolo:
 
 - **⚠ warning** e **GL game loss** per ciascuno dei due giocatori;
 - **🔍 deck check**, con il segno di spunta se quella lista è già stata

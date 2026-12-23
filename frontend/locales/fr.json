@@ -2114,5 +2114,6 @@
   "serve judge": "judge demandé",
   "contestato": "contestée",
   "Turno {n} di {tot}": "Tour {n} sur {tot}",
-  "Tutti i tavoli hanno un risultato.": "Toutes les tables ont un résultat."
+  "Tutti i tavoli hanno un risultato.": "Toutes les tables ont un résultat.",
+  "Si può solo finché nessun tavolo ha un risultato": "Possible seulement tant qu'aucune table n'a de résultat"
 }

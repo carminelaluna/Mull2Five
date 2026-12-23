@@ -83,8 +83,10 @@ function footer(p, view) {
     ${view.canCorrect ? `<button class="mini-button" data-action="edit" data-pid="${p.id}" type="button">${esc(tr('Modifica'))}</button>` : ''}`;
 }
 
-/* Gli strumenti di chi arbitra, un giocatore per riga. */
+/* Gli strumenti di chi arbitra, un giocatore per riga. A tavolo finito quelli che non servono
+   più si spengono e basta: togliendoli la scheda si accorcia, e le altre salgono sotto il dito. */
 function judgeTools(p, view) {
+  const off = view.score && view.state !== 'proposed' ? 'disabled' : '';
   const player = (rid, name) => {
     const checked = view.checked(rid);
     const button = (action, cls, label, extra = '', title = '') => `<button class="mini-button ${cls}" data-action="${action}"
@@ -94,19 +96,18 @@ function judgeTools(p, view) {
       ${button('penalty', 'warn', 'Warning', 'data-kind="warning"')}
       ${button('penalty', 'danger', 'Game loss', 'data-kind="game_loss"')}
       ${button('deck-check', checked ? 'checked' : '', checked ? 'Deck check ✓' : 'Deck check', '', checked ? tr('Lista già controllata') : '')}
-      ${view.score && view.state !== 'proposed' ? '' : button('no-show', 'danger', tr('Non presentato'), '', tr('Non si è presentato: sconfitta a tavolino'))}
+      ${button('no-show', 'danger', tr('Non presentato'), off, tr('Non si è presentato: sconfitta a tavolino'))}
     </div>`;
   };
-  const open = !view.score || view.state === 'proposed';
   const next = { playing: 'called', called: 'attention' }[view.status] || 'playing';
   return `<div class="judge-tools">
     ${player(p.player_a_registration_id, p.player_a)}
     ${player(p.player_b_registration_id, p.player_b)}
-    ${open ? `<div class="judge-player">
-      <button class="mini-button" data-action="cycle-status" data-pid="${p.id}" data-next="${next}" type="button">${esc(tr('Stato: {stato}', { stato: view.statusLabel || tr('in gioco') }))}</button>
-      ${[2, 5].map((min) => `<button class="mini-button" data-action="extend-table" data-pid="${p.id}" data-min="${min}" type="button"
+    <div class="judge-player">
+      <button class="mini-button" data-action="cycle-status" data-pid="${p.id}" data-next="${next}" type="button" ${off}>${esc(tr('Stato: {stato}', { stato: view.statusLabel || tr('in gioco') }))}</button>
+      ${[2, 5].map((min) => `<button class="mini-button" data-action="extend-table" data-pid="${p.id}" data-min="${min}" type="button" ${off}
         aria-label="${esc(tr('{n} minuti in più al tavolo {t}', { n: min, t: p.table_number }))}">+${min}′</button>`).join('')}
-    </div>` : ''}
+    </div>
   </div>`;
 }
 

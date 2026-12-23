@@ -152,8 +152,9 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 - Una tabella con pulsanti o molte colonne non scorre di lato: `people` (righe fino a 860px) o `slim`
   (fino a 640px), col titolo della colonna in `data-label`.
 - Le tendine restano `<select>`: da aperte il fuoco è sull'`<option>`, si chiede con `closest('select')`.
-- **Regia**: le schede (`console-tables.js`) tengono la stessa altezza a risultato scritto, e a dito
-  giù non si ridisegna: col risultato a un tocco, un tavolo che si sposta è un risultato sbagliato.
+- **Regia**: a risultato scritto le schede (`console-tables.js`) tengono altezza e posto: sopra i
+  tavoli si spegne, non si toglie, e a dito giù non si ridisegna. Un tocco basta a segnare, e un
+  tavolo che si sposta è un risultato sbagliato.
 
 **App Android** (`docs/android.md`)
 - Un endpoint che l'app usa si allarga, non si cambia: `tests/test_app_contract.py`.
@@ -165,7 +166,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
 chiusa. L'app è alla **2.2.3** (`versionCode` 8), nel test chiuso di Google Play. Test: 1138 backend
-(5 solo su PostgreSQL), 244 frontend, 51 dell'app, 16 end-to-end.
+(5 solo su PostgreSQL), 246 frontend, 51 dell'app, 16 end-to-end.
 
 ## Cosa resta — in ordine
 
