@@ -137,6 +137,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   let rounds = [];
   let activeRoundId = null;
   let judgeView = false;
+  let judgeDone = new Set();   // i tavoli già finiti quando si è aperta la vista judge
   let tournament = null;
   let myRole = 'none';
   let deckChecks = [];
@@ -666,6 +667,21 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     return true;
   }
 
+  const finishedTables = () => new Set(rounds.flatMap((r) => r.pairings.filter((p) => p.result).map((p) => String(p.id))));
+
+  /* I pulsanti sopra i tavoli dell'ultimo turno. Al primo risultato si spengono e restano
+     dove sono: togliendoli, tutte le schede salivano mentre si toccava il tavolo dopo. */
+  function pairingTools(round) {
+    if (judgeView || isClosed() || !canRunRounds() || String(round.id) !== String(rounds.at(-1)?.id)) return '';
+    const button = (action, usable, label, title) => `<button class="mini-button" data-action="${action}" type="button"
+      title="${esc(usable ? title : tr('Si può solo finché nessun tavolo ha un risultato'))}"${usable ? '' : ' disabled'}>${esc(label)}</button>`;
+    return [
+      canPairByHand() && button('hand-edit', canEditPairings(round), tr('Cambia gli abbinamenti'), ''),
+      round !== warnedRound() && button('redo', canRedo(round), `↻ ${redoLabel(round)}`,
+        tr('Rifà gli abbinamenti di questo turno con i risultati e gli iscritti di adesso')),
+    ].filter(Boolean).join('');
+  }
+
   function render() {
     if (!alive) return;   // la risposta è arrivata dopo che si è cambiata scheda
     drawLater = pressing;
@@ -677,8 +693,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     ).join('') + `<button class="ctl-tab judge${judgeView ? ' active' : ''}" data-el="judgeToggle" type="button">Judge</button>`;
 
     tabs.querySelectorAll('[data-round]').forEach((b) =>
-      b.addEventListener('click', () => { activeRoundId = b.dataset.round; render(); }));
-    el('judgeToggle').addEventListener('click', () => { judgeView = !judgeView; render(); });
+      b.addEventListener('click', () => { activeRoundId = b.dataset.round; judgeDone = finishedTables(); render(); }));
+    el('judgeToggle').addEventListener('click', () => { judgeView = !judgeView; judgeDone = finishedTables(); render(); });
 
     const box = el('standings');
     if (box) {
@@ -706,15 +722,13 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const points = round.number > 1 && onLastRound() && (round.phase || 'swiss') === 'swiss'
       ? new Map(standings.map((s) => [s.registration_id, s.points ?? 0])) : null;
     const pairings = round.pairings
-      .filter((p) => p.player_b && !(judgeView && p.result))
+      // Il judge non vede i tavoli già finiti; quelli che finiscono adesso restano al loro posto.
+      .filter((p) => p.player_b && !(judgeView && p.result && judgeDone.has(String(p.id))))
       .sort((a, b) => a.table_number - b.table_number);
 
-    const pairingTools = judgeView ? '' : [
-      canEditPairings(round) && `<button class="mini-button" data-action="hand-edit" type="button">${esc(tr('Cambia gli abbinamenti'))}</button>`,
-      canRedo(round) && round !== warnedRound() && `<button class="mini-button" data-action="redo" type="button" title="${esc(tr('Rifà gli abbinamenti di questo turno con i risultati e gli iscritti di adesso'))}">↻ ${esc(redoLabel(round))}</button>`,
-    ].filter(Boolean).join('');
+    const tools = pairingTools(round);
     const drawn = drawTables([
-      pairingTools && `<div class="ctl-pairing-tools">${pairingTools}</div>`,
+      tools && `<div class="ctl-pairing-tools">${tools}</div>`,
       pairings.length && `<div class="ctl-grid">${pairings.map((p) => tableCard(p, tableView(round, p, points))).join('')}</div>`,
       judgeView && !pairings.length && `<p class="empty">${esc(tr('Tutti i tavoli hanno un risultato.'))}</p>`,
       !judgeView && byeRow(round.pairings.filter((p) => !p.player_b)),

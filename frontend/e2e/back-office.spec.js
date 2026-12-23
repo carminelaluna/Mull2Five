@@ -42,8 +42,14 @@ const press = (page, button, path) => Promise.all([
 /* Il risultato di ogni tavolo del turno: vince sempre chi è scritto per primo. */
 async function firstPlayersWin(page, tables) {
   const open = page.locator('#panel .ctl-table.is-open');
+  // Il risultato è un tocco: una scheda che si sposta è un tavolo sbagliato.
+  const last = page.locator('#panel .ctl-table').last();
+  const place = () => last.evaluate((card) => Math.round(card.getBoundingClientRect().top + window.scrollY));
+  await expect(open).toHaveCount(tables, SLOW);
+  const before = await place();
   for (let left = tables; left > 0; left -= 1) {
     await expect(open).toHaveCount(left, SLOW);
+    expect(await place()).toBe(before);
     await open.first().locator('[data-score="2-0"]').click();
   }
   await expect(open).toHaveCount(0, SLOW);

@@ -153,7 +153,7 @@ describe('rifare il turno senza una correzione', () => {
       page.view.destroy();
     }
     const played = await regia([swiss(), second('A')]);
-    expect(played.tableButton()).toBe(null);
+    expect(played.tableButton().disabled).toBe(true);   // spento e non tolto: le schede salirebbero
     played.view.destroy();
   });
 

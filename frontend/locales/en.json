@@ -2101,5 +2101,6 @@
   "serve judge": "judge needed",
   "contestato": "disputed",
   "Turno {n} di {tot}": "Round {n} of {tot}",
-  "Tutti i tavoli hanno un risultato.": "Every table has a result."
+  "Tutti i tavoli hanno un risultato.": "Every table has a result.",
+  "Si può solo finché nessun tavolo ha un risultato": "Only possible until a table has a result"
 }

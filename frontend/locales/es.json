@@ -2104,5 +2104,6 @@
   "serve judge": "hace falta juez",
   "contestato": "en disputa",
   "Turno {n} di {tot}": "Ronda {n} de {tot}",
-  "Tutti i tavoli hanno un risultato.": "Todas las mesas tienen un resultado."
+  "Tutti i tavoli hanno un risultato.": "Todas las mesas tienen un resultado.",
+  "Si può solo finché nessun tavolo ha un risultato": "Solo se puede mientras ninguna mesa tenga resultado"
 }

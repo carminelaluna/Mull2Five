@@ -2110,5 +2110,6 @@
   "serve judge": "Judge nötig",
   "contestato": "strittig",
   "Turno {n} di {tot}": "Runde {n} von {tot}",
-  "Tutti i tavoli hanno un risultato.": "Alle Tische haben ein Ergebnis."
+  "Tutti i tavoli hanno un risultato.": "Alle Tische haben ein Ergebnis.",
+  "Si può solo finché nessun tavolo ha un risultato": "Nur möglich, solange kein Tisch ein Ergebnis hat"
 }
