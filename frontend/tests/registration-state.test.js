@@ -46,7 +46,7 @@ describe('checkInRow', () => {
 describe('le stesse parole ovunque', () => {
   it('posti: liberi, lista d’attesa, o lo stato del torneo', () => {
     const t = { status: 'published', capacity: 8, registered_players: 7 };
-    expect(seatsText(t)).toBe('1 posto');
+    expect(seatsText(t)).toBe('1 posto libero');
     expect(seatsText({ ...t, registered_players: 8 })).toBe("Lista d'attesa");
     expect(seatsText({ ...t, status: 'running' })).toBe('In corso');
   });

@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="app.css" />
   </head>
-  <body>
+  <body data-suit="me">
     <header class="public-header">
       <a class="brand" href="index.html">
         <img src="/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" class="brand-logo" />
@@ -35,15 +35,16 @@
         <a href="my-registrations.html">Iscrizioni</a>
         <a href="decklists.html">Metagame</a>
         <a href="circuits.html">Circuiti</a>
-        <a href="organizer.html">Organizza</a>
         <a href="stores.html">Negozi</a>
+        <a href="organizer.html">Organizza</a>
       </nav>
       <div class="public-auth" id="publicAuth"></div>
     </header>
 
     <main class="public-main">
-      <div id="profileTabs"></div>
       <div id="playerProfile">
+        <div class="profile-head"><div class="profile-logo blank" aria-hidden="true"></div><h1>&nbsp;</h1></div>
+        <div id="profileTabs"></div>
         <p class="empty">Caricamento…</p>
       </div>
     </main>

@@ -151,6 +151,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   riempie dopo ha già il suo posto (`min-height`). Un font nuovo prende un nome nuovo.
 - Una tabella con pulsanti o molte colonne non scorre di lato: `people` (righe fino a 860px) o `slim`
   (fino a 640px), col titolo della colonna in `data-label`.
+- **Grafica**: un colore pieno per parte del sito (`data-suit` sul `<body>`), un torneo è sempre `eventTile`.
+  Fogli e regole in `docs/pubblico.md`, "La grafica". Il back-office sta in `office.css`.
 - Le tendine restano `<select>`: da aperte il fuoco è sull'`<option>`, si chiede con `closest('select')`.
 - **Regia**: a risultato scritto le schede (`console-tables.js`) tengono altezza e posto: sopra i
   tavoli si spegne, non si toglie, e a dito giù non si ridisegna. Un tocco basta a segnare, e un
@@ -166,7 +168,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
 chiusa. L'app è alla **2.2.3** (`versionCode` 8), nel test chiuso di Google Play. Test: 1138 backend
-(5 solo su PostgreSQL), 246 frontend, 51 dell'app, 16 end-to-end.
+(5 solo su PostgreSQL), 240 frontend, 51 dell'app, 16 end-to-end.
 
 ## Cosa resta — in ordine
 

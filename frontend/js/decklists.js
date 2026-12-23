@@ -158,8 +158,8 @@ async function renderMeta(state) {
   const cards = [top.slice(0, 5), top.slice(5)].filter((half) => half.length).map(cardTable).join('');
   panel.innerHTML = `
     <div class="archive-meta-head">
-      <h3>${esc(tr('Metagame'))}</h3>
-      <span class="muted">${esc(tr('{n} liste', { n: meta.total_lists }))}${state.format ? ` · ${esc(state.format)}` : ''}</span>
+      <h3 class="sr-only">${esc(tr('Metagame'))}</h3>
+      <span>${esc(tr('{n} liste', { n: meta.total_lists }))}${state.format ? ` · ${esc(state.format)}` : ''}</span>
     </div>
     <p class="mosaic-note">${esc(tr('La grandezza di una tessera dice quanto si gioca l\'archetipo, le barre i suoi Top 8 negli ultimi tornei. Un clic apre tutte le liste di quel mazzo in una nuova scheda.'))}</p>
     <div class="mosaic">${mosaicTiles(meta, state)}</div>

@@ -9,6 +9,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, esc, eventTile, fmtDate, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
+import { showMissing, showPageFailure } from './load-failed.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -26,13 +27,13 @@ function byDay(tournaments) {
 async function load() {
   const slug = new URLSearchParams(location.search).get('e');
   const host = $('#eventPage');
-  if (!slug) { host.innerHTML = '<p class="empty">Manifestazione non indicata.</p>'; return; }
+  if (!slug) { showMissing(host, tr('Manifestazione non indicata.')); return; }
 
   let data;
   try {
     data = await apiGet(`/events/by-slug/${encodeURIComponent(slug)}`);
   } catch (err) {
-    host.innerHTML = `<p class="empty">${esc(err.message)}</p>`;
+    showPageFailure(host, err, load);
     return;
   }
 

@@ -37,8 +37,8 @@
         <a href="my-registrations.html">Iscrizioni</a>
         <a href="decklists.html">Metagame</a>
         <a href="circuits.html">Circuiti</a>
-        <a href="organizer.html">Organizza</a>
         <a href="stores.html">Negozi</a>
+        <a href="organizer.html">Organizza</a>
       </nav>
       <div class="public-auth" id="publicAuth">
         <a class="secondary-link" href="login.html">Accedi</a>
@@ -47,13 +47,10 @@
     </header>
 
     <main class="home-main">
-      <h1 class="say" id="homeTitle">Trova dove giocare a <b>Magic</b></h1>
-
-      <!-- Le carte (hand.js): una aperta, le altre chiuse di lato. Quelle con
-           hidden le accende app.js a chi servono. -->
+      <!-- Le parti della home, una sotto l'altra: l'ordine lo decide hand.js.
+           Quelle con hidden le accende app.js a chi servono. -->
       <div class="hand" id="hand">
         <section class="hand-card" id="torneo" hidden>
-          <button class="hand-tab" type="button" aria-expanded="false"><b>Il tuo torneo</b><span><strong id="mineFact">…</strong><em id="mineFactText"></em></span></button>
           <div class="hand-in">
             <h2 class="say" id="mineSay">Caricamento…</h2>
             <div class="hand-body" id="mineBody"></div>
@@ -61,9 +58,9 @@
           </div>
         </section>
 
-        <section class="hand-card c-lime on" id="gioca">
-          <button class="hand-tab" type="button" aria-expanded="true"><b>Gioca</b><span><strong id="playFact">…</strong><em id="playFactText">tornei in calendario</em></span></button>
+        <section class="hand-card c-lime" id="gioca">
           <div class="hand-in">
+            <h1 id="homeTitle">Trova dove giocare a <b>Magic</b></h1>
             <!-- La frase intera, come la riscrive home-play.js: così occupa da subito le righe
                  giuste, quante ne servono col font di chi guarda, e sotto non si sposta niente. -->
             <h2 class="say" id="playSay">Voglio giocare a <select aria-label="Formato"><option>qualsiasi formato</option></select> <select aria-label="Quando"><option>questo mese</option></select> <select aria-label="Dove"><option>ovunque</option></select></h2>
@@ -76,7 +73,6 @@
         </section>
 
         <section class="hand-card c-teal" id="metagame">
-          <button class="hand-tab" type="button" aria-expanded="false"><b>Metagame</b><span><strong id="metaFact">…</strong><em id="metaFactText"></em></span></button>
           <div class="hand-in">
             <h2 class="say" id="metaSay">Il mazzo da battere</h2>
             <ul class="bars hand-body" id="metaBars"></ul>
@@ -85,7 +81,6 @@
         </section>
 
         <section class="hand-card c-amber" id="circuiti" hidden>
-          <button class="hand-tab" type="button" aria-expanded="false"><b>Circuiti</b><span><strong id="circuitFact"></strong><em id="circuitFactText"></em></span></button>
           <div class="hand-in">
             <h2 class="say" id="circuitSay"></h2>
             <ol class="bars rank hand-body" id="circuitTable"></ol>
@@ -94,7 +89,6 @@
         </section>
 
         <section class="hand-card c-lime" id="organizza" hidden>
-          <button class="hand-tab" type="button" aria-expanded="false"><b>Organizza</b><span><strong aria-hidden="true">+</strong><em>un torneo</em></span></button>
           <div class="hand-in">
             <h2 class="say" id="runSay"></h2>
             <div class="hand-body"><ol class="rounds" id="runRounds"></ol><p class="lead" id="runNote"></p></div>

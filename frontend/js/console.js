@@ -82,7 +82,7 @@ const SHELL = `
   <div class="ctl-screens" data-el="screens"></div>
 
   <div class="ctl-timer">
-    <span class="ctl-clock" data-el="clock">--:--</span>
+    <span class="ctl-clock idle" data-el="clock">--:--</span>
     <label>min <input data-el="minutes" type="number" min="1" max="180" value="50" style="width:64px" /></label>
     <button class="primary"   data-el="restart"  type="button">${esc(tr('▶ Avvia / Reset'))}</button>
     <button class="secondary" data-el="stop"     type="button">⏹ Stop</button>
@@ -876,7 +876,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       clock.className = 'ctl-clock ' + (rem <= 0 ? 'over' : rem <= 60 ? 'warning last-minute' : rem <= 300 ? 'warning' : '');
     } else {
       clock.textContent = '--:--';
-      clock.className = 'ctl-clock';
+      clock.className = 'ctl-clock idle';
     }
     host.querySelectorAll('.tbl-clock[data-ends]').forEach((span) => {
       const end = new Date(span.dataset.ends).getTime() + (+span.dataset.extra) * 1000;

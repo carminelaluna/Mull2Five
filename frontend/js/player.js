@@ -2,6 +2,7 @@ import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.j
 import { apiGet, fmtPercent, getSession, toast, updateAuthNav } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { showMissing, showPageFailure } from './load-failed.js';
 import { dayText } from './when.js';
 import { renderProfileTabs } from './profile-tabs.js';
 import { tournamentRef } from './tournament-link.js';
@@ -13,7 +14,7 @@ const PUBLIC_ID = params.get('p') || getSession()?.pid || '';
 /* ── Load profile ─────────────────────────────────────── */
 async function loadProfile() {
   const container = document.querySelector('#playerProfile');
-  if (!PUBLIC_ID) { container.innerHTML = '<p class="empty">Profilo non trovato: il link potrebbe essere vecchio.</p>'; return; }
+  if (!PUBLIC_ID) { showMissing(container, tr('Profilo non trovato')); return; }
 
   try {
     /* Profilo pubblico calcolato dal backend (solo tornei con classifica pubblica) */
@@ -101,12 +102,13 @@ async function loadProfile() {
         <thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Formato'))}</th><th>${esc(tr('Data'))}</th><th>${esc(tr('Stato'))}</th><th>${esc(tr('Iscritti'))}</th></tr></thead>
         <tbody>${orgRows}</tbody></table></div>` : '';
 
+    const tabs = document.querySelector('#profileTabs');   // le schede stanno sotto il nome, come nelle altre pagine
     container.innerHTML = `
-      <div style="display:flex;gap:20px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
-        <div class="user-avatar" style="width:72px;height:72px;font-size:1.6rem;flex-shrink:0">${initials}</div>
+      <div class="profile-head">
+        <div class="profile-logo blank" aria-hidden="true">${esc(initials)}</div>
         <div>
-          <h1 style="margin:0 0 4px">${esc(playerName)}</h1>
-          <p class="muted-text"><span class="badge">${isOrganizer ? 'Organizzatore' : 'Giocatore'}</span></p>
+          <span class="eyebrow">${esc(isOrganizer ? tr('Organizzatore') : tr('Giocatore'))}</span>
+          <h1>${esc(playerName)}</h1>
         </div>
       </div>
 
@@ -119,6 +121,7 @@ async function loadProfile() {
           Copia link profilo
         </button>
       </p>`;
+    if (tabs) container.querySelector('.profile-head').after(tabs);
     // Collegato da qui e non con onclick: la CSP del sito (script-src 'self')
     // blocca il codice scritto dentro l'HTML, e il pulsante non faceva niente.
     container.querySelector('#copyProfileLink').addEventListener('click', () => {
@@ -128,7 +131,7 @@ async function loadProfile() {
     });
 
   } catch (err) {
-    container.innerHTML = `<p class="empty">Impossibile caricare il profilo: ${esc(err.message)}</p>`;
+    showPageFailure(container, err, loadProfile);
   }
 }
 

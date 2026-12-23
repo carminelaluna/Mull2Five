@@ -12,34 +12,40 @@
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0d0d0f" />
     <style>
-      /* Schermo TV: alto contrasto, caratteri grandi, zero interazione */
-      :root { --bg:#0d0d0f; --fg:#ffffff; --muted:#9a9aa5; --accent:#c6ff3d; --line:#2a2a31; }
+      /* Lo stesso carattere del sito: qui i fogli comuni non ci sono. */
+      @font-face { font-family:"Archivo"; src:url("/fonts/archivo-latin-wght-normal.woff2") format("woff2-variations"); font-weight:100 900; font-display:swap; }
+      /* Lo schermo della sala: il tempo sul colore pieno, i tavoli sotto, grandi. */
+      :root { --bg:#0d0d0f; --fg:#fff; --muted:#9a9aa5; --suit:#c6ff3d; --line:#2a2a31; }
       * { margin:0; padding:0; box-sizing:border-box; }
-      body { background:var(--bg); color:var(--fg); font-family:system-ui,Arial,sans-serif; height:100vh; overflow:hidden; display:flex; flex-direction:column; }
-      header { display:flex; justify-content:space-between; align-items:center; padding:24px 48px; border-bottom:2px solid var(--line); }
-      h1 { font-size:clamp(24px,3.5vw,48px); }
-      .round-info { text-align:right; }
-      .round-label { font-size:clamp(18px,2vw,28px); color:var(--muted); }
-      #timer { font-size:clamp(40px,6vw,96px); font-variant-numeric:tabular-nums; color:var(--accent); font-weight:bold; line-height:1; }
-      #timer.expired { color:#ef6a5e; animation:blink 1s step-end infinite; }
-      /* Nell'ultimo minuto il tempo diventa rosso e batte una volta al secondo. */
-      #timer.last-minute { color:#ef6a5e; animation:beat 1s ease-in-out infinite; }
-      @keyframes beat { 50% { transform:scale(1.05); } }
-      @media (prefers-reduced-motion: reduce) { #timer.last-minute, #timer.expired { animation:none; } }
-      @keyframes blink { 50% { opacity:.25; } }
-      main { flex:1; overflow:hidden; padding:24px 48px; }
-      h2 { font-size:clamp(20px,2.5vw,36px); color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:16px; }
-      table { width:100%; border-collapse:collapse; font-size:clamp(20px,2.6vw,40px); }
-      td, th { padding:.35em .5em; border-bottom:1px solid var(--line); text-align:left; }
-      th { color:var(--muted); font-size:.6em; text-transform:uppercase; letter-spacing:.1em; }
-      .table-num { color:var(--accent); font-weight:bold; width:2.5em; }
-      .pos { color:var(--accent); font-weight:bold; width:2.5em; }
-      .pts { font-weight:bold; text-align:right; }
-      .done { color:var(--muted); }
-      .table-extra { color:var(--accent); font-variant-numeric:tabular-nums; font-weight:bold; }
+      body { display:flex; flex-direction:column; height:100vh; overflow:hidden; background:var(--bg); color:var(--fg); font-family:"Archivo",system-ui,Arial,sans-serif; }
+      header { display:flex; justify-content:space-between; align-items:flex-end; gap:40px; padding:2.4vh 3vw; background:var(--suit); color:#0d0d0f; }
+      body:has(#timer.warning) { --suit:#e8a13c; }
+      body:has(#timer.last-minute, #timer.expired) { --suit:#ef6a5e; }
+      h1 { font-size:clamp(26px,4.2vw,72px); font-weight:820; line-height:.98; letter-spacing:-.035em; word-spacing:.07em; text-wrap:balance; }
+      .round-info { flex:none; text-align:right; }
+      .round-label { font-size:clamp(17px,1.8vw,32px); font-weight:650; }
+      #timer { font-size:clamp(56px,9.4vw,170px); font-weight:850; line-height:.86; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
+      #timer.expired { animation:blink 1s step-end infinite; }
+      @keyframes blink { 50% { opacity:.4; } }
+      @media (prefers-reduced-motion: reduce) { #timer.expired { animation:none; } }
+      main { flex:1; overflow:hidden; padding:2vh 3vw; }
+      h2 { margin-bottom:.4em; color:var(--muted); font-size:clamp(18px,1.9vw,32px); font-weight:650; }
+      /* Quante colonne e quanto grandi le scritte le decide show(): ci devono stare tutti. */
+      .cols { display:grid; grid-template-columns:repeat(var(--cols), minmax(0,1fr)); gap:0 2.5vw; align-items:start; }
+      table { width:100%; border-collapse:collapse; font-size:calc(clamp(20px,2.7vw,46px) * var(--size)); font-weight:650; letter-spacing:-.02em; }
+      td, th { padding:.3em .4em; text-align:left; }
+      tbody tr:nth-child(odd) { background:#16161a; }
+      th { color:var(--muted); font-size:.5em; font-weight:600; letter-spacing:0; }
+      .table-num, .pos { width:2.6em; color:#c6ff3d; font-weight:850; font-variant-numeric:tabular-nums; }
+      .pts { text-align:right; font-weight:850; }
+      .done { color:#6a6a75; }
+      .done .table-num { color:inherit; }
+      .extra { width:4.2em; text-align:right; white-space:nowrap; }   /* il posto del tempo extra, anche prima che scorra */
+      .table-extra { color:#c6ff3d; font-weight:800; font-variant-numeric:tabular-nums; }
       .table-extra.over { color:#ef6a5e; }
-      #message { display:flex; align-items:center; justify-content:center; height:100%; font-size:clamp(24px,3vw,48px); color:var(--muted); text-align:center; }
-      footer { padding:12px 48px; color:var(--muted); font-size:14px; border-top:1px solid var(--line); display:flex; justify-content:space-between; }
+      #message { display:grid; place-items:center; height:100%; color:var(--muted); font-size:clamp(24px,3vw,48px); font-weight:650; text-align:center; }
+      @media (max-width: 700px) { main { overflow-y:auto; } header { flex-wrap:wrap; gap:12px 24px; } .round-info { text-align:left; } }
+      footer { display:flex; justify-content:space-between; padding:1vh 3vw; color:var(--muted); font-size:15px; }
     </style>
     <script type="module" src="js/lang.js"></script>
   </head>
@@ -72,6 +78,8 @@
       let tournamentId = null;                           // dall'indirizzo, alla prima lettura
       let data = null;
       let view = fixedView || 'pairings';
+      let page = 0;                                      // quando le righe non stanno in una schermata
+      let pages = 1;
 
       const $ = (sel) => document.querySelector(sel);
 
@@ -86,6 +94,7 @@
           if (!resp.ok) throw new Error(resp.status);
           data = await resp.json();
           $('#tournamentName').textContent = data.tournament_name;
+          tickTimer();   // prima il tempo: con lui la testata è più alta, e le righe si misurano dopo
           render();
         } catch {
           $('#content').innerHTML = '<div id="message">Connessione persa — riprovo…</div>';
@@ -96,10 +105,42 @@
         if (!data) return;
         $('#roundLabel').textContent = data.round_number ? `Turno ${data.round_number}` : '';
         $('#tablesLeft').textContent = matchesLeftText(data.matches_left, data.matches_total);
-        if (view === 'pairings' && data.pairings.length) renderPairings();
+        const pairings = view === 'pairings' && data.pairings.length > 0;
+        if (pairings) renderPairings();
         else if (data.standings.length) renderStandings();
         else $('#content').innerHTML = '<div id="message">In attesa dei pairing…</div>';
-        $('#viewLabel').textContent = view === 'pairings' ? 'Abbinamenti' : 'Classifica';
+        $('#viewLabel').textContent = pairings ? 'Abbinamenti' : data.standings.length ? 'Classifica' : '';
+      }
+
+      /* Tutte le righe sullo schermo, le più grandi che ci stanno: prima si rimpicciolisce un
+         po', poi si aggiunge una colonna. Se non bastano le lettere diventano troppo piccole
+         per la sala: si va a pagine, una per giro. */
+      const FITS = [[1, 1], [1, .85], [2, .8], [2, .64], [3, .6], [3, .5]];
+      function show(title, head, rows) {
+        const box = $('#content');
+        const narrow = innerWidth <= 700;   // dal telefono si scorre
+        for (pages = 1; pages <= 12; pages += 1) {
+          const size = Math.ceil(rows.length / pages);
+          const shown = rows.slice((page % pages) * size, (page % pages + 1) * size);
+          for (const [cols, scale] of narrow ? [[1, 1]] : FITS) {
+            const each = Math.ceil(size / cols);
+            const parts = Array.from({ length: cols }, (_, i) => shown.slice(i * each, (i + 1) * each));
+            box.innerHTML = `<h2>${title}${pages > 1 ? ` ${page % pages + 1}/${pages}` : ''}</h2>
+              <div class="cols" style="--cols:${cols};--size:${scale}">${parts.map((part) => (part.length
+    ? `<table><thead><tr>${head}</tr></thead><tbody>${part.join('')}</tbody></table>` : '')).join('')}</div>`;
+            if (narrow || box.scrollHeight <= box.clientHeight) return;
+          }
+        }
+      }
+
+      /* Al giro dopo: la pagina che segue, o l'altra vista se erano finite. */
+      function turnPage() {
+        page += 1;
+        if (page >= pages) {
+          page = 0;
+          if (!fixedView) view = view === 'pairings' ? 'standings' : 'pairings';
+        }
+        render();
       }
 
       function renderPairings() {
@@ -113,12 +154,10 @@
             <td class="table-num">${p.table_number}</td>
             <td>${esc(p.player_a)}</td>
             <td>${p.player_b ? esc(p.player_b) : '— BYE —'}</td>
-            <td>${p.result ? '✓' : extraCell}</td>
+            <td class="extra">${p.result ? '✓' : extraCell}</td>
           </tr>`;
-        }).join('');
-        $('#content').innerHTML = `<h2>Abbinamenti</h2>
-          <table><thead><tr><th>Tavolo</th><th>Giocatore</th><th>Avversario</th><th></th></tr></thead>
-          <tbody>${rows}</tbody></table>`;
+        });
+        show('Abbinamenti', '<th>Tavolo</th><th>Giocatore</th><th>Avversario</th><th></th>', rows);
       }
 
       function renderStandings() {
@@ -128,10 +167,8 @@
             <td>${esc(s.name)}</td>
             <td>${s.record}</td>
             <td class="pts">${s.points}</td>
-          </tr>`).join('');
-        $('#content').innerHTML = `<h2>Classifica</h2>
-          <table><thead><tr><th>#</th><th>Giocatore</th><th>Record</th><th>Punti</th></tr></thead>
-          <tbody>${rows}</tbody></table>`;
+          </tr>`);
+        show('Classifica', '<th>#</th><th>Giocatore</th><th>Record</th><th>Punti</th>', rows);
       }
 
 
@@ -142,6 +179,7 @@
         const remaining = Math.floor((new Date(data.round_ends_at) - Date.now()) / 1000);
         // Dopo lo zero il clock prosegue in negativo (turni supplementari)
         el.classList.toggle('expired', remaining <= 0);
+        el.classList.toggle('warning', remaining > 60 && remaining <= 300);
         el.classList.toggle('last-minute', remaining > 0 && remaining <= 60);
         const neg = remaining < 0;
         const abs = Math.abs(remaining);
@@ -163,9 +201,9 @@
         fetchData();
         setInterval(fetchData, REFRESH_MS);
         setInterval(tickTimer, 1000);
-        if (!fixedView) {
-          setInterval(() => { view = view === 'pairings' ? 'standings' : 'pairings'; render(); }, ROTATE_MS);
-        }
+        addEventListener('resize', render);
+        document.fonts?.load('650 20px Archivo').then(render, () => {});   // col carattere vero le righe cambiano altezza
+        setInterval(turnPage, ROTATE_MS);
       }
     </script>
   </body>

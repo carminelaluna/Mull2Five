@@ -59,6 +59,7 @@ function fitHeader() {
   };
   const fit = () => {
     header.classList.remove('is-tight', 'is-stacked', 'is-compact');
+    if (getComputedStyle(header).flexDirection === 'column') return;   // la colonna del computer: c'è posto
     if (overflows()) header.classList.add('is-tight');
     if (overflows()) header.classList.add('is-stacked');
     if (overflows()) header.classList.add('is-compact');

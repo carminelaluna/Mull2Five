@@ -4,6 +4,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, esc, eventTile, fmtDate, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
+import { showMissing, showPageFailure } from './load-failed.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -12,7 +13,7 @@ function leaderboardTable(rows, threshold) {
   const body = rows.map((r) => {
     const qualified = threshold != null && r.points >= threshold;
     return `<tr>
-      <td>${r.position <= 3 ? ['🥇', '🥈', '🥉'][r.position - 1] : r.position}</td>
+      <td><span class="pos-badge${r.position === 1 ? ' first' : ''}">${r.position}</span></td>
       <td class="col-name">${esc(r.player_name)}
         ${qualified ? '<span class="col-sub dist-badge">Qualificato</span>' : ''}</td>
       <td><strong>${r.points}</strong></td>
@@ -29,13 +30,13 @@ function leaderboardTable(rows, threshold) {
 async function load() {
   const slug = new URLSearchParams(location.search).get('c');
   const host = $('#seriesProfile');
-  if (!slug) { host.innerHTML = '<p class="empty">Circuito non indicato.</p>'; return; }
+  if (!slug) { showMissing(host, tr('Circuito non indicato.')); return; }
 
   let data;
   try {
     data = await apiGet(`/seasons/by-slug/${encodeURIComponent(slug)}`);
   } catch (err) {
-    host.innerHTML = `<p class="empty">${esc(err.message)}</p>`;
+    showPageFailure(host, err, load);
     return;
   }
 

@@ -4,6 +4,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, esc, eventTile, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
+import { showMissing, showPageFailure } from './load-failed.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -42,13 +43,13 @@ const blankLogo = (name) => `<div class="profile-logo blank" aria-hidden="true">
 async function load() {
   const slug = new URLSearchParams(location.search).get('s');
   const host = $('#storeProfile');
-  if (!slug) { host.innerHTML = '<p class="empty">Negozio non indicato.</p>'; return; }
+  if (!slug) { showMissing(host, tr('Negozio non indicato.')); return; }
 
   let data;
   try {
     data = await apiGet(`/organizations/${encodeURIComponent(slug)}/profile`);
   } catch (err) {
-    host.innerHTML = `<p class="empty">${esc(err.message)}</p>`;
+    showPageFailure(host, err, load);
     return;
   }
 

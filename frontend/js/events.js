@@ -8,14 +8,10 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { gameLabel, loadGames } from './games.js';
 import { t as tr } from './i18n.js';
-import { dayText } from './when.js';
 import { morph } from './motion.js';
 import {
   DATE_RANGES, DISTANCES, EVENT_TYPES, FORMATS, RELS,
-  apiGet, askPosition, esc, feeNow, fmtMoney, savedPosition, seatsText, typeLabel,
-  updateAuthNav, placeLabel } from './catalog.js';
-import { monthKey, monthRange, renderMonth } from './month-grid.js';
-import { tournamentRef } from './tournament-link.js';
+  apiGet, askPosition, esc, eventTile, loadingTiles, savedPosition, typeLabel, updateAuthNav } from './catalog.js';
 
 const $ = (s) => document.querySelector(s);
 const SAVED_KEY = 'mull2five-saved-searches-v1';
@@ -40,9 +36,6 @@ function readState(search = location.search) {
     // "Storico" non e una pagina a parte: e questa ricerca sui tornei conclusi.
     stato: q.get('stato') === 'conclusi' ? 'conclusi' : 'programma',
     luogo: ['online', 'negozio'].includes(q.get('luogo')) ? q.get('luogo') : '',
-    // Gli stessi filtri, due modi di guardarli: l'elenco e la griglia del mese.
-    vista: q.get('vista') === 'mese' ? 'mese' : 'elenco',
-    mese: /^\d{4}-\d{2}$/.test(q.get('mese') || '') ? q.get('mese') : monthKey(),
   };
 }
 
@@ -67,10 +60,6 @@ function writeState(state, { replace = false } = {}) {
   if (state.name) q.set('name', state.name);
   if (state.stato === 'conclusi') q.set('stato', 'conclusi');
   if (state.luogo) q.set('luogo', state.luogo);
-  if (state.vista === 'mese') {
-    q.set('vista', 'mese');
-    q.set('mese', state.mese);
-  }
   const url = `${location.pathname}?${q}`;
   if (replace) history.replaceState(null, '', url);
   else history.pushState(null, '', url);
@@ -140,7 +129,7 @@ function renderFacets(state) {
     ${checkboxes('Tipo di evento', 'event_types', EVENT_TYPES, state)}
     ${checkboxes('Formato', 'formats', formatChoices(state).map((f) => ({ value: f, label: f })), state)}
     ${checkboxes('Livello (REL)', 'rel', RELS.map((r) => ({ value: r, label: r })), state, { limit: 3 })}
-    ${state.stato === 'conclusi' || state.vista === 'mese' ? '' : radios('Periodo', 'days', DATE_RANGES, state.days)}
+    ${state.stato === 'conclusi' ? '' : radios('Periodo', 'days', DATE_RANGES, state.days)}
     ${geo}
     <div class="facet">
       <button class="secondary" id="resetFilters" type="button" style="width:100%">${esc(tr('Azzera filtri'))}</button>
@@ -247,12 +236,12 @@ function emptySuggestions(state) {
 
 function renderEmpty(body, state) {
   const suggestions = emptySuggestions(state);
-  body.innerHTML = `<tr><td colspan="5"><div class="empty-guide">
+  body.innerHTML = `<div class="empty-guide">
       <p class="empty-guide-title">${esc(tr('Nessun evento con questi filtri.'))}</p>
       <div class="empty-guide-actions">
         ${suggestions.map(([label], i) => `<button class="${i ? 'secondary' : 'primary'}" type="button" data-suggest="${i}">${esc(label)}</button>`).join('')}
         <a class="secondary" href="stores.html">${esc(tr('Guarda i negozi vicini'))}</a>
-      </div></div></td></tr>`;
+      </div></div>`;
   body.querySelectorAll('[data-suggest]').forEach((button) => button.addEventListener('click', () => {
     writeState(suggestions[+button.dataset.suggest][1]);
     run();
@@ -268,28 +257,7 @@ function renderRows(events, state) {
   }
   const start = (_page - 1) * PER_PAGE;
   const page = events.slice(start, start + PER_PAGE);
-  body.innerHTML = page.map((t) => `
-    <tr data-ref="${tournamentRef(t)}" data-vt="r-${esc(tournamentRef(t))}">
-      <td class="col-name">
-        <a class="row-link" href="event.html?id=${tournamentRef(t)}">${esc(t.name)}</a>
-        <span class="col-sub">
-          <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span>
-          <span class="type-badge type-${esc(t.event_type || 'other')}">${esc(typeLabel(t.event_type))}</span>
-          <span class="only-phone">${esc(t.format)}</span>
-          ${esc(t.rules_enforcement_level || '')}
-        </span>
-      </td>
-      <td class="col-when">${esc(dayText(t.starts_on))}<span class="col-sub">${esc(t.start_time || '')}</span></td>
-      <td class="col-format">${esc(t.format)}</td>
-      <td class="col-where">${t.is_online ? '<span class="online-badge">Online</span>' : esc(placeLabel(t) || t.organization_name || '—')}
-        ${t.distance_km != null ? `<span class="col-sub dist-badge">${t.distance_km} km</span>` : ''}</td>
-      <td class="col-fee">${feeNow(t) ? fmtMoney(feeNow(t)) : 'Gratis'}
-        <span class="col-sub">${esc(seatsText(t))}</span></td>
-    </tr>`).join('');
-  // Il nome è un link vero (tastiera, nuova scheda); il resto della riga fa lo stesso.
-  body.querySelectorAll('[data-ref]').forEach((row) => row.addEventListener('click', (event) => {
-    if (!event.target.closest('a')) location.href = `event.html?id=${row.dataset.ref}`;
-  }));
+  body.innerHTML = page.map((t) => eventTile(t)).join('');
 
   const pages = Math.ceil(events.length / PER_PAGE);
   $('#resultsPagination').innerHTML = pages <= 1 ? '' : `
@@ -308,7 +276,7 @@ async function run({ keepFocus = false } = {}) {
   const q = new URLSearchParams(location.search);
   q.delete('stato');
   q.delete('luogo');
-  // Vista e mese sono roba nostra: il backend conosce date_from e date_to.
+  // La vista a mese non c'è più: un vecchio link apre l'elenco (23/12/2026).
   q.delete('vista');
   q.delete('mese');
   if (state.luogo) q.set('online', state.luogo === 'online' ? 'true' : 'false');
@@ -322,14 +290,6 @@ async function run({ keepFocus = false } = {}) {
   // quindi l'unico che poteva divergere.
   if (finished) q.delete('days');
   else q.set('days', state.days);
-  // La griglia guarda un mese preciso, non una finestra da oggi: qui le due
-  // cose si escludono, o il mese scorso tornerebbe vuoto anche quando era pieno.
-  if (state.vista === 'mese') {
-    const { from, to } = monthRange(state.mese);
-    q.delete('days');
-    q.set('date_from', from);
-    q.set('date_to', to);
-  }
   if (state.radius_km && _position) {
     q.set('near_lat', _position.lat);
     q.set('near_lng', _position.lng);
@@ -337,52 +297,23 @@ async function run({ keepFocus = false } = {}) {
     q.delete('radius_km');
   }
 
-  const mese = state.vista === 'mese';
   const body = $('#resultsBody');
-  showView(state);
   // Con dei risultati già lì si resta su quelli, velati, e poi le righe si
   // trasformano (motion.js); solo un elenco vuoto mostra le righe finte.
-  const settle = !mese && !!body.querySelector('[data-vt]');
+  const settle = !!body.querySelector('[data-vt]');
   if (settle) body.setAttribute('aria-busy', 'true');
-  else if (!mese) {
-    // Righe finte finché arrivano i risultati: la tabella non cambia altezza di colpo.
-    body.innerHTML = Array.from({ length: 4 }, () => `<tr class="skeleton" aria-hidden="true"><td colspan="5">
-      <span class="skeleton-line wide"></span><span class="skeleton-line short"></span></td></tr>`).join('');
-  }
+  // Carte finte finché arrivano i risultati: l'elenco non cambia altezza di colpo.
+  else loadingTiles(body, 6);
   try {
     const events = await apiGet('/tournaments?' + q.toString());
-    if (mese) {
-      renderMonth($('#calendarPanel'), {
-        month: state.mese,
-        events,
-        onMonth: (key) => { writeState({ ...state, mese: key }); run(); },
-      });
-    } else {
-      summarize(state, events.length);
-      const draw = () => { body.removeAttribute('aria-busy'); renderRows(events, state); };
-      if (settle) await morph(body, draw);
-      else draw();
-    }
+    summarize(state, events.length);
+    const draw = () => { body.removeAttribute('aria-busy'); renderRows(events, state); };
+    if (settle) await morph(body, draw);
+    else draw();
   } catch (err) {
-    const text = esc(tr('Errore: {msg}', { msg: err.message }));
-    if (mese) $('#calendarPanel').innerHTML = `<p class="muted">${text}</p>`;
-    else {
-      body.removeAttribute('aria-busy');
-      body.innerHTML = `<tr><td colspan="5" class="muted">${text}</td></tr>`;
-    }
+    body.removeAttribute('aria-busy');
+    body.innerHTML = `<p class="muted">${esc(tr('Errore: {msg}', { msg: err.message }))}</p>`;
   }
-}
-
-/** Mostra l'elenco o la griglia, e segna quale dei due pulsanti è premuto. */
-function showView(state) {
-  const mese = state.vista === 'mese';
-  $('#listPanel').hidden = mese;
-  $('#resultsPagination').hidden = mese;
-  $('#calendarPanel').hidden = !mese;
-  // Il riassunto parla di finestre temporali: nella griglia il mese è già scritto.
-  $('#filterSummary').hidden = mese;
-  $('#viewList').setAttribute('aria-pressed', String(!mese));
-  $('#viewCalendar').setAttribute('aria-pressed', String(mese));
 }
 
 /* ── Ricerche salvate ──────────────────────────────────────── */
@@ -436,9 +367,6 @@ window.addEventListener('popstate', () => { _page = 1; run(); });
 
 onReady(async () => {
   updateAuthNav();
-  // I due pulsanti della vista non vengono ridisegnati: si ascoltano una volta.
-  $('#viewList').addEventListener('click', () => switchView('elenco'));
-  $('#viewCalendar').addEventListener('click', () => switchView('mese'));
   // Filtri e tornei partono subito: aspettando prima i giochi la pagina restava
   // vuota per una richiesta in più (18/12/2026). Con solo Magic acceso i filtri
   // sono già quelli giusti; altrimenti si ridisegnano quando arrivano i giochi.
@@ -448,11 +376,3 @@ onReady(async () => {
   const state = readState();
   if (_games.length > 1 || formatChoices(state).join() !== before) renderFacets(state);
 });
-
-function switchView(vista) {
-  const state = readState();
-  if (state.vista === vista) return;
-  _page = 1;
-  writeState({ ...state, vista });
-  run();
-}

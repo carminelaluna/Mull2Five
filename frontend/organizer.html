@@ -24,124 +24,7 @@
     <meta name="twitter:image" content="__SITE_URL__/og-image-1200x630.png" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="app.css" />
-    <style>
-      .bo-wrap { max-width: 1000px; margin: 0 auto; }
-      .bo-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:16px 0; }
-      .bo-tab { padding:8px 16px; border:1px solid var(--line,#2a2a31); border-radius:8px;
-                background:transparent; color:var(--ink,#ffffff); cursor:pointer; }
-      .bo-tab.active { background:var(--accent-dim); border-color:var(--accent); color:var(--accent); }
-      .bo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
-      /* un'etichetta su due righe non sposta le caselle della sua fila */
-      .bo-grid > label { grid-template-rows:1fr auto; }
-      /* il pulsante in fila coi campi sta accanto alle caselle, non è alto anche le etichette */
-      .bo-grid > button { align-self:end; min-height:45px; }
-      table.bo { width:100%; border-collapse:collapse; }
-      table.bo th, table.bo td { padding:8px 10px; border-bottom:1px solid var(--line,#2a2a31); text-align:left; font-size:.92rem; }
-      table.bo th { color:var(--muted,#9a9aa5); text-transform:uppercase; font-size:.72rem; letter-spacing:.06em; }
-      .row-actions { display:flex; gap:6px; flex-wrap:wrap; }
-      /* Una cella resta una cella: con display:flex il td si stacca dalla riga e
-         bordo e altezza non coincidono più con le altre colonne. */
-      table.bo td { vertical-align:middle; }
-      td.row-actions { display:table-cell; white-space:nowrap; }
-      td.row-actions > * + * { margin-left:6px; }
-      /* Celle a due piani: lo stato sopra, le azioni sotto, alla stessa altezza in
-         ogni colonna, così etichette e pulsanti stanno sulla stessa linea. */
-      table.bo.players td { vertical-align:top; }
-      .cell { display:grid; grid-template-rows:minmax(24px, auto) auto; row-gap:6px; }
-      .cell-top, .cell-bottom { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-      .cell-top { min-height:24px; }
-      .cell-bottom { min-height:34px; }
-      .cell-bottom select { width:auto; min-height:36px; padding:4px 8px; }
-      @supports (appearance: base-select) { .cell-bottom select { padding-right:28px; background-position-x:right 9px; } }
-      .cell-note { font-size:.8rem; margin-top:4px; }
-      /* Pulsanti e menu non vanno a capo: sugli schermi stretti scorre la tabella,
-         non si spezzano le righe. */
-      table.bo .mini-button, table.bo select { white-space:nowrap; }
-      table.bo.players .cell-bottom { flex-wrap:nowrap; }
-      .table-scroll { overflow-x:auto; }
-      table.bo .pill { white-space:nowrap; }
-      /* Email e codici lunghi vanno a capo: da soli allargherebbero la tabella, e con lei la finestra. */
-      :is(.bo-dialog, .ctl-standings) td { overflow-wrap:anywhere; }
-      /* Persone, tappe e tag, su telefono e tablet: chi è su una riga, ruolo e pulsanti sotto. A scorrere di
-         lato, "Rimuovi" resterebbe fuori dallo schermo. */
-      @media (max-width: 860px) {
-        table.bo.people { display:block; }
-        table.bo.people thead { display:none; }
-        table.bo.people tbody { display:block; }
-        table.bo.people tr { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 0; border-bottom:1px solid var(--line,#2a2a31); }
-        table.bo.people td { max-width:100%; padding:0; border:0; }
-        table.bo.people td:first-child, table.bo.people td.full { flex:1 0 100%; min-width:0; overflow-wrap:anywhere; }
-        /* L'intestazione non c'è: un numero da solo dice cosa conta, e un trattino non serve. */
-        table.bo.people td[data-label]::before { content:attr(data-label) ' '; color:var(--muted,#9a9aa5); }
-        table.bo.people td.blank { display:none; }
-        table.bo.people td select { width:auto; max-width:100%; }
-        table.bo.people td.row-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; margin-left:auto; }
-        table.bo.people td.row-actions > * + * { margin-left:0; }
-      }
-      /* Giocatori, su telefono e tablet: nome e azioni sopra, i quattro stati sotto, ognuno col suo titolo.
-         Dell'intestazione resta "Seleziona tutti". Con le sette colonne serve più posto che per le persone. */
-      @media (max-width: 1000px) {
-        .table-scroll:has(> table.players) { overflow:visible; }
-        .bo-wrap table.bo.players { display:block; min-width:0; overflow:visible; }
-        table.bo.players :is(thead, tbody) { display:block; }
-        table.bo.players thead tr { display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--line,#2a2a31); }
-        table.bo.players th { padding:0; border:0; }
-        table.bo.players th:nth-child(n+3) { display:none; }
-        table.bo.players tr[data-reg] { position:relative; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 12px; padding:12px 0; border-bottom:1px solid var(--line,#2a2a31); }
-        table.bo.players tr[data-reg] > td { padding:0; border:0; min-width:0; }
-        table.bo.players tr[data-reg] > .pick-cell { position:absolute; left:0; top:14px; }
-        table.bo.players .pick-cell { width:auto; text-align:left; }
-        table.bo.players tr[data-reg] > td:nth-child(2) { grid-column:1 / 3; padding-left:26px; overflow-wrap:anywhere; }
-        table.bo.players tr[data-reg] > td:last-child { grid-area:1 / 3 / 2 / 5; }
-        table.bo.players tr[data-reg] > td:last-child .cell { display:block; }
-        table.bo.players tr[data-reg] > td:last-child .cell-top { display:none; }
-        table.bo.players tr[data-reg] > td:last-child .cell-bottom { justify-content:flex-end; }
-        table.bo.players td[data-label]::before { content:attr(data-label); display:block; margin-bottom:4px; color:var(--muted,#9a9aa5); font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; }
-        table.bo.players .cell { grid-template-columns:minmax(0,1fr); }
-        table.bo.players .cell-bottom { flex-wrap:wrap; min-height:0; }
-      }
-      @media (max-width: 640px) {
-        table.bo.players tr[data-reg] { grid-template-columns:repeat(2, minmax(0,1fr)); }
-        table.bo.players tr[data-reg] > td:nth-child(2) { grid-column:1 / -1; }
-        table.bo.players tr[data-reg] > td:last-child { grid-area:auto / 1 / auto / -1; }
-        /* A torneo chiuso resta solo "⋯": sta accanto al nome, non su una riga sua. */
-        table.bo.players tr[data-reg]:not(:has([data-act="drop"])) > td:last-child { position:absolute; right:0; top:10px; }
-        table.bo.players tr[data-reg]:not(:has([data-act="drop"])) > td:nth-child(2) { padding-right:50px; }
-        /* Classifiche e incassi: sul tablet ci stanno, sul telefono numeri e pulsanti resterebbero fuori. */
-        table.bo.slim thead { display:none; }
-        table.bo.slim tbody { display:block; }
-        table.bo.slim tr { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:12px 0; border-bottom:1px solid var(--line,#2a2a31); }
-        table.bo.slim td { padding:0; border:0; }
-        table.bo.slim td.full { flex:1 0 100%; min-width:0; overflow-wrap:anywhere; }
-        table.bo.slim td.rank { flex:0 0 22px; color:var(--muted,#9a9aa5); }
-        table.bo.slim td.rank + td.full { flex-basis:calc(100% - 34px); }
-        table.bo.slim td[data-label]::before { content:attr(data-label) ' '; color:var(--muted,#9a9aa5); }
-        table.bo.slim td.blank { display:none; }
-        table.bo.slim td.act { margin-left:auto; }
-      }
-      /* Menu "⋯" delle azioni meno usate: la riga resta corta e allineata. */
-      .row-menu { position:relative; display:inline-block; }
-      .row-menu > summary { list-style:none; cursor:pointer; }
-      .row-menu > summary::-webkit-details-marker { display:none; }
-      .row-menu-list { position:absolute; right:0; top:calc(100% + 4px); z-index:20; display:grid; gap:4px;
-                       min-width:170px; padding:6px; border:1px solid var(--line,#2a2a31); border-radius:10px;
-                       background:var(--panel,#16161a); box-shadow:0 10px 30px rgba(0,0,0,.45); }
-      .row-menu-list .mini-button { width:100%; text-align:left; }
-      /* Pod di draft: una scheda per pod, posti in colonna. */
-      .pod-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; margin-top:12px; }
-      .pod-card { border:1px solid var(--line,#2a2a31); border-radius:10px; padding:10px 12px; }
-      .pod-card h4 { margin:0 0 6px; }
-      .pod-card ol { margin:0; padding-left:22px; display:grid; gap:2px; font-size:.9rem; }
-      /* Nei moduli a griglia, i campi brevi in coppia occupano mezza riga ciascuno:
-         a una colonna sola lascerebbero un vuoto a destra. */
-      .bo-grid .span-2 { grid-column:span 2; }
-      @media (max-width: 640px) { .bo-grid .span-2 { grid-column:1 / -1; } }
-      /* Barre di comandi: etichetta e menu su una riga, menu larghi quanto il contenuto. */
-      .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-      .toolbar label { display:flex; align-items:center; gap:6px; white-space:nowrap; margin:0; }
-      .toolbar select { width:auto; min-width:180px; }
-      input[type="color"] { width:64px; height:38px; padding:2px; cursor:pointer; }
-    </style>
+    <link rel="stylesheet" href="office.css" />
   </head>
   <body>
     <header class="public-header">
@@ -153,8 +36,8 @@
         <a href="my-registrations.html">Iscrizioni</a>
         <a href="decklists.html">Metagame</a>
         <a href="circuits.html">Circuiti</a>
-        <a href="organizer.html" aria-current="page">Organizza</a>
         <a href="stores.html">Negozi</a>
+        <a href="organizer.html" aria-current="page">Organizza</a>
       </nav>
       <div class="public-auth" id="publicAuth"></div>
     </header>

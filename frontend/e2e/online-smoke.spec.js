@@ -28,15 +28,15 @@ test('home pubblica: solo giocare e metagame, e i tornei arrivano', async ({ pag
   // Dal rebrand il marchio è un'immagine: il nome sta nell'alt, non nel testo.
   await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Mull2Five');
   await expect(page.locator('h1')).toContainText('Trova dove giocare a Magic');
-  // Chi non è entrato vede due carte: né la sua iscrizione né il back-office.
+  // Chi non è entrato vede due parti: né la sua iscrizione né il back-office.
   await expect(page.locator('.hand-card:visible')).toHaveCount(2);
   await expect(page.locator('a[href="organizer.html"]')).toHaveCount(0);
   // I tornei li dà il backend: finito il caricamento c'è una riga con i posti
   // liberi o il messaggio di calendario vuoto, mai un errore.
   await expect(page.locator('#playFound')).toContainText(/non ci sono tornei in calendario|posti|posto/);
-  await page.click('#metagame .hand-tab');
+  // Le parti stanno una sotto l'altra: nessuna ne nasconde un'altra.
+  await expect(page.locator('#playSay')).toBeVisible();
   await expect(page.locator('#metaSay')).toBeVisible();
-  await expect(page.locator('#playSay')).toBeHidden();
 });
 
 test('"Registrati" apre la scheda giusta', async ({ page }) => {

@@ -6,16 +6,15 @@
  * me" torna dal server, perché le distanze le calcola lui.
  */
 import {
-  FORMATS, apiGet, askPosition, esc, feeNow, fmtMoney, forgetPosition, publicGet, savedPosition, seatsText, typeLabel,
+  FORMATS, apiGet, askPosition, esc, eventTile, forgetPosition, publicGet, savedPosition,
 } from './catalog.js';
-import { matching, dayText, firstWindow, latest, sentence, whenText, whereText, word } from './home-text.js';
+import { matching, firstWindow, latest, sentence, whenText, word, writeSentence } from './home-text.js';
 import { t as tr } from './i18n.js';
 import { tournamentRef } from './tournament-link.js';
 
-const SHOWN = 4;
+const SHOWN = 5;        // una mano: cinque carte
 const MIN_ROWS = 3;     // sotto, si propongono altri formati e gli ultimi tornei giocati
 const MAX_CITIES = 12;
-const ARROW = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>';
 
 let tournaments = [];
 let played = [];
@@ -52,7 +51,7 @@ function cities() {
 
 function drawSentence() {
   const formats = [...new Set([...FORMATS, ...tournaments.map((t) => t.format).filter(Boolean)])];
-  $('#playSay').innerHTML = sentence(tr('Voglio giocare a {formato} {quando} {dove}'), {
+  writeSentence($('#playSay'), sentence(tr('Voglio giocare a {formato} {quando} {dove}'), {
     formato: word('playFormat', tr('Formato'), [['', tr('qualsiasi formato')], ...formats.map((f) => [f, f])], choice.format),
     quando: word('playDays', tr('Quando'), [
       [0, tr('oggi')], [7, tr('questa settimana')], [30, tr('questo mese')], [90, tr('nei prossimi tre mesi')],
@@ -60,40 +59,25 @@ function drawSentence() {
     dove: word('playPlace', tr('Dove'), [
       ['', tr('ovunque')], ['near', tr('vicino a me')], ...cities().map((c) => [c, tr('a {citta}', { citta: c })]),
     ], choice.place),
-  });
+  }));
 }
 
-function row(t) {
-  const ref = encodeURIComponent(tournamentRef(t));
-  const inside = joined.has(t.id);
-  const free = (t.capacity || 0) - (t.registered_players || 0);
-  const km = t.distance_km != null ? `, ${t.distance_km} km` : '';
-  const fee = feeNow(t) ? fmtMoney(feeNow(t)) : tr('Gratis');
-  const act = t.source === 'wizards' ? '' : inside
-    ? `<a class="btn done" href="my-registrations.html">${esc(tr('Le mie iscrizioni'))}</a>`
-    : `<a class="btn" href="event.html?id=${ref}&iscriviti=1">${esc(tr('Iscriviti'))}</a>`;
-  return `<details class="ev" name="ev"><summary>
-      <span class="ev-when"><b>${esc(dayText(t.starts_on))}</b> ${esc((t.start_time || '').slice(0, 5))}</span>
-      <span class="ev-what"><b>${esc(t.name)}</b><span>${esc(whereText(t))}${esc(km)}</span></span>
-      <span class="ev-seats${!inside && free <= 5 ? ' few' : ''}">${esc(inside ? tr('Sei iscritto') : seatsText(t))}</span>
-      <span class="ev-fee">${esc(fee)}</span>${ARROW}</summary>
-    <div class="ev-more"><span>${esc(t.format)}, ${esc(tr(typeLabel(t.event_type)))}</span>
-      <span class="ev-act"><a class="btn quiet" href="event.html?id=${ref}">${esc(tr('Dettagli'))}</a>${act}</span></div></details>`;
-}
+const hand = (cards) => `<div class="cards">${cards.join('')}</div>`;
 
-function playedRow(t) {
-  return `<a class="ev past" href="event.html?id=${encodeURIComponent(tournamentRef(t))}">
-      <span class="ev-when"><b>${esc(dayText(t.starts_on))}</b></span>
-      <span class="ev-what"><b>${esc(t.name)}</b><span>${esc([t.format, whereText(t)].filter(Boolean).join(', '))}</span></span>
-      <span class="ev-seats">${esc(tr('{n} giocatori', { n: t.registered_players }))}</span>
-      <span class="ev-fee">${esc(tr('Risultati'))}</span></a>`;
+/** Un torneo da giocare: la carta di tutto il sito, col pulsante per iscriversi subito. */
+function card(t) {
+  if (joined.has(t.id)) {
+    return eventTile(t, { note: tr('Sei iscritto'), action: `<a class="btn" href="my-registrations.html">${esc(tr('Le mie iscrizioni'))}</a>` });
+  }
+  return eventTile(t, { action: t.source === 'wizards' ? ''
+    : `<a class="btn" href="event.html?id=${encodeURIComponent(tournamentRef(t))}&iscriviti=1">${esc(tr('Iscriviti'))}</a>` });
 }
 
 /* Nessun risultato: si dice qual è il primo torneo che c'è, con il pulsante per vederlo. */
 function empty() {
   const next = matching(tournaments, {})[0];
   if (!next && played.length) {
-    return `<p class="lead">${esc(tr('Per ora non ci sono tornei in calendario. Ecco gli ultimi giocati.'))}</p>${played.map(playedRow).join('')}`;
+    return `<p class="lead">${esc(tr('Per ora non ci sono tornei in calendario. Ecco gli ultimi giocati.'))}</p>${hand(played.map((t) => eventTile(t)))}`;
   }
   if (!next) {
     return `<div class="none"><span>${esc(tr('Per ora non ci sono tornei in calendario.'))}</span>
@@ -109,9 +93,9 @@ function drawResults() {
   const others = choice.format && list.length && list.length < MIN_ROWS
     ? matching(tournaments, { ...choice, format: '' }).filter((t) => t.format !== choice.format).slice(0, MIN_ROWS - list.length) : [];
   const fill = tournaments.length ? played.slice(0, Math.max(0, MIN_ROWS - (list.length || 1) - others.length)) : [];
-  $('#playFound').innerHTML = (list.length ? list.slice(0, SHOWN).map(row).join('') : empty())
-    + (others.length ? `<p class="also">${esc(tr('Negli stessi giorni, altri formati'))}</p>${others.map(row).join('')}` : '')
-    + (fill.length ? `<p class="also">${esc(tr('Gli ultimi giocati'))}</p>${fill.map(playedRow).join('')}` : '');
+  $('#playFound').innerHTML = (list.length ? hand(list.slice(0, SHOWN).map(card)) : empty())
+    + (others.length ? `<p class="also">${esc(tr('Negli stessi giorni, altri formati'))}</p>${hand(others.map(card))}` : '')
+    + (fill.length ? `<p class="also">${esc(tr('Gli ultimi giocati'))}</p>${hand(fill.map((t) => eventTile(t)))}` : '');
   $('#playCount').textContent = list.length === 1 ? tr('1 torneo') : tr('{n} tornei', { n: list.length });
   $('#playMore').textContent = list.length > SHOWN ? tr('E altri {n}', { n: list.length - SHOWN }) : '';
   $('#playForget').hidden = choice.place !== 'near';
@@ -121,10 +105,6 @@ function drawResults() {
   const over = !tournaments.length && played.length > 0;
   $('#playAll').href = over ? 'events.html?stato=conclusi' : `events.html?${query}`;
   $('#playAll').textContent = over ? tr('Tutti i tornei conclusi') : tr('Tutti i tornei');
-  // La carta chiusa dice quanti tornei ci sono in tutto, non quanti ne trova la frase.
-  const all = matching(tournaments, { place: choice.place });
-  $('#playFact').textContent = all.length;
-  $('#playFactText').textContent = all.length === 1 ? tr('torneo in calendario') : tr('tornei in calendario');
 }
 
 const draw = () => { drawSentence(); drawResults(); };
@@ -158,7 +138,7 @@ export async function loadPlay(registrations) {
     if (!e.target.closest('[data-widen]')) return;
     Object.assign(choice, { format: '', place: '', days: firstWindow(tournaments) });
     draw();
-    $('#playFound summary')?.focus();
+    $('#playFound a')?.focus();
   });
   $('#playForget').addEventListener('click', () => {
     forgetPosition();
