@@ -178,6 +178,31 @@ Tutte **no**.
 Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
 massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 
+### 2.2.5 (versionCode 10)
+
+```
+<it-IT>
+• Titoli in riquadri arrotondati, come sul sito, e carte un po' più chiare.
+• La ricerca sta sotto il titolo e si legge meglio.
+</it-IT>
+<en-US>
+• Titles in rounded panels, like on the website, and slightly lighter cards.
+• Search sits below the title and is easier to read.
+</en-US>
+<es-ES>
+• Títulos en recuadros redondeados, como en la web, y cartas un poco más claras.
+• La búsqueda está debajo del título y se lee mejor.
+</es-ES>
+<fr-FR>
+• Titres dans des cadres arrondis, comme sur le site, et cartes un peu plus claires.
+• La recherche est placée sous le titre et se lit mieux.
+</fr-FR>
+<de-DE>
+• Titel in abgerundeten Feldern wie auf der Website, und etwas hellere Karten.
+• Die Suche steht unter dem Titel und ist besser lesbar.
+</de-DE>
+```
+
 ### 2.2.4 (versionCode 9)
 
 ```

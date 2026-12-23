@@ -125,7 +125,7 @@ fun ProfileScreen(
         }
     }
 
-    Scaffold(topBar = { PlateBar(stringResource(R.string.profile_title), actions = { InboxAction() }) }) { padding ->
+    Scaffold(topBar = { PlateBar(stringResource(R.string.profile_title), plain = user != null, actions = { InboxAction() }) }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
             if (user == null) {
                 Column(Modifier.padding(vertical = 24.dp)) {
@@ -139,7 +139,7 @@ fun ProfileScreen(
             } else {
                 acting?.let { ActingBanner(it.name, onStop = vm::stopActing) }
                 val email = user?.email.orEmpty()
-                Plate(vm.me?.displayName ?: email.substringBefore('@')) { Text(email, style = MaterialTheme.typography.bodyLarge) }
+                Plate(vm.me?.displayName ?: email.substringBefore('@'), Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)) { Text(email, style = MaterialTheme.typography.bodyLarge) }
                 Spacer(Modifier.height(8.dp))
                 NavRow(stringResource(R.string.profile_stats), icon = Icons.Filled.Star, onClick = onStats)
                 NavRow(stringResource(R.string.profile_decks), icon = Icons.AutoMirrored.Filled.List, onClick = onDecks)

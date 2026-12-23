@@ -3,7 +3,6 @@ package it.mull2five.app.ui
 import android.Manifest
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -31,9 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
@@ -231,12 +228,6 @@ fun AppRoot(container: AppContainer) {
         // Fuori dalla schermata: il colore della scheda "Scopri" in basso segue la sua sezione.
         var discoverTab by rememberSaveable { mutableIntStateOf(0) }
         val suit = suitOf(route, discoverTab)
-        // Ora e batteria: nere sul colore pieno, chiare sul nero.
-        val activity = LocalActivity.current
-        val view = LocalView.current
-        LaunchedEffect(activity, suit != null) {
-            activity?.let { WindowCompat.getInsetsController(it.window, view).isAppearanceLightStatusBars = suit != null }
-        }
         val back: () -> Unit = { nav.popBackStack() }
         val openEvent: (Int) -> Unit = { nav.navigate(Routes.event(it)) }
         Scaffold(

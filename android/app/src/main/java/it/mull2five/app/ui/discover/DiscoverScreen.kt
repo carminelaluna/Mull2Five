@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -70,7 +69,7 @@ import it.mull2five.app.ui.PlateBar
 import it.mull2five.app.ui.PlateTabs
 import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.appViewModel
-import it.mull2five.app.ui.events.SearchPlate
+import it.mull2five.app.ui.events.SearchField
 import it.mull2five.app.ui.inbox.InboxAction
 import it.mull2five.app.ui.rememberLoad
 import it.mull2five.app.ui.rememberLocationRequest
@@ -99,9 +98,14 @@ fun DiscoverScreen(
     onPlayer: (String) -> Unit,
 ) {
     CompositionLocalProvider(LocalSuit provides DISCOVER_SUITS[tab]) {
-        Scaffold(topBar = { PlateBar(stringResource(R.string.discover_title), actions = { InboxAction() }) }) { padding ->
+        Scaffold(
+            topBar = {
+                PlateBar(stringResource(R.string.discover_title), actions = { InboxAction() }) {
+                    PlateTabs(listOf(R.string.discover_stores, R.string.discover_circuits, R.string.discover_decks), tab, onTab)
+                }
+            },
+        ) { padding ->
             Column(Modifier.padding(padding).fillMaxSize()) {
-                PlateTabs(listOf(R.string.discover_stores, R.string.discover_circuits, R.string.discover_decks), tab, onTab)
                 when (tab) {
                     0 -> Stores(onStore)
                     1 -> Circuits(onCircuit)
@@ -168,7 +172,7 @@ private fun Stores(onOpen: (String) -> Unit) {
     val vm = appViewModel { StoresViewModel(it) }
     val askLocation = rememberLocationRequest(vm::located)
     Column(Modifier.fillMaxSize()) {
-        SearchPlate(vm.query, { vm.query = it }, stringResource(R.string.stores_search), Modifier.padding(top = 12.dp))
+        SearchField(vm.query, { vm.query = it }, stringResource(R.string.stores_search))
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(
                 selected = vm.near != null,

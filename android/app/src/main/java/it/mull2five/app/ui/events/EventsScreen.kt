@@ -1,9 +1,7 @@
 package it.mull2five.app.ui.events
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -62,7 +60,6 @@ import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.inbox.InboxAction
 import it.mull2five.app.ui.rememberLocationRequest
 import it.mull2five.app.ui.theme.Brand
-import it.mull2five.app.ui.theme.OnPlate
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -221,34 +218,29 @@ fun eventTypeColor(code: String): Color = when (code) {
     else -> Brand.Ink
 }
 
-/** Il campo di ricerca sotto il titolo, sullo stesso colore. */
+/** Il campo di ricerca sotto il titolo. */
 @Composable
-fun SearchPlate(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
-    OnPlate {
-        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-            val field = Brand.Bg.copy(alpha = 0.12f)
-            TextField(
-                value = value,
-                onValueChange = onValue,
-                placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (value.isNotEmpty()) {
-                        IconButton(onClick = { onValue("") }) { Icon(Icons.Filled.Clear, stringResource(R.string.events_search_clear)) }
-                    }
-                },
-                singleLine = true,
-                shape = ControlShape,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = field,
-                    unfocusedContainerColor = field,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
-                modifier = modifier.fillMaxWidth(),
-            )
-        }
-    }
+fun SearchField(value: String, onValue: (String) -> Unit, hint: String) {
+    TextField(
+        value = value,
+        onValueChange = onValue,
+        placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(onClick = { onValue("") }) { Icon(Icons.Filled.Clear, stringResource(R.string.events_search_clear)) }
+            }
+        },
+        singleLine = true,
+        shape = ControlShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Brand.Panel2,
+            unfocusedContainerColor = Brand.Panel2,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -261,7 +253,7 @@ fun EventsScreen(onOpen: (Int) -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            SearchPlate(
+            SearchField(
                 vm.search.name,
                 { text -> vm.update(debounce = text.isNotEmpty()) { it.copy(name = text) } },
                 stringResource(R.string.events_search),

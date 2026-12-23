@@ -71,7 +71,7 @@ fun ResultsScreen(id: Int, onBack: () -> Unit, onEvent: () -> Unit) {
     val c = LocalContainer.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ref = (vm.state as? Load.Ready)?.value?.results?.publicId ?: "$id"
-    SubScreen(stringResource(R.string.results_title), onBack, actions = { ShareButton("${c.siteUrl}/coverage.html?t=$ref") }) { padding ->
+    SubScreen(stringResource(R.string.results_title), onBack, plain = true, actions = { ShareButton("${c.siteUrl}/coverage.html?t=$ref") }) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { data ->
             val r = data.results
             val tabs = buildList {
@@ -81,14 +81,14 @@ fun ResultsScreen(id: Int, onBack: () -> Unit, onEvent: () -> Unit) {
             }
             val current = tabs.getOrElse(tab) { tabs.first() }
             Column(Modifier.padding(padding).fillMaxSize()) {
-                Plate(r.name) {
+                Plate(r.name, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
                     Text(
                         listOf(Formats.date(r.startsOn), r.format).filter { it.isNotBlank() }.joinToString(" · "),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     SoftButton(onClick = onEvent, modifier = Modifier.padding(top = 4.dp)) { Text(stringResource(R.string.mine_open_event)) }
+                    if (tabs.size > 1) PlateTabs(tabs, tabs.indexOf(current)) { tab = it }
                 }
-                if (tabs.size > 1) PlateTabs(tabs, tabs.indexOf(current)) { tab = it }
                 when (current) {
                     R.string.results_meta -> MetaList(data.meta)
                     R.string.results_bracket -> Bracket(data.bracket)

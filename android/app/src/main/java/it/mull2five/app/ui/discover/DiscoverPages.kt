@@ -68,7 +68,6 @@ import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.UiText
 import it.mull2five.app.ui.appViewModel
-import it.mull2five.app.ui.bleed
 import it.mull2five.app.ui.events.EventCard
 import it.mull2five.app.ui.openExternal
 import it.mull2five.app.ui.openPlace
@@ -95,17 +94,17 @@ fun StoreScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
     val vm = rememberLoad("negozio-$slug") { it.api.store(slug) }
     val c = LocalContainer.current
     val context = LocalContext.current
-    SubScreen(stringResource(R.string.store_title), onBack, actions = { ShareButton("${c.siteUrl}/store.html?s=${Uri.encode(slug)}") }) { padding ->
+    SubScreen(stringResource(R.string.store_title), onBack, plain = true, actions = { ShareButton("${c.siteUrl}/store.html?s=${Uri.encode(slug)}") }) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { page ->
             val o = page.organization
             LazyColumn(
                 Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item(key = "testa") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Plate(o.name, Modifier.bleed(), eyebrow = o.city) {
+                        Plate(o.name, eyebrow = o.city) {
                             Text(
                                 listOfNotNull(
                                     pluralStringResource(R.plurals.stores_upcoming, page.upcoming.size, page.upcoming.size),
@@ -165,17 +164,17 @@ fun StoreScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
 fun CircuitScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
     val vm = rememberLoad("circuito-$slug") { it.api.circuit(slug) }
     val c = LocalContainer.current
-    SubScreen(stringResource(R.string.circuit_title), onBack, actions = { ShareButton("${c.siteUrl}/series.html?c=${Uri.encode(slug)}") }) { padding ->
+    SubScreen(stringResource(R.string.circuit_title), onBack, plain = true, actions = { ShareButton("${c.siteUrl}/series.html?c=${Uri.encode(slug)}") }) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { page ->
             val s = page.season
             LazyColumn(
                 Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item(key = "testa") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Plate(s.name, Modifier.bleed()) {
+                        Plate(s.name) {
                             circuitDates(s)?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
                             Text(
                                 stringResource(if (s.isActive) R.string.circuit_active else R.string.circuit_closed) + " · " +
@@ -268,17 +267,17 @@ fun ManifestationScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit
     val vm = rememberLoad("manifestazione-$slug") { it.api.manifestation(slug) }
     val c = LocalContainer.current
     val context = LocalContext.current
-    SubScreen(stringResource(R.string.manifestation_title), onBack, actions = { ShareButton("${c.siteUrl}/event-page.html?e=${Uri.encode(slug)}") }) { padding ->
+    SubScreen(stringResource(R.string.manifestation_title), onBack, plain = true, actions = { ShareButton("${c.siteUrl}/event-page.html?e=${Uri.encode(slug)}") }) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { page ->
             val e = page.event
             LazyColumn(
                 Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item(key = "testa") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Plate(e.name, Modifier.bleed()) {
+                        Plate(e.name) {
                             Text(
                                 listOfNotNull(e.startsOn, e.endsOn?.takeIf { it != e.startsOn }).joinToString(" – ") { Formats.date(it) },
                                 style = MaterialTheme.typography.titleMedium,
@@ -362,13 +361,13 @@ fun ArchiveDeckScreen(id: Int, onBack: () -> Unit, onResults: (Int) -> Unit, onP
     val vm = appViewModel(key = "lista-$id") { ArchiveDeckViewModel(it, id) }
     val user by LocalContainer.current.session.user.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
-    SubScreen(stringResource(R.string.archive_deck_title), onBack) { padding ->
+    SubScreen(stringResource(R.string.archive_deck_title), onBack, plain = true) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { d ->
             Column(
                 Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Plate(d.archetype.ifBlank { stringResource(R.string.archive_no_archetype) }, Modifier.bleed(), eyebrow = d.format) {
+                Plate(d.archetype.ifBlank { stringResource(R.string.archive_no_archetype) }, eyebrow = d.format) {
                     if (d.playerName.isNotBlank()) Text(stringResource(R.string.archive_deck_by, d.playerName), style = MaterialTheme.typography.titleMedium)
                     Text(
                         listOfNotNull(d.tournamentName, Formats.date(d.startsOn), d.storeName).joinToString(" · "),

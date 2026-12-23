@@ -68,7 +68,6 @@ import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.UiText
 import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.asString
-import it.mull2five.app.ui.bleed
 import it.mull2five.app.ui.events.feeText
 import it.mull2five.app.ui.events.kindText
 import it.mull2five.app.ui.openExternal
@@ -260,6 +259,7 @@ fun EventScreen(
             PlateBar(
                 stringResource(R.string.event_title),
                 onBack,
+                plain = true,
                 actions = {
                     val ref = (vm.state as? Load.Ready)?.value?.tournament?.publicId ?: "$id"
                     IconButton(onClick = { context.share("${container.siteUrl}/event.html?id=$ref") }) {
@@ -324,13 +324,13 @@ private fun EventBody(
 ) {
     val t = data.tournament
     val context = LocalContext.current
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
         val seats = when {
             t.isShowcase || t.status == "cancelled" -> ""
             t.capacity > 0 -> pluralStringResource(R.plurals.event_players_of, t.registeredPlayers, t.registeredPlayers, t.capacity)
             else -> pluralStringResource(R.plurals.event_players, t.registeredPlayers, t.registeredPlayers)
         }
-        Plate(t.name, Modifier.bleed(), eyebrow = kindText(t), hang = seats) {
+        Plate(t.name, eyebrow = kindText(t), hang = seats) {
             Text(Formats.date(t.startsOn) + t.startTime?.let { " · ${it.take(5)}" }.orEmpty(), style = MaterialTheme.typography.titleMedium)
             val where = if (t.isOnline) listOf(stringResource(R.string.event_online), t.onlinePlatform).filter { it.isNotBlank() }.joinToString(" · ") else t.place
             if (where.isNotBlank()) Text(where, style = MaterialTheme.typography.bodyLarge)

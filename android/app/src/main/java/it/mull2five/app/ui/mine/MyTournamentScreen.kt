@@ -82,7 +82,6 @@ import it.mull2five.app.ui.Tone
 import it.mull2five.app.ui.UiText
 import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.asString
-import it.mull2five.app.ui.bleed
 import it.mull2five.app.ui.decks.DeckNameField
 import it.mull2five.app.ui.event.Choice
 import it.mull2five.app.ui.events.kindText
@@ -280,6 +279,7 @@ fun MyTournamentScreen(id: Int, onBack: () -> Unit, onOpenEvent: () -> Unit, onR
             PlateBar(
                 stringResource(R.string.mine_tournament_title),
                 onBack,
+                plain = true,
                 actions = {
                     IconButton(onClick = { vm.load() }) { Icon(Icons.Filled.Refresh, stringResource(R.string.refresh)) }
                 },
@@ -323,8 +323,8 @@ private fun Body(data: MyTournament, vm: MyTournamentViewModel, modifier: Modifi
     val r = data.registration
     val active = t.status == "published" || t.status == "running"
     val acting by LocalContainer.current.session.acting.collectAsStateWithLifecycle()
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Plate(t.name, Modifier.bleed(), eyebrow = kindText(t)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
+        Plate(t.name, eyebrow = kindText(t)) {
             Text(Formats.date(t.startsOn) + t.startTime?.let { " · ${it.take(5)}" }.orEmpty(), style = MaterialTheme.typography.titleMedium)
             val where = if (t.isOnline) stringResource(R.string.event_online) else t.place
             if (where.isNotBlank()) Text(where, style = MaterialTheme.typography.bodyLarge)

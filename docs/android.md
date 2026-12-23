@@ -205,7 +205,10 @@ Google conosce resta quello del sito.
 - **Un colore per parte**: lime per i tornei, verde i negozi, ambra i circuiti, verde acqua il
   metagame e i risultati, bianco le pagine proprie. Lo decide `suitOf` in `ui/AppRoot.kt`, e da lì
   lo prendono la barra (`PlateBar`), la testa della pagina (`Plate`), le schede (`PlateTabs`), la
-  voce accesa in basso e il colore di ora e batteria. La gestione resta nera.
+  voce accesa in basso. La gestione resta nera.
+- **Il colore sta in un riquadro tondo** in fila con le carte, dalla 2.2.5: la `PlateBar`, oppure la
+  `Plate` di una pagina che ha un nome suo. In quel caso la barra sopra è nera (`plain = true`), sennò
+  i riquadri sono due. Ora e batteria stanno quindi sempre sul nero.
 - **Sul colore i ruoli si rovesciano** (`OnPlate` in `ui/theme/Theme.kt`): testi e pulsanti neri.
   Un pezzo nuovo prende i colori da `MaterialTheme.colorScheme`, non da `Brand`, sennò lì non si legge.
 - **Un torneo è una carta** (`EventCard`, su `ui/GameCard.kt`), come un negozio o un circuito.

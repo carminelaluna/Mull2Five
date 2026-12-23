@@ -58,13 +58,14 @@ import kotlinx.coroutines.launch
 fun SubScreen(
     title: String,
     onBack: () -> Unit,
+    plain: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     floating: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
         topBar = {
-            PlateBar(title, onBack, actions)
+            PlateBar(title, onBack, plain, actions)
         },
         floatingActionButton = floating,
         content = content,

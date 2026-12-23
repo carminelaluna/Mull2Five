@@ -29,12 +29,12 @@ import it.mull2five.app.R
 /** I colori del sito (frontend/styles.css, :root): scuro, con il lime come accento. */
 object Brand {
     val Bg = Color(0xFF0D0D0F)
-    val Panel = Color(0xFF16161A)
-    val Panel2 = Color(0xFF1F1F25)
+    val Panel = Color(0xFF1B1B21)
+    val Panel2 = Color(0xFF24242B)
     val Ink = Color(0xFFFFFFFF)
     val Muted = Color(0xFF9A9AA5)
     val Soft = Color(0xFF6A6A75)
-    val Line = Color(0xFF2A2A31)
+    val Line = Color(0xFF30303A)
     val Accent = Color(0xFFC6FF3D)
     val AccentDim = Color(0xFF2A3312)
     val Teal = Color(0xFF35C7BF)

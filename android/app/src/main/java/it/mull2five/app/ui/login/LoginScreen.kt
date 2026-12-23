@@ -57,14 +57,15 @@ fun LoginScreen(auth: AuthViewModel, onBack: () -> Unit) {
     LaunchedEffect(Unit) { auth.loadRules() }
     Scaffold(
         topBar = {
-            PlateBar(stringResource(R.string.login_title), onBack)
+            PlateBar(stringResource(R.string.login_title), onBack) {
+                PlateTabs(listOf(R.string.login_tab_signin, R.string.login_tab_signup), tab) {
+                    tab = it
+                    auth.clearMessages()
+                }
+            }
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
-        PlateTabs(listOf(R.string.login_tab_signin, R.string.login_tab_signup), tab) {
-            tab = it
-            auth.clearMessages()
-        }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             Image(
                 painterResource(R.drawable.logo_mark),

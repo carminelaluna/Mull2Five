@@ -43,7 +43,6 @@ import it.mull2five.app.ui.ShareButton
 import it.mull2five.app.ui.Stat
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.Tone
-import it.mull2five.app.ui.bleed
 import it.mull2five.app.ui.discover.percent
 import it.mull2five.app.ui.events.eventTypeLabel
 import it.mull2five.app.ui.rememberLoad
@@ -73,17 +72,18 @@ private fun ProfileStats(publicId: String?, onBack: () -> Unit, onTournament: (i
     SubScreen(
         stringResource(if (publicId == null) R.string.stats_title else R.string.player_profile),
         onBack,
+        plain = true,
         actions = { if (shared.isNotBlank()) ShareButton("${c.siteUrl}/player.html?p=$shared") },
     ) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { p ->
             val played = p.wins + p.draws + p.losses
             LazyColumn(
                 Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item(key = "testa") {
-                    Plate(p.displayName, Modifier.bleed()) {
+                    Plate(p.displayName) {
                         if (publicId == null) Text(stringResource(R.string.stats_public_note), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
