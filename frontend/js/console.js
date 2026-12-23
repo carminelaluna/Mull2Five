@@ -152,6 +152,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   const canPairByHand = () => (tournament?.team_size || 1) <= 1;
   /* Il referto di un judge lo conferma chi tiene il tabellone, non chi l'ha scritto. */
   const canConfirm = () => ['organizer', 'head_judge', 'scorekeeper'].includes(myRole);
+  /* Un risultato già scritto lo corregge solo chi organizza: gli altri lo chiedono a lui. */
+  const canCorrect = () => myRole === 'organizer';
   /* Warning e game loss li dà chi arbitra: a un giocatore la bandierina non compare. */
   const canJudge = () => ['organizer', 'head_judge', 'scorekeeper', 'judge'].includes(myRole);
   const activeRound = () => rounds.find((r) => String(r.id) === String(activeRoundId));
@@ -502,7 +504,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
           : `<span class="muted" style="font-size:.78rem">${esc(tr('in attesa del tabellone'))}</span>`}`;
     } else if (finalScore && !editing.has(String(p.id))) {
       control = `<span class="badge ok">${finalScore.replace('-', ' – ')} 🔒</span>
-        <button class="mini-button" data-action="edit" data-pid="${p.id}" type="button">${esc(tr('Modifica'))}</button>`;
+        ${canCorrect() ? `<button class="mini-button" data-action="edit" data-pid="${p.id}" type="button">${esc(tr('Modifica'))}</button>` : ''}`;
     } else {
       // Correggere un risultato già bloccato passa da /correct (audit log);
       // l'inserimento normale resta su /result.

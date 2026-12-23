@@ -12,10 +12,10 @@ const round = { id: 1, number: 1, phase: 'swiss', ends_at: null, outdated: false
   player_a_registration_id: 1, player_b_registration_id: 2, match_wins_a: 0, match_wins_b: 0 }] };
 
 let view;
-async function regia() {
+async function regia({ role = 'organizer', pairing = {} } = {}) {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   const net = { status: 200, polls: 0 };
-  const answers = { '/rounds': [round], '/my-role': { role: 'organizer' }, '/deck-checks': [], '/standings': [], '/bracket': [] };
+  const answers = { '/rounds': [{ ...round, pairings: [{ ...round.pairings[0], ...pairing }] }], '/my-role': { role }, '/deck-checks': [], '/standings': [], '/bracket': [] };
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (net.status === 0) throw new TypeError('Failed to fetch');
     const path = Object.keys(answers).find((end) => String(url).endsWith(end));
@@ -60,6 +60,13 @@ describe('la Regia', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(host.innerHTML).toBe('');
   });
+
+  it.each([['organizer', 1], ['head_judge', 0], ['scorekeeper', 0], ['judge', 0]])(
+    'un risultato già scritto lo corregge solo chi organizza (%s)', async (role, buttons) => {
+      const { host } = await regia({ role, pairing: { result: 'A', match_wins_a: 2 } });
+      expect(host.querySelector('.ctl-row').textContent).toContain('2 – 0');
+      expect(host.querySelectorAll('[data-action="edit"]')).toHaveLength(buttons);
+    });
 
   it('non ridisegna il menu del risultato mentre lo si usa', async () => {
     const { host, net } = await regia();
