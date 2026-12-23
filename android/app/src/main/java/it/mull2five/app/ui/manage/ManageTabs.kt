@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +47,7 @@ import it.mull2five.app.data.StaffMember
 import it.mull2five.app.data.Standing
 import it.mull2five.app.data.Tournament
 import it.mull2five.app.ui.Badge
+import it.mull2five.app.ui.Chip
 import it.mull2five.app.ui.ChoiceChip
 import it.mull2five.app.ui.Loaded
 import it.mull2five.app.ui.Notice
@@ -83,7 +83,7 @@ private fun StandingRow(s: Standing) {
                 s.name + if (s.dropped) " · " + stringResource(R.string.mine_dropped).lowercase() else "",
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(end = 10.dp),
             )
             Text("${s.points}", fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
             Text(s.record, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -146,7 +146,7 @@ private fun PlayerRow(t: Tournament, r: DeskRegistration, vm: ManageViewModel) {
                 }
             }
             if (live && !r.dropped && !r.waitlisted) {
-                FilterChip(
+                Chip(
                     selected = r.checkedIn,
                     onClick = { vm.checkIn(r, !r.checkedIn) },
                     enabled = !vm.busy,

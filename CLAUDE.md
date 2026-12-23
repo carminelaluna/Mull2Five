@@ -160,6 +160,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 
 **App Android** (`docs/android.md`)
 - Un endpoint che l'app usa si allarga, non si cambia: `tests/test_app_contract.py`.
+- La grafica è quella del sito: `Plate`, `EventCard`, `MainButton`, mai i pezzi di Material a mano.
 - L'accesso con Google è un giro a sé con PKCE. Il messaggio di Firebase non ha testo. BoM 35.2 va
   col Kotlin dell'app: una più nuova va provata prima. SDK fermo alla 19.0.
 - `android.yml` gira su `develop`, non su `main`: un suo errore fermerebbe il deploy.
@@ -167,8 +168,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.3** (`versionCode` 8), nel test chiuso di Google Play. Test: 1138 backend
-(5 solo su PostgreSQL), 240 frontend, 51 dell'app, 16 end-to-end.
+chiusa. L'app è alla **2.2.4** (`versionCode` 9); nel test chiuso di Google Play c'è la 2.2.3. Test: 1138 backend
+(5 solo su PostgreSQL), 240 frontend, 53 dell'app, 16 end-to-end.
 
 ## Cosa resta — in ordine
 
@@ -188,10 +189,8 @@ Dettaglio in `TODO.md`. Quelle che contano:
    tipo — `info@` l'accesso, `commercial@` i pagamenti, la casella admin il resto
    (`Sender` in `services/email.py`). Il reset password è stato provato e arriva.
 
-**Infrastruttura** — niente di aperto. Il guasto del 23/09 è chiuso del tutto:
-il deploy aspetta la CI, gli avvisi su Telegram sono accesi, il battito su
-Healthchecks.io anche (25/11/2026), il ripristino dal backup è stato provato il
-29/09, e lo staging esiste.
+**Infrastruttura** — niente di aperto: il deploy aspetta la CI, avvisi su Telegram e battito su
+Healthchecks.io sono accesi, il ripristino dal backup è stato provato il 29/09, lo staging esiste.
 
 **Rimandabili**
 Locator (spento per le condizioni d'uso di Wizards), ri-podding, l'app Android

@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,7 +94,7 @@ fun CardImageDialog(name: String, card: CardInfo?, onDismiss: () -> Unit) {
                 card?.image.orEmpty(), name,
                 Modifier.fillMaxWidth().aspectRatio(CARD_RATIO).clip(RoundedCornerShape(16.dp)).clickable(onClick = onDismiss),
             )
-            Button(onClick = { openInTab(scryfallUrl(name, card)) }) { Text(stringResource(R.string.card_open_scryfall)) }
+            MainButton(onClick = { openInTab(scryfallUrl(name, card)) }) { Text(stringResource(R.string.card_open_scryfall)) }
         }
     }
 }
@@ -129,8 +127,8 @@ fun DeckView(raw: String, modifier: Modifier = Modifier) {
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !asText, onClick = { asText = false }, label = { Text(stringResource(R.string.deck_as_images)) })
-            FilterChip(selected = asText, onClick = { asText = true }, label = { Text(stringResource(R.string.deck_as_text)) })
+            Chip(selected = !asText, onClick = { asText = false }, label = { Text(stringResource(R.string.deck_as_images)) })
+            Chip(selected = asText, onClick = { asText = true }, label = { Text(stringResource(R.string.deck_as_text)) })
         }
         listOf(R.string.deck_main to deck.main, R.string.deck_side to deck.side).forEach { (title, cards) ->
             if (cards.isEmpty()) return@forEach

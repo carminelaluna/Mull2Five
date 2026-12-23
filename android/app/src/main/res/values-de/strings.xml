@@ -649,4 +649,24 @@
         <item quantity="one">%1$d Turnier</item>
         <item quantity="other">%1$d Turniere</item>
     </plurals>
+
+    <!-- Le carte: un torneo, un negozio o un circuito (ui/GameCard.kt). -->
+    <string name="today">heute</string>
+    <string name="tomorrow">morgen</string>
+    <string name="event_waitlist">Warteliste</string>
+    <string name="event_store_registration">Anmeldung im Laden</string>
+    <string name="circuit_no_dates">Zeitraum nicht festgelegt</string>
+    <string name="archive_most_played">Am meisten gespielt</string>
+    <plurals name="event_free_seats">
+        <item quantity="one">%1$d freier Platz</item>
+        <item quantity="other">%1$d freie Plätze</item>
+    </plurals>
+    <plurals name="event_played">
+        <item quantity="one">%1$d Spieler</item>
+        <item quantity="other">%1$d Spieler</item>
+    </plurals>
+    <plurals name="stores_past">
+        <item quantity="one">%1$d beendet</item>
+        <item quantity="other">%1$d beendet</item>
+    </plurals>
 </resources>

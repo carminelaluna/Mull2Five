@@ -6,15 +6,16 @@ import android.content.ContextWrapper
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -31,7 +32,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +56,8 @@ import it.mull2five.app.ui.ActingBanner
 import it.mull2five.app.ui.LocalContainer
 import it.mull2five.app.ui.MessageBox
 import it.mull2five.app.ui.NavRow
+import it.mull2five.app.ui.Plate
+import it.mull2five.app.ui.PlateBar
 import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.inbox.InboxAction
 import it.mull2five.app.ui.manage.ConfirmDialog
@@ -123,7 +125,7 @@ fun ProfileScreen(
         }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.profile_title)) }, actions = { InboxAction() }) }) { padding ->
+    Scaffold(topBar = { PlateBar(stringResource(R.string.profile_title), actions = { InboxAction() }) }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
             if (user == null) {
                 Column(Modifier.padding(vertical = 24.dp)) {
@@ -136,13 +138,9 @@ fun ProfileScreen(
                 }
             } else {
                 acting?.let { ActingBanner(it.name, onStop = vm::stopActing) }
-                ListItem(
-                    headlineContent = { Text(vm.me?.displayName ?: user?.email.orEmpty(), style = MaterialTheme.typography.titleMedium) },
-                    supportingContent = { Text(user?.email.orEmpty()) },
-                    leadingContent = { Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = Brand.Accent) },
-                    colors = ListItemDefaults.colors(containerColor = Brand.Bg),
-                )
-                HorizontalDivider(color = Brand.Line)
+                val email = user?.email.orEmpty()
+                Plate(vm.me?.displayName ?: email.substringBefore('@')) { Text(email, style = MaterialTheme.typography.bodyLarge) }
+                Spacer(Modifier.height(8.dp))
                 NavRow(stringResource(R.string.profile_stats), icon = Icons.Filled.Star, onClick = onStats)
                 NavRow(stringResource(R.string.profile_decks), icon = Icons.AutoMirrored.Filled.List, onClick = onDecks)
                 NavRow(stringResource(R.string.profile_tickets), icon = Icons.Filled.Email, onClick = onTickets)

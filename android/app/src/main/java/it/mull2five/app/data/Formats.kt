@@ -9,6 +9,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Currency
 import java.util.Locale
 
@@ -40,8 +41,20 @@ object Formats {
     /** Il giorno del mese, per il riquadro della data negli elenchi. */
     fun day(iso: String): String = parse(iso)?.dayOfMonth?.toString() ?: ""
 
-    fun month(iso: String, locale: Locale = Locale.getDefault()): String =
-        parse(iso)?.format(DateTimeFormatter.ofPattern("MMM", locale))?.trimEnd('.')?.uppercase(locale) ?: ""
+    /** Il mese accanto al giorno grande delle carte: "dic", e con l'anno se è passato o lontano. */
+    fun cardMonth(iso: String, today: LocalDate = LocalDate.now(), locale: Locale = Locale.getDefault()): String {
+        val day = parse(iso) ?: return ""
+        val month = day.format(DateTimeFormatter.ofPattern("MMM", locale)).trimEnd('.')
+        return if (daysTo(iso, today)!! in 0..300) month else "$month ${day.year}"
+    }
+
+    /** "ven", "Fri", "Fr". */
+    fun weekday(iso: String, locale: Locale = Locale.getDefault()): String =
+        parse(iso)?.format(DateTimeFormatter.ofPattern("EEE", locale))?.trimEnd('.') ?: ""
+
+    /** Quanti giorni mancano: negativi se è passato, null se non è una data. */
+    fun daysTo(iso: String, today: LocalDate = LocalDate.now()): Long? =
+        parse(iso)?.let { ChronoUnit.DAYS.between(today, it) }
 
     /** Un istante del server (ISO 8601) come ora locale, "18:30". */
     fun time(isoDateTime: String, zone: ZoneId = ZoneId.systemDefault()): String =

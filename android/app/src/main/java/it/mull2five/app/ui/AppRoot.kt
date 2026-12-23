@@ -3,6 +3,7 @@ package it.mull2five.app.ui
 import android.Manifest
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -17,19 +18,27 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -45,6 +54,7 @@ import it.mull2five.app.ui.decks.DeckEditorScreen
 import it.mull2five.app.ui.decks.DecksScreen
 import it.mull2five.app.ui.discover.ArchiveDeckScreen
 import it.mull2five.app.ui.discover.CircuitScreen
+import it.mull2five.app.ui.discover.DISCOVER_SUITS
 import it.mull2five.app.ui.discover.DiscoverScreen
 import it.mull2five.app.ui.discover.ManifestationScreen
 import it.mull2five.app.ui.discover.StoreScreen
@@ -65,6 +75,9 @@ import it.mull2five.app.ui.profile.PlayerScreen
 import it.mull2five.app.ui.profile.ProfileScreen
 import it.mull2five.app.ui.profile.StatsScreen
 import it.mull2five.app.ui.results.ResultsScreen
+import it.mull2five.app.ui.theme.Brand
+import it.mull2five.app.ui.theme.LocalSuit
+import it.mull2five.app.ui.theme.Suit
 import it.mull2five.app.ui.tickets.NewTicketScreen
 import it.mull2five.app.ui.tickets.TicketScreen
 import it.mull2five.app.ui.tickets.TicketsScreen
@@ -110,6 +123,26 @@ object Routes {
     fun deckEditor(id: Int) = "lista/$id"
     fun ticket(id: Int) = "segnalazione/$id"
     fun newTicket(profileRequest: Boolean = false) = "nuova-segnalazione?profilo=$profileRequest"
+}
+
+/** Il colore di ogni schermata, come `data-suit` sul sito. Null: la gestione, che resta nera. */
+private fun suitOf(route: String?, discoverTab: Int = 0): Suit? = when (route) {
+    Routes.DISCOVER -> DISCOVER_SUITS[discoverTab]
+    Routes.RESULTS, Routes.ARCHIVE_DECK -> Suit.Meta
+    Routes.STORE -> Suit.Shops
+    Routes.CIRCUIT -> Suit.Series
+    Routes.MANAGE_LIST, Routes.MANAGE -> null
+    null, Routes.EVENTS, Routes.EVENT, Routes.MANIFESTATION, Routes.LOGIN, Routes.GOOGLE_SIGNUP -> Suit.Play
+    else -> Suit.Me
+}
+
+/** Una schermata col colore della sua parte. */
+private fun NavGraphBuilder.screen(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable (NavBackStackEntry) -> Unit,
+) = composable(route, arguments) { entry ->
+    CompositionLocalProvider(LocalSuit provides suitOf(route)) { content(entry) }
 }
 
 private data class TabItem(val route: String, val icon: ImageVector, @StringRes val label: Int)
@@ -195,21 +228,30 @@ fun AppRoot(container: AppContainer) {
 
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
+        // Fuori dalla schermata: il colore della scheda "Scopri" in basso segue la sua sezione.
+        var discoverTab by rememberSaveable { mutableIntStateOf(0) }
+        val suit = suitOf(route, discoverTab)
+        // Ora e batteria: nere sul colore pieno, chiare sul nero.
+        val activity = LocalActivity.current
+        val view = LocalView.current
+        LaunchedEffect(activity, suit != null) {
+            activity?.let { WindowCompat.getInsetsController(it.window, view).isAppearanceLightStatusBars = suit != null }
+        }
         val back: () -> Unit = { nav.popBackStack() }
         val openEvent: (Int) -> Unit = { nav.navigate(Routes.event(it)) }
         Scaffold(
             contentWindowInsets = WindowInsets(0),
-            bottomBar = { if (tabs.any { it.route == route }) TabBar(nav, route) },
+            bottomBar = { if (tabs.any { it.route == route }) TabBar(nav, route, suit ?: Suit.Play) },
         ) { padding ->
             NavHost(
                 nav,
                 startDestination = Routes.EVENTS,
                 modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             ) {
-                composable(Routes.EVENTS) {
+                screen(Routes.EVENTS) {
                     EventsScreen(onOpen = openEvent)
                 }
-                composable(
+                screen(
                     Routes.EVENT,
                     arguments = listOf(
                         navArgument("id") { type = NavType.IntType },
@@ -230,29 +272,31 @@ fun AppRoot(container: AppContainer) {
                         onManifestation = { nav.navigate(Routes.manifestation(it)) },
                     )
                 }
-                composable(Routes.RESULTS, arguments = idArgument) { backStack ->
+                screen(Routes.RESULTS, arguments = idArgument) { backStack ->
                     val id = backStack.id()
                     ResultsScreen(id, onBack = back, onEvent = { openEvent(id) })
                 }
 
-                composable(Routes.DISCOVER) {
+                screen(Routes.DISCOVER) {
                     DiscoverScreen(
+                        tab = discoverTab,
+                        onTab = { discoverTab = it },
                         onStore = { nav.navigate(Routes.store(it)) },
                         onCircuit = { nav.navigate(Routes.circuit(it)) },
                         onDeck = { nav.navigate(Routes.archiveDeck(it)) },
                         onPlayer = { nav.navigate(Routes.player(it)) },
                     )
                 }
-                composable(Routes.STORE, arguments = slugArgument) { backStack ->
+                screen(Routes.STORE, arguments = slugArgument) { backStack ->
                     StoreScreen(backStack.slug(), onBack = back, onEvent = openEvent)
                 }
-                composable(Routes.CIRCUIT, arguments = slugArgument) { backStack ->
+                screen(Routes.CIRCUIT, arguments = slugArgument) { backStack ->
                     CircuitScreen(backStack.slug(), onBack = back, onEvent = openEvent)
                 }
-                composable(Routes.MANIFESTATION, arguments = slugArgument) { backStack ->
+                screen(Routes.MANIFESTATION, arguments = slugArgument) { backStack ->
                     ManifestationScreen(backStack.slug(), onBack = back, onEvent = openEvent)
                 }
-                composable(Routes.ARCHIVE_DECK, arguments = idArgument) { backStack ->
+                screen(Routes.ARCHIVE_DECK, arguments = idArgument) { backStack ->
                     ArchiveDeckScreen(
                         backStack.id(),
                         onBack = back,
@@ -260,13 +304,13 @@ fun AppRoot(container: AppContainer) {
                         onPlayer = { nav.navigate(Routes.player(it)) },
                     )
                 }
-                composable(Routes.PLAYER, arguments = slugArgument) { backStack ->
+                screen(Routes.PLAYER, arguments = slugArgument) { backStack ->
                     PlayerScreen(backStack.slug(), onBack = back, onTournament = { id, completed ->
                         nav.navigate(if (completed) Routes.results(id) else Routes.event(id))
                     })
                 }
 
-                composable(Routes.MINE) {
+                screen(Routes.MINE) {
                     MyRegistrationsScreen(
                         onOpen = { nav.navigate(Routes.myTournament(it)) },
                         onLogin = { nav.navigate(Routes.LOGIN) },
@@ -274,7 +318,7 @@ fun AppRoot(container: AppContainer) {
                         onManage = { nav.navigate(Routes.MANAGE_LIST) },
                     )
                 }
-                composable(Routes.MY_TOURNAMENT, arguments = idArgument) { backStack ->
+                screen(Routes.MY_TOURNAMENT, arguments = idArgument) { backStack ->
                     val id = backStack.id()
                     MyTournamentScreen(
                         id = id,
@@ -285,14 +329,14 @@ fun AppRoot(container: AppContainer) {
                 }
 
                 // Gestire un torneo: solo chi è nello staff ci arriva, e il server controlla a ogni chiamata.
-                composable(Routes.MANAGE_LIST) {
+                screen(Routes.MANAGE_LIST) {
                     ManageListScreen(onBack = back, onOpen = { nav.navigate(Routes.manage(it)) })
                 }
-                composable(Routes.MANAGE, arguments = idArgument) { backStack ->
+                screen(Routes.MANAGE, arguments = idArgument) { backStack ->
                     ManageScreen(backStack.id(), onBack = back)
                 }
 
-                composable(Routes.PROFILE) {
+                screen(Routes.PROFILE) {
                     ProfileScreen(
                         onLogin = { nav.navigate(Routes.LOGIN) },
                         onStats = { nav.navigate(Routes.STATS) },
@@ -302,35 +346,35 @@ fun AppRoot(container: AppContainer) {
                         onLoggedOut = { nav.switchTab(Routes.EVENTS) },
                     )
                 }
-                composable(Routes.STATS) {
+                screen(Routes.STATS) {
                     StatsScreen(onBack = back, onTournament = { id, completed ->
                         nav.navigate(if (completed) Routes.results(id) else Routes.event(id))
                     })
                 }
-                composable(Routes.DECKS) {
+                screen(Routes.DECKS) {
                     DecksScreen(onBack = back, onOpen = { nav.navigate(Routes.deckEditor(it)) })
                 }
-                composable(Routes.DECK_EDITOR, arguments = idArgument) { backStack ->
+                screen(Routes.DECK_EDITOR, arguments = idArgument) { backStack ->
                     DeckEditorScreen(backStack.id(), onBack = back)
                 }
-                composable(Routes.ACCOUNT) {
+                screen(Routes.ACCOUNT) {
                     AccountScreen(
                         onBack = back,
                         onRequestProfile = { nav.navigate(Routes.newTicket(profileRequest = true)) },
                         onSignedOut = back,
                     )
                 }
-                composable(Routes.TICKETS) {
+                screen(Routes.TICKETS) {
                     TicketsScreen(
                         onBack = back,
                         onOpen = { nav.navigate(Routes.ticket(it)) },
                         onNew = { nav.navigate(Routes.newTicket()) },
                     )
                 }
-                composable(Routes.TICKET, arguments = idArgument) { backStack ->
+                screen(Routes.TICKET, arguments = idArgument) { backStack ->
                     TicketScreen(backStack.id(), onBack = back)
                 }
-                composable(
+                screen(
                     Routes.NEW_TICKET,
                     arguments = listOf(navArgument("profilo") { type = NavType.BoolType; defaultValue = false }),
                 ) { backStack ->
@@ -345,14 +389,14 @@ fun AppRoot(container: AppContainer) {
                     )
                 }
 
-                composable(Routes.INBOX) {
+                screen(Routes.INBOX) {
                     InboxScreen(onBack = back, onOpen = openRoute)
                 }
 
-                composable(Routes.LOGIN) {
+                screen(Routes.LOGIN) {
                     LoginScreen(auth, onBack = back)
                 }
-                composable(Routes.GOOGLE_SIGNUP) {
+                screen(Routes.GOOGLE_SIGNUP) {
                     GoogleSignupScreen(auth, onBack = back)
                 }
             }
@@ -361,7 +405,7 @@ fun AppRoot(container: AppContainer) {
 }
 
 @Composable
-private fun TabBar(nav: NavHostController, route: String?) {
+private fun TabBar(nav: NavHostController, route: String?, suit: Suit) {
     NavigationBar {
         tabs.forEach { tab ->
             NavigationBarItem(
@@ -369,6 +413,13 @@ private fun TabBar(nav: NavHostController, route: String?) {
                 onClick = { nav.switchTab(tab.route) },
                 icon = { Icon(tab.icon, contentDescription = null) },
                 label = { Text(stringResource(tab.label)) },
+                colors = NavigationBarItemDefaults.colors(
+                    indicatorColor = suit.color,
+                    selectedIconColor = Brand.Bg,
+                    selectedTextColor = Brand.Ink,
+                    unselectedIconColor = Brand.Muted,
+                    unselectedTextColor = Brand.Muted,
+                ),
             )
         }
     }

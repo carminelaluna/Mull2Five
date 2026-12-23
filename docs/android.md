@@ -198,6 +198,21 @@ il segreto. I pacchetti accettati sono solo i due della tabella
 (`APP_PACKAGES`). Su Google Cloud non cambia niente: l'indirizzo di ritorno che
 Google conosce resta quello del sito.
 
+## La grafica
+
+È quella del sito (`docs/pubblico.md`, "La grafica"), dalla 2.2.4:
+
+- **Un colore per parte**: lime per i tornei, verde i negozi, ambra i circuiti, verde acqua il
+  metagame e i risultati, bianco le pagine proprie. Lo decide `suitOf` in `ui/AppRoot.kt`, e da lì
+  lo prendono la barra (`PlateBar`), la testa della pagina (`Plate`), le schede (`PlateTabs`), la
+  voce accesa in basso e il colore di ora e batteria. La gestione resta nera.
+- **Sul colore i ruoli si rovesciano** (`OnPlate` in `ui/theme/Theme.kt`): testi e pulsanti neri.
+  Un pezzo nuovo prende i colori da `MaterialTheme.colorScheme`, non da `Brand`, sennò lì non si legge.
+- **Un torneo è una carta** (`EventCard`, su `ui/GameCard.kt`), come un negozio o un circuito.
+- Pulsanti e filtri sono `MainButton`, `SoftButton` e `Chip` (`ui/Controls.kt`), non quelli di Material.
+- Il font è `res/font/archivo.ttf`: lo stesso file del sito passato da woff2 a ttf, senza altre
+  modifiche. Se cambia là, va rifatto qui.
+
 ## Cosa c'è nel repository
 
 | Percorso | A cosa serve |

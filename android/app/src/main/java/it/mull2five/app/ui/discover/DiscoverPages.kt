@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,7 +24,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,12 +47,12 @@ import it.mull2five.app.AppContainer
 import it.mull2five.app.R
 import it.mull2five.app.data.ArchiveDeck
 import it.mull2five.app.data.Circuit
-import it.mull2five.app.data.cityBeyond
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.LeaderboardRow
 import it.mull2five.app.data.SavedDeckIn
 import it.mull2five.app.data.StoreLocation
 import it.mull2five.app.data.Tournament
+import it.mull2five.app.data.cityBeyond
 import it.mull2five.app.ui.Badge
 import it.mull2five.app.ui.DeckView
 import it.mull2five.app.ui.InfoRow
@@ -60,12 +61,14 @@ import it.mull2five.app.ui.Loaded
 import it.mull2five.app.ui.LocalContainer
 import it.mull2five.app.ui.Notice
 import it.mull2five.app.ui.Panel
+import it.mull2five.app.ui.Plate
 import it.mull2five.app.ui.SectionTitle
 import it.mull2five.app.ui.ShareButton
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.SubScreen
-import it.mull2five.app.ui.Tone
 import it.mull2five.app.ui.UiText
 import it.mull2five.app.ui.appViewModel
+import it.mull2five.app.ui.bleed
 import it.mull2five.app.ui.events.EventCard
 import it.mull2five.app.ui.openExternal
 import it.mull2five.app.ui.openPlace
@@ -92,8 +95,7 @@ fun StoreScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
     val vm = rememberLoad("negozio-$slug") { it.api.store(slug) }
     val c = LocalContainer.current
     val context = LocalContext.current
-    val title = (vm.state as? Load.Ready)?.value?.organization?.name ?: stringResource(R.string.store_title)
-    SubScreen(title, onBack, actions = { ShareButton("${c.siteUrl}/store.html?s=${Uri.encode(slug)}") }) { padding ->
+    SubScreen(stringResource(R.string.store_title), onBack, actions = { ShareButton("${c.siteUrl}/store.html?s=${Uri.encode(slug)}") }) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { page ->
             val o = page.organization
             LazyColumn(
@@ -103,11 +105,16 @@ fun StoreScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
             ) {
                 item(key = "testa") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(o.name, style = MaterialTheme.typography.headlineSmall)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (o.isPremium) Badge(stringResource(R.string.stores_premium), Tone.Accent)
-                            Badge(pluralStringResource(R.plurals.stores_upcoming, page.upcoming.size, page.upcoming.size))
+                        Plate(o.name, Modifier.bleed(), eyebrow = o.city) {
+                            Text(
+                                listOfNotNull(
+                                    pluralStringResource(R.plurals.stores_upcoming, page.upcoming.size, page.upcoming.size),
+                                    if (o.isPremium) stringResource(R.string.stores_premium) else null,
+                                ).joinToString(" · "),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
                         }
+                        Spacer(Modifier.height(4.dp))
                         if (o.description.isNotBlank()) Text(o.description, style = MaterialTheme.typography.bodyMedium)
                         val places = page.locations
                             .ifEmpty { listOf(StoreLocation(0, "", o.address, o.city, o.latitude, o.longitude)) }
@@ -158,8 +165,7 @@ fun StoreScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
 fun CircuitScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
     val vm = rememberLoad("circuito-$slug") { it.api.circuit(slug) }
     val c = LocalContainer.current
-    val title = (vm.state as? Load.Ready)?.value?.season?.name ?: stringResource(R.string.circuit_title)
-    SubScreen(title, onBack, actions = { ShareButton("${c.siteUrl}/series.html?c=${Uri.encode(slug)}") }) { padding ->
+    SubScreen(stringResource(R.string.circuit_title), onBack, actions = { ShareButton("${c.siteUrl}/series.html?c=${Uri.encode(slug)}") }) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { page ->
             val s = page.season
             LazyColumn(
@@ -169,13 +175,15 @@ fun CircuitScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit) {
             ) {
                 item(key = "testa") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(s.name, style = MaterialTheme.typography.headlineSmall)
-                        circuitDates(s)?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (s.isActive) Badge(stringResource(R.string.circuit_active), Tone.Ok)
-                            else Badge(stringResource(R.string.circuit_closed))
-                            Badge(pluralStringResource(R.plurals.circuit_stages, page.tournaments.size, page.tournaments.size))
+                        Plate(s.name, Modifier.bleed()) {
+                            circuitDates(s)?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                            Text(
+                                stringResource(if (s.isActive) R.string.circuit_active else R.string.circuit_closed) + " · " +
+                                    pluralStringResource(R.plurals.circuit_stages, page.tournaments.size, page.tournaments.size),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
                         }
+                        Spacer(Modifier.height(4.dp))
                         if (s.description.isNotBlank()) Text(s.description, style = MaterialTheme.typography.bodyMedium)
                         Rules(s)
                     }
@@ -229,13 +237,13 @@ private fun Leaderboard(rows: List<LeaderboardRow>, s: Circuit) {
                 val qualified = s.qualificationThreshold?.let { r.points >= it } == true
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${r.position}", Modifier.width(32.dp), color = muted)
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).padding(end = 10.dp)) {
                         Text(
                             r.playerName,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = if (qualified) FontWeight.Bold else null,
-                            color = if (qualified) Brand.Accent else MaterialTheme.colorScheme.onSurface,
+                            color = if (qualified) Brand.Warn else MaterialTheme.colorScheme.onSurface,
                         )
                         val detail = buildList {
                             add(pluralStringResource(R.plurals.circuit_row_tournaments, r.tournamentsPlayed, r.tournamentsPlayed))
@@ -260,8 +268,7 @@ fun ManifestationScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit
     val vm = rememberLoad("manifestazione-$slug") { it.api.manifestation(slug) }
     val c = LocalContainer.current
     val context = LocalContext.current
-    val title = (vm.state as? Load.Ready)?.value?.event?.name ?: stringResource(R.string.manifestation_title)
-    SubScreen(title, onBack, actions = { ShareButton("${c.siteUrl}/event-page.html?e=${Uri.encode(slug)}") }) { padding ->
+    SubScreen(stringResource(R.string.manifestation_title), onBack, actions = { ShareButton("${c.siteUrl}/event-page.html?e=${Uri.encode(slug)}") }) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { page ->
             val e = page.event
             LazyColumn(
@@ -271,11 +278,13 @@ fun ManifestationScreen(slug: String, onBack: () -> Unit, onEvent: (Int) -> Unit
             ) {
                 item(key = "testa") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(e.name, style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            listOfNotNull(e.startsOn, e.endsOn?.takeIf { it != e.startsOn }).joinToString(" – ") { Formats.date(it) },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Plate(e.name, Modifier.bleed()) {
+                            Text(
+                                listOfNotNull(e.startsOn, e.endsOn?.takeIf { it != e.startsOn }).joinToString(" – ") { Formats.date(it) },
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
                         if (e.venue.isNotBlank() || e.city.isNotBlank()) {
                             InfoRow(
                                 Icons.Filled.LocationOn,
@@ -353,32 +362,32 @@ fun ArchiveDeckScreen(id: Int, onBack: () -> Unit, onResults: (Int) -> Unit, onP
     val vm = appViewModel(key = "lista-$id") { ArchiveDeckViewModel(it, id) }
     val user by LocalContainer.current.session.user.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
-    val title = (vm.state as? Load.Ready)?.value?.archetype?.ifBlank { null } ?: stringResource(R.string.archive_deck_title)
-    SubScreen(title, onBack) { padding ->
+    SubScreen(stringResource(R.string.archive_deck_title), onBack) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { d ->
             Column(
                 Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(d.archetype.ifBlank { stringResource(R.string.archive_no_archetype) }, style = MaterialTheme.typography.headlineSmall)
-                if (d.playerName.isNotBlank()) Text(stringResource(R.string.archive_deck_by, d.playerName), style = MaterialTheme.typography.titleMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Badge(if (d.players > 0) "#${d.position} / ${d.players}" else "#${d.position}", Tone.Accent)
-                    if (d.record.isNotBlank()) Badge(d.record)
-                    if (d.format.isNotBlank()) Badge(d.format)
-                    Badge("${d.mainCount} + ${d.sideCount}")
+                Plate(d.archetype.ifBlank { stringResource(R.string.archive_no_archetype) }, Modifier.bleed(), eyebrow = d.format) {
+                    if (d.playerName.isNotBlank()) Text(stringResource(R.string.archive_deck_by, d.playerName), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        listOfNotNull(d.tournamentName, Formats.date(d.startsOn), d.storeName).joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Badge(if (d.players > 0) "#${d.position} / ${d.players}" else "#${d.position}")
+                        if (d.record.isNotBlank()) Badge(d.record)
+                        Badge("${d.mainCount} + ${d.sideCount}")
+                    }
                 }
-                Text(
-                    listOfNotNull(d.tournamentName, Formats.date(d.startsOn), d.storeName).joinToString(" · "),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Spacer(Modifier.height(4.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
+                    SoftButton(onClick = {
                         clipboard.setText(AnnotatedString(d.rawText))
                         vm.note(UiText.Res(R.string.deck_copied))
                     }) { Text(stringResource(R.string.copy)) }
                     if (user != null) {
-                        OutlinedButton(onClick = vm::save, enabled = !vm.saving) { Text(stringResource(R.string.archive_save)) }
+                        SoftButton(onClick = vm::save, enabled = !vm.saving) { Text(stringResource(R.string.archive_save)) }
                     }
                     TextButton(onClick = { onResults(d.tournamentId) }) { Text(stringResource(R.string.results_open)) }
                     d.playerPublicId?.let { profile ->

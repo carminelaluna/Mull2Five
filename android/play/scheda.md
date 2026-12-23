@@ -178,6 +178,31 @@ Tutte **no**.
 Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
 massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 
+### 2.2.4 (versionCode 9)
+
+```
+<it-IT>
+• Grafica nuova, la stessa del sito: ogni parte ha il suo colore, e i tornei sono carte con il giorno in grande.
+• Negli elenchi vedi subito quanti posti sono liberi e se si gioca oggi o domani.
+</it-IT>
+<en-US>
+• New look, the same as the website: each section has its own colour, and tournaments are cards with the day in large type.
+• Lists show at a glance how many seats are left and whether it's today or tomorrow.
+</en-US>
+<es-ES>
+• Nuevo diseño, igual que la web: cada sección tiene su color y los torneos son cartas con el día en grande.
+• En las listas ves enseguida cuántas plazas quedan y si se juega hoy o mañana.
+</es-ES>
+<fr-FR>
+• Nouveau design, identique au site : chaque section a sa couleur et les tournois sont des cartes avec le jour en grand.
+• Les listes montrent tout de suite les places libres et si l'on joue aujourd'hui ou demain.
+</fr-FR>
+<de-DE>
+• Neues Design wie auf der Website: Jeder Bereich hat seine Farbe, und Turniere sind Karten mit großem Tag.
+• In den Listen siehst du sofort, wie viele Plätze frei sind und ob heute oder morgen gespielt wird.
+</de-DE>
+```
+
 ### 2.2.3 (versionCode 8)
 
 ```

@@ -1,16 +1,15 @@
 package it.mull2five.app.ui.discover
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,24 +25,19 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +45,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.mull2five.app.AppContainer
@@ -63,46 +58,55 @@ import it.mull2five.app.data.CardInfo
 import it.mull2five.app.data.Circuit
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.Store
-import it.mull2five.app.ui.Badge
 import it.mull2five.app.ui.CardImageDialog
+import it.mull2five.app.ui.Chip
 import it.mull2five.app.ui.ChoiceChip
+import it.mull2five.app.ui.GameCard
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.Loaded
 import it.mull2five.app.ui.MessageBox
 import it.mull2five.app.ui.Panel
-import it.mull2five.app.ui.Tone
+import it.mull2five.app.ui.PlateBar
+import it.mull2five.app.ui.PlateTabs
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.appViewModel
+import it.mull2five.app.ui.events.SearchPlate
 import it.mull2five.app.ui.inbox.InboxAction
 import it.mull2five.app.ui.rememberLoad
 import it.mull2five.app.ui.rememberLocationRequest
 import it.mull2five.app.ui.theme.Brand
+import it.mull2five.app.ui.theme.LocalSuit
+import it.mull2five.app.ui.theme.Suit
+import it.mull2five.app.ui.theme.bigNumber
+import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.Locale
-import kotlin.math.roundToInt
+
+/** Il colore delle tre sezioni di Scopri, nell'ordine delle schede. */
+val DISCOVER_SUITS = listOf(Suit.Shops, Suit.Series, Suit.Meta)
 
 /** Scopri: i negozi (stores.html), i circuiti (circuits.html) e l'archivio delle liste (decklists.html). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoverScreen(
+    tab: Int,
+    onTab: (Int) -> Unit,
     onStore: (String) -> Unit,
     onCircuit: (String) -> Unit,
     onDeck: (Int) -> Unit,
     onPlayer: (String) -> Unit,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.discover_title)) }, actions = { InboxAction() }) }) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
-            PrimaryTabRow(selectedTabIndex = tab, containerColor = Brand.Bg) {
-                listOf(R.string.discover_stores, R.string.discover_circuits, R.string.discover_decks).forEachIndexed { index, label ->
-                    Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(label)) })
+    CompositionLocalProvider(LocalSuit provides DISCOVER_SUITS[tab]) {
+        Scaffold(topBar = { PlateBar(stringResource(R.string.discover_title), actions = { InboxAction() }) }) { padding ->
+            Column(Modifier.padding(padding).fillMaxSize()) {
+                PlateTabs(listOf(R.string.discover_stores, R.string.discover_circuits, R.string.discover_decks), tab, onTab)
+                when (tab) {
+                    0 -> Stores(onStore)
+                    1 -> Circuits(onCircuit)
+                    else -> Archive(onDeck, onPlayer)
                 }
-            }
-            when (tab) {
-                0 -> Stores(onStore)
-                1 -> Circuits(onCircuit)
-                else -> Archive(onDeck, onPlayer)
             }
         }
     }
@@ -164,17 +168,9 @@ private fun Stores(onOpen: (String) -> Unit) {
     val vm = appViewModel { StoresViewModel(it) }
     val askLocation = rememberLocationRequest(vm::located)
     Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = vm.query,
-            onValueChange = { vm.query = it },
-            placeholder = { Text(stringResource(R.string.stores_search)) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            singleLine = true,
-            shape = RoundedCornerShape(28.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp),
-        )
+        SearchPlate(vm.query, { vm.query = it }, stringResource(R.string.stores_search), Modifier.padding(top = 12.dp))
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+            Chip(
                 selected = vm.near != null,
                 onClick = {
                     if (vm.near != null) vm.clearNear()
@@ -189,7 +185,7 @@ private fun Stores(onOpen: (String) -> Unit) {
                     else Icon(Icons.Filled.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
                 },
             )
-            FilterChip(
+            Chip(
                 selected = vm.premiumOnly,
                 onClick = { vm.premiumOnly = !vm.premiumOnly },
                 label = { Text(stringResource(R.string.stores_premium)) },
@@ -224,31 +220,22 @@ private fun Stores(onOpen: (String) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StoreCard(store: Store, onClick: () -> Unit) {
-    Surface(
-        color = Brand.Panel,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(store.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (store.city.isNotBlank()) {
-                Text(store.city, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (store.isPremium) Badge(stringResource(R.string.stores_premium), Tone.Accent)
-                Badge(
-                    pluralStringResource(R.plurals.stores_upcoming, store.upcomingCount, store.upcomingCount),
-                    if (store.upcomingCount > 0) Tone.Ok else Tone.Neutral,
-                )
-                store.distanceKm?.let { Badge(stringResource(R.string.distance_km, it.roundToInt())) }
-            }
-        }
-    }
+    GameCard(
+        number = "${store.upcomingCount}",
+        beside = listOf(unitOf(pluralStringResource(R.plurals.stores_upcoming, store.upcomingCount, store.upcomingCount))),
+        name = store.name,
+        color = Suit.Shops.color,
+        onClick = onClick,
+        kind = listOfNotNull(store.city.ifBlank { null }, if (store.isPremium) stringResource(R.string.stores_premium) else null).joinToString(" — "),
+        text = pluralStringResource(R.plurals.stores_past, store.pastCount, store.pastCount),
+        box = store.distanceKm?.let { stringResource(R.string.distance_km, it.roundToInt()) }.orEmpty(),
+    )
 }
+
+/** Il conto sta nel numero grande: della frase resta la parola ("3 tappe" → "tappe"). */
+private fun unitOf(text: String): String = text.dropWhile { it.isDigit() || it.isWhitespace() }
 
 // ── Circuiti ──────────────────────────────────────────────────────────────
 
@@ -271,27 +258,18 @@ private fun Circuits(onOpen: (String) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CircuitCard(circuit: Circuit, onClick: () -> Unit) {
-    Surface(
-        color = Brand.Panel,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(circuit.name, style = MaterialTheme.typography.titleMedium)
-            circuitDates(circuit)?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (circuit.isActive) Badge(stringResource(R.string.circuit_active), Tone.Ok)
-                else Badge(stringResource(R.string.circuit_closed))
-                Badge(pluralStringResource(R.plurals.circuit_stages, circuit.tournamentCount, circuit.tournamentCount))
-            }
-        }
-    }
+    GameCard(
+        number = "${circuit.tournamentCount}",
+        beside = listOf(unitOf(pluralStringResource(R.plurals.circuit_stages, circuit.tournamentCount, circuit.tournamentCount))),
+        name = circuit.name,
+        color = Suit.Series.color,
+        onClick = onClick,
+        kind = circuitDates(circuit) ?: stringResource(R.string.circuit_no_dates),
+        text = circuit.qualificationThreshold?.let { pluralStringResource(R.plurals.circuit_rule_threshold, it, it) }.orEmpty(),
+        box = stringResource(if (circuit.isActive) R.string.circuit_active else R.string.circuit_closed),
+    )
 }
 
 /** "1 gen 2027 – 30 giu 2027", o null se il circuito non ha date. */
@@ -465,14 +443,14 @@ private fun Archive(onOpen: (Int) -> Unit, onPlayer: (String) -> Unit) {
             OutlinedTextField(
                 value = f.archetype,
                 onValueChange = { text -> vm.update(debounce = true) { it.copy(archetype = text) } },
-                label = { Text(stringResource(R.string.archive_archetype)) },
+                label = { Text(stringResource(R.string.archive_archetype), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
                 value = f.card,
                 onValueChange = { text -> vm.update(debounce = true) { it.copy(card = text) } },
-                label = { Text(stringResource(R.string.archive_card)) },
+                label = { Text(stringResource(R.string.archive_card), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
@@ -517,7 +495,7 @@ private fun Archive(onOpen: (Int) -> Unit, onPlayer: (String) -> Unit) {
                     items(decks, key = { it.decklistId }) { ArchiveDeckCard(it, onClick = { onOpen(it.decklistId) }, onPlayer = onPlayer) }
                     if (decks.size < vm.total) {
                         item(key = "altre") {
-                            OutlinedButton(onClick = vm::more, enabled = !vm.loadingMore, modifier = Modifier.fillMaxWidth()) {
+                            SoftButton(onClick = vm::more, enabled = !vm.loadingMore, modifier = Modifier.fillMaxWidth()) {
                                 Text(stringResource(R.string.archive_more, vm.total - decks.size))
                             }
                         }
@@ -541,26 +519,41 @@ private fun MetaPanel(
     onCard: (CardInfo) -> Unit,
 ) {
     Panel {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.archive_meta_title), style = MaterialTheme.typography.titleMedium)
             Text(
                 pluralStringResource(R.plurals.archive_lists, meta.totalLists, meta.totalLists),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            val max = (meta.archetypes.maxOfOrNull { it.share } ?: 1.0).coerceAtLeast(1.0)
-            meta.archetypes.take(8).forEach { a ->
-                Column(Modifier.fillMaxWidth().clickable { onArchetype(a.archetype) }.padding(vertical = 4.dp)) {
-                    Row {
-                        Text(a.archetype, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(percent(a.share), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val top = meta.archetypes.take(8)
+            top.firstOrNull()?.let { a ->
+                // Il più giocato è la tessera piena, come nel mosaico del sito.
+                Surface(onClick = { onArchetype(a.archetype) }, color = Suit.Meta.color, contentColor = Brand.Bg, shape = RoundedCornerShape(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        Text(stringResource(R.string.archive_most_played), style = MaterialTheme.typography.labelLarge)
+                        Text(a.archetype, style = MaterialTheme.typography.headlineMedium)
+                        Text(percent(a.share), Modifier.padding(top = 22.dp), style = bigNumber(46.sp))
                     }
-                    Box(
-                        Modifier.padding(top = 4.dp)
-                            .fillMaxWidth((a.share / max).toFloat().coerceIn(0.02f, 1f))
-                            .height(6.dp)
-                            .background(Brand.Accent, RoundedCornerShape(3.dp)),
-                    )
+                }
+            }
+            top.drop(1).chunked(2).forEach { pair ->
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { a ->
+                        Surface(
+                            onClick = { onArchetype(a.archetype) },
+                            color = Brand.Panel2,
+                            contentColor = Brand.Ink,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        ) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                Text(a.archetype, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(percent(a.share), Modifier.padding(top = 12.dp), style = bigNumber(24.sp), color = Suit.Meta.color)
+                            }
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
             if (meta.topCards.isNotEmpty()) {
@@ -616,7 +609,7 @@ fun ArchiveDeckCard(d: ArchiveDeck, onClick: () -> Unit, onPlayer: (String) -> U
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("#${d.position}", style = MaterialTheme.typography.titleLarge, color = Brand.Accent)
+                Text("#${d.position}", style = MaterialTheme.typography.titleLarge, color = Suit.Meta.color)
                 if (d.players > 0) {
                     Text(
                         stringResource(R.string.archive_of_players, d.players),

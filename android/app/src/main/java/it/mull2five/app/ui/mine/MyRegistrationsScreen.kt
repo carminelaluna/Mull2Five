@@ -1,14 +1,11 @@
 package it.mull2five.app.ui.mine
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,11 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -39,7 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import it.mull2five.app.AppContainer
 import it.mull2five.app.R
-import it.mull2five.app.data.Formats
 import it.mull2five.app.data.MyRegistration
 import it.mull2five.app.data.Registration
 import it.mull2five.app.data.Tournament
@@ -51,9 +43,11 @@ import it.mull2five.app.ui.LoadingBox
 import it.mull2five.app.ui.LocalContainer
 import it.mull2five.app.ui.MessageBox
 import it.mull2five.app.ui.NavRow
+import it.mull2five.app.ui.PlateBar
 import it.mull2five.app.ui.SectionTitle
 import it.mull2five.app.ui.Tone
 import it.mull2five.app.ui.appViewModel
+import it.mull2five.app.ui.events.EventCard
 import it.mull2five.app.ui.inbox.InboxAction
 import it.mull2five.app.ui.manage.manageable
 import it.mull2five.app.ui.theme.Brand
@@ -98,7 +92,7 @@ fun MyRegistrationsScreen(onOpen: (Int) -> Unit, onLogin: () -> Unit, onBrowse: 
         vm.load()
         onPauseOrDispose { }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.mine_title)) }, actions = { InboxAction() }) }) { padding ->
+    Scaffold(topBar = { PlateBar(stringResource(R.string.mine_title), actions = { InboxAction() }) }) { padding ->
         val modifier = Modifier.padding(padding)
         if (user == null) {
             MessageBox(stringResource(R.string.mine_login), modifier, stringResource(R.string.login_submit), onLogin)
@@ -108,7 +102,7 @@ fun MyRegistrationsScreen(onOpen: (Int) -> Unit, onLogin: () -> Unit, onBrowse: 
             acting?.let { ActingBanner(it.name, onStop = { session.actAs(null) }) }
             // Con il profilo di un figlio si guardano le sue iscrizioni: lo staff è dell'account.
             if (vm.managed > 0 && acting == null) {
-                Surface(color = Brand.AccentDim, shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+                Surface(color = Brand.AccentDim, shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
                     NavRow(
                         stringResource(R.string.manage_title),
                         icon = Icons.Filled.Build,
@@ -155,27 +149,9 @@ fun MyRegistrationsScreen(onOpen: (Int) -> Unit, onLogin: () -> Unit, onBrowse: 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RegistrationCard(item: MyRegistration, onClick: () -> Unit) {
-    val t = item.tournament
-    Surface(
-        color = Brand.Panel,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(t.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val time = t.startTime?.let { " · $it" }.orEmpty()
-            val where = if (t.isOnline) stringResource(R.string.event_online) else t.place
-            Text(
-                Formats.date(t.startsOn) + time + if (where.isNotBlank()) " · $where" else "",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.size(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusBadges(t, item.registration)
-            }
+    EventCard(item.tournament, onClick) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            StatusBadges(item.tournament, item.registration)
         }
     }
 }

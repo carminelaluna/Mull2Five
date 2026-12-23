@@ -13,10 +13,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,8 +35,10 @@ import it.mull2five.app.data.Round
 import it.mull2five.app.data.Scores
 import it.mull2five.app.data.TableState
 import it.mull2five.app.data.state
+import it.mull2five.app.ui.Chip
 import it.mull2five.app.ui.ChoiceChip
 import it.mull2five.app.ui.Notice
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.event.Choice
 import it.mull2five.app.ui.login.SubmitButton
 
@@ -104,7 +104,7 @@ private fun TableControls(data: Managed, p: Pairing, vm: ManageViewModel, done: 
     Label(R.string.manage_extra_time)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(2, 5, 10).forEach { minutes ->
-            OutlinedButton(onClick = { vm.extendTable(p, minutes) }, enabled = !vm.busy) {
+            SoftButton(onClick = { vm.extendTable(p, minutes) }, enabled = !vm.busy) {
                 Text(stringResource(R.string.manage_extra, minutes))
             }
         }
@@ -119,7 +119,7 @@ private fun TableControls(data: Managed, p: Pairing, vm: ManageViewModel, done: 
             "called" to R.string.manage_state_called,
             "attention" to R.string.manage_state_attention,
         ).forEach { (value, label) ->
-            FilterChip(
+            Chip(
                 selected = p.tableStatus == value,
                 onClick = { vm.setStatus(p, value) },
                 enabled = !vm.busy,
@@ -147,7 +147,7 @@ private fun ResultPicker(data: Managed, round: Round, p: Pairing, vm: ManageView
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // Uno già salvato si vede comunque, anche se il formato non lo prevede più.
         (scores + listOfNotNull(saved)).distinct().forEach { score ->
-            FilterChip(
+            Chip(
                 selected = picked == score,
                 onClick = { picked = score },
                 label = { Text("${score.first} – ${score.second}") },
@@ -180,10 +180,10 @@ private fun PlayerActions(data: Managed, round: Round, p: Pairing, registrationI
         Detail(listOfNotNull(outcome, check.roundNumber?.let { stringResource(R.string.round_title, it) }, check.note.ifBlank { null }))
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { dialog = "penalty" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_penalty)) }
-        OutlinedButton(onClick = { dialog = "deck" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_deck_check)) }
+        SoftButton(onClick = { dialog = "penalty" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_penalty)) }
+        SoftButton(onClick = { dialog = "deck" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_deck_check)) }
         if (p.state != TableState.DONE) {
-            OutlinedButton(onClick = { dialog = "absent" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_no_show)) }
+            SoftButton(onClick = { dialog = "absent" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_no_show)) }
         }
     }
     when (dialog) {

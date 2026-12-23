@@ -18,22 +18,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,14 +72,20 @@ import it.mull2five.app.ui.ErrorBox
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.LoadingBox
 import it.mull2five.app.ui.LocalContainer
+import it.mull2five.app.ui.MainButton
 import it.mull2five.app.ui.Panel
+import it.mull2five.app.ui.Plate
+import it.mull2five.app.ui.PlateBar
 import it.mull2five.app.ui.SectionTitle
-import it.mull2five.app.ui.decks.DeckNameField
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.Tone
 import it.mull2five.app.ui.UiText
 import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.asString
+import it.mull2five.app.ui.bleed
+import it.mull2five.app.ui.decks.DeckNameField
 import it.mull2five.app.ui.event.Choice
+import it.mull2five.app.ui.events.kindText
 import it.mull2five.app.ui.login.SubmitButton
 import it.mull2five.app.ui.manage.tablesLeftText
 import it.mull2five.app.ui.openExternal
@@ -275,11 +277,9 @@ fun MyTournamentScreen(id: Int, onBack: () -> Unit, onOpenEvent: () -> Unit, onR
     }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.mine_tournament_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-                },
+            PlateBar(
+                stringResource(R.string.mine_tournament_title),
+                onBack,
                 actions = {
                     IconButton(onClick = { vm.load() }) { Icon(Icons.Filled.Refresh, stringResource(R.string.refresh)) }
                 },
@@ -324,27 +324,24 @@ private fun Body(data: MyTournament, vm: MyTournamentViewModel, modifier: Modifi
     val active = t.status == "published" || t.status == "running"
     val acting by LocalContainer.current.session.acting.collectAsStateWithLifecycle()
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        acting?.let { Text(stringResource(R.string.acting_banner, it.name), color = Brand.Accent, modifier = Modifier.padding(bottom = 8.dp)) }
-        Text(t.name, style = MaterialTheme.typography.headlineSmall)
-        val time = t.startTime?.let { " · $it" }.orEmpty()
-        val where = if (t.isOnline) stringResource(R.string.event_online) else t.place
-        Text(
-            Formats.date(t.startsOn) + time + if (where.isNotBlank()) " · $where" else "",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(
-            Modifier.padding(vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) { StatusBadges(t, r) }
-        Row {
-            TextButton(onClick = onOpenEvent) { Text(stringResource(R.string.mine_open_event)) }
-            if (t.status == "running" || t.status == "completed") {
-                TextButton(onClick = onResults) { Text(stringResource(R.string.results_open)) }
+        Plate(t.name, Modifier.bleed(), eyebrow = kindText(t)) {
+            Text(Formats.date(t.startsOn) + t.startTime?.let { " · ${it.take(5)}" }.orEmpty(), style = MaterialTheme.typography.titleMedium)
+            val where = if (t.isOnline) stringResource(R.string.event_online) else t.place
+            if (where.isNotBlank()) Text(where, style = MaterialTheme.typography.bodyLarge)
+            FlowRow(
+                Modifier.padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) { StatusBadges(t, r) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SoftButton(onClick = onOpenEvent) { Text(stringResource(R.string.mine_open_event)) }
+                if (t.status == "running" || t.status == "completed") {
+                    SoftButton(onClick = onResults) { Text(stringResource(R.string.results_open)) }
+                }
             }
         }
 
+        acting?.let { Text(stringResource(R.string.acting_banner, it.name), color = Brand.Accent, modifier = Modifier.padding(top = 12.dp)) }
         vm.message?.let {
             Text(
                 it.asString(),
@@ -397,7 +394,7 @@ private fun Body(data: MyTournament, vm: MyTournamentViewModel, modifier: Modifi
                 val link = r.onlineLink.ifBlank { t.onlineLink }
                 if (link.isNotBlank()) {
                     val context = LocalContext.current
-                    OutlinedButton(onClick = { context.openExternal(link) }) { Text(stringResource(R.string.mine_online_link)) }
+                    SoftButton(onClick = { context.openExternal(link) }) { Text(stringResource(R.string.mine_online_link)) }
                 }
             }
         }
@@ -453,14 +450,14 @@ private fun PairingPanel(t: Tournament, round: Round, p: Pairing, r: Registratio
                 reporter != null && reporter != r.id && p.reportStatus == "pending" -> Column {
                     Text(stringResource(R.string.result_opponent_sent, myScore), style = MaterialTheme.typography.bodyLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        Button(onClick = { vm.confirm(p) }, enabled = !vm.busy) { Text(stringResource(R.string.result_confirm)) }
-                        OutlinedButton(onClick = { rejecting = true }, enabled = !vm.busy) { Text(stringResource(R.string.result_reject)) }
+                        MainButton(onClick = { vm.confirm(p) }, enabled = !vm.busy) { Text(stringResource(R.string.result_confirm)) }
+                        SoftButton(onClick = { rejecting = true }, enabled = !vm.busy) { Text(stringResource(R.string.result_reject)) }
                     }
                 }
                 reporter == r.id && p.reportStatus == "pending" ->
                     Badge(stringResource(R.string.result_waiting, myScore), Tone.Warn)
                 t.status == "running" ->
-                    Button(onClick = { choosing = true }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
+                    MainButton(onClick = { choosing = true }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.result_send))
                     }
             }
@@ -566,8 +563,8 @@ private fun PaymentRow(t: Tournament, r: Registration, vm: MyTournamentViewModel
                 Text(stringResource(R.string.mine_pay_by, it), color = Brand.Warn)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (t.payStripe) Button(onClick = { vm.pay("stripe") }, enabled = !vm.busy) { Text(stringResource(R.string.mine_pay_stripe)) }
-                if (t.payPaypal) Button(onClick = { vm.pay("paypal") }, enabled = !vm.busy) { Text(stringResource(R.string.mine_pay_paypal)) }
+                if (t.payStripe) MainButton(onClick = { vm.pay("stripe") }, enabled = !vm.busy) { Text(stringResource(R.string.mine_pay_stripe)) }
+                if (t.payPaypal) MainButton(onClick = { vm.pay("paypal") }, enabled = !vm.busy) { Text(stringResource(R.string.mine_pay_paypal)) }
             }
             if (t.payAtEvent && r.paymentDueBy == null) {
                 Text(stringResource(R.string.mine_pay_at_event), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -679,7 +676,7 @@ private fun CheckInRow(t: Tournament, r: Registration, vm: MyTournamentViewModel
             Badge(stringResource(R.string.mine_checked_in), Tone.Ok)
         }
         t.selfCheckInEnabled && active && !r.dropped && !r.waitlisted ->
-            Button(onClick = vm::checkIn, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
+            MainButton(onClick = vm::checkIn, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.mine_do_check_in))
             }
         t.checkInRequired && active -> Line(stringResource(R.string.mine_check_in), stringResource(R.string.mine_check_in_desk))
@@ -703,7 +700,7 @@ private fun DeckRow(t: Tournament, r: Registration, vm: MyTournamentViewModel) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Le liste si chiudono quando il torneo parte (o prima, se l'organizzatore lo decide).
             if (t.status == "published" && !t.decklistLocked && !r.dropped) {
-                OutlinedButton(onClick = { vm.openDecks(t, hasDeck) }, enabled = !vm.busy) {
+                SoftButton(onClick = { vm.openDecks(t, hasDeck) }, enabled = !vm.busy) {
                     Text(stringResource(if (hasDeck) R.string.deck_change else R.string.deck_send))
                 }
             }
@@ -744,7 +741,7 @@ private fun Standings(rows: List<Standing>, myRegistrationId: Int) {
                     Text("${s.position}", modifier = Modifier.width(32.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         s.name + if (s.dropped) " · " + stringResource(R.string.mine_dropped).lowercase() else "",
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).padding(end = 10.dp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         fontWeight = if (mine) FontWeight.Bold else null,
@@ -762,7 +759,7 @@ private fun Standings(rows: List<Standing>, myRegistrationId: Int) {
 private fun Leave(t: Tournament, vm: MyTournamentViewModel) {
     var asking by remember { mutableStateOf<String?>(null) }
     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { asking = "drop" }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
+        SoftButton(onClick = { asking = "drop" }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.mine_drop), color = MaterialTheme.colorScheme.error)
         }
         if (t.status == "published") {

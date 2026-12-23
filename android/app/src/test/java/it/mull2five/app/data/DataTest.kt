@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Base64
 import java.time.Instant
+import java.time.LocalDate
 import java.util.Locale
 
 class PkceTest {
@@ -73,6 +74,25 @@ class FormatsTest {
         assertEquals("mar, 3 nov 2026", Formats.date(d, Locale.forLanguageTag("es")))
         assertEquals("mar. 3 nov. 2026", Formats.date(d, Locale.FRENCH))
         assertEquals("Di., 3. Nov. 2026", Formats.date(d, Locale.GERMAN))
+    }
+
+    @Test
+    fun `accanto al giorno grande, l'anno solo se serve`() {
+        val today = LocalDate.of(2026, 12, 23)
+        assertEquals("dic", Formats.cardMonth("2026-12-24", today, Locale.ITALIAN))
+        assertEquals("dic 2026", Formats.cardMonth("2026-12-22", today, Locale.ITALIAN))
+        assertEquals("Dez 2027", Formats.cardMonth("2027-12-01", today, Locale.GERMAN))
+        assertEquals("", Formats.cardMonth("domani", today))
+        assertEquals("gio", Formats.weekday("2026-12-24", Locale.ITALIAN))
+    }
+
+    @Test
+    fun `oggi e domani si contano a giorni`() {
+        val today = LocalDate.of(2026, 12, 31)
+        assertEquals(0L, Formats.daysTo("2026-12-31", today))
+        assertEquals(1L, Formats.daysTo("2027-01-01", today))
+        assertEquals(-1L, Formats.daysTo("2026-12-30T20:00:00", today))
+        assertNull(Formats.daysTo("domani", today))
     }
 
     @Test

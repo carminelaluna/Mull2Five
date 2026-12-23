@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +53,7 @@ import it.mull2five.app.ui.Loaded
 import it.mull2five.app.ui.Notice
 import it.mull2five.app.ui.Panel
 import it.mull2five.app.ui.SectionTitle
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.UiText
 import it.mull2five.app.ui.appViewModel
@@ -278,7 +278,7 @@ fun AccountScreen(onBack: () -> Unit, onRequestProfile: () -> Unit, onSignedOut:
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (data.google?.hasPassword != false) {
-                            OutlinedButton(
+                            SoftButton(
                                 onClick = { vm.clearMessage(); form = CredentialForm.Email },
                                 enabled = !vm.busy,
                                 modifier = Modifier.padding(top = 10.dp),
@@ -313,8 +313,8 @@ fun AccountScreen(onBack: () -> Unit, onRequestProfile: () -> Unit, onSignedOut:
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        OutlinedButton(onClick = vm::export, enabled = !vm.busy) { Text(stringResource(R.string.account_export)) }
-                        OutlinedButton(onClick = { asking = Asking.LogoutAll }, enabled = !vm.busy) {
+                        SoftButton(onClick = vm::export, enabled = !vm.busy) { Text(stringResource(R.string.account_export)) }
+                        SoftButton(onClick = { asking = Asking.LogoutAll }, enabled = !vm.busy) {
                             Text(stringResource(R.string.account_logout_all))
                         }
                         TextButton(onClick = { asking = Asking.Delete }, enabled = !vm.busy) {
@@ -458,7 +458,7 @@ private fun Access(google: GoogleStatus?, vm: AccountViewModel, onChangePassword
             if (google != null && (google.available || google.linked)) {
                 if (google.linked) {
                     Text(stringResource(R.string.account_google_linked_as, google.email.ifBlank { "Google" }))
-                    OutlinedButton(onClick = vm::unlinkGoogle, enabled = !vm.busy && google.hasPassword) {
+                    SoftButton(onClick = vm::unlinkGoogle, enabled = !vm.busy && google.hasPassword) {
                         Text(stringResource(R.string.account_google_unlink))
                     }
                     if (!google.hasPassword) {
@@ -466,7 +466,7 @@ private fun Access(google: GoogleStatus?, vm: AccountViewModel, onChangePassword
                     }
                 } else {
                     Text(stringResource(R.string.account_google_not_linked))
-                    OutlinedButton(onClick = vm::linkGoogle, enabled = !vm.busy) { Text(stringResource(R.string.account_google_link)) }
+                    SoftButton(onClick = vm::linkGoogle, enabled = !vm.busy) { Text(stringResource(R.string.account_google_link)) }
                 }
             }
             val hasPassword = google?.hasPassword != false
@@ -476,10 +476,10 @@ private fun Access(google: GoogleStatus?, vm: AccountViewModel, onChangePassword
                 color = muted,
             )
             if (hasPassword) {
-                OutlinedButton(onClick = onChangePassword, enabled = !vm.busy) { Text(stringResource(R.string.account_password_change)) }
+                SoftButton(onClick = onChangePassword, enabled = !vm.busy) { Text(stringResource(R.string.account_password_change)) }
                 TextButton(onClick = vm::choosePassword, enabled = !vm.busy) { Text(stringResource(R.string.account_password_forgot)) }
             } else {
-                OutlinedButton(onClick = vm::choosePassword, enabled = !vm.busy) { Text(stringResource(R.string.account_password_choose)) }
+                SoftButton(onClick = vm::choosePassword, enabled = !vm.busy) { Text(stringResource(R.string.account_password_choose)) }
             }
         }
     }
@@ -511,7 +511,7 @@ private fun Profiles(data: AccountData, vm: AccountViewModel, onRequest: () -> U
                 }
             }
             Text(stringResource(R.string.account_profile_request_text), style = MaterialTheme.typography.bodySmall, color = muted)
-            OutlinedButton(onClick = onRequest) { Text(stringResource(R.string.account_profile_request)) }
+            SoftButton(onClick = onRequest) { Text(stringResource(R.string.account_profile_request)) }
         }
     }
 }

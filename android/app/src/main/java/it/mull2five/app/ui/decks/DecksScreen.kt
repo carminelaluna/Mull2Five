@@ -30,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,6 +74,7 @@ import it.mull2five.app.ui.LoadingBox
 import it.mull2five.app.ui.MessageBox
 import it.mull2five.app.ui.Notice
 import it.mull2five.app.ui.Panel
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.Tone
 import it.mull2five.app.ui.UiText
@@ -106,6 +106,8 @@ fun DecksScreen(onBack: () -> Unit, onOpen: (Int) -> Unit) {
         onBack,
         floating = {
             ExtendedFloatingActionButton(
+                containerColor = Brand.Accent,
+                contentColor = Brand.Bg,
                 onClick = { onOpen(0) },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.decks_new)) },
@@ -400,12 +402,12 @@ fun DeckEditorScreen(id: Int, onBack: () -> Unit) {
                 Notice(vm.message, vm.messageIsError)
                 SubmitButton(stringResource(R.string.deck_save), vm.busy, enabled = vm.name.isNotBlank()) { vm.save() }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = pickFile) { Text(stringResource(R.string.deck_import_file)) }
-                    OutlinedButton(onClick = { clipboard.setText(AnnotatedString(vm.rawText)) }, enabled = vm.rawText.isNotBlank()) {
+                    SoftButton(onClick = pickFile) { Text(stringResource(R.string.deck_import_file)) }
+                    SoftButton(onClick = { clipboard.setText(AnnotatedString(vm.rawText)) }, enabled = vm.rawText.isNotBlank()) {
                         Text(stringResource(R.string.copy))
                     }
                     if (vm.deckId != 0) {
-                        OutlinedButton(onClick = vm::openTargets, enabled = !vm.busy && vm.rawText.isNotBlank()) {
+                        SoftButton(onClick = vm::openTargets, enabled = !vm.busy && vm.rawText.isNotBlank()) {
                             Text(stringResource(R.string.deck_send_to))
                         }
                     }

@@ -15,11 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,8 +41,11 @@ import it.mull2five.app.ui.Loaded
 import it.mull2five.app.ui.LocalContainer
 import it.mull2five.app.ui.MessageBox
 import it.mull2five.app.ui.Panel
+import it.mull2five.app.ui.Plate
+import it.mull2five.app.ui.PlateTabs
 import it.mull2five.app.ui.SectionTitle
 import it.mull2five.app.ui.ShareButton
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.discover.percent
 import it.mull2five.app.ui.rememberLoad
@@ -81,21 +81,14 @@ fun ResultsScreen(id: Int, onBack: () -> Unit, onEvent: () -> Unit) {
             }
             val current = tabs.getOrElse(tab) { tabs.first() }
             Column(Modifier.padding(padding).fillMaxSize()) {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
-                    Text(r.name, style = MaterialTheme.typography.headlineSmall)
+                Plate(r.name) {
                     Text(
                         listOf(Formats.date(r.startsOn), r.format).filter { it.isNotBlank() }.joinToString(" · "),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.titleMedium,
                     )
-                    TextButton(onClick = onEvent) { Text(stringResource(R.string.mine_open_event)) }
+                    SoftButton(onClick = onEvent, modifier = Modifier.padding(top = 4.dp)) { Text(stringResource(R.string.mine_open_event)) }
                 }
-                if (tabs.size > 1) {
-                    PrimaryTabRow(selectedTabIndex = tabs.indexOf(current), containerColor = Brand.Bg) {
-                        tabs.forEachIndexed { index, label ->
-                            Tab(selected = current == label, onClick = { tab = index }, text = { Text(stringResource(label)) })
-                        }
-                    }
-                }
+                if (tabs.size > 1) PlateTabs(tabs, tabs.indexOf(current)) { tab = it }
                 when (current) {
                     R.string.results_meta -> MetaList(data.meta)
                     R.string.results_bracket -> Bracket(data.bracket)
@@ -132,7 +125,7 @@ private fun StandingsList(r: PublicResults) {
                                 "${s.position}",
                                 Modifier.width(36.dp),
                                 style = MaterialTheme.typography.titleMedium,
-                                color = if (s.position <= 8) Brand.Accent else muted,
+                                color = if (s.position <= 8) Brand.Teal else muted,
                             )
                             Column(Modifier.weight(1f)) {
                                 Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis)

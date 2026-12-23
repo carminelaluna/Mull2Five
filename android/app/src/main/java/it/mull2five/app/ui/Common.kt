@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +38,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import it.mull2five.app.AppContainer
 import it.mull2five.app.R
 import it.mull2five.app.ui.theme.Brand
+import it.mull2five.app.ui.theme.LocalOnPlate
+import it.mull2five.app.ui.theme.LocalSuit
 
 val LocalContainer = staticCompositionLocalOf<AppContainer> { error("AppContainer mancante") }
 
@@ -93,7 +94,7 @@ fun MessageBox(
         )
         if (action != null) {
             Spacer(Modifier.size(16.dp))
-            Button(onClick = onAction) { Text(action) }
+            MainButton(onClick = onAction) { Text(action) }
         }
     }
 }
@@ -108,17 +109,21 @@ enum class Tone { Neutral, Accent, Ok, Warn, Danger }
 /** Le etichette colorate del sito (`.badge`, `.badge.ok`, `.badge.warn`). */
 @Composable
 fun Badge(text: String, tone: Tone = Tone.Neutral) {
-    val (background, foreground) = when (tone) {
+    val suit = LocalSuit.current?.color
+    val (background, foreground) = if (LocalOnPlate.current && suit != null) {
+        // Sul colore pieno: grigio per lo stato, nero per quello che chiede qualcosa.
+        if (tone == Tone.Warn || tone == Tone.Danger) Brand.Bg to suit else Brand.Bg.copy(alpha = 0.13f) to Brand.Bg
+    } else when (tone) {
         Tone.Neutral -> Brand.Panel2 to Brand.Muted
         Tone.Accent -> Brand.AccentDim to Brand.Accent
         Tone.Ok -> Brand.Green.copy(alpha = 0.16f) to Brand.Green
         Tone.Warn -> Brand.Warn.copy(alpha = 0.16f) to Brand.Warn
         Tone.Danger -> Brand.Danger.copy(alpha = 0.16f) to Brand.Danger
     }
-    Surface(color = background, contentColor = foreground, shape = RoundedCornerShape(50)) {
+    Surface(color = background, contentColor = foreground, shape = RoundedCornerShape(6.dp)) {
         Text(
             text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelMedium,
         )
     }
@@ -127,10 +132,9 @@ fun Badge(text: String, tone: Tone = Tone.Neutral) {
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
+        text,
         modifier = modifier.padding(top = 20.dp, bottom = 8.dp),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.titleLarge,
     )
 }
 
@@ -138,7 +142,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun InfoRow(icon: ImageVector, text: String, modifier: Modifier = Modifier, detail: String? = null) {
     Row(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
-        Icon(icon, contentDescription = null, tint = Brand.Accent, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Column {
             Text(text, style = MaterialTheme.typography.bodyLarge)

@@ -37,11 +37,13 @@ import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.Loaded
 import it.mull2five.app.ui.LocalContainer
 import it.mull2five.app.ui.Panel
+import it.mull2five.app.ui.Plate
 import it.mull2five.app.ui.SectionTitle
 import it.mull2five.app.ui.ShareButton
 import it.mull2five.app.ui.Stat
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.Tone
+import it.mull2five.app.ui.bleed
 import it.mull2five.app.ui.discover.percent
 import it.mull2five.app.ui.events.eventTypeLabel
 import it.mull2five.app.ui.rememberLoad
@@ -81,19 +83,12 @@ private fun ProfileStats(publicId: String?, onBack: () -> Unit, onTournament: (i
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item(key = "testa") {
-                    Column {
-                        Text(p.displayName, style = MaterialTheme.typography.headlineSmall)
-                        if (publicId == null) {
-                            Text(
-                                stringResource(R.string.stats_public_note),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    Plate(p.displayName, Modifier.bleed()) {
+                        if (publicId == null) Text(stringResource(R.string.stats_public_note), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 item(key = "totali") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Stat("${p.tournamentsPlayed}", stringResource(R.string.stats_tournaments), Modifier.weight(1f))
                         Stat("${p.totalPoints}", stringResource(R.string.standings_points), Modifier.weight(1f))
                         Stat("${p.wins}/${p.losses}/${p.draws}", stringResource(R.string.record_header), Modifier.weight(1f))
@@ -135,7 +130,7 @@ private fun BreakdownTable(rows: List<Breakdown>) {
             rows.forEachIndexed { index, b ->
                 if (index > 0) HorizontalDivider(color = Brand.Line)
                 Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).padding(end = 10.dp)) {
                         Text(b.label.ifBlank { stringResource(R.string.archive_no_archetype) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(pluralStringResource(R.plurals.circuit_row_tournaments, b.tournaments, b.tournaments), style = MaterialTheme.typography.bodySmall, color = muted)
                     }

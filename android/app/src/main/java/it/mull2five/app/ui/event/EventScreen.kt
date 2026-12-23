@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,26 +19,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,36 +48,39 @@ import androidx.lifecycle.viewModelScope
 import it.mull2five.app.AppContainer
 import it.mull2five.app.R
 import it.mull2five.app.data.Circuit
-import it.mull2five.app.data.cityBeyond
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.Registration
 import it.mull2five.app.data.RegistrationField
 import it.mull2five.app.data.RegistrationIn
 import it.mull2five.app.data.Tournament
 import it.mull2five.app.ui.ActingBanner
-import it.mull2five.app.ui.Badge
 import it.mull2five.app.ui.ErrorBox
 import it.mull2five.app.ui.InfoRow
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.LoadingBox
 import it.mull2five.app.ui.LocalContainer
+import it.mull2five.app.ui.MainButton
 import it.mull2five.app.ui.Panel
+import it.mull2five.app.ui.Plate
+import it.mull2five.app.ui.PlateBar
 import it.mull2five.app.ui.SectionTitle
-import it.mull2five.app.ui.Tone
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.UiText
 import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.asString
+import it.mull2five.app.ui.bleed
 import it.mull2five.app.ui.events.feeText
+import it.mull2five.app.ui.events.kindText
 import it.mull2five.app.ui.openExternal
 import it.mull2five.app.ui.openInTab
 import it.mull2five.app.ui.share
 import it.mull2five.app.ui.theme.Brand
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 /** Il torneo, l'iscrizione di chi guarda e il circuito di cui fa parte (se è pubblico). */
 data class EventData(val tournament: Tournament, val registration: Registration?, val circuit: Circuit? = null)
@@ -263,11 +257,9 @@ fun EventScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.event_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-                },
+            PlateBar(
+                stringResource(R.string.event_title),
+                onBack,
                 actions = {
                     val ref = (vm.state as? Load.Ready)?.value?.tournament?.publicId ?: "$id"
                     IconButton(onClick = { context.share("${container.siteUrl}/event.html?id=$ref") }) {
@@ -333,55 +325,43 @@ private fun EventBody(
     val t = data.tournament
     val context = LocalContext.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text(t.name, style = MaterialTheme.typography.headlineSmall)
-        val organizer = listOfNotNull(t.organizerName, t.organizationName).distinct().joinToString(" · ")
-        if (organizer.isNotBlank()) {
-            Text(
-                stringResource(R.string.event_organized_by, organizer),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+        val seats = when {
+            t.isShowcase || t.status == "cancelled" -> ""
+            t.capacity > 0 -> pluralStringResource(R.plurals.event_players_of, t.registeredPlayers, t.registeredPlayers, t.capacity)
+            else -> pluralStringResource(R.plurals.event_players, t.registeredPlayers, t.registeredPlayers)
         }
-        FlowRow(
-            Modifier.padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (t.format.isNotBlank()) Badge(t.format, Tone.Accent)
-            when (t.status) {
-                "running" -> Badge(stringResource(R.string.status_running), Tone.Ok)
-                "completed" -> Badge(stringResource(R.string.status_completed))
-                "cancelled" -> Badge(stringResource(R.string.status_cancelled), Tone.Danger)
+        Plate(t.name, Modifier.bleed(), eyebrow = kindText(t), hang = seats) {
+            Text(Formats.date(t.startsOn) + t.startTime?.let { " · ${it.take(5)}" }.orEmpty(), style = MaterialTheme.typography.titleMedium)
+            val where = if (t.isOnline) listOf(stringResource(R.string.event_online), t.onlinePlatform).filter { it.isNotBlank() }.joinToString(" · ") else t.place
+            if (where.isNotBlank()) Text(where, style = MaterialTheme.typography.bodyLarge)
+            val organizer = listOfNotNull(t.organizerName, t.organizationName).distinct().joinToString(" · ")
+            if (organizer.isNotBlank()) {
+                Text(
+                    stringResource(R.string.event_organized_by, organizer),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            if (t.isFull) Badge(stringResource(R.string.event_full), Tone.Warn)
+            Text(feeText(t), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 6.dp))
+            when {
+                t.status == "running" -> stringResource(R.string.status_running)
+                t.status == "completed" -> stringResource(R.string.status_completed)
+                t.status == "cancelled" -> stringResource(R.string.status_cancelled)
+                t.isFull -> stringResource(R.string.event_waitlist)
+                else -> null
+            }?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+            Spacer(Modifier.height(2.dp))
+            Action(data, vm, onLogin, onOpenMine)
         }
+        Spacer(Modifier.height(if (seats.isEmpty()) 16.dp else 36.dp))
 
-        Panel {
+        // Quello che la testa non dice già.
+        val store = t.organizationSlug
+        val manifestation = t.eventSlug
+        val structure = structureText(t)
+        if (structure != null || !manifestation.isNullOrBlank() || !store.isNullOrBlank() || data.circuit?.slug != null) Panel {
             Column {
-                val time = t.startTime?.let { " · $it" }.orEmpty()
-                InfoRow(Icons.Filled.DateRange, Formats.date(t.startsOn) + time)
-                if (t.isOnline) {
-                    InfoRow(Icons.Filled.LocationOn, stringResource(R.string.event_online), detail = t.onlinePlatform)
-                } else if (t.place.isNotBlank()) {
-                    InfoRow(
-                        Icons.Filled.LocationOn,
-                        t.venue.ifBlank { t.city },
-                        detail = cityBeyond(t.venue, t.city).takeIf { t.venue.isNotBlank() },
-                        modifier = Modifier.clickable { context.openMap(t) },
-                    )
-                }
-                InfoRow(
-                    Icons.Filled.ShoppingCart,
-                    feeText(t),
-                )
-                InfoRow(
-                    Icons.Filled.Person,
-                    if (t.capacity > 0) pluralStringResource(R.plurals.event_players_of, t.registeredPlayers, t.registeredPlayers, t.capacity)
-                    else pluralStringResource(R.plurals.event_players, t.registeredPlayers, t.registeredPlayers),
-                )
-                structureText(t)?.let { InfoRow(Icons.Filled.Info, it) }
-                val manifestation = t.eventSlug
+                structure?.let { InfoRow(Icons.Filled.Info, it) }
                 if (!manifestation.isNullOrBlank()) {
                     InfoRow(
                         Icons.AutoMirrored.Filled.List,
@@ -390,7 +370,6 @@ private fun EventBody(
                         modifier = Modifier.clickable { links.manifestation(manifestation) },
                     )
                 }
-                val store = t.organizationSlug
                 if (!store.isNullOrBlank()) {
                     InfoRow(
                         Icons.Filled.Home,
@@ -410,8 +389,6 @@ private fun EventBody(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-        Action(data, vm, onLogin, onOpenMine)
         vm.prepareError?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp))
         }
@@ -420,15 +397,15 @@ private fun EventBody(
         }
         // Classifica, metagame e taglio: dal primo turno in poi.
         if (t.status == "running" || t.status == "completed") {
-            OutlinedButton(onClick = links.results, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            SoftButton(onClick = links.results, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 Text(stringResource(R.string.results_open))
             }
         }
 
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { context.addToCalendar(t) }) { Text(stringResource(R.string.event_calendar)) }
+            SoftButton(onClick = { context.addToCalendar(t) }) { Text(stringResource(R.string.event_calendar)) }
             if (!t.isOnline && t.place.isNotBlank()) {
-                OutlinedButton(onClick = { context.openMap(t) }) { Text(stringResource(R.string.event_map)) }
+                SoftButton(onClick = { context.openMap(t) }) { Text(stringResource(R.string.event_map)) }
             }
         }
 
@@ -452,29 +429,28 @@ private fun Action(data: EventData, vm: EventViewModel, onLogin: () -> Unit, onO
     val wide = Modifier.fillMaxWidth().height(52.dp)
     val registration = data.registration
     when {
-        registration != null -> Panel(color = Brand.AccentDim) {
+        registration != null -> {
             Column {
                 Text(
                     stringResource(if (registration.waitlisted) R.string.event_waitlisted else R.string.event_registered),
                     style = MaterialTheme.typography.titleMedium,
-                    color = Brand.Accent,
                 )
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = onOpenMine, modifier = wide) { Text(stringResource(R.string.event_open_mine)) }
+                Spacer(Modifier.height(10.dp))
+                MainButton(onClick = onOpenMine, modifier = wide) { Text(stringResource(R.string.event_open_mine)) }
             }
         }
         t.isShowcase && t.externalUrl.isNotBlank() ->
-            Button(onClick = { context.openExternal(t.externalUrl) }, modifier = wide) {
+            MainButton(onClick = { context.openExternal(t.externalUrl) }, modifier = wide) {
                 Text(stringResource(R.string.event_register_elsewhere))
             }
         EventViewModel.canRegister(t) ->
             if (vm.signedIn) {
-                Button(onClick = vm::openRegistration, enabled = !vm.preparing, modifier = wide) {
+                MainButton(onClick = vm::openRegistration, enabled = !vm.preparing, modifier = wide) {
                     if (vm.preparing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                     else Text(stringResource(R.string.event_register))
                 }
             } else {
-                Button(onClick = onLogin, modifier = wide) { Text(stringResource(R.string.event_login_to_register)) }
+                MainButton(onClick = onLogin, modifier = wide) { Text(stringResource(R.string.event_login_to_register)) }
             }
         t.status == "published" && t.registrationMode == "invite_only" ->
             Text(stringResource(R.string.event_invite_only), color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -17,15 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +30,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,20 +42,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.mull2five.app.AppContainer
 import it.mull2five.app.R
 import it.mull2five.app.ui.theme.Brand
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** Una schermata dentro una scheda: il titolo e la freccia per tornare. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubScreen(
     title: String,
@@ -70,13 +64,7 @@ fun SubScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-                },
-                actions = actions,
-            )
+            PlateBar(title, onBack, actions)
         },
         floatingActionButton = floating,
         content = content,
@@ -152,7 +140,7 @@ fun ChoiceChip(
     var open by remember { mutableStateOf(false) }
     Box {
         val current = options.firstOrNull { it.first == selected }?.second
-        FilterChip(
+        Chip(
             selected = selected.isNotEmpty() && allLabel != null,
             onClick = { open = true },
             label = { Text(current ?: label) },
@@ -189,7 +177,7 @@ fun MultiChoiceChip(
             1 -> options.firstOrNull { it.first == selected.first() }?.second ?: selected.first()
             else -> "$label · ${selected.size}"
         }
-        FilterChip(
+        Chip(
             selected = selected.isNotEmpty(),
             onClick = { open = true },
             label = { Text(text) },

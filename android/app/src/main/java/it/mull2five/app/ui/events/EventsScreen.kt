@@ -1,41 +1,33 @@
 package it.mull2five.app.ui.events
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,7 +35,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,22 +47,26 @@ import it.mull2five.app.R
 import it.mull2five.app.data.EventSearch
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.Tournament
-import it.mull2five.app.ui.Badge
+import it.mull2five.app.ui.Chip
 import it.mull2five.app.ui.ChoiceChip
+import it.mull2five.app.ui.ControlShape
 import it.mull2five.app.ui.ErrorBox
+import it.mull2five.app.ui.GameCard
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.LoadingBox
 import it.mull2five.app.ui.MessageBox
 import it.mull2five.app.ui.MultiChoiceChip
-import it.mull2five.app.ui.Tone
+import it.mull2five.app.ui.PlateBar
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.inbox.InboxAction
 import it.mull2five.app.ui.rememberLocationRequest
 import it.mull2five.app.ui.theme.Brand
+import it.mull2five.app.ui.theme.OnPlate
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /** I tipi di evento (catalog.js, EVENT_TYPES). */
 val EVENT_TYPES = listOf(
@@ -214,37 +211,60 @@ class EventsViewModel(private val c: AppContainer) : ViewModel() {
     }
 }
 
+/** Il colore di un tipo di evento (`.type-…` del sito). */
+fun eventTypeColor(code: String): Color = when (code) {
+    "locals" -> Brand.Teal
+    "prerelease" -> Brand.Green
+    "rcq" -> Brand.Accent
+    "store_championship" -> Brand.Warn
+    "premier" -> Brand.Danger
+    else -> Brand.Ink
+}
+
+/** Il campo di ricerca sotto il titolo, sullo stesso colore. */
+@Composable
+fun SearchPlate(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+    OnPlate {
+        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+            val field = Brand.Bg.copy(alpha = 0.12f)
+            TextField(
+                value = value,
+                onValueChange = onValue,
+                placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (value.isNotEmpty()) {
+                        IconButton(onClick = { onValue("") }) { Icon(Icons.Filled.Clear, stringResource(R.string.events_search_clear)) }
+                    }
+                },
+                singleLine = true,
+                shape = ControlShape,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = field,
+                    unfocusedContainerColor = field,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+                modifier = modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventsScreen(onOpen: (Int) -> Unit) {
     val vm = appViewModel { EventsViewModel(it) }
     Scaffold(
         topBar = {
-            TopAppBar(title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(painterResource(R.drawable.logo_mark), contentDescription = null, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.events_title))
-                }
-            }, actions = { InboxAction() })
+            PlateBar(stringResource(R.string.events_title), actions = { InboxAction() })
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            OutlinedTextField(
-                value = vm.search.name,
-                onValueChange = { text -> vm.update(debounce = true) { it.copy(name = text) } },
-                placeholder = { Text(stringResource(R.string.events_search)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (vm.search.name.isNotEmpty()) {
-                        IconButton(onClick = { vm.update { it.copy(name = "") } }) {
-                            Icon(Icons.Filled.Clear, stringResource(R.string.events_search_clear))
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            SearchPlate(
+                vm.search.name,
+                { text -> vm.update(debounce = text.isNotEmpty()) { it.copy(name = text) } },
+                stringResource(R.string.events_search),
             )
             Filters(vm)
             PullToRefreshBox(isRefreshing = vm.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
@@ -267,7 +287,7 @@ fun EventsScreen(onOpen: (Int) -> Unit) {
                             }
                             items(vm.played, key = { it.id }) { EventCard(it, onClick = { onOpen(it.id) }) }
                             item {
-                                OutlinedButton(onClick = vm::showPast, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                                SoftButton(onClick = vm::showPast, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                                     Text(stringResource(R.string.events_all_past))
                                 }
                             }
@@ -302,7 +322,7 @@ private fun Filters(vm: EventsViewModel) {
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FilterChip(
+        Chip(
             selected = s.past,
             onClick = { vm.update { it.copy(past = !it.past) } },
             label = { Text(stringResource(R.string.events_past)) },
@@ -313,17 +333,17 @@ private fun Filters(vm: EventsViewModel) {
             selected = "${s.days}",
             onSelect = { value -> vm.update { it.copy(days = value.toInt()) } },
         )
-        FilterChip(
+        Chip(
             selected = s.online == false,
             onClick = { vm.update { it.copy(online = if (it.online == false) null else false) } },
             label = { Text(stringResource(R.string.events_in_person)) },
         )
-        FilterChip(
+        Chip(
             selected = s.online == true,
             onClick = { vm.update { it.copy(online = if (it.online == true) null else true) } },
             label = { Text(stringResource(R.string.events_online)) },
         )
-        FilterChip(
+        Chip(
             selected = s.near != null,
             onClick = {
                 if (s.near != null) vm.update { it.copy(near = null) }
@@ -380,61 +400,60 @@ private fun Filters(vm: EventsViewModel) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Un torneo negli elenchi. [footer] va in fondo alla carta: le proprie iscrizioni ci mettono il loro stato. */
 @Composable
-fun EventCard(t: Tournament, onClick: () -> Unit) {
-    Surface(
-        color = Brand.Panel,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-    ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
-            DateTile(t.startsOn)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(t.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val where = if (t.isOnline) stringResource(R.string.event_online) else t.place
-                val line = listOfNotNull(t.startTime, where.ifBlank { null }, t.organizationName).distinct().joinToString(" · ")
-                if (line.isNotEmpty()) {
-                    Text(
-                        line,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.size(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (t.format.isNotBlank()) Badge(t.format)
-                    if (t.eventType != "locals") Badge(eventTypeLabel(t.eventType), Tone.Accent)
-                    when (t.status) {
-                        "running" -> Badge(stringResource(R.string.status_running), Tone.Accent)
-                        "completed" -> Badge(stringResource(R.string.status_completed))
-                        "cancelled" -> Badge(stringResource(R.string.status_cancelled), Tone.Danger)
-                        else -> {
-                            Badge(feeText(t), if (t.entryFeeNowCents == 0) Tone.Ok else Tone.Neutral)
-                            if (t.isFull) Badge(stringResource(R.string.event_full), Tone.Warn)
-                            else if (t.capacity > 0) Badge(stringResource(R.string.event_places, t.registeredPlayers, t.capacity))
-                        }
-                    }
-                    t.distanceKm?.let { Badge(stringResource(R.string.distance_km, it.roundToInt())) }
-                }
-            }
-        }
+fun EventCard(t: Tournament, onClick: () -> Unit, footer: (@Composable () -> Unit)? = null) {
+    val where = if (t.isOnline) stringResource(R.string.event_online) else t.place.ifBlank { t.organizationName.orEmpty() }
+    val km = t.distanceKm?.let { stringResource(R.string.distance_km, it.roundToInt()) }
+    val open = t.status == "published" && !t.isShowcase
+    GameCard(
+        number = Formats.day(t.startsOn),
+        beside = listOfNotNull(
+            Formats.cardMonth(t.startsOn),
+            when (Formats.daysTo(t.startsOn)) {
+                0L -> stringResource(R.string.today)
+                1L -> stringResource(R.string.tomorrow)
+                else -> Formats.weekday(t.startsOn)
+            },
+            t.startTime?.take(5),
+        ),
+        name = t.name,
+        color = eventTypeColor(t.eventType),
+        onClick = onClick,
+        cost = feeText(t),
+        kind = kindText(t),
+        text = listOfNotNull(where.ifBlank { null }, km).joinToString(", "),
+        note = if (footer == null) seatsText(t) else "",
+        noteColor = if (open && t.capacity - t.registeredPlayers <= 5) Brand.Warn else Brand.Muted,
+        box = when {
+            t.isShowcase || t.status == "cancelled" || t.capacity <= 0 -> ""
+            t.status == "completed" -> pluralStringResource(R.plurals.event_played, t.registeredPlayers, t.registeredPlayers)
+            else -> "${t.registeredPlayers}/${t.capacity}"
+        },
+        footer = footer,
+    )
+}
+
+/** "Standard — RCQ". */
+@Composable
+fun kindText(t: Tournament): String =
+    listOf(t.format, eventTypeLabel(t.eventType)).filter { it.isNotBlank() }.joinToString(" — ")
+
+/** "8 posti liberi", o a che punto è (catalog.js, `seatsText`). */
+@Composable
+private fun seatsText(t: Tournament): String {
+    val free = (t.capacity - t.registeredPlayers).coerceAtLeast(0)
+    return when {
+        t.isShowcase -> stringResource(R.string.event_store_registration)
+        t.status == "running" -> stringResource(R.string.status_running)
+        t.status == "completed" -> stringResource(R.string.status_completed)
+        t.status == "cancelled" -> stringResource(R.string.status_cancelled)
+        t.capacity <= 0 -> ""
+        free == 0 -> stringResource(R.string.event_waitlist)
+        else -> pluralStringResource(R.plurals.event_free_seats, free, free)
     }
 }
 
 @Composable
 fun feeText(t: Tournament): String =
     if (t.entryFeeNowCents == 0) stringResource(R.string.event_free) else Formats.money(t.entryFeeNowCents, t.currency)
-
-@Composable
-private fun DateTile(iso: String) {
-    Surface(color = Brand.Panel2, shape = RoundedCornerShape(12.dp)) {
-        Column(Modifier.width(52.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(Formats.month(iso), style = MaterialTheme.typography.labelSmall, color = Brand.Accent)
-            Text(Formats.day(iso), style = MaterialTheme.typography.titleLarge)
-        }
-    }
-}

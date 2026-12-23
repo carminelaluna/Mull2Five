@@ -14,24 +14,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +41,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import it.mull2five.app.R
 import it.mull2five.app.ui.LocalContainer
+import it.mull2five.app.ui.MainButton
+import it.mull2five.app.ui.PlateBar
+import it.mull2five.app.ui.PlateTabs
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.asString
 import it.mull2five.app.ui.openInTab
 import it.mull2five.app.ui.theme.Brand
@@ -62,30 +57,20 @@ fun LoginScreen(auth: AuthViewModel, onBack: () -> Unit) {
     LaunchedEffect(Unit) { auth.loadRules() }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.login_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                    }
-                },
-            )
+            PlateBar(stringResource(R.string.login_title), onBack)
         },
     ) { padding ->
-        Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
-        ) {
+        Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
+        PlateTabs(listOf(R.string.login_tab_signin, R.string.login_tab_signup), tab) {
+            tab = it
+            auth.clearMessages()
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             Image(
                 painterResource(R.drawable.logo_mark),
                 contentDescription = null,
                 modifier = Modifier.padding(vertical = 16.dp).size(64.dp).align(Alignment.CenterHorizontally),
             )
-            PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-                Tab(tab == 0, onClick = { tab = 0; auth.clearMessages() }, text = { Text(stringResource(R.string.login_tab_signin)) })
-                Tab(tab == 1, onClick = { tab = 1; auth.clearMessages() }, text = { Text(stringResource(R.string.login_tab_signup)) })
-            }
-            Spacer(Modifier.height(20.dp))
             if (tab == 0) SignInForm(auth) else SignUpForm(auth)
             Messages(auth)
             if (auth.rules.googleLogin) {
@@ -99,13 +84,14 @@ fun LoginScreen(auth: AuthViewModel, onBack: () -> Unit) {
                     HorizontalDivider(Modifier.weight(1f))
                 }
                 val context = LocalContext.current
-                OutlinedButton(
+                SoftButton(
                     onClick = { auth.startGoogle(context) },
                     enabled = !auth.busy,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) { Text(stringResource(R.string.login_google)) }
             }
             Spacer(Modifier.height(32.dp))
+        }
         }
     }
 }
@@ -210,7 +196,7 @@ private fun PasswordField(value: String, supporting: String? = null, onChange: (
 @Composable
 fun SubmitButton(text: String, busy: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val focus = LocalFocusManager.current
-    Button(
+    MainButton(
         onClick = { focus.clearFocus(); onClick() },
         enabled = enabled && !busy,
         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -239,14 +225,7 @@ fun GoogleSignupScreen(auth: AuthViewModel, onBack: () -> Unit) {
     var terms by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.google_signup_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                    }
-                },
-            )
+            PlateBar(stringResource(R.string.google_signup_title), onBack)
         },
     ) { padding ->
         Column(

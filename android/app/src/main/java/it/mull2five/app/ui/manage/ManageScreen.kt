@@ -25,7 +25,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -68,6 +67,7 @@ import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.LoadingBox
 import it.mull2five.app.ui.Notice
 import it.mull2five.app.ui.Panel
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.Tone
 import it.mull2five.app.ui.appViewModel
@@ -382,14 +382,14 @@ private fun StatusPanel(data: Managed, vm: ManageViewModel) {
                 }
                 if (data.running) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { starting = true }, enabled = !vm.busy) {
+                        SoftButton(onClick = { starting = true }, enabled = !vm.busy) {
                             Text(stringResource(if (round.endsAt == null) R.string.manage_timer_start else R.string.manage_timer_restart))
                         }
                         if (round.endsAt != null) {
-                            OutlinedButton(onClick = { vm.extendTimer(5) }, enabled = !vm.busy) {
+                            SoftButton(onClick = { vm.extendTimer(5) }, enabled = !vm.busy) {
                                 Text(stringResource(R.string.manage_extra, 5))
                             }
-                            OutlinedButton(onClick = vm::stopTimer, enabled = !vm.busy) {
+                            SoftButton(onClick = vm::stopTimer, enabled = !vm.busy) {
                                 Text(stringResource(R.string.manage_timer_stop))
                             }
                         }

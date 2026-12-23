@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +51,7 @@ import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.Loaded
 import it.mull2five.app.ui.MessageBox
 import it.mull2five.app.ui.Notice
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.Tone
 import it.mull2five.app.ui.UiText
@@ -91,6 +91,8 @@ fun TicketsScreen(onBack: () -> Unit, onOpen: (Int) -> Unit, onNew: () -> Unit) 
         onBack,
         floating = {
             ExtendedFloatingActionButton(
+                containerColor = Brand.Accent,
+                contentColor = Brand.Bg,
                 onClick = onNew,
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.tickets_new)) },
@@ -183,8 +185,7 @@ class TicketViewModel(private val c: AppContainer, private val id: Int) : ViewMo
 @Composable
 fun TicketScreen(id: Int, onBack: () -> Unit) {
     val vm = appViewModel(key = "segnalazione-$id") { TicketViewModel(it, id) }
-    val title = (vm.state as? Load.Ready)?.value?.subject ?: stringResource(R.string.tickets_title)
-    SubScreen(title, onBack) { padding ->
+    SubScreen(stringResource(R.string.tickets_title), onBack) { padding ->
         Loaded(vm.state, vm::load, Modifier.padding(padding)) { t ->
             Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
                 LazyColumn(
@@ -337,7 +338,7 @@ fun NewTicketScreen(profileRequest: Boolean, onBack: () -> Unit, onCreated: (Int
             Text(stringResource(R.string.ticket_to), style = MaterialTheme.typography.labelLarge)
             vm.loadError?.let {
                 Notice(it, isError = true)
-                OutlinedButton(onClick = vm::loadTournaments) { Text(stringResource(R.string.retry)) }
+                SoftButton(onClick = vm::loadTournaments) { Text(stringResource(R.string.retry)) }
             }
             if (vm.tournaments.isNotEmpty()) {
                 Choice(stringResource(R.string.ticket_scope_organizer), selected = vm.scope == "organizer") { vm.scope = "organizer" }
