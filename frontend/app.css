@@ -19,7 +19,7 @@
 
 /* Il posto della striscia finché site.js non la mette: arrivava a pagina già
    disegnata, e spingeva giù tutto. */
-body:not(.banner-ready):has(> .public-header, > * > .public-header)::before { content: ""; display: block; height: 36px; }
+body:not(.banner-ready):has(> .public-header, > * > .public-header)::before { content: ""; display: block; height: 32px; }
 
 .table-scroll { overflow-x: auto; }
 
@@ -40,7 +40,7 @@ body:not(.banner-ready):has(> .public-header, > * > .public-header)::before { co
 .public-nav a { color: var(--muted); text-decoration: none; font-weight: 700; }
 .public-nav a:hover { color: var(--ink); }
 
-.public-auth { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
+.public-auth { display: flex; gap: 10px; align-items: center; justify-content: flex-end; min-height: 39px; }   /* i pulsanti arrivano dopo */
 .public-auth > span { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Le quattro disposizioni dell'header le sceglie fitHeader (site.js) misurando lo spazio.
    Di base tutto in una riga: niente va a capo, così si vede se non ci sta. */
@@ -51,6 +51,12 @@ body:not(.banner-ready):has(> .public-header, > * > .public-header)::before { co
 .public-header.is-stacked { flex-wrap: wrap; row-gap: 10px; }
 .public-header.is-stacked .public-nav { order: 3; flex-basis: 100%; margin: 0; }
 .public-header.is-stacked .public-auth { margin-left: auto; }
+/* Sul tablet finisce sempre così: lo si dice subito, o il menu scende a pagina già disegnata. */
+@media (min-width: 761px) and (max-width: 865px) {
+  .public-header:has(> .public-nav a) { flex-wrap: wrap; row-gap: 10px; }
+  .public-header > .public-nav { order: 3; flex-basis: 100%; margin: 0; }
+  .public-header > .public-nav ~ .public-auth { margin-left: auto; }
+}
 /* Quarta, sul telefono: logo e lingua in alto, i link del profilo in fondo, a sinistra. */
 .public-header.is-compact .lang-select { margin-left: auto; }
 .public-header.is-compact .public-auth { order: 4; flex-basis: 100%; flex-wrap: wrap; justify-content: flex-start;

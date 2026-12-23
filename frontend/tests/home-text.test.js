@@ -2,6 +2,9 @@
  * home-text.test.js — Le frasi della home: come si compongono, come si dice una
  * data, quali tornei rispondono.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { cardFromHash } from '../js/hand.js';
 import { dayText, daysTo, firstWindow, latest, matching, roundPlan, sentence, whenText, whereText, word } from '../js/home-text.js';
@@ -84,4 +87,13 @@ describe('gli ultimi giocati', () => {
     expect(latest(played, 2).map((t) => t.id)).toEqual([2, 3]);
     expect(played.map((t) => t.id)).toEqual([1, 2, 3]);
   });
+});
+
+it('la frase scritta nella pagina è quella che compone home-play.js', () => {
+  // Se cambiano le righe che occupa, arrivati i dati la Home si sposta.
+  const read = (file) => fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', file), 'utf8');
+  const say = new DOMParser().parseFromString(read('index.html'), 'text/html').querySelector('#playSay');
+  const [text, ...words] = ['Voglio giocare a {formato} {quando} {dove}', 'qualsiasi formato', 'questo mese', 'ovunque'];
+  expect(say.textContent).toBe(words.reduce((out, w) => out.replace(/\{\w+\}/, w), text));
+  for (const piece of [text, ...words]) expect(read('js/home-play.js')).toContain(`tr('${piece}')`);
 });

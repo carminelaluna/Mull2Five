@@ -38,7 +38,9 @@ describe("l'avviso della velocità", () => {
   });
 
   it('parla se la pagina comincia a saltare, non se saltava già', () => {
-    expect(slower(now(1400, 0.3), past)[0].text).toContain('si sposta');
+    const found = slower(now(1400, 0.3), past);
+    expect(found[0].text).toContain('si sposta');
+    expect(message(found)).not.toMatch(/lento|completa/);   // i tempi vanno bene: non si dice il contrario
     expect(slower(now(1400, 0.3), [week(1400, 0.3)])).toEqual([]);
   });
 

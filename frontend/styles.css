@@ -5,6 +5,21 @@
   font-style: normal;
   font-display: swap;
 }
+/* Finché Archivo non arriva: un font del dispositivo, stretto quanto lui. Con quello di
+   sistema, che può essere molto più largo, i titoli andavano a capo e poi tornavano su
+   spostando la pagina (misurato il 23/12/2026). */
+@font-face {
+  font-family: "Archivo di riserva";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Roboto");
+  font-weight: 100 599;
+  size-adjust: 96.5%;
+}
+@font-face {
+  font-family: "Archivo di riserva";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold");
+  font-weight: 600 900;
+  size-adjust: 98%;
+}
 
 :root {
   color-scheme: dark;
@@ -27,7 +42,7 @@
   --danger: #ef6a5e;
   --shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
   --font-ui: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Archivo", var(--font-ui);
+  --font-display: "Archivo", "Archivo di riserva", var(--font-ui);
   font-family: var(--font-ui);
 }
 

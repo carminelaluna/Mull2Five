@@ -64,7 +64,9 @@
         <section class="hand-card c-lime on" id="gioca">
           <button class="hand-tab" type="button" aria-expanded="true"><b>Gioca</b><span><strong id="playFact">…</strong><em id="playFactText">tornei in calendario</em></span></button>
           <div class="hand-in">
-            <h2 class="say" id="playSay">Voglio giocare</h2>
+            <!-- La frase intera, come la riscrive home-play.js: così occupa da subito le righe
+                 giuste, quante ne servono col font di chi guarda, e sotto non si sposta niente. -->
+            <h2 class="say" id="playSay">Voglio giocare a <select aria-label="Formato"><option>qualsiasi formato</option></select> <select aria-label="Quando"><option>questo mese</option></select> <select aria-label="Dove"><option>ovunque</option></select></h2>
             <p class="visually-hidden" role="status" id="playCount"></p>
             <div class="hand-body" id="playFound"><p class="lead wait">Caricamento…</p></div>
             <div class="hand-end"><span class="hand-note" id="playMore"></span>

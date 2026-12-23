@@ -36,7 +36,7 @@ export function slower(pages, history) {
 
 export function message(found, { trial = false, commit = '' } = {}) {
   if (!found.length) return trial ? '🧪 Prova: la misura della velocità funziona, e il sito va come al solito.' : '';
-  return `🐢 mull2five.it è più lento del solito, da un telefono con rete lenta: ${found.map((f) => f.text).join('; ')}.`
+  return `🐢 Velocità di mull2five.it, da un telefono con rete lenta: ${found.map((f) => f.text).join('; ')}.`
     + `${commit ? ` In produzione c'è ${commit.slice(0, 7)}.` : ''} Per rivederlo: .\\m2f velocita`;
 }
 

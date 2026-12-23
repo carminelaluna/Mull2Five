@@ -81,7 +81,7 @@ dei fornitori:
 | 🗄️ Nessun backup riuscito da … | GitHub non l'ha fatto partire | Sezione 7, lanciarlo a mano |
 | ✅ Backup di nuovo a posto | Risolto | Niente |
 | 🧪 Prova, il database sta bene | Una prova lanciata a mano | Niente |
-| 🐢 mull2five.it è più lento del solito | La misura del lunedì ha trovato una pagina molto più lenta delle settimane prima, anche riprovando | `.\m2f velocita` per rivederla dal PC. Se è lenta anche lì, guardare cosa è andato in produzione negli ultimi sette giorni |
+| 🐢 Velocità di mull2five.it | La misura del lunedì ha trovato una pagina molto più lenta delle settimane prima, o che si sposta mentre si riempie, anche riprovando | `.\m2f velocita` per rivederla dal PC. Se è lenta anche lì, guardare cosa è andato in produzione negli ultimi sette giorni |
 | ⚠️ La misura settimanale della velocità non è riuscita | Si è fermata la misura, non il sito | GitHub → Actions → **Velocità**: leggere l'errore e rilanciarla |
 | 😴 Lo staging non risponde o ha il database in pausa | Supabase di staging in pausa | Sezione 3, "Lo staging non parte" |
 | ⏸️ Il controllo da GitHub non passa da più di 3 ore | GitHub ha fermato i lavori pianificati | Sezione 5, "I lavori pianificati non partono" |
