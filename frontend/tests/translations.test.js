@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseAst } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,6 +30,27 @@ function phrases() {
   return found;
 }
 
+/** Le chiamate t('…', { … }): la frase, i segnaposto che ha e i valori che riceve. */
+function callsWithValues() {
+  const calls = [];
+  const visit = (node, file) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach((child) => visit(child, file)); return; }
+    const [text, values] = node.type === 'CallExpression' ? node.arguments : [];
+    if (['t', 'tr'].includes(node.callee?.name) && typeof text?.value === 'string'
+        && values?.type === 'ObjectExpression' && values.properties.every((p) => p.type === 'Property')) {
+      calls.push({ file, text: text.value,
+        slots: [...new Set([...text.value.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort(),
+        values: values.properties.map((p) => p.key.name ?? p.key.value).sort() });
+    }
+    Object.values(node).forEach((child) => visit(child, file));
+  };
+  for (const file of fs.readdirSync(path.join(ROOT, 'js')).filter((name) => name.endsWith('.js'))) {
+    visit(parseAst(fs.readFileSync(path.join(ROOT, 'js', file), 'utf8')), file);
+  }
+  return calls;
+}
+
 const dictionaries = Object.fromEntries(
   LANGUAGES.map((lang) => [lang, JSON.parse(fs.readFileSync(path.join(ROOT, 'locales', `${lang}.json`), 'utf8'))]),
 );
@@ -42,6 +64,13 @@ describe('i dizionari', () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it('ricevono i valori che la frase aspetta, con lo stesso nome', () => {
+    // Un nome diverso non dà errore: sullo schermo resta scritto "{tornei}".
+    const calls = callsWithValues();
+    expect(calls.length).toBeGreaterThan(150);
+    expect(calls.filter((c) => c.slots.join() !== c.values.join())).toEqual([]);
   });
 
   it('non hanno traduzioni vuote', () => {

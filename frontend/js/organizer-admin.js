@@ -21,7 +21,7 @@ export function bindAdminPanels() {
 }
 
 /* ── Wizards Event Locator (solo admin) ──────────────────
-   Importa i tournaments di Magic di una zona come tournaments "vetrina": si trovano qui,
+   Importa i tornei di Magic di una zona come tornei "vetrina": si trovano qui,
    ci si iscrive presso il negozio. Spenta sul server finché non si imposta
    WIZARDS_LOCATOR_ENABLED (vedi backend/app/services/wizards_locator.py). */
 function locatorPanel() {
@@ -44,7 +44,7 @@ function bindLocatorPanel() {
   if (!form) return;
   const showStatus = (st) => {
     $('#locatorState').textContent = st.enabled
-      ? tr('Importati finora: {tornei} tornei di {negozi} negozi. Chi li apre trova il link per iscriversi presso il negozio.', { tournaments: st.imported_tournaments, stores: st.imported_stores })
+      ? tr('Importati finora: {tornei} tornei di {negozi} negozi. Chi li apre trova il link per iscriversi presso il negozio.', { tornei: st.imported_tournaments, negozi: st.imported_stores })
       : tr("Spenta sul server: si accende con WIZARDS_LOCATOR_ENABLED=true. Le condizioni d'uso di Wizards vietano la raccolta automatica dei dati: prima di accenderla chiedi il permesso a Wizards (WPN).");
     $('#locSubmit').disabled = !st.enabled;
   };
@@ -63,7 +63,7 @@ function bindLocatorPanel() {
       const result = $('#locatorResult');
       result.hidden = false;
       result.textContent = tr('{letti} eventi letti: {nuovi} nuovi, {aggiornati} aggiornati, {annullati} annullati, {saltati} saltati. Negozi nuovi: {negozi}.', {
-        letti: r.fetched, nuovi: r.created, aggiornati: r.updated, annullati: r.cancelled, saltati: r.skipped, stores: r.stores_created,
+        letti: r.fetched, nuovi: r.created, aggiornati: r.updated, annullati: r.cancelled, saltati: r.skipped, negozi: r.stores_created,
       });
       showStatus(await apiFetch('/admin/wizards-locator'));
     } catch (err) {
