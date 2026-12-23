@@ -8,7 +8,7 @@
 import {
   FORMATS, apiGet, askPosition, esc, eventTile, forgetPosition, publicGet, savedPosition,
 } from './catalog.js';
-import { matching, firstWindow, latest, sentence, whenText, word } from './home-text.js';
+import { matching, firstWindow, latest, sentence, whenText, word, writeSentence } from './home-text.js';
 import { t as tr } from './i18n.js';
 import { tournamentRef } from './tournament-link.js';
 
@@ -51,7 +51,7 @@ function cities() {
 
 function drawSentence() {
   const formats = [...new Set([...FORMATS, ...tournaments.map((t) => t.format).filter(Boolean)])];
-  $('#playSay').innerHTML = sentence(tr('Voglio giocare a {formato} {quando} {dove}'), {
+  writeSentence($('#playSay'), sentence(tr('Voglio giocare a {formato} {quando} {dove}'), {
     formato: word('playFormat', tr('Formato'), [['', tr('qualsiasi formato')], ...formats.map((f) => [f, f])], choice.format),
     quando: word('playDays', tr('Quando'), [
       [0, tr('oggi')], [7, tr('questa settimana')], [30, tr('questo mese')], [90, tr('nei prossimi tre mesi')],
@@ -59,7 +59,7 @@ function drawSentence() {
     dove: word('playPlace', tr('Dove'), [
       ['', tr('ovunque')], ['near', tr('vicino a me')], ...cities().map((c) => [c, tr('a {citta}', { citta: c })]),
     ], choice.place),
-  });
+  }));
 }
 
 const hand = (cards) => `<div class="cards">${cards.join('')}</div>`;

@@ -11,12 +11,13 @@
 .event-when span { display: block; font-size: 1.08rem; font-weight: 500; }
 .event-when .secondary-link { margin-left: 6px; }
 .event-by { margin: 8px 0 0; }
-.event-by a { color: inherit; }
+.event-by a { display: inline; color: inherit; }
 .event-actions { display: grid; gap: 8px; align-self: end; margin-top: 18px; min-width: 236px; }
 .event-actions > .primary { min-height: 56px; font-size: 1.1rem; }
+/* Com'è messo chi guarda è una scritta, non un pulsante: nero pieno solo se c'è da stare attenti. */
 .event-actions .badge { justify-content: center; min-height: 46px; padding: 8px 14px; border-radius: var(--r-ctl); background: var(--black); color: var(--white); font-size: 1rem; }
 .event-actions .badge.warn { color: var(--amber); }
-.event-actions .badge.ok { color: var(--suit); }
+.event-actions .badge.event-state:not(.warn) { justify-content: flex-end; padding-inline: 0; background: none; color: var(--ink); font-size: 1.35rem; font-weight: 780; }
 .event-actions .secondary-link { justify-content: center; min-height: 40px; }
 .event-seats { position: absolute; right: 0; bottom: 0; margin: 0; padding: 8px 18px; border-radius: 12px; background: var(--white); color: var(--black); font-weight: 600; translate: 0 50%; }
 .event-seats b { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -35,6 +36,7 @@
   .event-detail-header.plate h1 { margin-block: 8px 14px; }
   .event-main { grid-row: auto; }
   .event-cost { text-align: left; }
+  .event-actions .badge.event-state:not(.warn) { justify-content: flex-start; min-height: 0; padding-block: 0; }
   .event-seats { right: auto; left: 0; }
   .event-facts dl { grid-template-columns: 1fr 1fr; }
 }
@@ -155,6 +157,7 @@
 #metaPanel { container: metagame / inline-size; }
 .archive-meta-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .archive-meta-head h3 { margin: 0; font-size: 1.7rem; }
+.archive-meta-head > span { font-size: 1.35rem; font-weight: 750; }
 .mosaic-note { max-width: 66ch; margin: 0 0 16px; color: var(--muted); }
 .archive-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; align-items: start; }
 .meta-table :is(th, td) { padding: 9px 4px; }
@@ -174,7 +177,7 @@
 .tile-main { min-width: 0; order: -1; }
 .tile--lead .tile-main { order: 0; margin-bottom: auto; }
 .tile-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; padding-bottom: .14em; overflow-wrap: anywhere; font-size: 1.02rem; font-weight: 720; line-height: 1.12; letter-spacing: -.015em; }
-.tile--lead .tile-name { font-size: clamp(2rem, 11cqi, 3.6rem); font-weight: 820; line-height: .98; letter-spacing: -.04em; }
+.tile--lead .tile-name { font-size: clamp(2rem, 11cqi, 3.6rem); font-weight: 820; line-height: 1; letter-spacing: -.035em; word-spacing: .06em; }
 .tile--tall .tile-name, .tile--wide .tile-name { font-size: 1.25rem; }
 .tile-bottom { display: flex; align-items: flex-end; gap: 6px 12px; min-width: 0; }
 .tile-share { display: flex; flex: none; align-items: baseline; gap: 6px; }
@@ -205,6 +208,7 @@
 }
 @container mosaic-tile (max-width: 170px) { .tile--small .tile-share small { display: none; } }
 @container mosaic-tile (max-width: 122px) { .tile-name { font-size: .86rem !important; } }
+#matchupPanel .archive-meta-head > span { font-size: .95rem; font-weight: 500; letter-spacing: 0; }
 .matchup-scroll { overflow-x: auto; }
 .matchup-table { width: auto; border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; }
 .matchup-table :is(th, td) { padding: 7px; border: 0 !important; font-size: .92rem; text-align: center; }
@@ -374,7 +378,7 @@ img.mana { width: 16px; height: 16px; vertical-align: middle; }
 @media (max-width: 640px) {
   .profile-head { align-items: flex-start; flex-direction: column; }
   .profile-head > div { max-width: 100%; }
-  .profile-tabs { gap: 4px; } .profile-tabs > * { flex: 1 1 auto; justify-content: center; padding: 0 10px; }
+  .profile-tabs { gap: 4px; } .profile-tabs > * { flex: 1 1 auto; justify-content: center; padding: 0 6px; font-size: .92rem; }
   .profile-logo { width: 76px; height: 76px; border-radius: 14px; } .profile-logo.blank { font-size: 2.6rem; }
   .compact-table :is(th, td) { padding: 12px 5px; }
   .history-table, .history-table tbody { display: block; }
@@ -458,13 +462,17 @@ img.mana { width: 16px; height: 16px; vertical-align: middle; }
 .status-page h1 { margin: 8px 0 14px; font-size: clamp(2.2rem, 5vw, 4rem); }
 .status-page .muted { max-width: 46ch; margin: 0; font-size: 1.1rem; }
 .status-code { margin: 0 0 0 -.05em; color: var(--accent); font-size: clamp(8rem, 26vw, 20rem); font-weight: 850; line-height: .78; letter-spacing: -.07em; }
-.thanks-card { max-width: 780px; margin-inline: 0; padding: clamp(22px, 4vw, 44px); }
-.thanks-card h1 { margin: 18px 0 8px; font-size: clamp(2.2rem, 5vw, 3.8rem); }
-.thanks-icon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 16px; background: var(--lime); color: var(--black); font-size: 2rem; font-weight: 850; }
-.thanks-icon.warn { background: var(--amber); }
+.thanks-card { max-width: 780px; }
+.thanks-card > :first-child { margin-top: 0; }
+.thanks-plate { display: block; min-height: 62vh; }
+.thanks-plate.warn { --suit: var(--amber); }
+.thanks-plate h1 { margin-block: 20px 14px !important; }
+.thanks-plate .thanks-steps { max-width: 780px; }
+.plate-lead { max-width: 56ch; margin: 14px 0 0; font-size: 1.12rem; font-weight: 550; }
+.thanks-icon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 16px; background: var(--black); color: var(--suit); font-size: 2rem; font-weight: 850; }
 .thanks-steps { display: grid; gap: 8px; margin: 26px 0 0; padding: 0; list-style: none; }
 .thanks-steps li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; background: var(--panel-2); }
-.thanks-steps .step-mark { flex: 0 0 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--white); color: var(--black); font-weight: 800; }
+.thanks-steps .step-mark { flex: 0 0 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--ink); color: var(--bg); font-weight: 800; }
 .thanks-steps .step-text { flex: 1; }
 .thanks-steps .step-text p { margin: 4px 0 0; }
 .thanks-steps .step-action { flex: none; min-height: 40px; }

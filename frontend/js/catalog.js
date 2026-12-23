@@ -213,7 +213,7 @@ export function seatsText(t) {
   if (over) return tr(over);
   const free = Math.max((t.capacity || 0) - (t.registered_players || 0), 0);
   if (!free) return tr("Lista d'attesa");
-  return free === 1 ? tr('1 posto') : tr('{n} posti', { n: free });
+  return free === 1 ? tr('1 posto libero') : tr('{n} posti liberi', { n: free });
 }
 
 /** Il giorno al posto della figura: il numero grande, accanto quando e a che ora. */
@@ -224,20 +224,20 @@ function dayArt(t) {
   const near = days === 0 || days === 1;
   const month = day.toLocaleDateString(getLang(), { month: 'short', ...(days < 0 || days > 300 ? { year: 'numeric' } : {}) });
   return `<div class="tc-art"><b>${day.getDate()}</b><span>
-      <span>${esc(near ? dayText(t.starts_on) : day.toLocaleDateString(getLang(), { weekday: 'short' }))}</span>
-      <span>${esc(month)}</span>${t.start_time ? `<span>${esc(String(t.start_time).slice(0, 5))}</span>` : ''}</span></div>`;
+      <span>${esc(month)}</span>
+      <span>${esc(near ? dayText(t.starts_on) : day.toLocaleDateString(getLang(), { weekday: 'short' }))}</span>${t.start_time ? `<span>${esc(String(t.start_time).slice(0, 5))}</span>` : ''}</span></div>`;
 }
 
 /** Il riquadro in basso a destra: gli iscritti sui posti; di un torneo concluso, quanti erano. */
 function seatsBox(t) {
   if (t.source === 'wizards' || t.status === 'cancelled' || !t.capacity) return '';
   const n = t.registered_players || 0;
-  if (t.status === 'completed') return `<span class="tc-pt" title="${esc(tr('{n} giocatori', { n }))}">${n}</span>`;
+  if (t.status === 'completed') return `<span class="tc-pt">${esc(tr('{n} giocatori', { n }))}</span>`;
   return `<span class="tc-pt" title="${esc(`${tr('Iscritti')}: ${tr('{n} su {m}', { n, m: t.capacity })}`)}">${n}/${t.capacity}</span>`;
 }
 
 /** Un torneo, uguale in home, ricerca, negozi, circuiti e storico. `note` prende il
-    posto di "8 posti", `action` è un pulsante in fondo (la home). */
+    posto di "8 posti liberi", `action` è un pulsante in fondo (la home). */
 export function eventTile(t, { note = '', action = '' } = {}) {
   const ref = tournamentRef(t);
   const few = !note && t.status === 'published' && t.source !== 'wizards' && t.capacity - (t.registered_players || 0) <= 5;

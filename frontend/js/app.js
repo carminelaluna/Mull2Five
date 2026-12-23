@@ -9,7 +9,7 @@ import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.j
 import { FORMATS, apiGet, esc, getSession, publicGet, updateAuthNav } from './catalog.js';
 import { cardFromHash, mountHand } from './hand.js';
 import { loadPlay } from './home-play.js';
-import { roundPlan, sentence, strong, word } from './home-text.js';
+import { roundPlan, sentence, strong, word, writeSentence } from './home-text.js';
 import { getLang, t as tr } from './i18n.js';
 import { deckListsHref } from './mosaic.js';
 import { loadMine } from './next-up.js';
@@ -48,10 +48,10 @@ async function loadMeta() {
 
 function drawMeta(format, names, top, days, lists) {
   const focused = Boolean(document.activeElement?.closest?.('#metaFormat'));
-  $('#metaSay').innerHTML = sentence(tr('In {formato} il mazzo da battere è {mazzo}'), {
+  writeSentence($('#metaSay'), sentence(tr('In {formato} il mazzo da battere è {mazzo}'), {
     formato: word('metaFormat', tr('Formato'), names.map((n) => [n, n]), format),
     mazzo: strong(top[0].archetype),
-  });
+  }));
   if (focused) $('#metaFormat').focus();
   const widest = Math.max(...top.map((a) => a.share));
   $('#metaBars').innerHTML = top.map((a, i) => `<li class="${i ? '' : 'hi'}">
@@ -76,13 +76,13 @@ async function loadCircuits() {
     const c = circuits.find((one) => one.slug === slug) || circuits[0];
     const gap = c.leaderboard[0].points - c.points;
     const first = c.position === 1;
-    $('#circuitSay').innerHTML = sentence(
+    writeSentence($('#circuitSay'), sentence(
       first || !gap ? tr('Nel circuito {circuito} sei {posto}') : tr('Nel circuito {circuito} sei {posto}, a {punti} dal primo'), {
         circuito: circuits.length > 1
           ? word('circuitPick', tr('Circuito'), circuits.map((one) => [one.slug, one.name]), c.slug) : strong(c.name),
         posto: strong(first ? tr('in testa') : tr('{n}º', { n: c.position })),
         punti: esc(gap === 1 ? tr('1 punto') : tr('{n} punti', { n: gap })),
-      });
+      }));
     const top = Math.max(c.leaderboard[0].points, 1);
     $('#circuitTable').innerHTML = c.leaderboard.map((row) => {
       const me = row.position === c.position;
@@ -105,12 +105,12 @@ function mountOrganize() {
   const draw = () => {
     const { times, end } = roundPlan(draft.players, draft.start);
     const same = (list) => list.map((v) => [v, v]);
-    $('#runSay').innerHTML = sentence(tr('Un torneo {formato} da {giocatori} giocatori che comincia alle {ora} finisce verso le {fine}'), {
+    writeSentence($('#runSay'), sentence(tr('Un torneo {formato} da {giocatori} giocatori che comincia alle {ora} finisce verso le {fine}'), {
       formato: word('runFormat', tr('Formato'), same(FORMATS), draft.format),
       giocatori: word('runPlayers', tr('Giocatori'), same([8, 16, 32, 64, 128]), draft.players),
       ora: word('runStart', tr('Orario inizio'), same(HOURS), draft.start),
       fine: strong(end),
-    });
+    }));
     $('#runRounds').innerHTML = [...times.map((time, i) => [time, tr('Turno {n}', { n: i + 1 })]), [end, tr('Fine')]]
       .map(([time, label]) => `<li><b>${time}</b><span>${esc(label)}</span></li>`).join('');
     $('#runNote').textContent = tr('{n} tavoli, turni da 50 minuti.', { n: draft.players / 2 });
@@ -143,9 +143,9 @@ function mountNotices() {
     $('#pushTitle').textContent = notices[at][1];
     $('#pushText').textContent = notices[at][2];
   };
-  $('#noticeSay').innerHTML = sentence(tr('Ti avvisiamo sul telefono quando {momento}'), {
+  writeSentence($('#noticeSay'), sentence(tr('Ti avvisiamo sul telefono quando {momento}'), {
     momento: word('noticeWhen', tr('Quando'), notices.map(([when], i) => [i, when]), 0),
-  });
+  }));
   $('#noticeWhen').addEventListener('change', (e) => draw(Number(e.target.value)));
   draw(0);
 }

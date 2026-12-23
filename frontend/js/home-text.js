@@ -31,6 +31,19 @@ export function word(id, label, options, current) {
     `<option value="${esc(value)}"${String(value) === String(current) ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select>`;
 }
 
+/** Scrive una frase e dice al foglio di stile quanto è lunga la scelta più lunga: una
+    tendina non va a capo, e "in den nächsten drei Monaten" sul telefono si tagliava.
+    La frase intera si fa più piccola quanto basta (`--chars` in home.css). */
+export function writeSentence(box, html) {
+  const fit = () => {
+    const chosen = [...box.querySelectorAll('select')].map((s) => (s.selectedOptions[0]?.textContent || '').trim().length);
+    box.style.setProperty('--chars', Math.max(1, ...chosen));
+  };
+  box.innerHTML = html;
+  box.onchange = fit;
+  fit();
+}
+
 /** "Negozio, via, città", senza ripetere il negozio quando il luogo è il negozio stesso. */
 export function whereText(t) {
   if (t.is_online) return tr('Online');

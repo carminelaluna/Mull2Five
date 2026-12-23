@@ -54,8 +54,8 @@
 [hidden] { display: none !important; }
 html { background: var(--black); scrollbar-color: var(--felt-3) var(--black); }
 body { margin: 0; min-width: 320px; overflow-x: clip; background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--font-ui); -webkit-text-size-adjust: 100%; }
-h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 750; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
-h1 { font-weight: 820; letter-spacing: -.04em; line-height: .98; }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 750; line-height: 1.15; letter-spacing: -.018em; word-spacing: .04em; text-wrap: balance; }
+h1 { font-weight: 820; letter-spacing: -.035em; word-spacing: .07em; line-height: .98; }
 a { color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: .08em; }
 button, input, select, textarea { font: inherit; }
 button { border: 0; cursor: pointer; }
@@ -209,6 +209,8 @@ body:not(.banner-ready):has(> .public-header)::before { content: ""; display: bl
 .public-auth > span { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
 .public-header .lang-select { flex: none; width: auto; min-height: 38px; padding-block: 5px; padding-left: 10px; border-color: transparent; background-color: var(--felt); color: var(--muted); font-size: .86rem; font-weight: 650; }
 .public-header .lang-select:hover { color: var(--white); }
+/* Sul telefono si entra dalla barra in basso: qui resta solo Registrati, che in tedesco è lungo. */
+@media (max-width: 760px) { .public-header:has(> .public-nav a) .public-auth > .secondary-link[href="login.html"] { display: none; } }
 /* Le disposizioni che site.js prova, dalla più larga. */
 .public-header.is-tight .public-auth > span { display: none; }
 .public-header.is-stacked { flex-wrap: wrap; row-gap: 8px; }

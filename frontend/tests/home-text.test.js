@@ -7,10 +7,22 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { cardFromHash } from '../js/hand.js';
-import { dayText, daysTo, firstWindow, latest, matching, roundPlan, sentence, whenText, whereText, word } from '../js/home-text.js';
+import { dayText, daysTo, firstWindow, latest, matching, roundPlan, sentence, whenText, whereText, word, writeSentence } from '../js/home-text.js';
 
 const NOW = new Date('2026-12-21T22:30:00');
 const t = (extra) => ({ format: 'Modern', city: 'Milano', starts_on: '2026-12-21', start_time: '20:30', ...extra });
+
+describe('writeSentence', () => {
+  it('dice quanto è lunga la scelta fatta, e lo ridice quando cambia', () => {
+    const box = document.createElement('h2');
+    writeSentence(box, sentence('Gioco {quando}', { quando: word('q', 'Quando', [[0, 'oggi'], [90, 'nei prossimi tre mesi']], 0) }));
+    expect(box.style.getPropertyValue('--chars')).toBe('4');
+    const pick = box.querySelector('select');
+    pick.value = '90';
+    pick.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(box.style.getPropertyValue('--chars')).toBe('21');
+  });
+});
 
 describe('sentence', () => {
   it('riempie i segnaposto e protegge il resto', () => {

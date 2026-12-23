@@ -82,8 +82,10 @@ function render(t, reg) {
       <span class="step-mark" aria-hidden="true">${esc(mark)}</span>
       <span class="step-text">${esc(text)}</span>
       ${href ? `<a class="primary step-action" href="${esc(href)}">${esc(label)}</a>` : ''}</li>`).join('');
+  // Lime a posto, ambra se manca qualcosa: si capisce prima di leggere.
+  box.classList.toggle('warn', !!(reg.waitlisted || missing || paymentError));
   box.innerHTML = `
-    <div class="thanks-icon${reg.waitlisted ? ' warn' : ''}" aria-hidden="true">${reg.waitlisted ? '⏳' : '✓'}</div>
+    <div class="thanks-icon" aria-hidden="true">${reg.waitlisted ? '⏳' : missing || paymentError ? '!' : '✓'}</div>
     <h1>${esc(heading)}</h1>
     <p class="muted" style="margin:0"><strong>${esc(t.name)}</strong> · ${esc(t.format)}</p>
     <p class="muted" style="margin:4px 0 0">${esc(when)}</p>

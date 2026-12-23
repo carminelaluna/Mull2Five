@@ -21,6 +21,19 @@ export function showFailure(box, err, retry) {
   });
 }
 
+/** Una pagina che esiste solo con un indirizzo giusto (torneo, negozio, circuito, profilo):
+    il titolo dice cosa manca, e da lì si va ai tornei. */
+export function showMissing(host, title) {
+  host.innerHTML = `<div class="plate"><h1>${esc(title)}</h1>
+    <a class="primary" href="events.html">${esc(tr('Cerca un torneo'))}</a></div>`;
+}
+
+/** L'indirizzo sbagliato e il guasto sono due cose diverse: solo il secondo si riprova. */
+export function showPageFailure(host, err, retry) {
+  if (err.status === 404) showMissing(host, err.message);
+  else showFailure(host, err, retry);
+}
+
 /** Per le richieste in cui "non c'è" o "non ti riguarda" è una risposta: quelle
     valgono `value`, un guasto resta un errore. */
 export const orWhenMissing = (value) => (err) => {

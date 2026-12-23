@@ -22,8 +22,10 @@
       body:has(#clock.warning) { --suit:#e8a13c; }
       body:has(#clock.last-minute, #clock.over) { --suit:#ef6a5e; }
       :is(#label, #tablesLeft) { min-height:1.2em; padding:0 4vw; font-size:clamp(20px,3.6vw,64px); font-weight:700; letter-spacing:-.025em; text-align:center; }
-      #clock { font-size:clamp(90px,33vw,640px); font-weight:850; line-height:.88; letter-spacing:-.07em; font-variant-numeric:tabular-nums; }
-      #clock.idle { font-weight:300; }
+      #clock { font-size:clamp(90px,32vw,640px); font-weight:850; line-height:.88; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
+      /* A tempo fermo resta il turno, grande: le lineette da lontano sembrano un guasto. */
+      #clock.idle { display:none; }
+      body:has(#clock.idle) #label { margin-bottom:3vh; font-size:clamp(44px,10vw,200px); font-weight:820; line-height:1; letter-spacing:-.035em; text-wrap:balance; }
       #clock.over { animation:pulse 1s steps(2,end) infinite; }
       @keyframes pulse { 50% { opacity:.45; } }
       @media (prefers-reduced-motion: reduce) { #clock.over { animation:none; } body { transition:none; } }

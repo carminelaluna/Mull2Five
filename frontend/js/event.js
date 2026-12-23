@@ -6,7 +6,7 @@ import { capital, whenText } from './when.js';
 import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js';
 import { feeNow, fmtMoney, toast, typeLabel, updateAuthNav, placeLabel } from './catalog.js';
 import { busy } from './form-state.js';
-import { orWhenMissing, showFailure } from './load-failed.js';
+import { orWhenMissing, showFailure, showMissing, showPageFailure } from './load-failed.js';
 import { decksFor, deckOptions, deckSegments, withRenamed } from './saved-decks.js';
 import { showResults } from './results.js';
 import { apiRequest, getSession } from './session.js';
@@ -78,7 +78,7 @@ function openQr(t) {
 const fact = (label, value) => `<div><dt>${esc(label)}</dt> <dd>${value}</dd></div>`;
 
 async function loadEvent() {
-  if (!params.get('id')) { document.querySelector('#eventDetail').innerHTML = '<p class="empty">ID torneo mancante.</p>'; return; }
+  if (!params.get('id')) { showMissing(document.querySelector('#eventDetail'), tr('Torneo non trovato')); return; }
   try {
     const session = getSession();
     if (PAYMENT_CANCELLED && session) {
@@ -163,7 +163,8 @@ async function loadEvent() {
           ${!imported && aperto
             ? `<button class="secondary" id="qrOpen" type="button">${esc(tr('QR iscrizione'))}</button>` : ''}
         </div>
-        ${imported || !t.capacity ? '' : `<p class="event-seats"><b>${t.registered_players || 0}/${t.capacity}</b> ${esc(tr('Iscritti').toLowerCase())}</p>`}
+        ${/* Gli iscritti, non i posti liberi: "0 / 64" su un torneo pieno sembra vuoto. */
+          imported || !t.capacity ? '' : `<p class="event-seats"><b>${t.registered_players || 0}/${t.capacity}</b> ${esc(tr('{n} iscritti', { n: '' }).trim())}</p>`}
       </div>
 
       ${t.status === 'completed' && !imported
@@ -173,22 +174,16 @@ async function loadEvent() {
         <div class="panel event-facts">
           <h2>${esc(tr('Dettagli'))}</h2>
           <dl>
-            ${fact(tr('Formato'), esc(t.format))}
             <div class="game-detail"><dt>${esc(tr('Gioco'))}</dt> <dd>${esc(game?.name || gameLabel(t.game))}</dd></div>
             ${t.structure === 'registration_only'
               ? fact(tr('Formula'), esc(tr('Solo iscrizioni, senza turni')))
               : fact(tr('Partite'), esc(bestOfLabel(t.best_of)))}
             ${(t.team_size || 1) > 1 ? fact(tr('Formula'), esc(tr('Squadre da {n}', { n: t.team_size }))) : ''}
             ${fact(tr('Livello (REL)'), esc(t.rules_enforcement_level || 'Regular'))}
-            <div><dt>${esc(tr('Quota'))}</dt>
-            <dd>${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}</dd></div>
-            ${imported
-              ? (t.capacity ? fact(tr('Posti'), t.capacity) : '')
-              // Gli iscritti, non i posti liberi: "Posti 0 / 64" su un torneo
-              // pieno si legge come "nessuno si e' iscritto". Lo stesso conto
-              // che fa il back-office ("0/48 iscritti"). `spots` resta ai suoi
-              // due usi veri: il pulsante d'iscrizione e il distintivo "pieno".
-              : fact(tr('Iscritti'), esc(tr('{n} su {m}', { n: t.registered_players || 0, m: t.capacity })))}
+            ${t.swiss_rounds > 0 && t.structure?.startsWith('swiss') ? fact(tr('Turni svizzeri'), t.swiss_rounds) : ''}
+            ${t.round_timer_minutes && !imported && t.structure !== 'registration_only' ? fact(tr('Minuti per turno'), t.round_timer_minutes) : ''}
+            ${t.decklist_required && !imported ? fact(tr('Lista'), esc(tr('Obbligatoria'))) : ''}
+            ${imported && t.capacity ? fact(tr('Posti'), t.capacity) : ''}
           </dl>
         </div>
         ${t.description ? `<div class="panel"><h2>${esc(tr('Descrizione'))}</h2><p class="event-text">${esc(t.description)}</p></div>` : ''}
@@ -275,7 +270,7 @@ async function loadEvent() {
     }
 
   } catch (err) {
-    showFailure(document.querySelector('#eventDetail'), err, loadEvent);
+    showPageFailure(document.querySelector('#eventDetail'), err, loadEvent);
   }
 }
 

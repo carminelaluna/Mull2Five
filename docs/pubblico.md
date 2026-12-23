@@ -18,10 +18,18 @@ I colori sono quelli del marchio; cambia come si usano. Tre regole:
   Negozi e circuiti usano la stessa carta con un conto al posto del giorno.
 - **Si separa col fondo, non coi bordi.**
 
+Quello che la testata dice già non si ripete sotto: nei dettagli di un torneo non ci sono
+formato, quota e iscritti. Com'è messo chi guarda ("✓ Iscritto", "Torneo concluso") è una scritta,
+non un pulsante. `grazie.html` è tutta una piastra: lime a posto, ambra se manca qualcosa. Un
+indirizzo sbagliato (torneo, negozio, circuito, profilo) ha la sua piastra, `showMissing`; un
+guasto resta `showFailure`, con «Riprova». Le frasi della home si scrivono con `writeSentence`:
+una tendina non va a capo, e con una scelta lunga la frase intera si fa più piccola.
+
 Da 1000 pixel in su il menu è una colonna a sinistra; sotto è in alto, sul telefono in fondo.
 I fogli: `styles.css` la base, `app.css` le schermate, `home.css` home e accesso,
 `office.css` back-office e Regia. `display.html` e `timer.html` hanno il loro: lo schermo
-del timer cambia tutto colore, lime, ambra negli ultimi cinque minuti, corallo nell'ultimo.
+del timer cambia tutto colore, lime, ambra negli ultimi cinque minuti, corallo nell'ultimo;
+a tempo fermo mostra il turno, in grande.
 
 ## Trovare un torneo
 

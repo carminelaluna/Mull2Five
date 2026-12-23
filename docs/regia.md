@@ -23,6 +23,8 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
   Turno, timer e partite che mancano si vedono sempre; i nomi ai tavoli solo con
   "Abbinamenti pubblici" (fino al 15/12/2026 senza quella spunta spariva anche il
   timer).
+  Le righe si vedono tutte: `display.html` rimpicciolisce le scritte, poi passa a due o tre
+  colonne, e coi tornei grandi va a pagine ("Classifica 1/2"), una ogni 15 secondi.
 - **Il tabellone** (dal 23/12/2026) — in alto il turno ("Turno 2 di 4"), quanti tavoli
   sono segnati e i pulsanti per andare avanti. "Genera il turno successivo" è spento
   finché manca un risultato, e si accende quando ci sono tutti. Finiti i turni previsti,
