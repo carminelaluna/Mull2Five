@@ -58,7 +58,7 @@ Se non c'è niente da guardare a mano, 3 e 4 insieme: `.\m2f pubblica tutto "Cos
 | `.\m2f sito` | Stato, tutte le pagine e le API di staging e produzione | mezzo minuto |
 | `.\m2f ci` | Le ultime CI, e di quella rossa solo l'errore. ⚠️ `-Rilancia` la rifà | secondi |
 | `.\m2f backup` | Gli ultimi backup; dà errore se non ce n'è uno buono da due giorni. ⚠️ `-Adesso` ne fa uno | secondi |
-| `.\m2f velocita` | I tempi delle pagine su una rete da telefono, a confronto con l'ultima volta | un minuto |
+| `.\m2f velocita` | I tempi delle pagine su una rete da telefono, a confronto con l'ultima volta. Ogni lunedì lo fa anche GitHub, che scrive su Telegram solo se una pagina peggiora | un minuto |
 | `.\m2f avvia` | API e pagine sul PC. `-Riavvia` dopo una modifica al backend, `-Vuoto` con un database di prova | fino a 2 min |
 | `.\m2f ferma` | Ferma API, Vite e i pytest rimasti appesi di questo progetto | secondi |
 | `.\m2f migrazione` | Cosa cambia nello schema rispetto a quello che è online | secondi |

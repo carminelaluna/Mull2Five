@@ -558,6 +558,11 @@ Un bot solo, due fonti che si guardano a vicenda (24/11/2026):
   quindi quel commit resta fuori e il sito rimane alla versione di prima; 😴 lo
   staging non risponde o ha il database in pausa. Si prova con *Actions →
   Backup → Run workflow* e **Prova dell'avviso** spuntato: arriva 🧪.
+- **da GitHub, la velocità** (`.github/workflows/velocita.yml`): ogni lunedì misura
+  cinque pagine come da un telefono con rete lenta, con lo script di `.\m2f velocita`,
+  e scrive 🐢 solo se una è molto più lenta delle ultime sei settimane, o salta mentre
+  si riempie. Le soglie sono in `scripts/comandi/velocita-avviso.mjs`. Misura il sito
+  vero e non lo staging, che gratis si addormenta e darebbe falsi allarmi.
 - **dal sito**: il database che cade e torna (ogni minuto), un errore 500 (al
   massimo uno ogni cinque minuti per endpoint), e 📬 ogni email che arriva a
   `info@`, `commercial@` o alla casella admin, con casella, mittente e oggetto.

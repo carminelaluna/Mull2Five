@@ -81,6 +81,8 @@ dei fornitori:
 | 🗄️ Nessun backup riuscito da … | GitHub non l'ha fatto partire | Sezione 7, lanciarlo a mano |
 | ✅ Backup di nuovo a posto | Risolto | Niente |
 | 🧪 Prova, il database sta bene | Una prova lanciata a mano | Niente |
+| 🐢 mull2five.it è più lento del solito | La misura del lunedì ha trovato una pagina molto più lenta delle settimane prima, anche riprovando | `.\m2f velocita` per rivederla dal PC. Se è lenta anche lì, guardare cosa è andato in produzione negli ultimi sette giorni |
+| ⚠️ La misura settimanale della velocità non è riuscita | Si è fermata la misura, non il sito | GitHub → Actions → **Velocità**: leggere l'errore e rilanciarla |
 | 😴 Lo staging non risponde o ha il database in pausa | Supabase di staging in pausa | Sezione 3, "Lo staging non parte" |
 | ⏸️ Il controllo da GitHub non passa da più di 3 ore | GitHub ha fermato i lavori pianificati | Sezione 5, "I lavori pianificati non partono" |
 | ▶️ Il controllo da GitHub è ripartito | Risolto | Niente |
@@ -292,12 +294,17 @@ Se uno è `disabled_inactivity`: ⚠️
 gh workflow enable stato-sito.yml
 gh workflow enable backup.yml
 gh workflow enable staging-keepalive.yml
+gh workflow enable velocita.yml
 ```
 
 ### Lanciare a mano
 ⚠️ Lo stato del sito: scrive sempre, quindi fa anche da prova del bot.
 ```powershell
 gh workflow run stato-sito.yml --ref main
+```
+⚠️ La velocità: con la prova scrive su Telegram anche se va tutto bene.
+```powershell
+gh workflow run velocita.yml --ref main -f prova_avviso=true
 ```
 ⚠️ Il backup, sezione 7.
 

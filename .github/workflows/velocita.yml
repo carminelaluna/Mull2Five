@@ -1,0 +1,82 @@
+# La velocità di mull2five.it, misurata ogni lunedì come da un telefono con rete lenta.
+#
+# È lo stesso script di ".\m2f velocita". Confronta ogni pagina con le ultime sei
+# settimane e scrive su Telegram (🐢) solo se una è diventata molto più lenta, o
+# salta mentre si riempie, anche alla seconda misura. Le soglie sono in
+# scripts/comandi/velocita-avviso.mjs. Altrimenti sta zitto.
+#
+# Le misure passano da una settimana all'altra come artifact: la cache di GitHub
+# butta quello che non si legge per sette giorni, e qui si legge ogni sette.
+# Dentro ci sono solo tempi, niente di personale.
+#
+# Una pagina lenta non fa fallire il giro: l'avviso è già partito. Il rosso resta
+# per quando è la misura a non riuscire, e lo dice avvisi.yml.
+#
+# Per provarlo: Actions → Velocità → Run workflow con "Prova dell'avviso".
+name: Velocità
+
+on:
+  schedule:
+    - cron: "40 5 * * 1"      # lunedì, 05:40 UTC
+  workflow_dispatch:
+    inputs:
+      prova_avviso:
+        description: "Prova dell'avviso: scrive su Telegram anche se va tutto bene"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read      # le misure delle settimane prima
+
+concurrency:
+  group: velocita
+  cancel-in-progress: false
+
+jobs:
+  misura:
+    # Non ubuntu-latest: Playwright non ha Chromium per la 26.04 (vedi ci.yml).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Installa il browser
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install chromium
+          prova="require('@playwright/test').chromium.launch().then((b) => b.close())"
+          node -e "$prova" || npx playwright install-deps chromium
+
+      - name: Riprende le misure delle settimane prima
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p misure
+          # La prima volta non ce ne sono: si parte da capo, con il solo tetto fisso.
+          last="$(gh run list --workflow velocita.yml --status success --limit 1 --json databaseId -q '.[0].databaseId // empty')"
+          if [ -n "$last" ]; then
+            gh run download "$last" --name velocita --dir misure || echo "::warning::Misure di prima non trovate: si riparte da capo."
+          fi
+
+      - name: Misura e avvisa se è peggiorata
+        env:
+          VELOCITA_STORIA: misure/velocita.json
+          VELOCITA_PROVA: ${{ inputs.prova_avviso }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/comandi/velocita.mjs https://mull2five.it produzione
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: velocita
+          path: misure/velocita.json
+          retention-days: 90
+          if-no-files-found: error

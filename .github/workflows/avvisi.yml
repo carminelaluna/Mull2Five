@@ -1,4 +1,5 @@
-# Un workflow andato male, su Telegram: il backup, la CI su main, lo staging.
+# Un workflow andato male, su Telegram: il backup, la CI su main, lo staging, la
+# misura della velocità.
 #
 # Finora lo diceva solo l'email di GitHub, che si perde fra le altre. Dal
 # 24/11/2026 il deploy di produzione aspetta la CI (Render, "After CI Checks
@@ -16,7 +17,7 @@ name: Avvisi
 
 on:
   workflow_run:
-    workflows: [Backup, CI, Staging sveglio]
+    workflows: [Backup, CI, Staging sveglio, Velocità]
     types: [completed]
 
 permissions: {}
@@ -63,6 +64,9 @@ jobs:
               ;;
             "Staging sveglio")
               text="😴 Lo staging non risponde o ha il database in pausa: Supabase → Resume project, poi Manual Deploy su Render."
+              ;;
+            Velocità)
+              text="⚠️ La misura settimanale della velocità non è riuscita: il sito può stare benissimo, è la misura che si è fermata."
               ;;
             *)
               text="⚠️ ${WORKFLOW} non è andato a buon fine."
