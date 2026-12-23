@@ -529,3 +529,20 @@ la griglia dei matchup.
   uguali. È l'ordine in `main.py` che conta, perché `/{tournament_id}` prende qualunque parola.
 - Lasciati interi, apposta: `models.py`; `schemas.py`, che importano quasi tutti;
   `tournament_rounds.py`; `console.js`, che è quasi tutto dentro `mountConsole` con uno stato solo.
+
+## La Regia a schede, e il risultato con un tocco (23/12/2026)
+
+L'elenco dei tavoli è diventato un tabellone: una scheda per tavolo (`console-tables.js`) e il
+punteggio sulla riga di chi vince. Prima si sceglieva e poi si salvava; ora il primo tocco scrive,
+quindi una scheda che si muove sotto il dito segna il tavolo sbagliato. Le protezioni sono quattro:
+
+- **Altezza costante**: una scheda segnata è alta come una da segnare, anche coi nomi lunghi.
+- **Niente ridisegno a dito giù** (`pressing`, `drawLater`): si aspetta che il tocco finisca. Se
+  l'HTML dei tavoli non è cambiato non si riscrive, e il fuoco della tastiera torna dov'era.
+- **Pulsanti spenti** su quel tavolo mentre il risultato parte: un secondo tocco non conta.
+- **Dalla risposta si prende solo quel tavolo**, e un elenco dei turni chiesto prima dell'invio si
+  butta (`sending`, `sent`): una risposta in ritardo riapriva un tavolo già segnato.
+
+"Genera il turno successivo" resta spento finché manca un risultato. Il tempo extra (+2′, +5′) sta
+sotto ⚑ con gli altri strumenti dei judge. Un diario di ogni risultato non c'è: il sito registra le
+correzioni, non ogni risultato scritto. Lo provano `console-board.test.js` e `back-office.spec.js`.
