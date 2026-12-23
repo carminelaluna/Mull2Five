@@ -4,7 +4,7 @@ import { bestOfLabel, gameInfo, gameLabel } from './games.js';
 import { t as tr } from './i18n.js';
 import { capital, whenText } from './when.js';
 import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js';
-import { feeNow, fmtMoney, toast, updateAuthNav, placeLabel } from './catalog.js';
+import { feeNow, fmtMoney, toast, typeLabel, updateAuthNav, placeLabel } from './catalog.js';
 import { busy } from './form-state.js';
 import { orWhenMissing, showFailure } from './load-failed.js';
 import { decksFor, deckOptions, deckSegments, withRenamed } from './saved-decks.js';
@@ -125,15 +125,16 @@ async function loadEvent() {
 
     document.title = `${t.name} — Mull2Five`;
     document.querySelector('#eventDetail').innerHTML = `${actingBanner()}
-      <div class="event-detail-header">
-        <div>
-          <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span>
-          <span class="badge">${esc(t.format)}</span>
-          <h1 style="margin:8px 0">${esc(t.name)}</h1>
+      <div class="event-detail-header plate">
+        <div class="event-main">
+          <p class="event-type">${esc(t.format)} — ${esc(tr(typeLabel(t.event_type)))}
+            <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span></p>
+          <h1>${esc(t.name)}</h1>
           <p class="event-when">${esc(capital(whenText(t, { long: true })))}${where ? `<span>${esc(where)} ${map}</span>` : ''}</p>
           ${organizerLine}
           ${imported ? `<p class="muted-text locator-note">${esc(tr('Dal Wizards Event Locator: iscrizione e pagamento si fanno presso il negozio.'))}</p>` : ''}
         </div>
+        <p class="event-cost">${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}</p>
         <div class="event-actions">
           ${imported
             ? `<a class="primary" id="eventCta" href="${esc(t.external_url)}" target="_blank" rel="noopener">${esc(tr('Iscriviti presso il negozio ↗'))}</a>`
@@ -162,6 +163,7 @@ async function loadEvent() {
           ${!imported && aperto
             ? `<button class="secondary" id="qrOpen" type="button">${esc(tr('QR iscrizione'))}</button>` : ''}
         </div>
+        ${imported || !t.capacity ? '' : `<p class="event-seats"><b>${t.registered_players || 0}/${t.capacity}</b> ${esc(tr('Iscritti').toLowerCase())}</p>`}
       </div>
 
       ${t.status === 'completed' && !imported

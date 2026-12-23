@@ -151,6 +151,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   riempie dopo ha già il suo posto (`min-height`). Un font nuovo prende un nome nuovo.
 - Una tabella con pulsanti o molte colonne non scorre di lato: `people` (righe fino a 860px) o `slim`
   (fino a 640px), col titolo della colonna in `data-label`.
+- **Grafica**: un colore pieno per parte del sito (`data-suit` sul `<body>`), un torneo è sempre `eventTile`.
+  Fogli e regole in `docs/pubblico.md`, "La grafica". Il back-office sta in `office.css`.
 - Le tendine restano `<select>`: da aperte il fuoco è sull'`<option>`, si chiede con `closest('select')`.
 - **Regia**: le schede (`console-tables.js`) tengono la stessa altezza a risultato scritto, e a dito
   giù non si ridisegna: col risultato a un tocco, un tavolo che si sposta è un risultato sbagliato.

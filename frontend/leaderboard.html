@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="app.css" />
     <meta http-equiv="refresh" content="0; url=circuits.html" />
   </head>
-  <body>
+  <body data-suit="series">
     <header class="public-header">
       <a class="brand" href="index.html">
         <img src="/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" class="brand-logo" />
@@ -45,15 +45,14 @@
       </div>
     </header>
 
-    <main class="public-main" style="max-width:760px">
-      <section style="margin-top:32px">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <main class="public-main">
+        <div class="section-heading">
           <h1>Classifica stagionale</h1>
           <select id="seasonSelect" aria-label="Stagione"></select>
         </div>
         <p class="muted" id="seasonInfo"></p>
 
-        <div class="panel" style="margin-top:16px">
+        <div class="panel">
           <table class="data-table" style="width:100%">
             <thead>
               <tr><th>#</th><th>Giocatore</th><th>Punti</th><th>V-P-S</th><th>Tornei</th></tr>
@@ -63,7 +62,6 @@
             </tbody>
           </table>
         </div>
-      </section>
     </main>
 
     <footer class="public-footer">

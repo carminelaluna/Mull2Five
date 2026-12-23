@@ -12,7 +12,7 @@ function leaderboardTable(rows, threshold) {
   const body = rows.map((r) => {
     const qualified = threshold != null && r.points >= threshold;
     return `<tr>
-      <td>${r.position <= 3 ? ['🥇', '🥈', '🥉'][r.position - 1] : r.position}</td>
+      <td><span class="pos-badge${r.position === 1 ? ' first' : ''}">${r.position}</span></td>
       <td class="col-name">${esc(r.player_name)}
         ${qualified ? '<span class="col-sub dist-badge">Qualificato</span>' : ''}</td>
       <td><strong>${r.points}</strong></td>

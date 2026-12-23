@@ -12,37 +12,28 @@
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0d0d0f" />
     <style>
-      /* Pagina dedicata: solo il timer, a tutto schermo, leggibile da lontano. */
-      :root { --bg:#0d0d0f; --fg:#ffffff; --accent:#c6ff3d; --warn:#e0a23c; --over:#ef6a5e; }
+      /* Lo stesso carattere del sito: qui i fogli comuni non ci sono. */
+      @font-face { font-family:"Archivo"; src:url("/fonts/archivo-latin-wght-normal.woff2") format("woff2-variations"); font-weight:100 900; font-display:swap; }
+      /* Solo il tempo. Lo schermo intero dice come va anche a chi non legge i numeri:
+         lime, ambra negli ultimi cinque minuti, corallo nell'ultimo e dopo. */
+      :root { --suit:#c6ff3d; }
       * { margin:0; padding:0; box-sizing:border-box; }
-      html, body { height:100%; }
-      body {
-        background:var(--bg); color:var(--fg);
-        font-family:system-ui, Arial, sans-serif;
-        display:flex; flex-direction:column; align-items:center; justify-content:center;
-        height:100vh; overflow:hidden; cursor:none;
-      }
-      #label { font-size:clamp(18px,4vw,40px); color:var(--accent); letter-spacing:.1em;
-               text-transform:uppercase; margin-bottom:2vh; text-align:center; }
-      #clock {
-        font-size:clamp(80px,26vw,420px); font-weight:800; line-height:.9;
-        font-variant-numeric:tabular-nums; letter-spacing:.02em;
-      }
-      #clock.warning { color:var(--warn); }
-      #clock.over    { color:var(--over); animation:pulse 1s steps(2,end) infinite; }
-      @keyframes pulse { 50% { opacity:.35; } }
-      /* Nell'ultimo minuto il tempo batte una volta al secondo: si vede da lontano. */
-      #clock.last-minute { animation:beat 1s ease-in-out infinite; }
-      @keyframes beat { 50% { transform:scale(1.04); } }
-      @media (prefers-reduced-motion: reduce) { #clock.last-minute, #clock.over { animation:none; } }
-      #tablesLeft { font-size:clamp(18px,4vw,40px); margin-top:3vh; text-align:center; min-height:1.2em; }
-      #hint { position:fixed; bottom:12px; font-size:12px; color:#6b6456; }
+      body { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; overflow:hidden; background:var(--suit); color:#0d0d0f; font-family:"Archivo",system-ui,Arial,sans-serif; cursor:none; transition:background-color .6s; }
+      body:has(#clock.warning) { --suit:#e8a13c; }
+      body:has(#clock.last-minute, #clock.over) { --suit:#ef6a5e; }
+      :is(#label, #tablesLeft) { min-height:1.2em; padding:0 4vw; font-size:clamp(20px,3.6vw,64px); font-weight:700; letter-spacing:-.025em; text-align:center; }
+      #clock { font-size:clamp(90px,33vw,640px); font-weight:850; line-height:.88; letter-spacing:-.07em; font-variant-numeric:tabular-nums; }
+      #clock.idle { font-weight:300; }
+      #clock.over { animation:pulse 1s steps(2,end) infinite; }
+      @keyframes pulse { 50% { opacity:.45; } }
+      @media (prefers-reduced-motion: reduce) { #clock.over { animation:none; } body { transition:none; } }
+      #hint { position:fixed; bottom:12px; font-size:13px; font-weight:500; opacity:.7; }
     </style>
     <script type="module" src="js/lang.js"></script>
   </head>
   <body>
     <div id="label">Timer del turno</div>
-    <div id="clock">--:--</div>
+    <div id="clock" class="idle">--:--</div>
     <div id="tablesLeft"></div>
     <div id="hint"></div>
 
@@ -89,7 +80,7 @@
         } catch {}
       }
       function tick() {
-        if (!endsAt) { clock.textContent = '--:--'; clock.className = ''; return; }
+        if (!endsAt) { clock.textContent = '--:--'; clock.className = 'idle'; return; }
         paint((endsAt - Date.now()) / 1000);
       }
 

@@ -8,14 +8,11 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { gameLabel, loadGames } from './games.js';
 import { t as tr } from './i18n.js';
-import { dayText } from './when.js';
 import { morph } from './motion.js';
 import {
   DATE_RANGES, DISTANCES, EVENT_TYPES, FORMATS, RELS,
-  apiGet, askPosition, esc, feeNow, fmtMoney, savedPosition, seatsText, typeLabel,
-  updateAuthNav, placeLabel } from './catalog.js';
+  apiGet, askPosition, esc, eventTile, loadingTiles, savedPosition, typeLabel, updateAuthNav } from './catalog.js';
 import { monthKey, monthRange, renderMonth } from './month-grid.js';
-import { tournamentRef } from './tournament-link.js';
 
 const $ = (s) => document.querySelector(s);
 const SAVED_KEY = 'mull2five-saved-searches-v1';
@@ -247,12 +244,12 @@ function emptySuggestions(state) {
 
 function renderEmpty(body, state) {
   const suggestions = emptySuggestions(state);
-  body.innerHTML = `<tr><td colspan="5"><div class="empty-guide">
+  body.innerHTML = `<div class="empty-guide">
       <p class="empty-guide-title">${esc(tr('Nessun evento con questi filtri.'))}</p>
       <div class="empty-guide-actions">
         ${suggestions.map(([label], i) => `<button class="${i ? 'secondary' : 'primary'}" type="button" data-suggest="${i}">${esc(label)}</button>`).join('')}
         <a class="secondary" href="stores.html">${esc(tr('Guarda i negozi vicini'))}</a>
-      </div></div></td></tr>`;
+      </div></div>`;
   body.querySelectorAll('[data-suggest]').forEach((button) => button.addEventListener('click', () => {
     writeState(suggestions[+button.dataset.suggest][1]);
     run();
@@ -268,28 +265,7 @@ function renderRows(events, state) {
   }
   const start = (_page - 1) * PER_PAGE;
   const page = events.slice(start, start + PER_PAGE);
-  body.innerHTML = page.map((t) => `
-    <tr data-ref="${tournamentRef(t)}" data-vt="r-${esc(tournamentRef(t))}">
-      <td class="col-name">
-        <a class="row-link" href="event.html?id=${tournamentRef(t)}">${esc(t.name)}</a>
-        <span class="col-sub">
-          <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span>
-          <span class="type-badge type-${esc(t.event_type || 'other')}">${esc(typeLabel(t.event_type))}</span>
-          <span class="only-phone">${esc(t.format)}</span>
-          ${esc(t.rules_enforcement_level || '')}
-        </span>
-      </td>
-      <td class="col-when">${esc(dayText(t.starts_on))}<span class="col-sub">${esc(t.start_time || '')}</span></td>
-      <td class="col-format">${esc(t.format)}</td>
-      <td class="col-where">${t.is_online ? '<span class="online-badge">Online</span>' : esc(placeLabel(t) || t.organization_name || '—')}
-        ${t.distance_km != null ? `<span class="col-sub dist-badge">${t.distance_km} km</span>` : ''}</td>
-      <td class="col-fee">${feeNow(t) ? fmtMoney(feeNow(t)) : 'Gratis'}
-        <span class="col-sub">${esc(seatsText(t))}</span></td>
-    </tr>`).join('');
-  // Il nome è un link vero (tastiera, nuova scheda); il resto della riga fa lo stesso.
-  body.querySelectorAll('[data-ref]').forEach((row) => row.addEventListener('click', (event) => {
-    if (!event.target.closest('a')) location.href = `event.html?id=${row.dataset.ref}`;
-  }));
+  body.innerHTML = page.map((t) => eventTile(t)).join('');
 
   const pages = Math.ceil(events.length / PER_PAGE);
   $('#resultsPagination').innerHTML = pages <= 1 ? '' : `
@@ -345,9 +321,8 @@ async function run({ keepFocus = false } = {}) {
   const settle = !mese && !!body.querySelector('[data-vt]');
   if (settle) body.setAttribute('aria-busy', 'true');
   else if (!mese) {
-    // Righe finte finché arrivano i risultati: la tabella non cambia altezza di colpo.
-    body.innerHTML = Array.from({ length: 4 }, () => `<tr class="skeleton" aria-hidden="true"><td colspan="5">
-      <span class="skeleton-line wide"></span><span class="skeleton-line short"></span></td></tr>`).join('');
+    // Carte finte finché arrivano i risultati: l'elenco non cambia altezza di colpo.
+    loadingTiles(body, 6);
   }
   try {
     const events = await apiGet('/tournaments?' + q.toString());
@@ -368,7 +343,7 @@ async function run({ keepFocus = false } = {}) {
     if (mese) $('#calendarPanel').innerHTML = `<p class="muted">${text}</p>`;
     else {
       body.removeAttribute('aria-busy');
-      body.innerHTML = `<tr><td colspan="5" class="muted">${text}</td></tr>`;
+      body.innerHTML = `<p class="muted">${text}</p>`;
     }
   }
 }

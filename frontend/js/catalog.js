@@ -10,7 +10,7 @@ import { gameLabel } from './games.js';
 import { getLang, t as tr } from './i18n.js';
 import { TOKEN_KEY, askLogout, getSession, getToken, request, responseError } from './session.js';
 import { tournamentRef } from './tournament-link.js';
-import { dayText } from './when.js';
+import { dayText, daysTo } from './when.js';
 
 export const API = '/api';
 // La sessione la tiene session.js: qui si riespongono perché le pagine
@@ -216,39 +216,65 @@ export function seatsText(t) {
   return free === 1 ? tr('1 posto') : tr('{n} posti', { n: free });
 }
 
-export function eventTile(t) {
-  return `<a class="tile" href="event.html?id=${tournamentRef(t)}" data-vt="t-${esc(tournamentRef(t))}" data-dot="${esc(t.name)}">
-    <div class="tile-meta">
-      <span class="type-badge type-${esc(t.event_type || 'other')}">${esc(typeLabel(t.event_type))}</span>
-      <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span>
-      ${t.distance_km != null ? `<span class="dist-badge">${t.distance_km} km</span>` : ''}
-    </div>
-    <div class="tile-title">${esc(t.name)}</div>
-    <div class="tile-meta">
-      <span>${esc(dayText(t.starts_on))}${t.start_time ? ` · ${esc(t.start_time)}` : ''}</span>
-      <span>${esc(t.format)}</span>
-    </div>
-    <div class="tile-meta">${t.is_online ? '<span class="online-badge">Online</span>' : esc(placeLabel(t) || t.organization_name || '')}</div>
-    <div class="tile-foot">
-      <span>${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}</span>
-      <span style="color:var(--muted)">${esc(seatsText(t))}</span>
-    </div>
-  </a>`;
+/** Il giorno al posto della figura: il numero grande, accanto quando e a che ora. */
+function dayArt(t) {
+  if (!t.starts_on) return '<div class="tc-art"></div>';
+  const day = new Date(`${String(t.starts_on).slice(0, 10)}T00:00`);
+  const days = daysTo(t.starts_on);
+  const near = days === 0 || days === 1;
+  const month = day.toLocaleDateString(getLang(), { month: 'short', ...(days < 0 || days > 300 ? { year: 'numeric' } : {}) });
+  return `<div class="tc-art"><b>${day.getDate()}</b><span>
+      <span>${esc(near ? dayText(t.starts_on) : day.toLocaleDateString(getLang(), { weekday: 'short' }))}</span>
+      <span>${esc(month)}</span>${t.start_time ? `<span>${esc(String(t.start_time).slice(0, 5))}</span>` : ''}</span></div>`;
 }
 
+/** Il riquadro in basso a destra: gli iscritti sui posti; di un torneo concluso, quanti erano. */
+function seatsBox(t) {
+  if (t.source === 'wizards' || t.status === 'cancelled' || !t.capacity) return '';
+  const n = t.registered_players || 0;
+  if (t.status === 'completed') return `<span class="tc-pt" title="${esc(tr('{n} giocatori', { n }))}">${n}</span>`;
+  return `<span class="tc-pt" title="${esc(`${tr('Iscritti')}: ${tr('{n} su {m}', { n, m: t.capacity })}`)}">${n}/${t.capacity}</span>`;
+}
+
+/** Un torneo, uguale in home, ricerca, negozi, circuiti e storico. `note` prende il
+    posto di "8 posti", `action` è un pulsante in fondo (la home). */
+export function eventTile(t, { note = '', action = '' } = {}) {
+  const ref = tournamentRef(t);
+  const few = !note && t.status === 'published' && t.source !== 'wizards' && t.capacity - (t.registered_players || 0) <= 5;
+  const where = t.is_online ? tr('Online') : placeLabel(t) || t.organization_name || '';
+  const km = t.distance_km != null ? `, ${t.distance_km} km` : '';
+  return `<article class="tile type-${esc(t.event_type || 'other')}" data-vt="t-${esc(ref)}" data-dot="${esc(t.name)}">
+    <div class="tc-head"><h3 class="tile-title"><a class="row-link" href="event.html?id=${encodeURIComponent(ref)}">${esc(t.name)}</a></h3>
+      <span class="tc-cost">${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}</span></div>
+    ${dayArt(t)}
+    <div class="tc-type">${esc(t.format || '')} — ${esc(tr(typeLabel(t.event_type)))} <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span></div>
+    <div class="tc-text"><span><span>${esc(where + km)}</span>
+      <span${few ? ' class="few"' : ''}>${esc(note || seatsText(t))}</span></span>${seatsBox(t)}</div>
+    ${action ? `<div class="tc-act">${action}</div>` : ''}
+  </article>`;
+}
+
+/* Negozi e circuiti sono carte uguali, con un conto al posto del giorno. */
+function countTile({ href, vt, name, count, unit, type, text, box, cls = '' }) {
+  return `<article class="tile ${cls}"${vt ? ` data-vt="${esc(vt)}"` : ''} data-dot="${esc(name)}">
+    <div class="tc-head"><h3 class="tile-title"><a class="row-link" href="${esc(href)}">${esc(name)}</a></h3></div>
+    <div class="tc-art"><b>${esc(count)}</b><span>${esc(unit)}</span></div>
+    ${type ? `<div class="tc-type">${esc(type)}</div>` : ''}
+    <div class="tc-text"><span>${esc(text)}</span>${box ? `<span class="tc-pt">${esc(box)}</span>` : ''}</div>
+  </article>`;
+}
+
+/** Un conto e la sua parola staccati, dalle frasi che ci sono già ("{n} in programma"). */
+const unitOf = (text) => text.replace(/\d+\s*/, '');
+
 export function storeTile(o) {
-  return `<a class="tile" href="store.html?s=${encodeURIComponent(o.slug)}" data-vt="s-${esc(o.slug)}" data-dot="${esc(o.name)}">
-    <div class="tile-meta">
-      ${o.is_premium ? '<span class="type-badge type-rcq">Premium</span>' : ''}
-      ${o.distance_km != null ? `<span class="dist-badge">${o.distance_km} km</span>` : ''}
-    </div>
-    <div class="tile-title">${esc(o.name)}</div>
-    <div class="tile-meta">${esc(o.city || o.address || '')}</div>
-    <div class="tile-foot">
-      <span>${esc(tr('{n} in programma', { n: o.upcoming_count }))}</span>
-      <span style="color:var(--muted)">${esc(o.past_count === 1 ? tr('1 concluso') : tr('{n} conclusi', { n: o.past_count }))}</span>
-    </div>
-  </a>`;
+  return countTile({
+    href: `store.html?s=${encodeURIComponent(o.slug)}`, vt: `s-${o.slug}`, name: o.name,
+    count: o.upcoming_count, unit: unitOf(tr('{n} in programma', { n: o.upcoming_count })),
+    type: [o.city || o.address, o.is_premium ? 'Premium' : ''].filter(Boolean).join(' — '),
+    text: o.past_count === 1 ? tr('1 concluso') : tr('{n} conclusi', { n: o.past_count }),
+    box: o.distance_km != null ? `${o.distance_km} km` : '',
+  });
 }
 
 /** "1 tappa", "3 tappe": circuiti e manifestazioni lo dicono in quattro pagine. */
@@ -256,22 +282,13 @@ export const stagesText = (n) => (n === 1 ? tr('1 tappa') : tr('{n} tappe', { n 
 export const tournamentsText = (n) => (n === 1 ? tr('1 torneo') : tr('{n} tornei', { n }));
 
 export function seriesTile(s) {
-  const period = s.starts_on || s.ends_on
-    ? `${fmtDate(s.starts_on)} → ${fmtDate(s.ends_on)}`
-    : tr('Periodo non definito');
-  return `<a class="tile" href="series.html?c=${encodeURIComponent(s.slug)}" data-dot="${esc(s.name)}">
-    <div class="tile-meta">
-      <span class="type-badge ${s.is_active ? 'type-locals' : 'type-other'}">
-        ${s.is_active ? 'In corso' : 'Concluso'}
-      </span>
-    </div>
-    <div class="tile-title">${esc(s.name)}</div>
-    <div class="tile-meta">${esc(period)}</div>
-    <div class="tile-foot">
-      <span>${esc(stagesText(s.tournament_count))}</span>
-      ${s.qualification_threshold ? `<span style="color:var(--muted)">${esc(tr('Qualificazione a {n} pt', { n: s.qualification_threshold }))}</span>` : ''}
-    </div>
-  </a>`;
+  return countTile({
+    href: `series.html?c=${encodeURIComponent(s.slug)}`, name: s.name,
+    count: s.tournament_count, unit: unitOf(stagesText(s.tournament_count)),
+    type: s.starts_on || s.ends_on ? `${fmtDate(s.starts_on)} → ${fmtDate(s.ends_on)}` : tr('Periodo non definito'),
+    text: s.qualification_threshold ? tr('Qualificazione a {n} pt', { n: s.qualification_threshold }) : '',
+    box: s.is_active ? tr('In corso') : tr('Concluso'),
+  });
 }
 
 /** Messaggio di stato dentro un contenitore, con lo stesso tono ovunque. */

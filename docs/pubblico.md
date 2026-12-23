@@ -3,11 +3,30 @@
 Quello che vede chi non ha ancora un account, e quello che un giocatore usa
 tutti i giorni.
 
+## La grafica
+
+I colori sono quelli del marchio; cambia come si usano. Tre regole:
+
+- **Il colore è una superficie.** Ogni parte del sito ha il suo, pieno, dietro al titolo e
+  sulla voce accesa del menu: lime per giocare, verde acqua il metagame, ambra i circuiti,
+  verde i negozi, bianco le pagine di chi è entrato. Lo dice `data-suit` sul `<body>`. Sulla
+  piastra i ruoli dei colori si rovesciano (`--ink`, `--accent`…): i pezzi dentro non hanno
+  regole loro. Back-office e Regia non hanno piastra.
+- **Un torneo è una carta** (`eventTile` in `js/catalog.js`): nome e costo in alto, il giorno
+  al posto della figura, la riga del tipo, gli iscritti sui posti nel riquadro in basso a
+  destra. Il colore dice il tipo di evento. La pagina del torneo è la stessa carta, grande.
+  Negozi e circuiti usano la stessa carta con un conto al posto del giorno.
+- **Si separa col fondo, non coi bordi.**
+
+Da 1000 pixel in su il menu è una colonna a sinistra; sotto è in alto, sul telefono in fondo.
+I fogli: `styles.css` la base, `app.css` le schermate, `home.css` home e accesso,
+`office.css` back-office e Regia. `display.html` e `timer.html` hanno il loro: lo schermo
+del timer cambia tutto colore, lime, ambra negli ultimi cinque minuti, corallo nell'ultimo.
+
 ## Trovare un torneo
 
-- **Home** (rifatta il 21/12/2026) — una mano di
-  carte, una aperta e le altre chiuse di lato (sul telefono una sotto l'altra);
-  ognuna è una frase, e le parole sottolineate si cambiano. Ci stanno solo le cose
+- **Home** — parti a tutta larghezza, una sotto l'altra e tutte aperte, ognuna sul
+  suo colore; ognuna è una frase, e le parole sottolineate si cambiano. Ci stanno solo le cose
   per giocare e il metagame, e **cambia con chi guarda**:
   - **chi non è entrato** ha **Gioca** ("Voglio giocare a *Modern* *questa
     settimana* *vicino a me*", coi tornei dei prossimi tre mesi e "Iscriviti") e
@@ -23,22 +42,17 @@ tutti i giorni.
     riempito.
 
   Sotto, gli avvisi sul telefono (spariscono a chi li ha accesi su quel browser) e,
-  per chi non è entrato, l'invito ad aprire un account. Le carte sono in `js/hand.js`,
-  le frasi in `js/home-text.js`, lo stile in `home.css`. La carta si può chiedere
+  per chi non è entrato, l'invito ad aprire un account. L'ordine delle parti è in `js/hand.js`,
+  le frasi in `js/home-text.js`, lo stile in `home.css`. La parte si può chiedere
   dall'indirizzo: `index.html#carta-metagame`.
 - **Il movimento** (stesso ramo): cambiando pagina restano ferme intestazione e
-  barra in basso e il pallino della barra scivola sulla voce nuova; cambiando un
+  barra in basso e il fondo colorato della barra scivola sulla voce nuova; cambiando un
   filtro le schede scivolano al posto nuovo invece di ricaricarsi (`js/motion.js`).
   I menu si aprono di colpo, nitidi: **niente sfocature, niente testo ingrandito,
-  rimpicciolito o inclinato mentre si muove**. Il segno della voce scelta (chip,
-  schede del back-office) scivola da una all'altra; i caroselli della home hanno
-  le frecce col mouse e i puntini sul telefono; le file entrano una volta, quando
-  arrivano sullo schermo. Le finestre hanno entrata e uscita, e sul telefono sono
+  rimpicciolito o inclinato mentre si muove**.  Le finestre hanno entrata e uscita, e sul telefono sono
   fogli che salgono dal basso e si chiudono anche trascinandoli giù dalla
   maniglia. Le carte di una lista si sollevano sotto il mouse, e a iscrizione
-  riuscita partono cinque colori di scintille (`grazie.html`). Frecce, puntini e
-  segno che scivola li disegna il browser: dove non li conosce resta il sito di
-  prima. Le regole sono in fondo a `app.css`; "riduci movimento" spegne tutto.
+  riuscita partono cinque colori di scintille (`grazie.html`). Le regole sono in `styles.css`, sotto "Movimento"; "riduci movimento" spegne tutto.
 - **Eventi** (`events.html`) — la ricerca vera: nome, stato (in programma o
   conclusi), dove si gioca (ovunque, nei negozi, online), tipo di evento,
   formato, REL, periodo, distanza. Lo stato della ricerca sta nell'indirizzo:

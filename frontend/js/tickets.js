@@ -50,10 +50,10 @@ function scheda(t) {
   const stato = STATI[t.status] || STATI.open;
   const aperta = t.id === _aperta;
   return `<article class="panel" style="margin-bottom:12px">
-    <div class="tile-meta" style="justify-content:space-between;align-items:flex-start">
+    <div class="ticket-head">
       <div>
         <strong>${esc(t.subject)}</strong>
-        <div class="muted" style="font-size:.82rem">
+        <div class="muted">
           ${esc(t.tournament_name || tr('Segnalazione al sito'))} ·
           ${esc(tr('aperta da'))} ${esc(t.opened_by_name)} · ${esc(quando(t.created_at))}
         </div>

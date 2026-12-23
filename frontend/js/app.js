@@ -59,8 +59,6 @@ function drawMeta(format, names, top, days, lists) {
       <i style="--w:${Math.max(3, Math.round(100 * a.share / widest))}%"></i><span>${percent(a.share)}</span></li>`).join('');
   $('#metaNote').textContent = tr('Da {liste} liste degli ultimi {n} giorni', { liste: lists, n: days });
   $('#metaAll').href = `decklists.html?format=${encodeURIComponent(format)}`;
-  $('#metaFact').textContent = `${Math.round(top[0].share)}%`;
-  $('#metaFactText').textContent = top[0].archetype;
 }
 
 function noMeta() {
@@ -92,9 +90,7 @@ async function loadCircuits() {
         <i style="--w:${Math.max(3, Math.round(100 * row.points / top))}%"></i><span>${row.points}</span></li>`;
     }).join('');
     $('#circuitAll').href = `series.html?c=${encodeURIComponent(c.slug)}`;
-    $('#circuitFact').textContent = tr('{n}º', { n: c.position });
-    $('#circuitFactText').textContent = c.name;
-  };
+      };
   $('#circuitSay').addEventListener('change', (e) => { show(e.target.value); $('#circuitPick').focus(); });
   show(circuits[0].slug);
   return true;
@@ -176,17 +172,13 @@ onReady(async () => {
   loadPlay(registrations);
   loadMeta().catch(noMeta);
 
-  hand.suggest(session ? 'torneo' : 'gioca');
-  hand.suggest(wanted);
+  if (wanted) hand.show(wanted);
 
   if (!session) return;
-  // La posizione nei circuiti arriva dopo: la carta si aggiunge alla mano, chiusa.
+  // La posizione nei circuiti arriva dopo: la parte si aggiunge sotto.
   loadCircuits().then((any) => {
     $('#circuiti').hidden = !any;
-    hand.measure();
-    if (wanted === 'circuiti') hand.suggest(wanted);
+    if (wanted === 'circuiti') hand.show(wanted);
   }).catch(() => {});
-  if (await loadMine(await registrations)) {
-    $('#homeTitle').innerHTML = sentence(tr('Ecco {cosa}'), { cosa: strong(tr('i tuoi tornei')) });
-  } else if (!wanted) hand.suggest('gioca');
+  if (!await loadMine(await registrations)) hand.first('gioca');
 });

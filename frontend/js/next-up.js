@@ -8,7 +8,7 @@
  * torneo la carta dice il tavolo, l'avversario e quanto manca alla fine del turno.
  */
 import { apiGet, esc, feeNow, fmtMoney } from './catalog.js';
-import { dayText, daysTo, sentence, strong, whenText, whereText } from './home-text.js';
+import { dayText, sentence, strong, whenText, whereText } from './home-text.js';
 import { t as tr } from './i18n.js';
 import { tournamentRef } from './tournament-link.js';
 
@@ -93,14 +93,12 @@ function renderStep(step, number) {
 const $ = (s) => document.querySelector(s);
 const REFRESH = 30000;      // il turno nuovo, senza ricaricare la pagina
 
-function show({ say, body, note = '', action, fact, factText }) {
+function show({ say, body, note = '', action }) {
   $('#mineSay').innerHTML = say;
   $('#mineBody').innerHTML = body;
   $('#mineNote').textContent = note;
   $('#mineAction').textContent = action.label;
   $('#mineAction').href = action.href;
-  $('#mineFact').textContent = fact;
-  $('#mineFactText').textContent = factText;
 }
 
 /** Il proprio tavolo nell'ultimo turno: numero, avversario, e a che punto è il risultato. */
@@ -139,7 +137,7 @@ function showLive(t, mine) {
           : sentence(tr('Nel turno {n} {riposi}'), { n: esc(mine.round), riposi: strong(tr('riposi')) }),
       body: `<p class="lead">${esc(mine && !mine.done
         ? tr('Siete dispari: per te vale come una vittoria.') : tr('Quando esce il prossimo tavolo lo trovi qui.'))}</p>`,
-      note: t.name, action: goOn, fact: mine ? mine.round : '…', factText: tr('turno in corso'),
+      note: t.name, action: goOn,
     });
     return;
   }
@@ -152,13 +150,11 @@ function showLive(t, mine) {
       </dl></div>`,
     note: t.name,
     action: { ...goOn, label: mine.toConfirm ? tr('Conferma il risultato') : mine.sent ? goOn.label : tr('Segna il risultato') },
-    fact: mine.table, factText: tr('il tuo tavolo'),
   });
 }
 
 function showNext(rows) {
   const { tournament: t, registration: r } = rows[0];
-  const days = daysTo(t.starts_on);
   const where = whereText(t);
   const later = rows.slice(1, 3).map(({ tournament: o }) => `<li><a href="event.html?id=${encodeURIComponent(tournamentRef(o))}">
       <span>${esc(dayText(o.starts_on))}</span>${esc(o.name)}</a></li>`).join('');
@@ -168,8 +164,6 @@ function showNext(rows) {
       <ol class="next-up-steps">${steps(t, r).map((step, i) => renderStep(step, i + 1)).join('')}</ol>
       ${later ? `<p class="also">${esc(tr('Poi'))}</p><ul class="mine-later">${later}</ul>` : ''}`,
     action: { label: tr('Apri il torneo'), href: `event.html?id=${encodeURIComponent(tournamentRef(t))}` },
-    fact: days > 0 ? days : tr('oggi'),
-    factText: days > 1 ? tr('giorni al torneo') : days === 1 ? tr('giorno al torneo') : tr('si gioca'),
   });
 }
 
@@ -178,7 +172,6 @@ function showNothing() {
     say: sentence(tr('Non sei iscritto a {cosa}'), { cosa: strong(tr('nessun torneo')) }),
     body: `<p class="lead">${esc(tr('Quando ti iscrivi, qui trovi il giorno, cosa manca e il tuo tavolo.'))}</p>`,
     action: { label: tr('Tutte le mie iscrizioni'), href: 'my-registrations.html' },
-    fact: 0, factText: tr('iscrizioni'),
   });
 }
 
