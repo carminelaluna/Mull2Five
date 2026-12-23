@@ -2103,5 +2103,17 @@
   "contestato": "disputed",
   "Turno {n} di {tot}": "Round {n} of {tot}",
   "Tutti i tavoli hanno un risultato.": "Every table has a result.",
-  "Si può solo finché nessun tavolo ha un risultato": "Only possible until a table has a result"
+  "Si può solo finché nessun tavolo ha un risultato": "Only possible until a table has a result",
+  "Un giocatore": "One player",
+  "Un gruppo, dai tag": "A group, by tag",
+  "Iscrivi {n}": "Register {n}",
+  "Chi porta almeno uno di questi tag": "Players with at least one of these tags",
+  "Nessun giocatore porta questi tag.": "No player has these tags.",
+  "Seleziona tutti ({n})": "Select all ({n})",
+  "Aveva annullato: premi «Reintegra» nell'elenco": "Had cancelled: press “Reinstate” in the list",
+  "Tag non caricati: {motivo}": "Tags not loaded: {motivo}",
+  "Iscritto 1 giocatore.": "1 player registered.",
+  "Iscritti {n} giocatori.": "{n} players registered.",
+  "In lista d'attesa: {n}.": "On the waitlist: {n}.",
+  "Saltati: {n}.": "Skipped: {n}."
 }

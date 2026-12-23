@@ -1,0 +1,89 @@
+/**
+ * organizer-desk.test.js — Al banco si iscrive una persona, o un gruppo scelto dai tag.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const apiFetch = vi.hoisted(() => vi.fn());
+vi.mock('../js/organizer-common.js', () => ({
+  apiFetch, loadTournaments: vi.fn(), $: (selector) => document.querySelector(selector),
+}));
+
+import { openDeskDialog } from '../js/organizer-desk.js';
+
+const TAGS = [{ id: 1, name: 'Habitué', color: '#fff', player_count: 2 }, { id: 2, name: 'Nuovi', color: '#fff', player_count: 1 }];
+const person = (id, name, blocked = '') => ({ id, display_name: name, is_guest: false, tags: [TAGS[0]], blocked });
+const PEOPLE = [person(7, 'Ada'), person(8, 'Bruno', 'already'), person(9, 'Carla')];
+const $ = (selector) => document.querySelector(selector);
+const tick = (selector) => { $(selector).click(); };
+const settle = () => new Promise((resolve) => { setTimeout(resolve); });
+
+async function open({ tags = async () => TAGS, people = async () => PEOPLE, fee = 500 } = {}) {
+  const posts = [];
+  apiFetch.mockImplementation(async (path, options) => {
+    if (path === '/tags') return tags();
+    if (!options) return people(path);
+    posts.push([path, JSON.parse(options.body)]);
+    return { added: 1, waitlisted: 1, skipped: 0 };
+  });
+  const onDone = vi.fn();
+  openDeskDialog({ id: 3, entry_fee_cents: fee }, onDone);
+  await settle();
+  return { posts, onDone };
+}
+
+beforeEach(() => {
+  apiFetch.mockReset();
+  document.body.innerHTML = '<dialog id="boDialog"></dialog>';
+  const dialog = $('#boDialog');
+  dialog.showModal = vi.fn();
+  dialog.close = vi.fn();
+});
+
+describe('iscrivere al banco', () => {
+  it('coi tag si spunta chi c\'è, e chi è già dentro no', async () => {
+    const { posts, onDone } = await open();
+    tick('[data-mode="tags"]');
+    expect($('#wSubmit').disabled).toBe(true);
+    tick('[data-tags] input[value="1"]');
+    tick('[data-tags] input[value="2"]');
+    await settle();
+    expect(apiFetch.mock.lastCall[0]).toBe('/tournaments/3/desk-players?tag_ids=1&tag_ids=2');
+    expect($('[data-player="8"]').disabled).toBe(true);
+    expect($('.desk-people').textContent).toContain('Già iscritto');
+
+    tick('[data-all]');
+    expect($('#wSubmit').textContent).toBe('Iscrivi 2');
+    tick('[data-player="7"]');
+    expect($('#wSubmit').textContent).toBe('Iscrivi 1');
+    expect($('[data-all]').indeterminate).toBe(true);
+    tick('[data-player="7"]');
+    tick('#wSubmit');
+    await settle();
+    // "Pagati" si sceglie: di partenza è spento.
+    expect(posts).toEqual([['/tournaments/3/desk-players', { tag_ids: [1, 2], user_ids: [7, 9], mark_paid: false }]]);
+    expect(onDone).toHaveBeenCalled();
+  });
+
+  it('cambiando tag resta spuntato chi c\'è ancora', async () => {
+    await open({ people: async (path) => (path.endsWith('tag_ids=1&tag_ids=2') ? PEOPLE : [PEOPLE[2]]) });
+    tick('[data-mode="tags"]');
+    tick('[data-tags] input[value="1"]');
+    tick('[data-tags] input[value="2"]');
+    await settle();
+    tick('[data-all]');
+    tick('[data-tags] input[value="1"]');
+    await settle();
+    expect($('#wSubmit').textContent).toBe('Iscrivi 1');
+  });
+
+  it('senza tag, o senza negozio, resta il modulo di sempre', async () => {
+    for (const tags of [async () => [], async () => { throw Object.assign(new Error('no'), { status: 403 }); }]) {
+      const { posts } = await open({ tags });
+      expect($('#wMode').hidden).toBe(true);
+      $('#wName').value = 'Dino';
+      tick('#wSubmit');
+      await settle();
+      expect(posts).toEqual([['/tournaments/3/walk-in', { email: null, display_name: 'Dino', wizards_account: '', mark_paid: true }]]);
+    }
+  });
+});

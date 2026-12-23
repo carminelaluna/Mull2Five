@@ -75,6 +75,19 @@ def staff_role(tournament_id: int, user_id: int, db: Session) -> str | None:
     return max(found, key=lambda r: _STAFF_RANK.get(r, 0)) if found else None
 
 
+def judges_among(user_ids: list[int], tournament: Tournament, db: Session) -> set[int]:
+    """Chi fra questi arbitra il torneo, con la stessa regola di `staff_role`."""
+    rows = list(db.execute(select(TournamentStaff.user_id, TournamentStaff.role).where(
+        TournamentStaff.tournament_id == tournament.id, TournamentStaff.user_id.in_(user_ids))))
+    if tournament.event_id:
+        rows += db.execute(select(EventStaff.user_id, EventStaff.role).where(
+            EventStaff.event_id == tournament.event_id, EventStaff.user_id.in_(user_ids)))
+    highest: dict[int, StaffRole] = {}
+    for user_id, role in rows:
+        highest[user_id] = max(highest.get(user_id, role), role, key=lambda r: _STAFF_RANK.get(r, 0))
+    return {user_id for user_id, role in highest.items() if role in JUDGES}
+
+
 def is_tournament_staff(tournament_id: int, user_id: int, db: Session) -> bool:
     return staff_role(tournament_id, user_id, db) is not None
 

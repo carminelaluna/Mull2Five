@@ -1,8 +1,9 @@
 """
 Router tag giocatore — etichette che il negozio applica ai propri clienti.
 
-Servono a due cose: filtrare gli iscritti in back-office ("chi sono i nuovi?")
-e mandare annunci mirati a un sottoinsieme invece che a tutti. Il tag vive dentro
+Servono a tre cose: filtrare gli iscritti in back-office ("chi sono i nuovi?"),
+mandare annunci mirati a un sottoinsieme invece che a tutti, e iscrivere al banco
+un gruppo di clienti in una volta. Il tag vive dentro
 il negozio che l'ha creato e lo vede solo il suo staff: lo stesso utente può essere
 "Habitué" da un negozio e sconosciuto da un altro. Chi non fa parte di un negozio
 non ne ha: il negozio di default è di tutti, e i suoi tag lo sarebbero pure.
@@ -59,6 +60,18 @@ def _load_tag(tag_id: int, organizer: User, db: Session) -> PlayerTag:
     if not tag or tag.organization_id != store_id:
         raise HTTPException(status_code=404, detail="Tag non trovato")
     return tag
+
+
+def own_tags(tag_ids: list[int], organizer: User, db: Session) -> list[PlayerTag]:
+    """I tag scelti, se sono tutti del proprio negozio: quelli di un altro sono suoi
+    clienti, non nostri. Chi un negozio non ce l'ha non ne ha di suoi."""
+    store_id = tag_store_id(organizer, db)
+    tags = list(db.scalars(
+        select(PlayerTag).where(PlayerTag.id.in_(tag_ids), PlayerTag.organization_id == store_id)
+    )) if store_id else []
+    if len(tags) != len(set(tag_ids)):
+        raise HTTPException(status_code=404, detail="Tag non trovato")
+    return tags
 
 
 def _check_name_free(org_id: int, name: str, db: Session, except_id: int | None = None) -> None:

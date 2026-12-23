@@ -14,7 +14,6 @@ from backend.app.db import get_db
 from backend.app.models import (
     Announcement,
     AnnouncementRecipient,
-    PlayerTag,
     PlayerTagAssignment,
     Registration,
     Tournament,
@@ -46,7 +45,7 @@ def resolve_audience(
     Con dei tag e chi ne porta almeno uno — un'unione, non un'intersezione: "Nuovi"
     e "Commander" insieme vogliono dire entrambi i gruppi, non chi sta in tutti e due.
     """
-    from backend.app.routers.tags import tag_store_id
+    from backend.app.routers.tags import own_tags
 
     base = (
         select(User)
@@ -57,15 +56,7 @@ def resolve_audience(
     if not tag_ids:
         return list(db.scalars(base).all()), ""
 
-    # I tag di un altro negozio non si possono usare: sono suoi clienti, non nostri.
-    # Chi un negozio non ce l'ha non ne ha di suoi.
-    store_id = tag_store_id(organizer, db)
-    tags = db.scalars(
-        select(PlayerTag).where(PlayerTag.id.in_(tag_ids), PlayerTag.organization_id == store_id)
-    ).all() if store_id else []
-    if len(tags) != len(set(tag_ids)):
-        raise HTTPException(status_code=404, detail="Tag non trovato")
-
+    tags = own_tags(tag_ids, organizer, db)
     recipients = db.scalars(
         base.join(PlayerTagAssignment, PlayerTagAssignment.user_id == User.id)
         .where(PlayerTagAssignment.tag_id.in_([tag.id for tag in tags]))

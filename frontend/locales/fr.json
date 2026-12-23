@@ -2109,5 +2109,17 @@
   "contestato": "contestée",
   "Turno {n} di {tot}": "Tour {n} sur {tot}",
   "Tutti i tavoli hanno un risultato.": "Toutes les tables ont un résultat.",
-  "Si può solo finché nessun tavolo ha un risultato": "Possible seulement tant qu'aucune table n'a de résultat"
+  "Si può solo finché nessun tavolo ha un risultato": "Possible seulement tant qu'aucune table n'a de résultat",
+  "Un giocatore": "Un joueur",
+  "Un gruppo, dai tag": "Un groupe, par tags",
+  "Iscrivi {n}": "Inscrire {n}",
+  "Chi porta almeno uno di questi tag": "Ceux qui ont au moins un de ces tags",
+  "Nessun giocatore porta questi tag.": "Aucun joueur n'a ces tags.",
+  "Seleziona tutti ({n})": "Tout sélectionner ({n})",
+  "Aveva annullato: premi «Reintegra» nell'elenco": "Avait annulé : appuie sur « Réintégrer » dans la liste",
+  "Tag non caricati: {motivo}": "Tags non chargés : {motivo}",
+  "Iscritto 1 giocatore.": "1 joueur inscrit.",
+  "Iscritti {n} giocatori.": "{n} joueurs inscrits.",
+  "In lista d'attesa: {n}.": "Sur liste d'attente : {n}.",
+  "Saltati: {n}.": "Ignorés : {n}."
 }

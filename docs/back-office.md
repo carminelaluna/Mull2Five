@@ -270,7 +270,14 @@ lo porta dà il nome, non l'email.
    non chi sta in tutti e due. Senza tag l'annuncio va a tutti gli iscritti,
    che è il caso normale.
 
-Prima di inviare il modulo ti dice **quanti destinatari** sono.
+3. **Iscrivere un gruppo al banco.** In "Iscrivi al banco" c'è **Un gruppo, dai
+   tag**: scegli uno o più tag, vedi chi ne porta almeno uno, spunti chi è
+   presente (o tutti) e li iscrivi insieme. Chi è già iscritto, ha annullato, è
+   sospeso o arbitra il torneo si vede ma non si spunta. Oltre i posti si va in
+   lista d'attesa. Con "Segna tutti come pagati al banco" la quota risulta
+   incassata per tutto il gruppo: di partenza è spento.
+
+Prima di inviare un annuncio il modulo ti dice **quanti destinatari** sono.
 
 Un dettaglio che conta: la platea si fissa **al momento dell'invio**. Se dopo
 togli un tag a qualcuno, o cancelli il tag, chi ha già ricevuto l'annuncio

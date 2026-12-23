@@ -73,6 +73,13 @@
 .tag-picker legend { padding: 0; color: var(--muted); font-size: .92rem; font-weight: 600; }
 .tag-picker-list { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
 .tag-picker-list .bo-check:has(input:disabled) { opacity: .45; }
+.desk-group { display: grid; gap: 14px; }
+.desk-people { max-height: clamp(150px, 92dvh - 450px, 46vh); margin-top: 8px; overflow: auto; border-top: 1px solid var(--line); }
+.desk-person { align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.desk-person > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; overflow-wrap: anywhere; }
+.desk-person .player-tag { margin: 0; }
+.desk-person small { flex-basis: 100%; }
+.desk-person:has(input:disabled) { color: var(--muted); }
 .ann-row { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; }
 .ann-row + .ann-row { border-top: 1px solid var(--line); }
 .a-email { grid-column: 1 / -1; display: grid; align-content: start; gap: 4px; }

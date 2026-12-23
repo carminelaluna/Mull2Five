@@ -2112,5 +2112,17 @@
   "contestato": "strittig",
   "Turno {n} di {tot}": "Runde {n} von {tot}",
   "Tutti i tavoli hanno un risultato.": "Alle Tische haben ein Ergebnis.",
-  "Si può solo finché nessun tavolo ha un risultato": "Nur möglich, solange kein Tisch ein Ergebnis hat"
+  "Si può solo finché nessun tavolo ha un risultato": "Nur möglich, solange kein Tisch ein Ergebnis hat",
+  "Un giocatore": "Ein Spieler",
+  "Un gruppo, dai tag": "Eine Gruppe, nach Tags",
+  "Iscrivi {n}": "{n} anmelden",
+  "Chi porta almeno uno di questi tag": "Wer mindestens einen dieser Tags hat",
+  "Nessun giocatore porta questi tag.": "Kein Spieler hat diese Tags.",
+  "Seleziona tutti ({n})": "Alle auswählen ({n})",
+  "Aveva annullato: premi «Reintegra» nell'elenco": "Hatte storniert: tippe in der Liste auf „Wieder aufnehmen“",
+  "Tag non caricati: {motivo}": "Tags nicht geladen: {motivo}",
+  "Iscritto 1 giocatore.": "1 Spieler angemeldet.",
+  "Iscritti {n} giocatori.": "{n} Spieler angemeldet.",
+  "In lista d'attesa: {n}.": "Auf der Warteliste: {n}.",
+  "Saltati: {n}.": "Übersprungen: {n}."
 }

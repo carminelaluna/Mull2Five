@@ -7,7 +7,8 @@
  *
  * Le azioni che richiedono spazio (iscrizione al banco, lista, penalità) stanno in
  * modali: così la tabella resta leggibile anche con sessanta iscritti. Squadre e
- * pod stanno in organizer-teams.js, l'import da file in organizer-import.js.
+ * pod stanno in organizer-teams.js, il banco in organizer-desk.js, l'import da file
+ * in organizer-import.js.
  */
 import { toast } from './catalog.js';
 import { renderDeck } from './deck-view.js';
@@ -20,6 +21,7 @@ import {
   registrationOnly, render, renderWarnings, startDraw, tabScreen,
 } from './organizer-common.js';
 import { openSuspendDialog } from './organizer-community.js';
+import { openDeskDialog } from './organizer-desk.js';
 import { openImportDialog } from './organizer-import.js';
 import { renderPods, renderTeams, SEAT_LETTER } from './organizer-teams.js';
 import { withRenamed } from './saved-decks.js';
@@ -294,7 +296,7 @@ function drawGiocatori(t) {
     <div id="podsBox"></div>`;
 
   bindBulkActions(t);
-  $('#gWalkIn')?.addEventListener('click', () => openWalkInDialog(t.id));
+  $('#gWalkIn')?.addEventListener('click', () => openDeskDialog(t, render));
   renderTeams(t, _players, renderGiocatori);
   renderPods(t, renderGiocatori);
   $('#gCsv').addEventListener('click', () => downloadPlayersCsv(t));
@@ -391,42 +393,6 @@ async function setFixedTable(t, reg) {
 }
 
 /* ── Modali ──────────────────────────────────────────── */
-
-function openWalkInDialog(tid) {
-  const dlg = $('#boDialog');
-  dlg.innerHTML = `
-    <form method="dialog" class="modal">
-      <header><div><span class="eyebrow">Iscrizione</span><h2>${esc(tr('Iscrivi al banco'))}</h2></div>
-        <button class="icon-button" value="cancel" formnovalidate>&times;</button></header>
-      <div class="bo-grid">
-        <label>Email <small class="muted">${esc(tr('(vuota: ospite senza account)'))}</small><input id="wEmail" type="email" placeholder="player@email.com" /></label>
-        <label>Nome<input id="wName" required placeholder="Mario Rossi" /></label>
-        <label>Wizards<input id="wWiz" placeholder="##########" /></label>
-        <label class="bo-check"><input id="wPaid" type="checkbox" checked /> Pagato (contanti)</label>
-      </div>
-      <menu>
-        <button class="secondary" value="cancel" formnovalidate>${esc(tr('Annulla'))}</button>
-        <button class="primary" id="wSubmit" type="button">${esc(tr('Iscrivi'))}</button>
-      </menu>
-    </form>`;
-  dlg.showModal();
-  $('#wSubmit').addEventListener('click', async () => {
-    const body = {
-      email: $('#wEmail').value.trim() || null,
-      display_name: $('#wName').value.trim(),
-      wizards_account: $('#wWiz').value.trim(),
-      mark_paid: $('#wPaid').checked,
-    };
-    if (!body.display_name) { toast(tr('Il nome è obbligatorio.')); return; }
-    try {
-      await apiFetch(`/tournaments/${tid}/walk-in`, { method: 'POST', body: JSON.stringify(body) });
-      dlg.close();
-      toast('Iscritto.');
-      await loadTournaments();   // aggiorna il conteggio sulla briciola
-      renderGiocatori();
-    } catch (err) { toast('Errore: ' + err.message); }
-  });
-}
 
 async function openDeckViewDialog(reg, t) {
   const body = $('#deckViewBody');

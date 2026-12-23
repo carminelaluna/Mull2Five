@@ -796,6 +796,25 @@ class TagAssignIn(BaseModel):
     user_ids: list[int] = Field(min_length=1, max_length=500)
 
 
+class DeskPlayerOut(TaggedPlayerOut):
+    """Un cliente del negozio che si può iscrivere al banco, o perché non si può."""
+    is_guest: bool = False
+    tags: list[PlayerTagOut] = []
+    blocked: Literal["", "already", "withdrawn", "suspended", "judge"] = ""
+
+
+class DeskPlayersIn(TagAssignIn):
+    """Chi iscrivere fra quelli che portano almeno uno di questi tag."""
+    tag_ids: list[int] = Field(min_length=1, max_length=50)
+    mark_paid: bool = False
+
+
+class DeskPlayersOut(BaseModel):
+    added: int
+    waitlisted: int
+    skipped: int
+
+
 class LeaderboardRowOut(BaseModel):
     position: int
     player_name: str

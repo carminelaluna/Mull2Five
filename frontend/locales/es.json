@@ -2106,5 +2106,17 @@
   "contestato": "en disputa",
   "Turno {n} di {tot}": "Ronda {n} de {tot}",
   "Tutti i tavoli hanno un risultato.": "Todas las mesas tienen un resultado.",
-  "Si può solo finché nessun tavolo ha un risultato": "Solo se puede mientras ninguna mesa tenga resultado"
+  "Si può solo finché nessun tavolo ha un risultato": "Solo se puede mientras ninguna mesa tenga resultado",
+  "Un giocatore": "Un jugador",
+  "Un gruppo, dai tag": "Un grupo, por etiquetas",
+  "Iscrivi {n}": "Inscribir a {n}",
+  "Chi porta almeno uno di questi tag": "Quien tiene al menos una de estas etiquetas",
+  "Nessun giocatore porta questi tag.": "Ningún jugador tiene estas etiquetas.",
+  "Seleziona tutti ({n})": "Seleccionar todos ({n})",
+  "Aveva annullato: premi «Reintegra» nell'elenco": "Había cancelado: pulsa «Readmitir» en la lista",
+  "Tag non caricati: {motivo}": "Etiquetas no cargadas: {motivo}",
+  "Iscritto 1 giocatore.": "1 jugador inscrito.",
+  "Iscritti {n} giocatori.": "{n} jugadores inscritos.",
+  "In lista d'attesa: {n}.": "En lista de espera: {n}.",
+  "Saltati: {n}.": "Omitidos: {n}."
 }

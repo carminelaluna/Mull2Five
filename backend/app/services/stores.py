@@ -161,14 +161,25 @@ def active_suspension(user_id: int, organization_id: int | None, db: Session) ->
     """La sospensione che oggi tiene il giocatore fuori dagli eventi del negozio."""
     if organization_id is None:
         return None
-    today = local_today()
     return db.scalar(
-        select(Suspension).where(
-            Suspension.organization_id == organization_id,
-            Suspension.user_id == user_id,
-            Suspension.lifted_at.is_(None),
-            or_(Suspension.ends_on.is_(None), Suspension.ends_on >= today),
-        )
+        select(Suspension).where(Suspension.user_id == user_id, _suspended_today(organization_id))
+    )
+
+
+def suspended_among(user_ids: list[int], organization_id: int | None, db: Session) -> set[int]:
+    """Lo stesso per tanti insieme, in una query sola."""
+    if organization_id is None:
+        return set()
+    return set(db.scalars(
+        select(Suspension.user_id).where(Suspension.user_id.in_(user_ids), _suspended_today(organization_id))
+    ))
+
+
+def _suspended_today(organization_id: int) -> ColumnElement[bool]:
+    return and_(
+        Suspension.organization_id == organization_id,
+        Suspension.lifted_at.is_(None),
+        or_(Suspension.ends_on.is_(None), Suspension.ends_on >= local_today()),
     )
 
 

@@ -1,10 +1,11 @@
 """
-tournament_desk.py — Il banco: chi si iscrive sul posto, l'elenco importato da file, le quote incassate.
+tournament_desk.py — Il banco: chi si iscrive sul posto, da solo o in gruppo coi tag, l'elenco
+importato da file, le quote incassate.
 """
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.app.core.cache import cache_invalidate
@@ -15,13 +16,18 @@ from backend.app.db import get_db
 from backend.app.models import (
     Payment,
     PaymentStatus,
+    PlayerTagAssignment,
     Registration,
     Tournament,
     TournamentStatus,
     User,
     UserRole,
 )
+from backend.app.routers.tags import own_tags, tag_store_id, tags_for_users
 from backend.app.schemas import (
+    DeskPlayerOut,
+    DeskPlayersIn,
+    DeskPlayersOut,
     ImportIn,
     ImportOut,
     ImportRowOut,
@@ -47,10 +53,11 @@ from backend.app.services.registrations import (
     taken_seats,
 )
 from backend.app.services.signup_checks import check_not_suspended, save_answers, validate_answers
-from backend.app.services.stores import active_suspension
+from backend.app.services.stores import active_suspension, suspended_among
 from backend.app.services.tournament_access import (
     JUDGES,
     ensure_not_judge,
+    judges_among,
     load_owned_tournament,
     load_registration_for_tournament,
     staff_role,
@@ -141,6 +148,27 @@ def _invite_to_set_a_password(player: User, tournament: Tournament) -> None:
     )
 
 
+def _open_at_desk(tournament_id: int, organizer: User, db: Session) -> Tournament:
+    tournament = load_owned_tournament(tournament_id, organizer, db)
+    if tournament.status in {TournamentStatus.COMPLETED, TournamentStatus.CANCELLED}:
+        raise HTTPException(status_code=409, detail="Un torneo chiuso non accetta iscrizioni")
+    return tournament
+
+
+def _enrol(player: User, tournament: Tournament, db: Session, *,
+           waitlisted: bool, paid: bool, wizards_account: str = "") -> Registration:
+    """L'iscrizione fatta dal banco. Chi va in lista d'attesa non ha ancora niente da pagare."""
+    registration = Registration(tournament_id=tournament.id, player_id=player.id,
+                                wizards_account=wizards_account, waitlisted=waitlisted)
+    db.add(registration)
+    db.flush()
+    if paid and not waitlisted:
+        db.add(Payment(registration_id=registration.id, provider="cash", status=PaymentStatus.PAID,
+                       amount_cents=amount_due(registration, tournament), currency=tournament.currency,
+                       paid_at=datetime.now(UTC)))
+    return registration
+
+
 @router.post("/{tournament_id}/walk-in", response_model=OrganizerRegistrationOut, status_code=201)
 def add_walk_in(
     tournament_id: int,
@@ -150,9 +178,7 @@ def add_walk_in(
 ) -> OrganizerRegistrationOut:
     """Iscrive al banco un giocatore presente. Crea l'account se non esiste
     (il giocatore potrà poi impostare la password via 'password dimenticata')."""
-    tournament = load_owned_tournament(tournament_id, organizer, db)
-    if tournament.status in {TournamentStatus.COMPLETED, TournamentStatus.CANCELLED}:
-        raise HTTPException(status_code=409, detail="Un torneo chiuso non accetta iscrizioni")
+    tournament = _open_at_desk(tournament_id, organizer, db)
     email = payload.email.lower() if payload.email else None
     player = db.scalar(select(User).where(User.email == email)) if email else None
     if not player:
@@ -195,24 +221,9 @@ def add_walk_in(
     answers = validate_answers(tournament.id, payload.answers, db, enforce_required=False)
     lock_seats(tournament_id, db)
     is_full = taken_seats(tournament_id, db) >= tournament.capacity
-    registration = Registration(
-        tournament_id=tournament_id,
-        player_id=player.id,
-        wizards_account=payload.wizards_account,
-        waitlisted=is_full,
-    )
-    db.add(registration)
-    db.flush()
+    registration = _enrol(player, tournament, db, waitlisted=is_full, paid=payload.mark_paid,
+                          wizards_account=payload.wizards_account)
     save_answers(registration.id, answers, db)
-    if payload.mark_paid and not is_full:
-        db.add(Payment(
-            registration_id=registration.id,
-            provider="cash",
-            status=PaymentStatus.PAID,
-            amount_cents=amount_due(registration, tournament),
-            currency=tournament.currency,
-            paid_at=datetime.now(UTC),
-        ))
     db.commit()
     cache_invalidate(f"registrations:{tournament_id}")
     cache_invalidate("tournaments:")
@@ -221,6 +232,81 @@ def add_walk_in(
     return organizer_registration_out(
         load_registration_for_tournament(tournament_id, registration.id, db)
     )
+
+
+# ── Un gruppo per volta, scelto dai tag ───────────────────────
+
+
+def _tagged(tag_ids: list[int], organizer: User, db: Session) -> list[User]:
+    """Chi porta almeno uno di questi tag del negozio, come per gli annunci."""
+    tags = own_tags(tag_ids, organizer, db)
+    carriers = select(PlayerTagAssignment.user_id).where(PlayerTagAssignment.tag_id.in_([t.id for t in tags]))
+    return list(db.scalars(
+        select(User).where(User.id.in_(carriers), User.is_active.is_(True))
+        .order_by(func.lower(User.display_name), User.id)
+    ))
+
+
+def _blocked(people: list[User], tournament: Tournament, db: Session) -> dict[int, str]:
+    """Chi non si può iscrivere, e perché. Chi è già nel torneo viene prima del resto."""
+    ids = [person.id for person in people]
+    why = dict.fromkeys(judges_among(ids, tournament, db), "judge")
+    why |= dict.fromkeys(suspended_among(ids, tournament.organization_id, db), "suspended")
+    for player_id, dropped in db.execute(select(Registration.player_id, Registration.dropped).where(
+            Registration.tournament_id == tournament.id, Registration.player_id.in_(ids))):
+        why[player_id] = "withdrawn" if dropped else "already"
+    return why
+
+
+@router.get("/{tournament_id}/desk-players", response_model=list[DeskPlayerOut])
+def list_desk_players(
+    tournament_id: int,
+    tag_ids: list[int] = Query(min_length=1, max_length=50),
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> list[DeskPlayerOut]:
+    tournament = _open_at_desk(tournament_id, organizer, db)
+    people = _tagged(tag_ids, organizer, db)
+    why = _blocked(people, tournament, db)
+    tags = tags_for_users([p.id for p in people], tag_store_id(organizer, db), db)
+    return [
+        DeskPlayerOut(id=p.id, display_name=p.display_name, public_id=p.public_id, is_guest=p.is_guest,
+                      tags=tags.get(p.id, []), blocked=why.get(p.id, ""))
+        for p in people
+    ]
+
+
+@router.post("/{tournament_id}/desk-players", response_model=DeskPlayersOut)
+def add_desk_players(
+    tournament_id: int,
+    payload: DeskPlayersIn,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> DeskPlayersOut:
+    """Iscrive al banco, insieme, i clienti spuntati. Chi nel frattempo si è iscritto,
+    o ha perso il tag, si salta: gli altri entrano lo stesso."""
+    tournament = _open_at_desk(tournament_id, organizer, db)
+    wanted = set(payload.user_ids)
+    people = [p for p in _tagged(payload.tag_ids, organizer, db) if p.id in wanted]
+    lock_seats(tournament.id, db)
+    why = _blocked(people, tournament, db)
+    free = max(0, tournament.capacity - taken_seats(tournament.id, db))
+    enrolled = [
+        _enrol(person, tournament, db, waitlisted=place >= free, paid=payload.mark_paid)
+        for place, person in enumerate(p for p in people if p.id not in why)
+    ]
+    waiting = sum(r.waitlisted for r in enrolled)
+    added = len(enrolled) - waiting
+    if enrolled:
+        write_audit(db, tournament.id, organizer.id, "registrations_by_tag",
+                    f"{added} iscritti, {waiting} in lista d'attesa")
+        db.commit()
+        cache_invalidate(f"registrations:{tournament.id}")
+        cache_invalidate("tournaments:")
+        for registration in enrolled:
+            if not registration.player.is_guest:
+                notify_registration_confirmed(registration)
+    return DeskPlayersOut(added=added, waitlisted=waiting, skipped=len(wanted) - len(enrolled))
 
 
 @router.post("/{tournament_id}/import", response_model=ImportOut)
@@ -237,9 +323,7 @@ def import_registrations(
     senza toccare niente."""
     from email_validator import EmailNotValidError, validate_email
 
-    tournament = load_owned_tournament(tournament_id, organizer, db)
-    if tournament.status in {TournamentStatus.COMPLETED, TournamentStatus.CANCELLED}:
-        raise HTTPException(status_code=409, detail="Un torneo chiuso non accetta iscrizioni")
+    tournament = _open_at_desk(tournament_id, organizer, db)
     try:
         players = parse_players_csv(payload.csv_text)
     except ValueError as exc:
@@ -290,14 +374,8 @@ def import_registrations(
                           password_hash=None, is_active=True)
             db.add(player)
             db.flush()
-        registration = Registration(tournament_id=tournament.id, player_id=player.id,
-                                    wizards_account=item.publisher_id[:80], waitlisted=waitlisted)
-        db.add(registration)
-        db.flush()
-        if (payload.mark_paid or item.paid) and not waitlisted:
-            db.add(Payment(registration_id=registration.id, provider="cash", status=PaymentStatus.PAID,
-                           amount_cents=amount_due(registration, tournament), currency=tournament.currency,
-                           paid_at=datetime.now(UTC)))
+        _enrol(player, tournament, db, waitlisted=waitlisted, paid=payload.mark_paid or item.paid,
+               wizards_account=item.publisher_id[:80])
 
     added = sum(r.outcome == "added" for r in rows)
     waiting = sum(r.outcome == "waitlisted" for r in rows)
