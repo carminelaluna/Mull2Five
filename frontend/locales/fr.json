@@ -1286,7 +1286,7 @@
   "Scarti": "Retirés",
   "peggiori scartati oltre {m} tappe": "pires retirés au-delà de {m} étapes",
   "Annullare l'iscrizione a \"{nome}\"?": "Annuler l'inscription à « {nome} » ?",
-  "Se avevi pagato online e mancano più di 24 ore all'inizio, il rimborso parte da solo; se avevi pagato al banco, lo decide l'organizzatore.": "Si vous avez payé en ligne et qu'il reste plus de 24 heures avant le début, le remboursement part tout seul ; si vous avez payé au comptoir, c'est l'organisateur qui décide.",
+  "Se avevi pagato online e mancano più di 24 ore all'inizio, il rimborso parte da solo, tranne quando la quota è andata sul conto PayPal del negozio: lì, come per chi ha pagato al banco, lo decide l'organizzatore.": "Si vous avez payé en ligne et qu'il reste plus de 24 heures avant le début, le remboursement part tout seul, sauf si les frais sont allés sur le compte PayPal de la boutique : dans ce cas, comme pour ceux qui ont payé au comptoir, c'est l'organisateur qui décide.",
   "Iscrizione annullata. Il rimborso è partito: torna sul metodo con cui avevi pagato.": "Inscription annulée. Le remboursement est parti vers le moyen de paiement utilisé.",
   "Iscrizione annullata. Il rimborso lo decide l'organizzatore: la richiesta è registrata.": "Inscription annulée. Le remboursement est décidé par l'organisateur : la demande est enregistrée.",
   "Rimborsa": "Rembourser",

@@ -1289,7 +1289,7 @@
   "Scarti": "Gestrichen",
   "peggiori scartati oltre {m} tappe": "schlechteste gestrichen bei mehr als {m} Turnieren",
   "Annullare l'iscrizione a \"{nome}\"?": "Anmeldung für „{nome}“ stornieren?",
-  "Se avevi pagato online e mancano più di 24 ore all'inizio, il rimborso parte da solo; se avevi pagato al banco, lo decide l'organizzatore.": "Wenn du online bezahlt hast und der Beginn mehr als 24 Stunden entfernt ist, wird die Erstattung automatisch ausgelöst; wenn du vor Ort bezahlt hast, entscheidet der Veranstalter.",
+  "Se avevi pagato online e mancano più di 24 ore all'inizio, il rimborso parte da solo, tranne quando la quota è andata sul conto PayPal del negozio: lì, come per chi ha pagato al banco, lo decide l'organizzatore.": "Wenn du online bezahlt hast und bis zum Start mehr als 24 Stunden bleiben, wird automatisch erstattet, außer die Gebühr ging auf das PayPal-Konto des Ladens: dann entscheidet, wie bei Zahlung an der Theke, der Veranstalter.",
   "Iscrizione annullata. Il rimborso è partito: torna sul metodo con cui avevi pagato.": "Anmeldung storniert. Die Erstattung geht an die Zahlungsart zurück, mit der du bezahlt hast.",
   "Iscrizione annullata. Il rimborso lo decide l'organizzatore: la richiesta è registrata.": "Anmeldung storniert. Über die Erstattung entscheidet der Veranstalter: die Anfrage ist registriert.",
   "Rimborsa": "Erstatten",

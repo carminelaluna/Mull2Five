@@ -1280,7 +1280,7 @@
   "Scarti": "Dropped",
   "peggiori scartati oltre {m} tappe": "worst dropped above {m} events",
   "Annullare l'iscrizione a \"{nome}\"?": "Cancel your registration for \"{nome}\"?",
-  "Se avevi pagato online e mancano più di 24 ore all'inizio, il rimborso parte da solo; se avevi pagato al banco, lo decide l'organizzatore.": "If you paid online and the start is more than 24 hours away, the refund goes out on its own; if you paid at the desk, the organizer decides.",
+  "Se avevi pagato online e mancano più di 24 ore all'inizio, il rimborso parte da solo, tranne quando la quota è andata sul conto PayPal del negozio: lì, come per chi ha pagato al banco, lo decide l'organizzatore.": "If you paid online and the start is more than 24 hours away, the refund goes out on its own, except when the fee went to the store's PayPal account: there, as for those who paid at the desk, the organizer decides.",
   "Iscrizione annullata. Il rimborso è partito: torna sul metodo con cui avevi pagato.": "Registration cancelled. The refund is on its way back to the method you paid with.",
   "Iscrizione annullata. Il rimborso lo decide l'organizzatore: la richiesta è registrata.": "Registration cancelled. The organizer decides on the refund: your request has been recorded.",
   "Rimborsa": "Refund",

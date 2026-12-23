@@ -644,7 +644,7 @@ async function selfDrop(tournamentId, name) {
 async function selfCancel(tournamentId, name) {
   const ask = [
     tr('Annullare l\'iscrizione a "{nome}"?', { nome: name }),
-    tr('Se avevi pagato online e mancano più di 24 ore all\'inizio, il rimborso parte da solo; se avevi pagato al banco, lo decide l\'organizzatore.'),
+    tr('Se avevi pagato online e mancano più di 24 ore all\'inizio, il rimborso parte da solo, tranne quando la quota è andata sul conto PayPal del negozio: lì, come per chi ha pagato al banco, lo decide l\'organizzatore.'),
   ].join('\n');
   if (!window.confirm(ask)) return;
   try {
