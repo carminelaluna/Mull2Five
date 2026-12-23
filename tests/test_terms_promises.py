@@ -23,9 +23,9 @@ from sqlalchemy import select
 from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
 from backend.app.models import Payment, PaymentStatus, Registration, Tournament, TournamentStatus
-from backend.app.routers.tournaments import sweep_waitlist_deadlines
 from backend.app.services import payments as payments_service
 from backend.app.services import registrations as registrations_service
+from backend.app.services.tournament_closing import sweep_waitlist_deadlines
 
 
 def _utente(client, email, role="player"):

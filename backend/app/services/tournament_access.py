@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 from backend.app.models import (
     Event,
     EventStaff,
+    Location,
     Registration,
     StaffRole,
     StoreMember,
@@ -272,3 +273,14 @@ def load_registration_for_tournament(tournament_id: int, registration_id: int, d
     if not registration:
         raise HTTPException(status_code=404, detail="Iscrizione non trovata")
     return registration
+
+
+def check_location(location_id: int | None, organizer: User, db: Session) -> None:
+    """La sede dev'essere del negozio di chi organizza: non si gioca a casa d'altri."""
+    if not location_id:
+        return
+    from backend.app.routers.tags import org_id_for
+
+    location = db.get(Location, location_id)
+    if not location or location.organization_id != org_id_for(organizer, db):
+        raise HTTPException(status_code=404, detail="Sede non trovata")

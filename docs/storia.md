@@ -72,12 +72,13 @@ sono state scritte: se il codice dice altro, vale il codice.
 ## Dov'è arrivato
 
 Parità con Melee completata (26 passi), checklist di lancio fatta, revisione
-critica chiusa tranne tre punti. Il backend è diviso in `tournaments.py`,
-`tournament_registrations.py`, `tournament_rounds.py` più i servizi.
+critica chiusa tranne tre punti. Le rotte dei tornei hanno un file per argomento
+(23/12/2026, più sotto), più i servizi.
 **Il back-office ha un file per schermata** (22/12/2026), in `frontend/js/`:
 - `organizer.js`: avvio, navigazione, elenco degli eventi, i tornei caricati;
 - le sezioni: `organizer-manifestations.js`, `organizer-circuits.js`,
-  `organizer-community.js` (tag e sospensioni), `organizer-store.js`;
+  `organizer-community.js` (tag e sospensioni), `organizer-store.js` (con i pannelli
+  dell'admin in `organizer-admin.js`);
 - le schede di un torneo: `organizer-players.js` (con `organizer-teams.js`, squadre e
   pod), `organizer-announcements.js`, `organizer-staff.js`, `organizer-settings.js`
   (con i codici sconto e `organizer-fields.js`), `organizer-results.js`;
@@ -511,3 +512,20 @@ la griglia dei matchup.
 - La prima ha trovato un errore: cambiando scheda subito dopo un risultato, la Regia si ridisegnava
   su una pagina che non c'era più. Chi disegna dopo un'attesa guarda `alive`.
 - I test del sito hanno 20 secondi, non 5: il primo di un file ne carica tutti i moduli.
+
+## File grandi divisi, solo spostando il codice (23/12/2026)
+
+- `routers/tournaments.py` (da 1.994 righe a circa 700) tiene il torneo in sé. Fuori: `my_tournaments.py`
+  (elenchi e storico di una persona), `tournament_copies.py` (copie, ripetizioni, modelli, calendario),
+  `tournament_announcements.py`, `tournament_exports.py`, `tournament_staff.py`. Annullare e far
+  scorrere la lista d'attesa, che chiama anche `main.py`, sta in `services/tournament_closing.py`.
+- `routers/tournament_registrations.py` (da 1.721 a circa 750) tiene l'iscrizione e l'elenco. Fuori:
+  `my_registration.py`, `tournament_desk.py` (banco, importazione, quote), `tournament_decklists.py`,
+  `tournament_teams.py`, `tournament_penalties.py`; i controlli comuni in `services/signup_checks.py`.
+- Nel sito: `organizer-admin.js` da `organizer-store.js`; `my-history.js`, `my-profiles.js`,
+  `my-push.js` e `my-common.js` da `my-registrations.js`. Non in `organizer-common.js`: è una pagina
+  del giocatore.
+- Prima e dopo si sono confrontati rotte, schema OpenAPI e **chi risponde** a quasi 10.000 indirizzi:
+  uguali. È l'ordine in `main.py` che conta, perché `/{tournament_id}` prende qualunque parola.
+- Lasciati interi, apposta: `models.py`; `schemas.py`, che importano quasi tutti;
+  `tournament_rounds.py`; `console.js`, che è quasi tutto dentro `mountConsole` con uno stato solo.

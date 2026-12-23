@@ -513,7 +513,7 @@ def delete_my_account(
     # I tornei in calendario di un negozio appena chiuso non li gestirà nessuno:
     # si annullano adesso, con rimborsi e avvisi. Se qualcosa si rompe l'account
     # è già eliminato, e ci riprova il giro dei dieci minuti (main.py).
-    from backend.app.routers.tournaments import cancel_closed_store_tournaments
+    from backend.app.services.tournament_closing import cancel_closed_store_tournaments
     try:
         cancel_closed_store_tournaments(db)
     except Exception:  # noqa: BLE001

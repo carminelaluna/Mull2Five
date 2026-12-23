@@ -5,13 +5,16 @@ import { bindDeckName, deckNamePicker, deckNameValue, fillDeckNames, focusDeckNa
 import { esc } from './escape.js';
 import { gameInfo, gameLabel, scoresFor } from './games.js';
 import { getLang, t as tr } from './i18n.js';
-import { capital, dayText, whenText } from './when.js';
-import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js';
+import { capital, whenText } from './when.js';
 import { feeNow, fmtMoney, toast, updateAuthNav } from './catalog.js';
+import { apiFetch } from './my-common.js';
+import { loadHistory } from './my-history.js';
+import { loadProfiles, showActing } from './my-profiles.js';
+import { setupPushToggle } from './my-push.js';
 import { renderProfileTabs } from './profile-tabs.js';
 import { whereText } from './home-text.js';
 import { checkInRow, upcomingFirst } from './registration-state.js';
-import { apiRequest, requireSession } from './session.js';
+import { requireSession } from './session.js';
 import { tablesLeftText } from './tables-left.js';
 import { tournamentRef } from './tournament-link.js';
 
@@ -20,9 +23,6 @@ import { tournamentRef } from './tournament-link.js';
 const session = requireSession();
 
 /* ── Helpers ─────────────────────────────────────────── */
-// Chi gestisce il profilo di un figlio vede e fa le cose per lui (X-Act-As).
-const apiFetch = (path, opts = {}) => apiRequest(path, { acting: true, requireLogin: true, ...opts });
-
 let _activeFormat = '';   // segmento della lista in modifica
 let _activeTournament = { format: '', name: '' };   // per salvare la lista anche tra le mie
 let _savedDecks = [];
@@ -726,7 +726,7 @@ onReady(() => {
   }
   loadProfiles();
   loadRegistrations();
-  loadHistory();
+  loadHistory(showMyDeck);
   setupPushToggle();
   document.querySelector('#deckNameRow').insertAdjacentHTML('beforeend', deckNamePicker('deckName'));
   bindDeckName('deckName');
@@ -744,201 +744,3 @@ onReady(() => {
     if (f) document.querySelector('#deckText').value = await f.text();
   });
 });
-
-/* ── Profili dei minori ──────────────────────────────────
-   Sotto l'età minima non si apre un account: il genitore aggiunge il figlio
-   come profilo, lo iscrive e lo paga lui; al tavolo gioca con il suo nome. */
-function showActing() {
-  const who = actingAs();
-  if (!who) return;
-  document.querySelector('h1').textContent = tr('Le iscrizioni di {nome}', { nome: who.name });
-  document.querySelector('#actingBar').innerHTML = actingBanner();
-  bindActingBanner(document.querySelector('#actingBar'));
-}
-
-async function loadProfiles() {
-  const box = document.querySelector('#profilesBox');
-  if (!box) return;
-  // Un profilo gestito non ne gestisce altri: la sezione è del genitore.
-  if (actingAs()) { document.querySelector('#profilesSection').hidden = true; return; }
-  let profiles = [];
-  let minAge = 14;
-  try {
-    [profiles, minAge] = await Promise.all([
-      apiFetch('/auth/me/profiles'),
-      fetch('/api/auth/rules').then((r) => r.json()).then((r) => r.min_account_age).catch(() => 14),
-    ]);
-  } catch (err) {
-    box.innerHTML = `<p class="empty">${esc(err.message)}</p>`;
-    return;
-  }
-  box.innerHTML = `
-    <p class="muted-text" style="margin-top:0">${esc(tr('Sotto i {anni} anni non si apre un account da soli: aggiungi qui i tuoi figli. Li iscrivi e paghi tu, e al tavolo giocano con il loro nome.', { anni: minAge }))}</p>
-    ${profiles.map((p) => `
-      <div class="profile-row">
-        <strong>${esc(p.display_name)}</strong>
-        <span class="muted-text">${esc(tr('{n} tornei', { n: p.registrations }))}</span>
-        <span class="profile-actions">
-          <button class="primary" data-act-as="${p.id}" data-name="${esc(p.display_name)}" type="button">${esc(tr('Gestisci le sue iscrizioni'))}</button>
-          ${p.registrations ? '' : `<button class="secondary" data-drop-profile="${p.id}" type="button">${esc(tr('Elimina'))}</button>`}
-        </span>
-      </div>`).join('')}
-    <p class="muted-text" style="font-size:.85rem">
-      ${esc(tr('Per aggiungere un profilo scrivici: nasce un account per un minore, quindi lo creiamo noi.'))}
-      <a class="secondary-link" href="tickets.html">${esc(tr('Chiedi un profilo'))}</a>
-    </p>`;
-  box.querySelectorAll('[data-act-as]').forEach((b) => b.addEventListener('click', () => {
-    setActing({ id: b.dataset.actAs, name: b.dataset.name });
-    location.reload();
-  }));
-  box.querySelectorAll('[data-drop-profile]').forEach((b) => b.addEventListener('click', async () => {
-    if (!confirm(tr('Eliminare il profilo?'))) return;
-    try {
-      await apiFetch(`/auth/me/profiles/${b.dataset.dropProfile}`, { method: 'DELETE' });
-      loadProfiles();
-    } catch (err) { toast(err.message); }
-  }));
-}
-
-/* ── Notifiche Web Push ──────────────────────────────── */
-async function setupPushToggle() {
-  const btn = document.querySelector('#pushToggle');
-  if (!btn) return;
-  let push;
-  try { push = await import('./push.js'); } catch { return; }
-  const status = await push.pushStatus();
-  if (status === 'unsupported' || status === 'disabled') return;  // niente bottone
-  if (status === 'install') {   // iPhone in Safari: prima serve l'icona in Home
-    btn.textContent = 'Notifiche su iPhone';
-    btn.hidden = false;
-    btn.addEventListener('click', () => location.assign('/iphone.html'));
-    return;
-  }
-
-  const paint = (s) => {
-    if (s === 'subscribed') { btn.textContent = 'Disattiva notifiche'; btn.dataset.on = '1'; }
-    else if (s === 'denied') { btn.textContent = 'Notifiche bloccate'; btn.disabled = true; }
-    else { btn.textContent = 'Attiva notifiche'; btn.dataset.on = ''; }
-    btn.hidden = false;
-  };
-  paint(status);
-
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    try {
-      if (btn.dataset.on) { await push.disablePush(); toast('Notifiche disattivate.'); paint('default'); }
-      else {
-        const ok = await push.enablePush();
-        if (ok) { toast('Notifiche attivate su questo dispositivo.'); paint('subscribed'); }
-        else { toast('Permesso negato o non disponibile.'); paint(await push.pushStatus()); }
-      }
-    } catch (err) { toast('Errore notifiche: ' + err.message); }
-    finally { btn.disabled = false; }
-  });
-}
-
-/* ── Storico tornei (tornei conclusi a cui ho partecipato) ──
-   La tabella e un indice: piazzamento e record stanno li, il resto — i round
-   giocati, con avversario e punteggio — si apre cliccando la riga. */
-let _history = [];
-
-async function loadHistory() {
-  const box = document.querySelector('#historyList');
-  if (!box) return;
-  try {
-    _history = ((await apiFetch('/tournaments/me/history')) || []).filter((r) => r.status === 'completed');
-    if (!_history.length) { box.innerHTML = '<p class="empty">Nessun torneo concluso ancora.</p>'; return; }
-    box.innerHTML = `<div class="table-scroll"><table class="data-table history-table" style="width:100%">
-      <thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Data'))}</th><th>${esc(tr('Formato'))}</th><th>${esc(tr('Piazzamento'))}</th><th>${esc(tr('Record'))}</th><th>${esc(tr('Punti'))}</th></tr></thead>
-      <tbody>${_history.map(r => `<tr data-tid="${r.tournament_id}" tabindex="0" role="button">
-        <td class="h-name"><strong>${esc(r.tournament_name)}</strong></td>
-        <td class="h-day">${esc(dayText(r.starts_on))}</td>
-        <td class="h-format">${esc(r.format)}</td>
-        <td class="h-place">${r.placement ? `${r.placement}°` : '—'}</td>
-        <td class="h-record">${esc(r.record || '—')}</td>
-        <td class="h-points"><strong>${r.points}</strong></td>
-      </tr>`).join('')}</tbody></table></div>`;
-
-    box.querySelectorAll('[data-tid]').forEach(tr => {
-      const open = () => showTournamentDetail(+tr.dataset.tid);
-      tr.addEventListener('click', open);
-      // Con tabindex la riga e raggiungibile da tastiera: deve anche attivarsi.
-      tr.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
-      });
-    });
-  } catch (err) {
-    box.innerHTML = `<p class="empty">Errore storico: ${esc(err.message)}</p>`;
-  }
-}
-
-function matchRow(round, pairing, myRegId) {
-  const isA = pairing.player_a_registration_id === myRegId;
-  const opponent = (isA ? pairing.player_b : pairing.player_a) || null;
-  if (!opponent) {
-    return `<tr><td>${round.number}</td><td>—</td><td class="muted">BYE</td>
-      <td><span class="badge ok">Vittoria</span></td></tr>`;
-  }
-  const mine = isA ? pairing.match_wins_a : pairing.match_wins_b;
-  const theirs = isA ? pairing.match_wins_b : pairing.match_wins_a;
-  let esito = '<span class="muted">—</span>';
-  if (pairing.result) {
-    const cls = mine > theirs ? 'ok' : mine < theirs ? 'warn' : '';
-    const label = mine > theirs ? 'Vittoria' : mine < theirs ? 'Sconfitta' : 'Pareggio';
-    esito = `<span class="badge ${cls}">${label} ${mine} – ${theirs}</span>`;
-  }
-  return `<tr>
-    <td>${round.number}</td>
-    <td>T${pairing.table_number}</td>
-    <td><strong>${esc(opponent)}</strong></td>
-    <td>${esito}</td>
-  </tr>`;
-}
-
-async function showTournamentDetail(tid) {
-  const row = _history.find(r => r.tournament_id === tid);
-  const body = document.querySelector('#historyBody');
-  document.querySelector('#historyTitle').textContent = row?.tournament_name || 'Torneo';
-  document.querySelector('#historyFull').href = `event.html?id=${row ? tournamentRef(row) : tid}`;
-  body.innerHTML = '<p class="empty">Caricamento…</p>';
-  document.querySelector('#historyDialog').showModal();
-
-  const stats = `<div class="profile-stats" style="margin-bottom:18px">
-    <div class="profile-stat"><strong>${row?.placement ? row.placement + '°' : '—'}</strong><span>piazzamento</span></div>
-    <div class="profile-stat"><strong>${esc(row?.record || '—')}</strong><span>${esc(tr('V/S/P'))}</span></div>
-    <div class="profile-stat"><strong>${row?.points ?? 0}</strong><span>punti</span></div>
-    <div class="profile-stat"><strong>${esc(row?.format || '—')}</strong><span>formato</span></div>
-  </div>`;
-
-  let rounds = [];
-  let reg = null;
-  try {
-    [rounds, reg] = await Promise.all([
-      apiFetch(`/tournaments/${tid}/my-pairings`),
-      apiFetch(`/tournaments/${tid}/my-registration`),
-    ]);
-  } catch (err) {
-    body.innerHTML = stats + `<p class="empty">Non riesco a caricare i turni: ${esc(err.message)}</p>`;
-    return;
-  }
-
-  const rows = (rounds || [])
-    .sort((a, b) => a.number - b.number)
-    .flatMap(round => (round.pairings || [])
-      .filter(p => p.player_a_registration_id === reg.id || p.player_b_registration_id === reg.id)
-      .map(p => matchRow(round, p, reg.id)))
-    .join('');
-
-  body.innerHTML = stats + (rows
-    ? `<h3 style="margin:0 0 8px">${esc(tr('I tuoi match'))}</h3>
-       <table class="data-table" style="width:100%">
-         <thead><tr><th>${esc(tr('Turno'))}</th><th>${esc(tr('Tavolo'))}</th><th>${esc(tr('Avversario'))}</th><th>${esc(tr('Esito'))}</th></tr></thead>
-         <tbody>${rows}</tbody>
-       </table>`
-    : '<p class="empty">Nessun match registrato per questo torneo.</p>');
-  // La propria lista resta a portata anche se il torneo non le ha rese pubbliche.
-  if (reg?.decklist_status && reg.decklist_status !== 'missing') {
-    body.insertAdjacentHTML('beforeend', `<p><button class="secondary" type="button" data-my-deck>${esc(tr('Vedi la mia lista'))}</button></p>`);
-    body.querySelector('[data-my-deck]').addEventListener('click', () => showMyDeck(tid, row?.tournament_name || '', reg.decklist_formats?.[0] || ''));
-  }
-}

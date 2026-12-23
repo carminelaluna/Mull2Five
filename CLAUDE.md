@@ -90,6 +90,9 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 - Chi chiama Stripe, PayPal o Scryfall è `def`, mai `async def`, e prima fa `db.commit()`. I
   pagamenti passano da `stripe_call` e `paypal_client`; "pagato" online lo scrive solo
   `_mark_paid`. Gli oggetti di Stripe non sono dizionari: `_field`, mai `.get`.
+- Le rotte sotto `/tournaments` stanno in `routers/tournament_*.py`, `my_tournaments.py` e
+  `my_registration.py`, un file per argomento. Quelle fisse (`/mine`, `/templates`) si includono in
+  `main.py` prima di `tournaments.py`, sennò finiscono in `/{tournament_id}`.
 - Elenchi con `limit`/`offset` e query costanti (`tournament_with_counts`), mai
   `len(relazione)` in un ciclo: `tests/test_query_counts.py`.
 - Un errore con dentro un numero o un nome si alza con `Problem` (`FieldProblem` nei

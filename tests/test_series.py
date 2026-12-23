@@ -4,7 +4,7 @@ test_series.py — Tornei ricorrenti: le date, la serie, le modifiche a tutta la
 from datetime import date, timedelta
 
 from backend.app.core.clock import local_today
-from backend.app.routers.tournaments import series_dates
+from backend.app.routers.tournament_copies import series_dates
 
 
 def test_weekly_and_every_two_weeks():

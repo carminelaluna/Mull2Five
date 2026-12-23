@@ -155,7 +155,7 @@ def test_waitlist_sweep_requeues_unpaid(client, db_session):
     online. Al banco e gratis lo sweep non rimette in coda nessuno
     (tests/test_terms_promises.py)."""
     from backend.app.models import Registration
-    from backend.app.routers.tournaments import sweep_waitlist_deadlines
+    from backend.app.services.tournament_closing import sweep_waitlist_deadlines
 
     org = _register(client, "sweep-org@example.com", role="organizer")
     tid = _make_tournament(client, org, pay_at_event=False, pay_stripe=True)

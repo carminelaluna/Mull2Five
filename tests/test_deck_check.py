@@ -26,7 +26,7 @@ from tests.test_card_names import (  # noqa: F401 — sono fixture
 def left_for_later(monkeypatch):
     """Le liste da finire dopo la risposta: qui le finisce il test, quando vuole."""
     waiting = []
-    for module in ("decks", "tournament_registrations"):
+    for module in ("decks", "tournament_decklists"):
         monkeypatch.setattr(f"backend.app.routers.{module}.finish_later", lambda *job: waiting.append(job))
     return waiting
 

@@ -35,6 +35,8 @@ from backend.app.routers import (
     events,
     games,
     google_auth,
+    my_registration,
+    my_tournaments,
     notifications,
     organizations,
     payments,
@@ -44,8 +46,16 @@ from backend.app.routers import (
     site,
     tags,
     tickets,
+    tournament_announcements,
+    tournament_copies,
+    tournament_decklists,
+    tournament_desk,
+    tournament_exports,
+    tournament_penalties,
     tournament_registrations,
     tournament_rounds,
+    tournament_staff,
+    tournament_teams,
     tournaments,
 )
 from backend.app.services import site_watch
@@ -91,12 +101,12 @@ def _ping_db() -> None:
 async def _waitlist_sweeper(interval: int) -> None:
     """Riaccoda periodicamente i promossi dalla waitlist che non hanno pagato (#32)."""
     from backend.app.db import SessionLocal
-    from backend.app.routers.tournaments import (
+    from backend.app.services.never_started import close_never_started, warn_never_started
+    from backend.app.services.tournament_closing import (
         cancel_closed_store_tournaments,
         closed_store_tournaments,
         sweep_waitlist_deadlines,
     )
-    from backend.app.services.never_started import close_never_started, warn_never_started
 
     while True:
         await asyncio.sleep(interval)
@@ -478,11 +488,22 @@ async def redirect_to_site_domain(request: Request, call_next):
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(google_auth.router, prefix="/api")
+# Prima di quello principale: `/mine` e `/templates` non sono il codice di un torneo.
+app.include_router(my_tournaments.router, prefix="/api")
+app.include_router(tournament_copies.router, prefix="/api")
 app.include_router(tournaments.router, prefix="/api")
 # Dopo quello principale: le rotte del torneo in corso sono tutte più
 # specifiche, e l'ordine di inclusione decide chi risponde.
 app.include_router(tournament_rounds.router, prefix="/api")
 app.include_router(tournament_registrations.router, prefix="/api")
+app.include_router(my_registration.router, prefix="/api")
+app.include_router(tournament_desk.router, prefix="/api")
+app.include_router(tournament_decklists.router, prefix="/api")
+app.include_router(tournament_teams.router, prefix="/api")
+app.include_router(tournament_penalties.router, prefix="/api")
+app.include_router(tournament_announcements.router, prefix="/api")
+app.include_router(tournament_exports.router, prefix="/api")
+app.include_router(tournament_staff.router, prefix="/api")
 app.include_router(payments.router, prefix="/api")
 app.include_router(seasons.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")

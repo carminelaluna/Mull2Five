@@ -11,7 +11,7 @@ import pytest
 
 from backend.app.core.clock import local_today
 from backend.app.models import Notification, User
-from backend.app.routers.tournaments import EMAIL_ANNOUNCEMENTS_PER_DAY
+from backend.app.routers.tournament_announcements import EMAIL_ANNOUNCEMENTS_PER_DAY
 from tests.test_notifications import sent  # noqa: F401 — la fixture
 from tests.test_tournament_day import _join, _tournament, _user
 
@@ -96,7 +96,7 @@ def test_announcements_by_email_have_a_daily_limit(client, org, tid, sent):  # n
 
 def test_invitations_at_the_desk_have_an_hourly_limit(client, org, tid, monkeypatch):
     from backend.app.core import limiter as limits
-    from backend.app.routers import tournament_registrations as desk
+    from backend.app.routers import tournament_desk as desk
 
     monkeypatch.setattr(desk, "INVITES_PER_HOUR", 1)
     monkeypatch.setattr(limits.limiter, "enabled", True)

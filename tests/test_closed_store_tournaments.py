@@ -22,7 +22,7 @@ from backend.app.models import (
     User,
     now_utc,
 )
-from backend.app.routers.tournaments import cancel_closed_store_tournaments
+from backend.app.services.tournament_closing import cancel_closed_store_tournaments
 
 
 def _user(client, email, role="player"):
