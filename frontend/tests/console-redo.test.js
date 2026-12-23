@@ -31,7 +31,7 @@ async function regia(rounds, { role = 'organizer', status = 'running', onCall = 
   const host = document.createElement('div');
   document.body.append(host);
   const view = mountConsole(host, '24');
-  await vi.waitFor(() => expect(host.querySelector('.ctl-row .names')).not.toBe(null));
+  await vi.waitFor(() => expect(host.querySelector('.ctl-table .ctl-name')).not.toBe(null));
   return {
     host, view,
     notice: () => host.querySelector('[data-el="outdated"]').textContent.replace(/\s+/g, ' ').trim(),
@@ -72,9 +72,7 @@ describe('correggere un risultato col turno dopo già fatto', () => {
 
     page.open(1);
     page.host.querySelector('[data-action="edit"]').click();
-    const select = page.host.querySelector('[data-action="result"]');
-    select.value = '0-2';
-    select.dispatchEvent(new Event('change'));
+    page.host.querySelector('[data-score="0-2"]').click();
     await vi.waitFor(() => expect(page.notice()).toContain('Semifinali: un risultato è stato corretto dopo gli abbinamenti.'));
     // Sopra i tavoli, anche guardando il turno appena corretto.
     expect(page.host.querySelector('.ctl-tab.active').dataset.round).toBe('100');
@@ -94,7 +92,7 @@ describe('correggere un risultato col turno dopo già fatto', () => {
     await vi.waitFor(() => expect(page.notice()).toBe(''));
     expect(calls[1]).toEqual(['POST', '/rounds/regenerate', { round_id: 200 }]);
     expect(page.host.querySelector('.ctl-tab.active').dataset.round).toBe('201');
-    expect(page.host.querySelector('.ctl-row .names').textContent).toBe('P2 vs P4');
+    expect([...page.host.querySelectorAll('.ctl-table')][0].getAttribute('aria-label')).toContain('P2 – P4');
     page.view.destroy();
   });
 

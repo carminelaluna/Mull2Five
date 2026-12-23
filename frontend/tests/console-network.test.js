@@ -15,18 +15,19 @@ let view;
 async function regia({ role = 'organizer', pairing = {} } = {}) {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   const net = { status: 200, polls: 0 };
-  const answers = { '/rounds': [{ ...round, pairings: [{ ...round.pairings[0], ...pairing }] }], '/my-role': { role }, '/deck-checks': [], '/standings': [], '/bracket': [] };
+  const table = { ...round.pairings[0], ...pairing };
+  const answers = { '/rounds': [{ ...round, pairings: [table] }], '/my-role': { role }, '/deck-checks': [], '/standings': [], '/bracket': [] };
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (net.status === 0) throw new TypeError('Failed to fetch');
     const path = Object.keys(answers).find((end) => String(url).endsWith(end));
     if (path === '/bracket') net.polls += 1;   // l'ultima richiesta del giro
-    return { ok: net.status === 200, status: net.status, json: async () => (path ? answers[path] : { id: 24, status: 'running' }) };
+    return { ok: net.status === 200, status: net.status, json: async () => (path ? structuredClone(answers[path]) : { id: 24, status: 'running' }) };
   }));
   const host = document.createElement('div');
   document.body.append(host);
   view = mountConsole(host, '24');
-  await vi.waitFor(() => expect(host.querySelector('.ctl-row .names')).not.toBe(null));
-  return { host, net, offline: () => host.querySelector('[data-el="offline"]') };
+  await vi.waitFor(() => expect(host.querySelector('.ctl-table .ctl-name')).not.toBe(null));
+  return { host, net, table, offline: () => host.querySelector('[data-el="offline"]') };
 }
 
 afterEach(() => {
@@ -40,7 +41,7 @@ describe('la Regia', () => {
     net.status = status;
     vi.advanceTimersByTime(4000);
     await vi.waitFor(() => expect(offline().style.display).toBe('block'));
-    expect(host.querySelector('.names').textContent).toContain('Ada');
+    expect(host.querySelector('.ctl-name').textContent).toContain('Ada');
     expect(host.querySelector('[data-el="genRound"]').style.display).toBe('');
     net.status = 200;
     vi.advanceTimersByTime(4000);
@@ -49,9 +50,7 @@ describe('la Regia', () => {
 
   it('cambiata scheda subito dopo un risultato, non si disegna più', async () => {
     const { host } = await regia();
-    const menu = host.querySelector('select[data-action="result"]');
-    menu.value = '2-0';
-    menu.dispatchEvent(new Event('change'));
+    host.querySelector('[data-score="2-0"]').click();
     await vi.waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url).endsWith('/result'))).toBe(true));
     view.destroy();
     fetch.mockClear();
@@ -64,14 +63,16 @@ describe('la Regia', () => {
   it.each([['organizer', 1], ['head_judge', 0], ['scorekeeper', 0], ['judge', 0]])(
     'un risultato già scritto lo corregge solo chi organizza (%s)', async (role, buttons) => {
       const { host } = await regia({ role, pairing: { result: 'A', match_wins_a: 2 } });
-      expect(host.querySelector('.ctl-row').textContent).toContain('2 – 0');
+      expect([...host.querySelectorAll('.ctl-games')].map((n) => n.textContent)).toEqual(['2', '0']);
+      expect(host.querySelector('.ctl-outcome').textContent).toBe('Vince Ada');
       expect(host.querySelectorAll('[data-action="edit"]')).toHaveLength(buttons);
     });
 
   it('non ridisegna il menu del risultato mentre lo si usa', async () => {
-    const { host, net } = await regia();
+    const { host, net, table } = await regia();
     const menu = host.querySelector('select[data-action="result"]');
     menu.focus();
+    table.table_status = 'called';   // da un altro dispositivo
     const before = net.polls;
     vi.advanceTimersByTime(4000);
     await vi.waitFor(() => expect(net.polls).toBe(before + 1));

@@ -41,10 +41,10 @@ const press = (page, button, path) => Promise.all([
 
 /* Il risultato di ogni tavolo del turno: vince sempre chi è scritto per primo. */
 async function firstPlayersWin(page, tables) {
-  const open = page.locator('#panel select[data-action="result"]');
+  const open = page.locator('#panel .ctl-table.is-open');
   for (let left = tables; left > 0; left -= 1) {
     await expect(open).toHaveCount(left, SLOW);
-    await open.first().selectOption('2-0');
+    await open.first().locator('[data-score="2-0"]').click();
   }
   await expect(open).toHaveCount(0, SLOW);
 }
@@ -122,8 +122,9 @@ test('un risultato sbagliato si corregge, e la classifica cambia', async ({ page
 
   await firstPlayersWin(page, 1);
   await page.click('[data-action="edit"]');
-  await page.locator('select[data-action="result"]').selectOption('0-2');
-  await expect(page.locator('[data-el="tables"]')).toContainText('0 – 2', SLOW);
+  await page.click('[data-action="score"][data-score="0-2"]');
+  await expect(page.locator('.ctl-table .won .ctl-games')).toHaveText('2', SLOW);
+  await expect(page.locator('.ctl-table .ctl-side').nth(1)).toHaveClass(/won/);
   const [round] = await (await page.request.get(`/api/tournaments/${event.id}/rounds`, { headers })).json();
 
   await tab(page, 'risultati');
@@ -171,7 +172,7 @@ test('da telefono i pulsanti restano nello schermo', async ({ page }) => {
   await post(`/${event.id}/start`);
   await page.reload();
   await page.click(`[data-open="${event.id}"] .bo-event-name`);
-  for (const [id, ready] of [['regia', 'select[data-action="result"]'], ['giocatori', '#gBody tr'], ['risultati', '#panel table.bo tbody tr'],
+  for (const [id, ready] of [['regia', '.ctl-score'], ['giocatori', '#gBody tr'], ['risultati', '#panel table.bo tbody tr'],
     ['annunci', '#annForm'], ['staff', '#panel form'], ['impostazioni', '#setForm']]) {
     const menu = page.locator('#boEventTabs select');
     if (await menu.count() && await menu.isVisible()) await menu.selectOption(id); else await tab(page, id);

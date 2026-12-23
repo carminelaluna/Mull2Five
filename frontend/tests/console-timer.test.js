@@ -50,7 +50,7 @@ async function regia(rounds, tournament = {}) {
   }));
   const host = document.createElement('div');
   const view = mountConsole(host, '24');
-  await vi.waitFor(() => expect(host.querySelector('.ctl-row .names')).not.toBe(null));
+  await vi.waitFor(() => expect(host.querySelector('.ctl-table .ctl-name')).not.toBe(null));
   return { host, view };
 }
 

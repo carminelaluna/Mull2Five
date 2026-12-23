@@ -23,11 +23,16 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
   Turno, timer e partite che mancano si vedono sempre; i nomi ai tavoli solo con
   "Abbinamenti pubblici" (fino al 15/12/2026 senza quella spunta spariva anche il
   timer).
-- **Le partite che mancano** (dal 15/12/2026) — accanto al nome del turno, "Partite
+- **Il tabellone** (dal 23/12/2026) — in alto il turno ("Turno 2 di 4"), quanti tavoli
+  sono segnati e i pulsanti per andare avanti. "Genera il turno successivo" è spento
+  finché manca un risultato, e si accende quando ci sono tutti. Finiti i turni previsti,
+  o la finale, il pulsante in evidenza diventa "Chiudi torneo".
+- **Le partite che mancano** (dal 15/12/2026) — sotto il nome del turno, "Partite
   ancora in gioco: 3 su 8", e alla fine "Tutte le partite sono finite". Un bye non
   conta, e un risultato proposto ma non confermato è ancora una partita aperta. Lo
   stesso conto sta sugli schermi in sala, nelle Iscrizioni di chi gioca e nell'app.
-- **I tavoli** — una riga per tavolo, ordinati per numero.
+- **I tavoli** — una scheda per tavolo, ordinate per numero. Dal secondo turno di
+  svizzera accanto a ogni nome ci sono i punti. Chi ha il bye è scritto in fondo.
 - **La classifica** — sotto i tavoli, richiudibile. È la prima cosa che
   chiedono al banco.
 - **Genera il turno successivo**, **Turno successivo a mano** e **Chiudi torneo**.
@@ -48,15 +53,17 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
 
 ## Su ogni tavolo
 
-- Il **punteggio**, da una tendina con i soli risultati possibili per quel
-  formato (al meglio di 1, 3, playoff). Un risultato già inserito si blocca e
-  si cambia con "Modifica": la correzione finisce nel registro, con chi l'ha
-  fatta. Se il turno dopo è già abbinato, vedi "Rifare un turno".
-- Il **cronometro del tavolo** e i pulsanti +2′ / +5′ per il tempo supplementare.
+- Il **punteggio**, con un tocco sulla riga di chi vince: "2 – 0" accanto a Bruno
+  vuol dire che ha vinto Bruno. Sotto ci sono la patta e "Altro…", con i punteggi
+  rari (1 – 0, 0 – 0). Compaiono solo i risultati possibili per quel formato (al
+  meglio di 1, 2, 3, playoff). Un risultato già inserito si blocca e l'organizzatore
+  lo cambia con "Modifica" ("Annulla" lascia tutto com'è): la correzione finisce nel
+  registro, con chi l'ha fatta. Se il turno dopo è già abbinato, vedi "Rifare un turno".
+- Il **cronometro del tavolo**. Il tempo supplementare, +2′ / +5′, sta sotto ⚑.
 - **Prendo io** — un judge si assegna il tavolo, così due judge non ci vanno
   insieme.
 - **⚑** — apre gli strumenti del judge per quel tavolo: warning, game loss,
-  deck check, non presentato e lo stato del tavolo. La vede solo chi arbitra;
+  deck check, non presentato, tempo supplementare e lo stato del tavolo. La vede solo chi arbitra;
   a un giocatore non compare.
 
 ## Rifare un turno

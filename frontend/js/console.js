@@ -11,13 +11,14 @@
  * continuerebbe a riscrivere un pannello che non esiste più.
  */
 import { toast } from './catalog.js';
+import { byeRow, resultChoices, tableCard } from './console-tables.js';
 import { esc } from './escape.js';
-import { scoreLabel, scoresFor } from './games.js';
+import { scoresFor } from './games.js';
 import { t as tr } from './i18n.js';
 import { openPairingBoard, playedPairs } from './pairing-board.js';
 import { apiRequest, decodeToken, getToken } from './session.js';
 import { confirmStart } from './start-check.js';
-import { tablesLeftText } from './tables-left.js';
+import { matchesLeftText, tablesLeft } from './tables-left.js';
 import { tournamentRef } from './tournament-link.js';
 
 
@@ -45,6 +46,14 @@ export function fmt(sec) {
   return `${oltre ? '-' : ''}${ore ? `${ore}:` : ''}${minuti}:${secondi}`;
 }
 
+/** I turni di svizzera previsti: quelli scelti, o quanti ne bastano per chi ha giocato. */
+export function plannedSwissRounds(tournament, rounds) {
+  if (tournament?.swiss_rounds) return tournament.swiss_rounds;
+  const seated = new Set(rounds.flatMap((r) => r.pairings)
+    .flatMap((p) => [p.player_a_registration_id, p.player_b_registration_id]).filter(Boolean));
+  return Math.ceil(Math.log2(Math.max(2, seated.size)));
+}
+
 /** Gli incontri del prossimo turno di tabellone, bye compresi: 2 sono le
     semifinali. `null` se si gioca ancora la svizzera, 0 se la finale c'è già. */
 export function nextBracketMatches(tournament, rounds, standings) {
@@ -54,9 +63,7 @@ export function nextBracketMatches(tournament, rounds, standings) {
   const seated = new Set(rounds.flatMap((r) => r.pairings)
     .flatMap((p) => [p.player_a_registration_id, p.player_b_registration_id]).filter(Boolean));
   const bracketSize = (players) => 2 ** Math.ceil(Math.log2(Math.max(2, players)));
-  // Senza un numero scelto i turni svizzeri sono quelli che bastano per i giocatori.
-  const planned = tournament.swiss_rounds || Math.log2(bracketSize(seated.size));
-  if (rounds.length < planned) return null;
+  if (rounds.length < plannedSwissRounds(tournament, rounds)) return null;
   const dropped = new Set(standings.filter((s) => s.dropped).map((s) => s.registration_id));
   const playing = [...seated].filter((id) => !dropped.has(id)).length;
   return bracketSize(Math.min(tournament.top_cut_size, playing)) / 2;
@@ -81,7 +88,6 @@ const SHELL = `
     <button class="secondary" data-el="stop"     type="button">⏹ Stop</button>
     <button class="secondary" data-el="extend5"  type="button">+5 min</button>
     <button class="secondary" data-el="extend10" type="button">+10 min</button>
-    <span data-el="roundLabel" style="color:var(--muted)"></span>
   </div>
 
   <div class="badge warn" data-el="offline" role="status" style="display:none;margin-bottom:12px"></div>
@@ -91,8 +97,25 @@ const SHELL = `
   </div>
 
   <div class="ctl-tabs" data-el="tabs"></div>
+  <section class="ctl-board" data-el="board">
+    <div class="ctl-board-text">
+      <h2 data-el="roundTitle"></h2>
+      <p data-el="roundLabel" role="status">${esc(tr('Caricamento…'))}</p>
+    </div>
+    <p class="ctl-count" data-el="count" aria-hidden="true"></p>
+    <div class="ctl-board-actions">
+      <button class="primary" data-el="start" type="button" style="display:none">${esc(tr('▶ Avvia torneo'))}</button>
+      <button class="secondary" data-el="startHand" type="button" style="display:none" title="${esc(tr('Il primo turno lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>
+      <button class="primary" data-el="genRound" type="button" style="display:none">${esc(tr('Genera il turno successivo'))}</button>
+      <button class="secondary" data-el="handRound" type="button" style="display:none">${esc(tr('Turno successivo a mano'))}</button>
+      <button class="secondary" data-el="closeTournament" type="button" style="display:none">${esc(tr('Chiudi torneo'))}</button>
+      <button class="secondary" data-el="reopen" type="button" style="display:none">${esc(tr('↩ Riapri torneo'))}</button>
+    </div>
+    <div class="ctl-progress" aria-hidden="true"><span data-el="progress"></span></div>
+  </section>
+
   <div data-el="outdated" role="status"></div>
-  <div class="panel" data-el="tables"><p class="empty">Caricamento…</p></div>
+  <div data-el="tables"></div>
 
   <details class="panel" data-el="standingsBox" style="margin-top:12px">
     <summary>${esc(tr('Classifica'))}</summary>
@@ -102,16 +125,7 @@ const SHELL = `
   <details class="panel" data-el="bracketBox" style="margin-top:12px;display:none" open>
     <summary>${esc(tr('Tabellone'))}</summary>
     <div data-el="bracket"><p class="empty">Caricamento…</p></div>
-  </details>
-
-  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-    <button class="primary" data-el="start" type="button" style="display:none">${esc(tr('▶ Avvia torneo'))}</button>
-    <button class="secondary" data-el="startHand" type="button" style="display:none" title="${esc(tr('Il primo turno lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>
-    <button class="secondary" data-el="genRound" type="button">${esc(tr('Genera il turno successivo'))}</button>
-    <button class="secondary" data-el="handRound" type="button">${esc(tr('Turno successivo a mano'))}</button>
-    <button class="secondary" data-el="closeTournament" type="button" style="display:none">${esc(tr('Chiudi torneo'))}</button>
-    <button class="secondary" data-el="reopen" type="button" style="display:none">${esc(tr('↩ Riapri torneo'))}</button>
-  </div>`;
+  </details>`;
 
 /**
  * Disegna la console dentro `host` e la tiene viva.
@@ -194,11 +208,35 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   const isPicking = () => document.activeElement?.closest?.('select[data-action="result"]')
     && host.contains(document.activeElement) && Date.now() - pickingSince < HOLD_MS;
 
+  /* Fra il dito che scende e quello che si alza i tavoli non si toccano: ridisegnati
+     lì in mezzo, il tocco si perdeva. Si recupera appena il dito è su. */
+  let pressing = false;
+  let drawLater = false;
+  const onPress = () => { pressing = true; };
+  const onRelease = () => {
+    if (!pressing) return;
+    setTimeout(() => {   // un tocco senza clic: un trascinamento, o il dito uscito dal pulsante
+      pressing = false;
+      if (drawLater) render();
+    }, 50);
+  };
+  const onClick = () => { pressing = false; };   // il tocco è finito: chi ascolta il clic disegna subito
+  host.addEventListener('pointerdown', onPress);
+  host.addEventListener('click', onClick, true);
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, onRelease);
+
+  /* Un risultato in viaggio vale più di un elenco dei turni chiesto prima di mandarlo:
+     quello vecchio farebbe tornare aperto un tavolo appena segnato. */
+  let sending = 0;
+  let sent = 0;
+
   async function refresh({ polling = false } = {}) {
     if (!alive) return;
     const following = onLastRound();   // chi guarda l'ultimo turno passa al nuovo, chiunque l'abbia fatto
     lost = false;
-    rounds = [...await load('/rounds', rounds, [])].sort((a, b) => a.number - b.number);
+    const sentBefore = sent;
+    const fresh = await load('/rounds', rounds, []);
+    if (!sending && sent === sentBefore) rounds = [...fresh].sort((a, b) => a.number - b.number);
     tournament = await load('', tournament, null);
     myRole = (await load('/my-role', { role: myRole }, null))?.role || 'none';
     deckChecks = await load('/deck-checks', deckChecks, []);
@@ -212,7 +250,6 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     if (following || !rounds.some((r) => String(r.id) === String(activeRoundId))) activeRoundId = rounds.at(-1)?.id ?? null;
     render();
     renderScreens();
-    renderLifecycle();
   }
 
   /* ── Comandi che dipendono dallo stato del torneo ──────── */
@@ -223,7 +260,12 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     el('closedBanner').textContent = tournament?.status === 'cancelled'
       ? tr('Torneo annullato: non si può più avviare.')
       : tr('Torneo chiuso: risultati e classifica restano consultabili, ma non si generano altri turni.');
-    for (const name of ['genRound', 'handRound']) el(name).disabled = closed;
+    // Il turno dopo si abbina sui risultati di questo: finché ne manca uno il server rifiuta.
+    const last = tablesLeft(rounds.at(-1)?.pairings);
+    for (const name of ['genRound', 'handRound']) {
+      el(name).disabled = closed || last.left > 0;
+      el(name).title = last.left > 0 ? tr('Prima servono i risultati di tutti i tavoli.') : '';
+    }
     // Il cronometro è dei turni: prima dell'inizio il suo "Avvia" sembrava l'avvio del torneo.
     const notStarted = tournament?.status === 'published';
     // E vale per l'ultimo turno: da uno vecchio "Stop" fermerebbe quello in corso.
@@ -248,6 +290,11 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       1: tr('Genera finale'), 2: tr('Genera semifinali'), 4: tr('Genera quarti'), 8: tr('Genera ottavi'),
     }[matches] || tr('Genera il turno successivo');
     el('handRound').style.display = canGenerate && canPairByHand() ? '' : 'none';
+    // Finiti i turni previsti il passo giusto è chiudere: il colore va lì.
+    const finished = last.total > 0 && !last.left && (matches === 0
+      || (tournament?.structure === 'swiss' && rounds.length >= plannedSwissRounds(tournament, rounds)));
+    el('genRound').className = finished ? 'secondary' : 'primary';
+    el('closeTournament').className = finished ? 'primary' : 'secondary';
   }
 
   function renderScreens() {
@@ -318,13 +365,6 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   }
 
   /* ── Tavoli ────────────────────────────────────────────── */
-
-  /* Chi non si presenta al tavolo perde a tavolino: l'avversario vince con il
-     punteggio pieno e la penalità resta scritta. */
-  function noShow(p, rid, name) {
-    return `<button class="mini-button danger" data-action="no-show" data-pid="${p.id}" data-rid="${rid}"
-      data-name="${esc(name)}" type="button" title="${esc(tr('Non si è presentato: sconfitta a tavolino'))}">🚫 ${esc(name)}</button>`;
-  }
 
   /* Gli abbinamenti si riscrivono solo sull'ultimo turno e prima che un tavolo
      abbia un risultato, anche solo proposto: il backend rifiuta il resto, ma
@@ -489,99 +529,39 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       || tr('Top {n}', { n: partite * 2 });
   }
 
-  function renderRow(round, p) {
-    const isBye = !p.player_b;
-    const finalScore = p.result && p.result !== '' ? `${p.match_wins_a}-${p.match_wins_b}` : '';
-
-    let control;
-    if (isBye) {
-      control = '<span class="badge ok">BYE · 2 – 0</span>';
-    } else if (p.report_status === 'pending' && !finalScore) {
-      // Proposto da un judge: in classifica ci va quando qualcun altro conferma.
-      control = `<span class="badge warn">${esc(tr('Proposto'))} ${esc((p.report_score || '').replace('-', ' – '))}</span>
-        ${canConfirm()
-          ? `<button class="mini-button primary" data-action="confirm-report" data-pid="${p.id}" type="button">${esc(tr('Conferma'))}</button>`
-          : `<span class="muted" style="font-size:.78rem">${esc(tr('in attesa del tabellone'))}</span>`}`;
-    } else if (finalScore && !editing.has(String(p.id))) {
-      control = `<span class="badge ok">${finalScore.replace('-', ' – ')} 🔒</span>
-        ${canCorrect() ? `<button class="mini-button" data-action="edit" data-pid="${p.id}" type="button">${esc(tr('Modifica'))}</button>` : ''}`;
-    } else {
-      // Correggere un risultato già bloccato passa da /correct (audit log);
-      // l'inserimento normale resta su /result.
-      const correct = finalScore ? ' data-correct="1"' : '';
-      // I punteggi possibili dipendono dal formato del torneo; nei playoff al meglio di 3.
-      const scores = scoresFor(tournament?.best_of, {
-        playoff: (round.phase || 'swiss') !== 'swiss',
-        intentionalDraws: tournament?.allow_intentional_draws !== false,
-      });
-      if (finalScore && !scores.includes(finalScore)) scores.push(finalScore);   // uno già salvato si vede comunque
-      const opts = ['<option value="">— in corso</option>'].concat(
-        scores.map((s) => `<option value="${s}"${finalScore === s ? ' selected' : ''}>${scoreLabel(s)}</option>`));
-      control = `<select data-action="result" data-pid="${p.id}" aria-label="${esc(tr('Risultato del tavolo {n}', { n: p.table_number }))}"${correct}>${opts.join('')}</select>`;
-    }
-
-    // Lo stato dedotto batte quello manuale: se il risultato c'e, il tavolo e
-    // chiuso qualunque cosa dica table_status.
-    const stato = finalScore ? 'done'
-      : p.report_status === 'conflict' ? 'disputed'
-      : (p.table_status || 'playing');
-    const statoLabel = {
-      playing: '', called: 'chiamato', attention: 'serve judge',
-      disputed: 'contestato', done: '',
-    }[stato];
-    let judgeTools = '';
-    if ((judgeView || String(p.id) === String(penaltiesFor)) && !isBye) {
-      const btn = (rid, kind, cls, label) =>
-        `<button class="mini-button ${cls}" data-action="penalty" data-rid="${rid}" data-kind="${kind}" type="button">${label}</button>`;
-      // Il segno di spunta dice che quella lista e gia stata controllata: senza,
-      // due judge rifanno lo stesso deck check e si perde tempo di round.
-      const dc = (rid, name) => {
-        const done = deckChecks.some((c) => String(c.registration_id) === String(rid));
-        return `<button class="mini-button${done ? ' checked' : ''}" data-action="deck-check"
-          data-rid="${rid}" data-name="${esc(name)}" type="button"
-          title="${done ? 'Gia controllato' : 'Registra deck check'}">${done ? '✓' : '🔍'} ${esc(name)}</button>`;
-      };
-      judgeTools = `<span class="judge-tools">
-        ${btn(p.player_a_registration_id, 'warning', 'warn', `⚠ ${esc(p.player_a)}`)}
-        ${btn(p.player_b_registration_id, 'warning', 'warn', `⚠ ${esc(p.player_b)}`)}
-        ${btn(p.player_a_registration_id, 'game_loss', 'danger', `GL ${esc(p.player_a)}`)}
-        ${btn(p.player_b_registration_id, 'game_loss', 'danger', `GL ${esc(p.player_b)}`)}
-        ${dc(p.player_a_registration_id, p.player_a)}
-        ${dc(p.player_b_registration_id, p.player_b)}
-        ${finalScore ? '' : noShow(p, p.player_a_registration_id, p.player_a) + noShow(p, p.player_b_registration_id, p.player_b)}
-        ${finalScore ? '' : `<button class="mini-button" data-action="cycle-status" data-pid="${p.id}"
-          data-next="${stato === 'playing' ? 'called' : stato === 'called' ? 'attention' : 'playing'}"
-          type="button">${esc(tr('Stato: {stato}', { stato: statoLabel || tr('in gioco') }))}</button>`}
-      </span>`;
-    }
-
-    let tableClock = '';
-    if (!isBye && !finalScore) {
-      const extra = p.extra_seconds || 0;
-      const clockSpan = round.ends_at
-        ? `<span class="tbl-clock" data-ends="${round.ends_at}" data-extra="${extra}"></span>` : '';
-      const extraLbl = extra ? `<span class="tbl-extra">+${Math.round(extra / 60)}′</span>` : '';
-      tableClock = `${clockSpan}${extraLbl}
-        <button class="mini-button" data-action="extend-table" data-pid="${p.id}" data-min="2" type="button">+2′</button>
-        <button class="mini-button" data-action="extend-table" data-pid="${p.id}" data-min="5" type="button">+5′</button>`;
-    }
-
-    const mine = String(p.assigned_judge_id || '') === String(myUserId);
-
-    return `<div class="ctl-row status-${esc(stato)}">
-      <span class="table-num">T${p.table_number}</span>
-      <span class="names"><strong>${esc(p.player_a)}</strong> vs <strong>${esc(p.player_b || 'BYE')}</strong></span>
-      ${tableClock}
-      ${statoLabel ? `<span class="tbl-state">${esc(statoLabel)}</span>` : ''}
-      ${p.assigned_judge_name
-        ? `<button class="mini-button judge-chip${mine ? ' mine' : ''}" data-action="unassign" data-pid="${p.id}" type="button" title="Libera il tavolo">👤 ${esc(p.assigned_judge_name)}</button>`
-        : (finalScore ? '' : `<button class="mini-button" data-action="assign" data-pid="${p.id}" type="button">${esc(tr('Prendo io'))}</button>`)}
-      ${canJudge() && !isBye ? `<button class="mini-button${String(p.id) === String(penaltiesFor) ? ' active' : ''}"
-        data-action="toggle-penalties" data-pid="${p.id}" type="button"
-        title="${esc(tr('Warning, game loss, deck check e stato del tavolo'))}">⚑</button>` : ''}
-      ${judgeTools}
-      <span>${control}</span>
-    </div>`;
+  /* Com'è messo un tavolo, e cosa può farci chi guarda. Il disegno è in console-tables.js. */
+  function tableView(round, p, points) {
+    const final = p.result ? `${p.match_wins_a}-${p.match_wins_b}` : '';
+    const proposed = !final && p.report_status === 'pending';
+    const isEditing = Boolean(final) && editing.has(String(p.id));
+    const state = isEditing ? 'editing' : final ? 'done' : proposed ? 'proposed' : 'open';
+    // A torneo chiuso un risultato lo scrive solo chi organizza.
+    const canWrite = isEditing || (state === 'open' && (!isClosed() || canCorrect()));
+    // I punteggi possibili dipendono dal formato del torneo; nei playoff al meglio di 3.
+    const scores = scoresFor(tournament?.best_of, {
+      playoff: (round.phase || 'swiss') !== 'swiss',
+      intentionalDraws: tournament?.allow_intentional_draws !== false,
+    });
+    if (final && !scores.includes(final)) scores.push(final);   // uno già salvato si vede comunque
+    // Se il risultato c'è, il tavolo è chiuso qualunque cosa dica table_status.
+    const status = final ? 'done' : p.report_status === 'conflict' ? 'disputed' : (p.table_status || 'playing');
+    return {
+      state,
+      status,
+      statusLabel: { called: tr('chiamato'), attention: tr('serve judge'), disputed: tr('contestato') }[status] || '',
+      score: final || (proposed ? p.report_score : '') || '',
+      choices: canWrite ? resultChoices(scores) : null,
+      points,
+      endsAt: round.ends_at,
+      mine: String(p.assigned_judge_id || '') === String(myUserId),
+      canConfirm: canConfirm(),
+      canCorrect: canCorrect(),
+      canJudge: canJudge(),
+      toolsOpen: canJudge() && (judgeView || String(p.id) === String(penaltiesFor)),
+      // Il segno di spunta dice che quella lista è già stata controllata: senza,
+      // due judge rifanno lo stesso deck check e si perde tempo di turno.
+      checked: (rid) => deckChecks.some((c) => String(c.registration_id) === String(rid)),
+    };
   }
 
   /* Un referto per volta, e in fretta.
@@ -594,19 +574,36 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   async function submitResult(pairingId, score, isCorrection) {
     if (!score) return;
     editing.delete(String(pairingId));
+    pickingSince = 0;   // la scelta è fatta: la tendina si può ridisegnare
+    sending += 1;
+    // Subito spenti: un secondo tocco mentre il primo viaggia sarebbe un altro risultato.
+    const card = el('tables').querySelector(`[data-table="${pairingId}"]`);
+    card?.classList.add('sending');
+    // Un pulsante spento perde il fuoco: chi usa la tastiera resta sulla scheda.
+    if (card?.contains(document.activeElement)) card.focus({ preventScroll: true });
+    card?.querySelectorAll('button, select').forEach((control) => { control.disabled = true; });
+    tablesShown = null;
+    let travelling = true;
+    const landed = () => { if (travelling) { travelling = false; sending -= 1; sent += 1; } };
     const path = isCorrection ? `/pairings/${pairingId}/correct` : `/pairings/${pairingId}/result`;
     try {
       const aggiornato = await apiFetch(`/tournaments/${tid}${path}`, {
         method: 'PATCH', body: JSON.stringify(scoreToBody(score)),
       });
-      const i = rounds.findIndex((r) => String(r.id) === String(aggiornato.id));
-      if (i >= 0) rounds[i] = aggiornato;
+      // Solo questo tavolo: due risultati insieme possono rispondere in ordine inverso,
+      // e il turno intero del primo cancellerebbe il secondo.
+      const same = (p) => String(p.id) === String(pairingId);
+      const saved = aggiornato.pairings.find(same);
+      rounds = rounds.map((r) => (String(r.id) === String(aggiornato.id)
+        ? { ...r, pairings: r.pairings.map((p) => (same(p) && saved ? saved : p)) } : r));
+      landed();
       render();
       toast(isCorrection ? tr('Risultato corretto.') : tr('Risultato registrato.'));
       if (!isCorrection) { refreshDerived(); return; }
       leftAsIs.clear();   // una correzione nuova merita un avviso nuovo
       await refresh();    // può aver toccato il turno dopo: lo dice il server
     } catch (e) {
+      landed();
       toast('Errore: ' + e.message);
       await refresh();   // non si sa più com'è messo il tavolo: si rilegge
     }
@@ -629,8 +626,50 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     }, 600);
   }
 
+  /* In cima ai tavoli: che turno è, quanti ne mancano e cosa si fa dopo. */
+  function renderBoard(round) {
+    const { left, total } = tablesLeft(round?.pairings);
+    const planned = plannedSwissRounds(tournament, rounds);
+    // A squadre i turni previsti si contano sulle squadre, che qui non si vedono.
+    const counted = round && (round.phase || 'swiss') === 'swiss' && ['swiss', 'swiss_topcut'].includes(tournament?.structure)
+      && (tournament.swiss_rounds || canPairByHand()) && round.number <= planned;
+    el('roundTitle').textContent = !round ? '' : counted ? tr('Turno {n} di {tot}', { n: round.number, tot: planned }) : roundName(round);
+    // Di un torneo chiuso il conto non serve: non si gioca più niente.
+    const counting = total > 0 && !isClosed();
+    let label = counting ? matchesLeftText(left, total) : '';
+    if (!round) {
+      label = tournament?.status === 'running'
+        ? tr('Nessun turno: generalo, o scrivi a mano gli abbinamenti.')
+        : tr('Il torneo non è ancora iniziato.');
+    }
+    // Solo quando cambia: riscriverlo ogni quattro secondi lo farebbe rileggere ad alta voce.
+    if (el('roundLabel').textContent !== label) el('roundLabel').textContent = label;
+    el('count').innerHTML = counting ? `${total - left}<small>/${total}</small>` : '';
+    el('board').classList.toggle('complete', counting && !left);
+    el('progress').parentElement.style.display = counting ? '' : 'none';
+    el('progress').style.width = total ? `${((total - left) / total) * 100}%` : '0';
+  }
+
+  /* I tavoli si riscrivono solo se è cambiato qualcosa, e chi usa la tastiera
+     ritrova il fuoco dov'era, o sulla scheda se quel pulsante non c'è più. */
+  let tablesShown = null;
+  function drawTables(html) {
+    const box = el('tables');
+    if (html === tablesShown) return false;
+    const focused = box.contains(document.activeElement) ? document.activeElement : null;
+    const table = focused?.closest('[data-table]')?.dataset.table;
+    const same = focused && ['action', 'pid', 'rid', 'kind', 'score', 'min']
+      .filter((key) => focused.dataset[key] !== undefined).map((key) => `[data-${key}="${focused.dataset[key]}"]`).join('');
+    box.innerHTML = html;
+    tablesShown = html;
+    if (table) (((same && box.querySelector(same)) || box.querySelector(`[data-table="${table}"]`)))?.focus({ preventScroll: true });
+    return true;
+  }
+
   function render() {
     if (!alive) return;   // la risposta è arrivata dopo che si è cambiata scheda
+    drawLater = pressing;
+    if (pressing) return;
     const round = activeRound();
     const tabs = el('tabs');
     tabs.innerHTML = rounds.map((r) =>
@@ -638,7 +677,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     ).join('') + `<button class="ctl-tab judge${judgeView ? ' active' : ''}" data-el="judgeToggle" type="button">Judge</button>`;
 
     tabs.querySelectorAll('[data-round]').forEach((b) =>
-      b.addEventListener('click', () => { activeRoundId = b.dataset.round; render(); renderLifecycle(); }));
+      b.addEventListener('click', () => { activeRoundId = b.dataset.round; render(); }));
     el('judgeToggle').addEventListener('click', () => { judgeView = !judgeView; render(); });
 
     const box = el('standings');
@@ -656,30 +695,32 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     renderBracket();
     renderOutdated();
 
+    renderBoard(round);
+    renderLifecycle();
+
     const tables = el('tables');
-    if (!round) {
-      tables.innerHTML = `<p class="empty">${esc(tournament?.status === 'running'
-        ? tr('Nessun turno: generalo, o scrivi a mano gli abbinamenti.')
-        : tr('Il torneo non è ancora iniziato.'))}</p>`;
-      el('roundLabel').textContent = '';
-      return;
-    }
-    // Di un torneo chiuso il conto non serve: non si gioca più niente.
-    el('roundLabel').textContent = [roundName(round), !isClosed() && tablesLeftText(round.pairings)].filter(Boolean).join(' · ');
+    if (!round) { drawTables(''); return; }
 
+    // I punti di adesso: su un turno vecchio, o nel tabellone, direbbero un'altra cosa.
+    // Al primo turno sono tutti a zero.
+    const points = round.number > 1 && onLastRound() && (round.phase || 'swiss') === 'swiss'
+      ? new Map(standings.map((s) => [s.registration_id, s.points ?? 0])) : null;
     const pairings = round.pairings
-      .filter((p) => !judgeView || (p.player_b && !p.result))
+      .filter((p) => p.player_b && !(judgeView && p.result))
       .sort((a, b) => a.table_number - b.table_number);
-
 
     const pairingTools = judgeView ? '' : [
       canEditPairings(round) && `<button class="mini-button" data-action="hand-edit" type="button">${esc(tr('Cambia gli abbinamenti'))}</button>`,
       canRedo(round) && round !== warnedRound() && `<button class="mini-button" data-action="redo" type="button" title="${esc(tr('Rifà gli abbinamenti di questo turno con i risultati e gli iscritti di adesso'))}">↻ ${esc(redoLabel(round))}</button>`,
     ].filter(Boolean).join('');
-    tables.innerHTML = (pairingTools && `<div class="ctl-row">${pairingTools}</div>`) + (pairings.length
-      ? pairings.map((p) => renderRow(round, p)).join('')
-      : '<p class="empty" style="margin:0">Tutti i tavoli hanno un risultato. ✓</p>');
+    const drawn = drawTables([
+      pairingTools && `<div class="ctl-pairing-tools">${pairingTools}</div>`,
+      pairings.length && `<div class="ctl-grid">${pairings.map((p) => tableCard(p, tableView(round, p, points))).join('')}</div>`,
+      judgeView && !pairings.length && `<p class="empty">${esc(tr('Tutti i tavoli hanno un risultato.'))}</p>`,
+      !judgeView && byeRow(round.pairings.filter((p) => !p.player_b)),
+    ].filter(Boolean).join(''));
     tick();   // il tempo subito: i tavoli nascono senza, e lampeggiavano a ogni giro
+    if (!drawn) return;
 
     tables.querySelectorAll('[data-action="toggle-penalties"]').forEach((btn) =>
       btn.addEventListener('click', () => {
@@ -690,11 +731,21 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       btn.addEventListener('click', () => call(
         () => apiFetch(`/tournaments/${tid}/pairings/${btn.dataset.pid}/confirm-report`, { method: 'POST' }),
         tr('Referto confermato.'))));
-    tables.querySelector('[data-action="hand-edit"]')?.addEventListener('click', () => openHandPairings(round));
-    tables.querySelector('[data-action="redo"]')?.addEventListener('click', () => redoRound(round));
+    tables.querySelector('[data-action="hand-edit"]')?.addEventListener('click', () => openHandPairings(activeRound()));
+    tables.querySelector('[data-action="redo"]')?.addEventListener('click', () => redoRound(activeRound()));
 
+    // Correggere un risultato già bloccato passa da /correct (registro); scriverlo, da /result.
+    const send = (pid, score) => {
+      const now = activeRound()?.pairings.find((p) => String(p.id) === pid);
+      if (editing.has(pid) && score === `${now?.match_wins_a}-${now?.match_wins_b}`) { editing.delete(pid); render(); return; }
+      submitResult(pid, score, editing.has(pid));
+    };
+    tables.querySelectorAll('[data-action="score"]').forEach((btn) =>
+      btn.addEventListener('click', () => send(btn.dataset.pid, btn.dataset.score)));
     tables.querySelectorAll('[data-action="result"]').forEach((sel) =>
-      sel.addEventListener('change', () => submitResult(sel.dataset.pid, sel.value, sel.dataset.correct === '1')));
+      sel.addEventListener('change', () => send(sel.dataset.pid, sel.value)));
+    tables.querySelectorAll('[data-action="cancel-edit"]').forEach((btn) =>
+      btn.addEventListener('click', () => { editing.delete(btn.dataset.pid); render(); }));
     tables.querySelectorAll('[data-action="edit"]').forEach((btn) =>
       btn.addEventListener('click', () => { editing.add(btn.dataset.pid); render(); }));
     tables.querySelectorAll('[data-action="extend-table"]').forEach((btn) =>
@@ -849,6 +900,9 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     destroy() {
       alive = false;
       clearTimeout(derivedPending);
+      host.removeEventListener('pointerdown', onPress);
+      host.removeEventListener('click', onClick, true);
+      for (const type of ['pointerup', 'pointercancel']) document.removeEventListener(type, onRelease);
       host.querySelector('.dc-dialog')?.close();
       host.querySelector('.hand-dialog')?.close();
       clearInterval(poll);
