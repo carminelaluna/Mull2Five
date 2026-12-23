@@ -364,6 +364,7 @@ Erano le vecchie note di sviluppo (`suggestions.md`). Tutte in piedi, con i test
 - [x] Calendario mensile nella parte pubblica: in "Cerca eventi" il selettore
       Elenco/Mese (`js/month-grid.js`), stessi filtri, lunedì a sinistra, oggi
       evidenziato. Sul telefono diventa l'elenco dei giorni in cui si gioca.
+      Tolto il 23/12/2026 con la grafica nuova: resta l'elenco.
 - [x] Modelli di torneo salvati: "★ Modello" sulla riga dell'evento mette da parte le
       impostazioni col loro nome, "Parti da un modello" riempie "Nuovo evento".
       La data no: è l'unica cosa che un modello non può sapere.

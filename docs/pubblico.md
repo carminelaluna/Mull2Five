@@ -64,11 +64,7 @@ a tempo fermo mostra il turno, in grande.
 - **Eventi** (`events.html`) — la ricerca vera: nome, stato (in programma o
   conclusi), dove si gioca (ovunque, nei negozi, online), tipo di evento,
   formato, REL, periodo, distanza. Lo stato della ricerca sta nell'indirizzo:
-  ogni ricerca è un link da mandare a qualcuno. In alto a destra si passa da
-  **Elenco** a **Mese**: gli stessi filtri su una griglia, lunedì a sinistra,
-  con oggi evidenziato e le frecce per cambiare mese — è la risposta a "cosa
-  c'è giovedì?". Sul telefono le sette colonne diventano l'elenco dei giorni in
-  cui si gioca davvero.
+  ogni ricerca è un link da mandare a qualcuno.
 - **Negozi** e **Circuiti** — gli elenchi, con le pagine pubbliche di ciascuno.
   Il negozio conta i tornei come la ricerca degli eventi: **in programma** quelli
   pubblicati o in corso da oggi in poi, **conclusi** quelli che l'organizzatore

@@ -126,30 +126,6 @@
   .facets-toggle[aria-expanded="true"]::after { rotate: 180deg; }
 }
 
-/* Il mese: una casella per giorno, in colonna sul telefono. */
-.cal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 14px; }
-.cal-title { font-size: 1.35rem; font-weight: 750; letter-spacing: -.02em; }
-.cal-count { margin-left: auto; color: var(--muted); }
-.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
-.cal-head { padding-bottom: 4px; color: var(--muted); font-size: .88rem; font-weight: 600; }
-.cal-day { display: flex; flex-direction: column; gap: 4px; min-height: 98px; padding: 7px; border-radius: 9px; background: var(--panel-2); }
-.cal-day.empty { background: rgba(255, 255, 255, .025); }
-.cal-day.out { background: none; }
-.cal-num { color: var(--muted); font-size: .92rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.cal-day.today { background: var(--white); }
-.cal-day.today .cal-num { color: var(--black); }
-.cal-event { display: block; padding: 4px 6px; overflow: hidden; border-radius: 5px; background: var(--suit); color: var(--black); font-size: .8rem; font-weight: 600; line-height: 1.25; text-decoration: none; }
-.cal-event:hover { background: var(--white); }
-.cal-event.done { background: var(--line); color: var(--muted); }
-@media (max-width: 720px) {
-  .cal-grid { grid-template-columns: 1fr; }
-  .cal-head, .cal-day:is(.out, .empty), .cal-num { display: none; }
-  .cal-day { flex-flow: row wrap; align-items: baseline; min-height: 0; padding: 12px; }
-  .cal-day::before { content: attr(data-label); color: var(--muted); font-weight: 700; }
-  .cal-day.today::before { color: var(--black); }
-  .cal-event { flex: 1 1 100%; padding: 9px 10px; font-size: .95rem; }
-}
-
 /* ── Metagame ──────────────────────────────────────────────── */
 
 .archive-meta { margin-bottom: 32px; padding: 0; background: none; }
