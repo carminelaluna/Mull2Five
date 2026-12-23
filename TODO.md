@@ -368,11 +368,8 @@ Erano le vecchie note di sviluppo (`suggestions.md`). Tutte in piedi, con i test
 - [x] Modelli di torneo salvati: "★ Modello" sulla riga dell'evento mette da parte le
       impostazioni col loro nome, "Parti da un modello" riempie "Nuovo evento".
       La data no: è l'unica cosa che un modello non può sapere.
-- [x] Early bird: fatto e poi tolto del tutto il 22/12/2026, non serve. Resta da fare
-      una migrazione che toglie `tournaments.early_bird_cents` e `early_bird_until`:
-      va in una pubblicazione successiva, perché durante il deploy la versione vecchia
-      le legge ancora. La stessa migrazione svuota
-      `RETIRED_COLUMNS` in `migrations/env.py`.
+- [x] Early bird: fatto e poi tolto del tutto il 22/12/2026, non serve. Le due colonne
+      le toglie la migrazione `0025_drop_early_bird`.
 - [x] Codici sconto: per torneo, percentuale o importo, con scadenza e numero di usi.
       Si scrivono all'iscrizione e restano attaccati all'iscritto, quindi ritirare un
       codice non cambia il prezzo a chi l'ha già usato (si chiude, non si cancella).

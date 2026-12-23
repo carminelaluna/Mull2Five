@@ -29,9 +29,7 @@ target_metadata = Base.metadata
 # Colonne che il codice non usa più e il database ha ancora. Si tolgono in due
 # pubblicazioni: prima il codice, poi la migrazione, perché durante il deploy la
 # versione vecchia le legge ancora. La migrazione che le toglie svuota anche qui.
-RETIRED_COLUMNS = frozenset({
-    ("tournaments", "early_bird_cents"), ("tournaments", "early_bird_until"),    # dal 22/12/2026
-})
+RETIRED_COLUMNS: frozenset[tuple[str, str]] = frozenset()    # (tabella, colonna)
 
 
 def still_compared(obj, name, type_, reflected, compare_to) -> bool:
