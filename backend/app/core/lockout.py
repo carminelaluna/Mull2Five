@@ -1,9 +1,14 @@
 """
 Account lockout dei login, backed da Redis (condiviso tra worker/istanze).
 
+Ferma la password, non l'account: con Google o con il link di «Password dimenticata»
+si entra lo stesso, sennò chiunque chiuderebbe fuori un altro sbagliandogli la password.
+
 Conta i tentativi falliti per email in una finestra scorrevole. Con Redis reale
 il blocco è coerente su tutto il cluster; col fallback in-memory resta per-istanza.
 """
+import math
+
 from backend.app.core.redis import get_redis
 
 MAX_ATTEMPTS = 5
@@ -31,6 +36,11 @@ def is_locked(email: str) -> bool:
         return int(raw) >= MAX_ATTEMPTS if raw is not None else False
     except (ValueError, TypeError):
         return False
+
+
+def minutes_left(email: str) -> int:
+    """Quanto manca alla fine del blocco. Mai meno di due: la frase dice «minuti»."""
+    return max(2, math.ceil(get_redis().ttl(_key(email)) / 60))
 
 
 def reset(email: str) -> None:

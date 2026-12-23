@@ -15,7 +15,7 @@ from backend.app.core.limiter import (
     allow,
     limiter,
 )
-from backend.app.core.lockout import is_locked, record_failed
+from backend.app.core.lockout import is_locked, minutes_left, record_failed
 from backend.app.core.lockout import reset as lockout_reset
 from backend.app.core.problems import Problem
 from backend.app.db import get_db
@@ -107,9 +107,11 @@ def login(request: Request, payload: LoginIn, db: Session = Depends(get_db)) -> 
     email = payload.email.lower()
 
     if is_locked(email):
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Account temporaneamente bloccato dopo troppi tentativi falliti. Riprova tra 30 minuti.",
+        raise Problem(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Troppe password sbagliate. Riprova tra {n} minuti, "
+            "oppure entra con Google o scegli una password nuova con «Password dimenticata».",
+            n=minutes_left(email),
         )
 
     user = db.scalar(select(User).where(User.email == email))
@@ -204,9 +206,11 @@ def _own_account_with_password(request: Request, user: User, password: str) -> N
             detail="L'account non ha ancora una password: sceglila prima con il link che arriva per email",
         )
     if is_locked(user.email):
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Account temporaneamente bloccato dopo troppi tentativi falliti. Riprova tra 30 minuti.",
+        raise Problem(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Troppe password sbagliate. Riprova tra {n} minuti, "
+            "oppure scegline una nuova con «Password dimenticata».",
+            n=minutes_left(user.email),
         )
     if not verify_password(password, user.password_hash):
         record_failed(user.email)

@@ -206,11 +206,9 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
 /* Quanti tavoli mancano: la prima cosa da sapere, piena di colore quando il turno è finito. */
 .ctl-board { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-bottom: 16px; padding: 20px 22px 22px; border-radius: var(--r-card); background: var(--panel); }
 .ctl-board h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); }
-.ctl-board h2:empty, .ctl-board-text p:empty, .ctl-count:empty { display: none; }
+.ctl-board h2:empty, .ctl-board-text p:empty { display: none; }
 .ctl-board-text { flex: 1 1 0; min-width: min(260px, 60%); }
 .ctl-board-text p { margin: 4px 0 0; color: var(--muted); }
-.ctl-count { margin: 0; font-size: clamp(2.6rem, 6vw, 4rem); font-weight: 830; line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
-.ctl-count small { color: var(--muted); font-size: .5em; letter-spacing: -.02em; }
 .ctl-board-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ctl-board-actions .secondary { background: var(--line); }
 .ctl-console .ctl-board-actions :disabled { opacity: 1; background: var(--panel-2); color: #7f7f8b; }

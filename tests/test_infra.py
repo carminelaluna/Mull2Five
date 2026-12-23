@@ -155,5 +155,6 @@ def test_lockout_counts_failures():
     for _ in range(lockout.MAX_ATTEMPTS):
         lockout.record_failed(email)
     assert lockout.is_locked(email) is True
+    assert lockout.minutes_left(email) == 30
     lockout.reset(email)
     assert lockout.is_locked(email) is False

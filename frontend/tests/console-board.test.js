@@ -80,7 +80,7 @@ describe('il tabellone', () => {
   it('un tocco segna il tavolo, e a turno finito si accende il passo dopo', async () => {
     const { server, el, card, tap } = await regia();
     expect(el('roundTitle').textContent).toBe('Turno 1 di 3');
-    expect(el('count').textContent).toBe('0/2');   // il bye non conta
+    expect(el('roundLabel').textContent).toBe('Partite ancora in gioco: 2 su 2');   // il bye non conta
     expect(el('genRound').disabled).toBe(true);
     expect(el('handRound').disabled).toBe(true);
 
@@ -88,11 +88,11 @@ describe('il tabellone', () => {
     await vi.waitFor(() => expect(card(1).querySelector('.ctl-outcome')?.textContent).toBe('Vince Bruno'));
     expect(server.writes).toEqual([['/pairings/10/result', '0-2']]);
     expect(card(1).querySelector('.won').textContent).toContain('Bruno');
-    expect(el('count').textContent).toBe('1/2');
+    expect(el('roundLabel').textContent).toBe('Partite ancora in gioco: 1 su 2');
     expect(el('genRound').disabled).toBe(true);
 
     tap(2, '1-1');
-    await vi.waitFor(() => expect(el('count').textContent).toBe('2/2'));
+    await vi.waitFor(() => expect(el('roundLabel').textContent).toBe('Tutte le partite sono finite'));
     expect(card(2).querySelector('.ctl-outcome').textContent).toBe('Patta');
     expect(card(2).querySelector('.won')).toBe(null);
     expect(el('genRound').disabled).toBe(false);
@@ -164,7 +164,7 @@ describe('il tabellone', () => {
     tap(2, '0-2');
     await vi.waitFor(() => expect(card(2).querySelector('.ctl-outcome')).not.toBe(null));
     first();   // risponde per ultimo, e non sa del secondo tavolo
-    await vi.waitFor(() => expect(el('count').textContent).toBe('2/2'));
+    await vi.waitFor(() => expect(el('roundLabel').textContent).toBe('Tutte le partite sono finite'));
     expect(card(2).querySelector('.ctl-outcome').textContent).toBe('Vince Dino');
   });
 
@@ -227,7 +227,7 @@ describe('il tabellone', () => {
       expect([...card(1).querySelectorAll('.ctl-games')].map((n) => n.textContent)).toEqual(['2', '1']);
       expect(card(1).querySelectorAll('[data-action="confirm-report"]')).toHaveLength(buttons);
       expect(card(1).querySelectorAll('[data-score], select')).toHaveLength(0);
-      expect(el('count').textContent).toBe('0/1');
+      expect(el('roundLabel').textContent).toBe('Partite ancora in gioco: 1 su 1');
       view.destroy();
     }
   });

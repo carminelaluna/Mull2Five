@@ -220,6 +220,18 @@ def test_la_password_di_prima_si_spegne_alla_prima_unione(client, google, db_ses
     assert len(mails) == 1
 
 
+def test_con_google_si_entra_anche_a_password_bloccata(client, google):
+    """Il blocco ferma chi prova password: Google non lo guarda, e non lo toglie."""
+    who = {"sub": "google-bloccato", "email": "bloccato@example.com"}   # il blocco resta: un indirizzo suo
+    register(client, email=who["email"])
+    wrong = {"email": who["email"], "password": "sbagliata-ogni-volta"}
+    codes = [client.post("/api/auth/login", json=wrong).status_code for _ in range(6)]
+    assert codes == [401] * 5 + [429]
+    google_sign_in(client, google, **who)
+    assert client.post("/api/auth/google/finish").status_code == 200
+    assert client.post("/api/auth/login", json=wrong).status_code == 429
+
+
 def test_chi_nasce_con_google_non_riceve_avvisi(client, google, mails):
     google_sign_in(client, google, sub="google-nuovo", email="nuovo@example.com")
     client.post("/api/auth/google/complete", json={

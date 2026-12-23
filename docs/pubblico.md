@@ -305,7 +305,10 @@ Nella scheda **Account** del profilo (`account.html`, `js/account.js`), che ha a
 - **Cambia password** (dal 01/12/2026) — chiede quella di adesso e la nuova
   (`POST /api/auth/me/password`); gli altri dispositivi escono, questo riceve
   un token nuovo e resta dentro. Le password sbagliate contano come quelle del
-  login: dopo troppe l'account si blocca per mezz'ora.
+  login: dopo cinque la password si ferma, fino a mezz'ora dal primo errore, e la
+  pagina dice quanti minuti mancano. Si ferma la password, non l'account: con Google
+  si entra lo stesso, sennò chiunque chiuderebbe fuori un altro sbagliandogli la
+  password. Google però il blocco non lo toglie; lo toglie una password nuova.
 - **Cambia email** (dal 01/12/2026) — chiede la nuova e la password
   (`POST /api/auth/me/email`). **Il cambio non è immediato**: arriva un link
   alla casella nuova, valido 24 ore, e solo il clic su "Conferma email" in

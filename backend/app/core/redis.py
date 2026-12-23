@@ -7,7 +7,7 @@ In sviluppo o se Redis è giù, restituisce un finto client thread-safe che vive
 processo: l'API resta funzionante (cache locale, lockout per-istanza) senza crash.
 
 Espone il sottoinsieme di comandi che ci serve: get/set(ex)/delete/incr/expire/
-keys/ping, più un helper scan_prefix per invalidare per prefisso.
+ttl/keys/ping, più un helper scan_prefix per invalidare per prefisso.
 """
 from __future__ import annotations
 
@@ -64,6 +64,14 @@ class _InMemoryRedis:
                 return False
             self._data[key] = (self._data[key][0], time.monotonic() + seconds)
             return True
+
+    def ttl(self, key: str) -> int:
+        """Come Redis: i secondi che restano, -1 senza scadenza, -2 se la chiave non c'è."""
+        with self._lock:
+            if not self._alive(key):
+                return -2
+            expires = self._data[key][1]
+            return -1 if expires is None else round(expires - time.monotonic())
 
     def keys(self, pattern: str = "*") -> list[str]:
         prefix = pattern.rstrip("*")

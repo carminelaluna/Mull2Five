@@ -102,7 +102,6 @@ const SHELL = `
       <h2 data-el="roundTitle"></h2>
       <p data-el="roundLabel" role="status">${esc(tr('Caricamento…'))}</p>
     </div>
-    <p class="ctl-count" data-el="count" aria-hidden="true"></p>
     <div class="ctl-board-actions">
       <button class="primary" data-el="start" type="button" style="display:none">${esc(tr('▶ Avvia torneo'))}</button>
       <button class="secondary" data-el="startHand" type="button" style="display:none" title="${esc(tr('Il primo turno lo scrivi tu dalla Regia, per esempio copiandolo da EventLink'))}">${esc(tr('▶ Avvia a mano'))}</button>
@@ -645,7 +644,6 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     }
     // Solo quando cambia: riscriverlo ogni quattro secondi lo farebbe rileggere ad alta voce.
     if (el('roundLabel').textContent !== label) el('roundLabel').textContent = label;
-    el('count').innerHTML = counting ? `${total - left}<small>/${total}</small>` : '';
     el('board').classList.toggle('complete', counting && !left);
     el('progress').parentElement.style.display = counting ? '' : 'none';
     el('progress').style.width = total ? `${((total - left) / total) * 100}%` : '0';

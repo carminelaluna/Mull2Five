@@ -73,6 +73,29 @@ def test_change_password_is_refused_without_a_password_or_for_a_managed_profile(
     assert client.post("/api/auth/me/password", headers=acting, json=body).status_code in (400, 403)
 
 
+def test_too_many_wrong_passwords_say_how_long_and_how_to_get_in(client, outbox):
+    email = "sbadato@example.com"
+    headers = _account(client, email)
+    wrong = {"email": email, "password": "non-la-ricordo"}
+    assert [client.post("/api/auth/login", json=wrong).status_code for _ in range(5)] == [401] * 5
+
+    # Il blocco ferma anche la password giusta, e dice i minuti veri e le altre strade.
+    stopped = client.post("/api/auth/login", json={"email": email, "password": PASSWORD})
+    assert stopped.status_code == 429
+    assert stopped.json()["errors"][0]["params"] == {"n": "30"}
+    assert "tra 30 minuti" in stopped.json()["detail"] and "Google" in stopped.json()["detail"]
+    inside = client.post("/api/auth/me/password", headers=headers,
+                         json={"current_password": PASSWORD, "new_password": "un-altra-password"})
+    assert inside.status_code == 429 and "Google" not in inside.json()["detail"]
+
+    # Una password nuova dal link toglie il blocco.
+    client.post("/api/auth/forgot-password", json={"email": email})
+    token = outbox[-1][2].split("reset-password.html?token=")[1].split()[0]
+    assert client.post("/api/auth/reset-password",
+                       json={"token": token, "new_password": "un-altra-password"}).status_code == 200
+    assert client.post("/api/auth/login", json={"email": email, "password": "un-altra-password"}).status_code == 200
+
+
 def test_email_changes_only_after_the_link_in_the_new_mailbox(client, outbox):
     headers = _account(client, "old-address@example.com")
 
