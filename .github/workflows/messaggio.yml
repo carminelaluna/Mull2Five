@@ -1,0 +1,33 @@
+# Un messaggio scritto a mano, su Telegram, col bot dello stato del sito: per dire com'è
+# andato un lavoro a chi è fuori casa. Si lancia così:
+#   gh workflow run messaggio.yml -f testo="[CLAUDE] ..."
+# Il testo si legge dall'evento e non passa da `env`, che finirebbe nei log pubblici.
+name: Messaggio
+
+on:
+  workflow_dispatch:
+    inputs:
+      testo:
+        description: "Il messaggio"
+        required: true
+
+permissions: {}
+
+jobs:
+  telegram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Messaggio su Telegram
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -euo pipefail
+          # Un segreto incollato può portarsi dietro un a capo.
+          token="$(printf '%s' "$TOKEN" | tr -d '[:space:]')"
+          chat_id="$(printf '%s' "$CHAT_ID" | tr -d '[:space:]')"
+          # -sS: negli errori curl dice il codice, mai l'indirizzo, che contiene il token.
+          jq -c --arg chat "$chat_id" '{chat_id: $chat, text: .inputs.testo[:4000], disable_web_page_preview: true}' "$GITHUB_EVENT_PATH" |
+            curl -sS --fail -o /dev/null --max-time 20 -H 'Content-Type: application/json' -d @- \
+              "https://api.telegram.org/bot${token}/sendMessage"
