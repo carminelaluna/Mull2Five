@@ -104,6 +104,7 @@ table.bo.players td { vertical-align: top; }
 table.bo.players .cell-bottom { flex-wrap: nowrap; }
 .cell-note { margin-top: 4px; font-size: .86rem; }
 .players .pick-cell { width: 34px; text-align: center; }
+.players .pick-cell input { width: 24px; height: 24px; }
 :is(.bo-dialog, .ctl-standings) td { overflow-wrap: anywhere; }
 .row-menu { position: relative; display: inline-block; }
 .row-menu > summary { list-style: none; }

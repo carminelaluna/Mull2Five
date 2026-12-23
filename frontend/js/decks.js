@@ -77,7 +77,7 @@ function renderList() {
       ? `<span class="badge warn">${esc(tr('da sistemare'))}</span>`
       : `<span class="badge ok">${esc(tr('valida'))}</span>`;
   };
-  box.innerHTML = `<h3 class="decks-list-title">${esc(tr('Liste salvate ({n})', { n: decks.length }))}</h3>
+  box.innerHTML = `<h2 class="decks-list-title">${esc(tr('Liste salvate ({n})', { n: decks.length }))}</h2>
     ${decks.length
       ? `<div class="deck-items">${decks.map((deck) => `
         <button class="deck-item${current?.id === deck.id ? ' active' : ''}" data-deck="${deck.id}" type="button">

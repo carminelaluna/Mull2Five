@@ -96,7 +96,7 @@ function checkboxes(title, key, options, state, { limit = 6 } = {}) {
          ${esc(state[`_more_${key}`] ? tr('Mostra meno') : tr('Mostra altri {n}', { n: options.length - limit }))}
        </button>`
     : '';
-  return `<div class="facet"><h3>${esc(tr(title))}</h3>${rows}${more}</div>`;
+  return `<div class="facet"><h2>${esc(tr(title))}</h2>${rows}${more}</div>`;
 }
 
 function radios(title, key, options, current) {
@@ -106,13 +106,13 @@ function radios(title, key, options, current) {
              ${String(current) === String(value) ? 'checked' : ''} />
       ${esc(label)}
     </label>`).join('');
-  return `<div class="facet"><h3>${esc(tr(title))}</h3>${rows}</div>`;
+  return `<div class="facet"><h2>${esc(tr(title))}</h2>${rows}</div>`;
 }
 
 function renderFacets(state) {
   const geo = _position
     ? radios('Distanza', 'radius_km', DISTANCES, state.radius_km || '')
-    : `<div class="facet"><h3>${esc(tr('Distanza'))}</h3>
+    : `<div class="facet"><h2>${esc(tr('Distanza'))}</h2>
          <button class="chip" id="askGeo" type="button">${esc(tr('Usa la mia posizione'))}</button>
          <p style="color:var(--muted);font-size:.78rem;margin:8px 0 0">
            Serve la posizione per filtrare per distanza.</p>
@@ -120,7 +120,7 @@ function renderFacets(state) {
 
   $('#facets').innerHTML = `
     <div class="facet">
-      <h3>${esc(tr('Nome'))}</h3>
+      <h2>${esc(tr('Nome'))}</h2>
       <input id="facetName" aria-label="${esc(tr('Nome'))}" placeholder="Cerca…" value="${esc(state.name)}" style="width:100%" />
     </div>
     ${radios('Stato', 'stato', STATI, state.stato)}

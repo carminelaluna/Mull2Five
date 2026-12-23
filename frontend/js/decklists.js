@@ -89,12 +89,12 @@ function radios(title, key, options, current) {
              ${String(current) === String(value) ? 'checked' : ''} />
       ${esc(tr(label))}
     </label>`).join('');
-  return `<div class="facet"><h3>${esc(tr(title))}</h3>${rows}</div>`;
+  return `<div class="facet"><h2>${esc(tr(title))}</h2>${rows}</div>`;
 }
 
 function textFacet(title, key, value, placeholder) {
   return `<div class="facet">
-    <h3>${esc(tr(title))}</h3>
+    <h2>${esc(tr(title))}</h2>
     <input data-text="${key}" aria-label="${esc(tr(title))}" placeholder="${esc(tr(placeholder))}" value="${esc(value)}" style="width:100%" />
   </div>`;
 }
@@ -133,7 +133,7 @@ async function renderMeta(state) {
   const panel = $('#metaPanel');
   if (!state.format) {
     panel.innerHTML = `
-      <div class="archive-meta-head"><h3>${esc(tr('Metagame'))}</h3></div>
+      <div class="archive-meta-head"><h2>${esc(tr('Metagame'))}</h2></div>
       <p class="muted">${esc(tr('Scegli un formato per vedere il metagame: tutti i formati insieme non dicono niente.'))}</p>`;
     panel.hidden = false;
     return;
@@ -158,7 +158,7 @@ async function renderMeta(state) {
   const cards = [top.slice(0, 5), top.slice(5)].filter((half) => half.length).map(cardTable).join('');
   panel.innerHTML = `
     <div class="archive-meta-head">
-      <h3 class="sr-only">${esc(tr('Metagame'))}</h3>
+      <h2 class="sr-only">${esc(tr('Metagame'))}</h2>
       <span>${esc(tr('{n} liste', { n: meta.total_lists }))}${state.format ? ` · ${esc(state.format)}` : ''}</span>
     </div>
     <p class="mosaic-note">${esc(tr('La grandezza di una tessera dice quanto si gioca l\'archetipo, le barre i suoi Top 8 negli ultimi tornei. Un clic apre tutte le liste di quel mazzo in una nuova scheda.'))}</p>
@@ -176,7 +176,7 @@ function allDecks(meta, state) {
   const link = (deck, label, lists) => `<a class="chip" target="_blank" rel="noopener"
       href="${esc(deckListsHref({ deck, format: state.format, days: state.days }))}">${esc(label)} <b>${lists}</b></a>`;
   const chips = meta.archetypes.map((a) => link(deckOf(a), a.archetype, a.lists)).join('');
-  return `<h4 class="all-decks-title">${esc(tr('Tutti gli archetipi'))}</h4>
+  return `<h3 class="all-decks-title">${esc(tr('Tutti gli archetipi'))}</h3>
     <div class="chips all-decks">${link(ALL_DECKS, tr('Tutte le liste'), meta.total_lists)}${chips}</div>`;
 }
 
@@ -310,7 +310,7 @@ async function renderMatchups(state) {
     <tr><th scope="row" title="${esc(row)}">${esc(row)}</th>${data.archetypes.map((col) => cell(row, col)).join('')}</tr>`).join('');
   panel.innerHTML = `
     <div class="archive-meta-head">
-      <h3>${esc(tr('Matchup'))}</h3>
+      <h2>${esc(tr('Matchup'))}</h2>
       <span class="muted">${esc(tr('{n} match fra gli archetipi più giocati', { n: data.matches }))}${state.format ? ` · ${esc(state.format)}` : ''}</span>
     </div>
     <div class="matchup-scroll">

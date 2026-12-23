@@ -18,7 +18,13 @@ I colori sono quelli del marchio; cambia come si usano. Tre regole:
   al posto della figura, la riga del tipo, gli iscritti sui posti nel riquadro in basso a
   destra. Il colore dice il tipo di evento. La pagina del torneo è la stessa carta, grande.
   Negozi e circuiti usano la stessa carta con un conto al posto del giorno.
-- **Si separa col fondo, non coi bordi.**
+- **Si separa col fondo, non coi bordi.** I campi da riempire fanno eccezione (`--edge`).
+
+Le misure dell'accessibilità, quelle dello standard europeo EN 301 549 (WCAG, livello AA): testo 4,5:1
+sul suo fondo, 3:1 se è grande e per il bordo dei campi; quello che si tocca è almeno 24×24; i titoli
+non saltano un livello (sotto l'`h1` viene un `h2`, anche nascosto con `sr-only`); la pagina non esce
+di lato a 320 pixel nemmeno con la spaziatura larga. Il rosso scritto su un grigio chiaro è
+`--danger-ink`. Il primo Tab di ogni pagina è «Salta al contenuto» (`skipLink` in `js/site.js`).
 
 Quello che la testata dice già non si ripete sotto: nei dettagli di un torneo non ci sono
 formato, quota e iscritti. Com'è messo chi guarda ("✓ Iscritto", "Torneo concluso") è una scritta,

@@ -9,6 +9,7 @@
  * - La CTA fissa in basso sul telefono (stickyCta), quando quella della pagina
  *   esce dallo schermo.
  * - La campanella delle notifiche, a chi è collegato (inbox.js).
+ * - "Salta al contenuto", il primo Tab (skipLink).
  * - Sul telefono la barra in basso (bottomBar) al posto del menu in alto, e la
  *   lingua in fondo alla pagina.
  */
@@ -40,6 +41,24 @@ function testingBanner() {
   const measure = () => document.documentElement.style.setProperty('--testing-h', `${bar.offsetHeight}px`);
   measure();
   addEventListener('resize', measure);
+}
+
+/* Con la tastiera il menu si salta con un tasto. Non un'ancora vera: account, accesso e
+   back-office leggono il # dell'indirizzo per scegliere la scheda. */
+function skipLink() {
+  const main = document.querySelector('main');
+  if (!main) return;
+  const link = document.createElement('a');
+  link.className = 'skip-link';
+  link.href = '#';
+  link.textContent = tr('Salta al contenuto');
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    main.tabIndex = -1;
+    main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true });
+    main.focus();
+  });
+  document.body.prepend(link);
 }
 
 /* L'header prova quattro disposizioni, dalla più larga: tutto in una riga; in una
@@ -204,6 +223,7 @@ export function stickyCta(source) {
 
 onReady(() => {
   testingBanner();
+  skipLink();         // dopo la striscia, per starle davanti
   hideOrganizerLinks();
   mountInbox();       // prima di fitHeader: la campanella occupa posto nell'header
   bottomBar();

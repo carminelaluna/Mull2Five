@@ -23,6 +23,18 @@ async function register(page, { name, email, role = 'player' }) {
 
 test.beforeEach(({ page }) => clean(page));
 
+test('da tastiera il primo Tab salta il menu', async ({ page }) => {
+  await page.goto('/events.html');
+  const skip = page.getByRole('link', { name: 'Salta al contenuto' });
+  await expect(skip).toBeAttached();
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main')).toBeFocused();
+  await expect(page).toHaveURL(/events\.html$/);
+});
+
 test('home pubblica: solo giocare e metagame, e i tornei arrivano', async ({ page }) => {
   await page.goto('/index.html');
   // Dal rebrand il marchio è un'immagine: il nome sta nell'alt, non nel testo.
