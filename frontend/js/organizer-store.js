@@ -229,7 +229,7 @@ function staffPanel(org, members) {
       : esc(storeRoleLabel(m.role));
     const action = me
       ? `<button class="mini-button" data-member-drop="${m.user_id}" data-self="1" type="button">${esc(tr('Esci dallo staff'))}</button>`
-      : owner ? `<button class="mini-button" data-member-drop="${m.user_id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Togli'))}</button>` : '';
+      : owner ? `<button class="mini-button danger-outline" data-member-drop="${m.user_id}" type="button">${esc(tr('Togli'))}</button>` : '';
     return `<tr>
       <td>${esc(m.display_name)}${me ? ` <span class="muted">(${esc(tr('tu'))})</span>` : ''}</td>
       <td class="muted full">${esc(m.email)}</td>
@@ -347,7 +347,7 @@ function apiPanel(org, keys) {
       <td><span class="handle">${esc(k.prefix)}…</span></td>
       <td class="muted full" data-label="${esc(tr('Creata'))}">${esc(when(k.created_at))}${k.created_by ? ` · ${esc(k.created_by)}` : ''}</td>
       <td class="muted" data-label="${esc(tr('Ultimo uso'))}">${k.last_used_at ? esc(when(k.last_used_at)) : esc(tr('mai'))}</td>
-      <td class="row-actions"><button class="mini-button" data-revoke-key="${k.id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Revoca'))}</button></td>
+      <td class="row-actions"><button class="mini-button danger-outline" data-revoke-key="${k.id}" type="button">${esc(tr('Revoca'))}</button></td>
     </tr>`).join('') || `<tr><td colspan="5" class="muted">${esc(tr('Nessuna chiave.'))}</td></tr>`;
   const base = `${location.origin}/api/v1`;
   return `<div class="panel" style="margin-top:16px">
@@ -441,7 +441,7 @@ function locationsPanel(locations) {
       <td data-label="${esc(tr('Coordinate'))}">${loc.latitude != null ? esc(tr('Sì')) : `<span class="muted">${esc(tr('No: non esce nella ricerca per distanza'))}</span>`}</td>
       <td class="row-actions">
         <button class="mini-button" data-edit-loc="${loc.id}" type="button">${esc(tr('Modifica'))}</button>
-        <button class="mini-button" data-drop-loc="${loc.id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Elimina'))}</button>
+        <button class="mini-button danger-outline" data-drop-loc="${loc.id}" type="button">${esc(tr('Elimina'))}</button>
       </td>
     </tr>`).join('')
     || `<tr><td colspan="4" class="muted">${esc(tr("Nessuna sede: i tornei usano l'indirizzo del negozio o il luogo scritto a mano."))}</td></tr>`;

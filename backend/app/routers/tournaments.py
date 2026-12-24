@@ -600,9 +600,10 @@ def update_tournament_controls(
     db: Session = Depends(get_db),
 ) -> TournamentOut:
     tournament = load_owned_tournament(tournament_id, organizer, db)
-    data = payload.model_dump(exclude_unset=True)
-    for key, value in data.items():
-        setattr(tournament, key, value)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        # Solo il termine delle liste si può svuotare: per gli altri "niente" vuol dire com'è.
+        if value is not None or key == "decklist_deadline":
+            setattr(tournament, key, value)
     db.add(tournament)
     db.commit()
     db.refresh(tournament)

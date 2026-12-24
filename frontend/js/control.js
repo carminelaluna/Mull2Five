@@ -10,6 +10,7 @@ import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.j
 import { updateAuthNav } from './catalog.js';
 import { mountConsole } from './console.js';
 import { esc } from './escape.js';
+import { showFailure } from './load-failed.js';
 import { apiRequest, requireSession } from './session.js';
 import { t as tr } from './i18n.js';
 import { isTournament, tournamentRef } from './tournament-link.js';
@@ -28,13 +29,20 @@ function open(tid) {
 async function init() {
   updateAuthNav();   // il menu sul nome, come nel resto del sito
 
-  let mine = [];
+  const main = document.querySelector('main');
+  const select = $('#tournamentSelect');
+  let mine;
   try {
     mine = await apiRequest('/tournaments/mine?working=true', { requireLogin: true });
-  } catch { mine = []; }
+  } catch (err) {
+    main.hidden = false;
+    select.hidden = true;   // senza l'elenco sarebbe una casella vuota
+    showFailure($('#consoleHost'), err, init);
+    return;
+  }
   // La Regia è di chi ci lavora: chi gioca soltanto non ne vede nemmeno il titolo.
-  const main = document.querySelector('main');
   main.hidden = false;
+  select.hidden = false;
   if (!mine.length && !['organizer', 'admin'].includes(session.role)) {
     main.innerHTML = `<div class="status-page">
       <div>
@@ -55,7 +63,6 @@ async function init() {
     return;
   }
 
-  const select = $('#tournamentSelect');
   select.innerHTML = list.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
   const first = list.find((t) => isTournament(t, wanted)) || list[0];
   if (wanted) history.replaceState(null, '', `control.html?t=${tournamentRef(first)}`);

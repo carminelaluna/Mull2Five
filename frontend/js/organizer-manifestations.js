@@ -15,6 +15,7 @@ import { t as tr } from './i18n.js';
 import {
   $, apiFetch, fmtDate, loadTournaments, render, startDraw, statusLabel, tournaments, warnChip, warningText,
 } from './organizer-common.js';
+import { today } from './when.js';
 
 const STAFF_LABEL = { head_judge: 'capojudge', scorekeeper: 'scorekeeper', judge: 'judge' };
 
@@ -79,7 +80,7 @@ export async function renderManifestazioni() {
 
 function openManifestazioneDialog() {
   const dlg = $('#boDialog');
-  const oggi = new Date().toISOString().slice(0, 10);
+  const oggi = today();
   dlg.innerHTML = `
     <form method="dialog" class="modal">
       <header><div><span class="eyebrow">Manifestazione</span><h2>${esc(tr('Nuova manifestazione'))}</h2></div>

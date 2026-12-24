@@ -398,7 +398,7 @@ function renderMyPairing(t, round, reg) {
     resultCell = `<div class="result-confirm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <span class="badge warn">L'avversario ha inserito: ${esc(myScore || score)}</span>
         <button class="primary" data-action="confirm-result" data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button">${esc(tr('Conferma'))}</button>
-        <button class="secondary" data-action="reject-result" data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Contesta / Chiama Judge'))}</button>
+        <button class="secondary danger-outline" data-action="reject-result" data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button">${esc(tr('Contesta / Chiama Judge'))}</button>
       </div>`;
   } else if (iReported && status === 'pending') {
     resultCell = `<span class="badge warn">Risultato inviato${myScore ? ': ' + esc(myScore) : ''} — in attesa di conferma dell'avversario</span>`;
@@ -630,7 +630,7 @@ async function payNow(btn, tournamentId, provider) {
 
 /* ── Drop self-service ───────────────────────────────── */
 async function selfDrop(tournamentId, name) {
-  if (!window.confirm(`Ritirarti da "${name}"? Non parteciperai ai prossimi round. L'operazione non è reversibile.`)) return;
+  if (!window.confirm(tr('Ritirarti da «{nome}»? Non parteciperai ai prossimi turni, e non si può annullare.', { nome: name }))) return;
   try {
     await apiFetch(`/tournaments/${tournamentId}/my-registration/drop`, { method: 'POST' });
     toast('Ritiro registrato. Buona giornata!');

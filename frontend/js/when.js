@@ -8,10 +8,16 @@ import { getLang, t as tr } from './i18n.js';
 
 const dayOf = (iso) => new Date(`${String(iso).slice(0, 10)}T00:00`);
 
+/** Oggi, come lo scrive il server: "2026-12-18". Con toISOString() dopo mezzanotte sarebbe ieri:
+    quella è l'ora di Londra. */
+export function today(now = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /** Quanti giorni mancano a una data, contati sul calendario e non sulle ore. */
 export function daysTo(iso, now = new Date()) {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((dayOf(iso) - today) / 86400000);
+  return Math.round((dayOf(iso) - dayOf(today(now))) / 86400000);
 }
 
 /** "oggi", "domani", poi il giorno: breve per gli elenchi, per esteso nelle frasi.

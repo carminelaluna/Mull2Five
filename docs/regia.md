@@ -50,6 +50,8 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
   non lo si richiude (dal 15/12/2026; nell'app dalla 2.1.0). A torneo chiuso un risultato
   lo corregge solo l'organizzatore, e la correzione finisce nel registro. Check-in,
   ritiri, tavoli fissi e liste già consegnate non si cambiano più: prima si riapre.
+- **Se all'apertura manca la rete** `control.html` lo dice, con "Riprova". Il timer a schermo
+  scrive "Connessione persa" e riprova da solo.
 - **Se la rete cade** la Regia tiene gli ultimi dati, dice di che ora sono e riprova
   da sola ogni quattro secondi.
 

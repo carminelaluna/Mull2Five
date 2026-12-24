@@ -29,7 +29,7 @@ export default [
     },
   },
   {
-    files: ['*.config.js', 'tests/**/*.js', 'e2e/**/*.js'],
+    files: ['*.config.js', 'tests/**/*.js', 'e2e/**/*.js', 'suite/**/*.{js,mjs}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

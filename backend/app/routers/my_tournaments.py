@@ -215,7 +215,11 @@ def player_public_history(
         draws += d
         losses += ls
         tot_pts += mine.points
-        for conto, etichetta in ((per_format, t.format), (per_archetype, reg.archetype.strip())):
+        # Il mazzo si dice quando si possono vedere le liste: a torneo in corso un avversario
+        # leggerebbe qui che cosa ha davanti.
+        shown = t.status == TournamentStatus.COMPLETED and t.decklists_public
+        archetype = reg.archetype.strip() if shown else ""
+        for conto, etichetta in ((per_format, t.format), (per_archetype, archetype)):
             if not etichetta:
                 continue   # l'archetipo spesso non c'è: non si inventa una riga "senza nome"
             riga = conto.setdefault(etichetta, [0, 0, 0, 0])

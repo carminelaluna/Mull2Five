@@ -11,18 +11,13 @@ import { apiGet, esc, feeNow, fmtMoney } from './catalog.js';
 import { dayText, sentence, strong, whenText, whereText } from './home-text.js';
 import { t as tr } from './i18n.js';
 import { tournamentRef } from './tournament-link.js';
+import { today } from './when.js';
 
 const OPEN = ['published', 'running'];
 
 /** Quando comincia, nell'ora locale: senza orario conta l'inizio della giornata. */
 function startsAt(t) {
   return new Date(`${String(t.starts_on).slice(0, 10)}T${t.start_time || '00:00'}`);
-}
-
-/** Oggi, come lo scrive il server: "2026-12-18". */
-function today(now = new Date()) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 /** Il torneo da mostrare: quello in corso, altrimenti il primo in calendario.
@@ -94,7 +89,11 @@ const $ = (s) => document.querySelector(s);
 const REFRESH = 30000;      // il turno nuovo, senza ricaricare la pagina
 
 function show({ say, body, note = '', action }) {
-  $('#mineSay').innerHTML = say;
+  const box = $('#mineSay');
+  box.innerHTML = say;
+  // Il cognome dell'avversario può essere lungo: la frase si fa più piccola, come in writeSentence.
+  // Il nome è in nero, più largo del resto: un decimo in più.
+  box.style.setProperty('--chars', Math.ceil(1.12 * Math.max(...box.textContent.split(/[\s-]+/).map((w) => w.length))));
   $('#mineBody').innerHTML = body;
   $('#mineNote').textContent = note;
   $('#mineAction').textContent = action.label;

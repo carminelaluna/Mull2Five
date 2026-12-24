@@ -146,6 +146,16 @@ export async function request(url, opts) {
   }
 }
 
+/** I dati di una risposta. Il Wi-Fi di un albergo, finché non ci si entra, risponde a tutto
+    con la sua pagina: arriva un 200 che non è nostro. */
+export async function readJson(r) {
+  try {
+    return await r.json();
+  } catch {
+    throw new Error(tr('La rete ha risposto con una pagina sua: se il Wi-Fi chiede di accedere, fallo e riprova.'));
+  }
+}
+
 export async function apiRequest(path, { acting = false, requireLogin = false, ...opts } = {}) {
   const token = getToken();
   const headers = { 'Content-Type': 'application/json', ...(acting && token ? actingHeaders() : {}), ...(opts.headers || {}) };
@@ -157,7 +167,7 @@ export async function apiRequest(path, { acting = false, requireLogin = false, .
     throw new Error(tr('Sessione scaduta'));
   }
   if (!r.ok) throw await responseError(r);
-  return r.status === 204 ? null : r.json();
+  return r.status === 204 ? null : readJson(r);
 }
 
 /**

@@ -113,8 +113,7 @@ async function renderOrganizers() {
       <td class="muted full">${esc(p.email)}</td>
       <td data-label="${esc(tr('Tornei creati'))}">${p.tournaments}</td>
       <td data-label="${esc(tr('Ancora aperti'))}">${p.open_tournaments}</td>
-      <td class="row-actions"><button class="mini-button" data-organizer-drop="${p.id}" type="button"
-        style="color:var(--danger,#ef6a5e)">${esc(tr('Rendi giocatore'))}</button></td>
+      <td class="row-actions"><button class="mini-button danger-outline" data-organizer-drop="${p.id}" type="button">${esc(tr('Rendi giocatore'))}</button></td>
     </tr>`).join('')}</tbody></table></div>`;
   host.querySelectorAll('[data-organizer-drop]').forEach((b) => b.addEventListener('click', async () => {
     const person = people.find((p) => String(p.id) === b.dataset.organizerDrop);

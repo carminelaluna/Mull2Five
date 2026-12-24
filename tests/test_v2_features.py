@@ -210,6 +210,14 @@ def test_the_public_profile_says_where_a_player_wins(client, db_session):
 
     vincitore = next(p for p in players if p["registration_id"] == pairing["player_a_registration_id"])
     body = profilo(vincitore)
+    # A torneo in corso il mazzo non si dice: lo leggerebbe il prossimo avversario.
+    assert body["by_archetype"] == []
+    for match in client.get(f"/api/tournaments/{tid}/rounds", headers=org).json()[-1]["pairings"]:
+        if match["player_b"] and not match["result"]:
+            client.patch(f"/api/tournaments/{tid}/pairings/{match['id']}/result",
+                         json={"match_wins_a": 2, "match_wins_b": 0, "draws": 0}, headers=org)
+    assert client.post(f"/api/tournaments/{tid}/close", headers=org).status_code == 200
+    body = profilo(vincitore)
     assert [(r["label"], r["wins"], r["win_rate"]) for r in body["by_format"]] == [("Modern", 1, 100.0)]
     assert [(r["label"], r["tournaments"]) for r in body["by_archetype"]] == [("Izzet Murktide", 1)]
 

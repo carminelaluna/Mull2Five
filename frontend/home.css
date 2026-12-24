@@ -7,7 +7,7 @@
 .home-main .lead { max-width: 40ch; font-size: 1.15rem; text-wrap: pretty; }
 
 /* La frase: si legge, e si cambia toccando le parole sottolineate. */
-.say { margin: 0; font-weight: 780; letter-spacing: -.035em; word-spacing: .07em; line-height: 1.04; text-wrap: pretty; }
+.say { overflow-wrap: anywhere; margin: 0; font-weight: 780; letter-spacing: -.035em; word-spacing: .07em; line-height: 1.04; text-wrap: pretty; }
 .say select { display: inline-block; appearance: none; field-sizing: content; width: auto; max-width: 100%; min-height: 0; margin: 0; padding: 0 .66em .04em 0; border: 0; border-radius: 0;
   background: linear-gradient(currentColor, currentColor) 0 100% / 100% max(3px, .065em) no-repeat, var(--caret) right .08em top 58% / .42em auto no-repeat; color: inherit; font: inherit; letter-spacing: inherit; line-height: 1.08; cursor: pointer; }
 .say select:focus { box-shadow: none; }

@@ -34,6 +34,7 @@ from backend.app.schemas import (
     ApiKeyOut,
     LocationIn,
     LocationOut,
+    OrganizationCreateIn,
     OrganizationOut,
     OrganizationUpdate,
     StoreCreate,
@@ -254,15 +255,13 @@ def current_organization(org: Organization = Depends(resolve_org)) -> Organizati
 
 @router.post("", response_model=OrganizationOut, status_code=201)
 def create_organization(
-    payload: dict,
+    payload: OrganizationCreateIn,
     request: Request,
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Organization:
-    name = (payload.get("name") or "").strip()
-    if len(name) < 2:
-        raise HTTPException(status_code=422, detail="Nome organizzazione troppo corto")
-    slug = slugify(payload.get("slug") or name, "org", Organization.slug.type.length)
+    name = payload.name
+    slug = slugify(payload.slug or name, "org", Organization.slug.type.length)
     if db.scalar(select(Organization).where(Organization.slug == slug)):
         raise HTTPException(status_code=409, detail="Slug già in uso")
     org = Organization(slug=slug, name=name, is_default=False)

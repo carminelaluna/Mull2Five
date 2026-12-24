@@ -45,7 +45,7 @@ export async function renderTag() {
       <td class="muted ${tag.description ? 'full' : 'blank'}">${esc(tag.description || '—')}</td>
       <td data-label="${esc(tr('Giocatori'))}">${tag.player_count}</td>
       <td class="row-actions">
-        <button class="mini-button" data-drop-tag="${tag.id}" type="button" style="color:var(--danger,#ef6a5e)">${esc(tr('Elimina'))}</button>
+        <button class="mini-button danger-outline" data-drop-tag="${tag.id}" type="button">${esc(tr('Elimina'))}</button>
       </td>
     </tr>`).join('') || '<tr><td colspan="4" class="muted">Nessun tag: creane uno qui sotto.</td></tr>';
 

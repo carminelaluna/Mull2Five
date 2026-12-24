@@ -9,7 +9,7 @@ import { accountMarkup } from './page-frame.js';
 import { esc } from './escape.js';
 import { gameLabel } from './games.js';
 import { getLang, t as tr } from './i18n.js';
-import { TOKEN_KEY, askLogout, getSession, getToken, request, responseError } from './session.js';
+import { TOKEN_KEY, askLogout, getSession, getToken, readJson, request, responseError } from './session.js';
 import { tournamentRef } from './tournament-link.js';
 import { dayText, daysTo } from './when.js';
 
@@ -87,7 +87,7 @@ async function read(path, token) {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!r.ok) throw await responseError(r);
-  return r.json();
+  return readJson(r);
 }
 
 /* Il messaggio in basso: una riga, e sparisce da solo. Da popover sta sopra

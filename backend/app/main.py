@@ -331,6 +331,15 @@ async def data_error_handler(request: Request, exc: Exception):
     return JSONResponse(status_code=422, content={"detail": "Dati non validi: un valore è troppo grande o troppo lungo"})
 
 
+@app.exception_handler(UnicodeEncodeError)
+async def unwritable_text_handler(request: Request, exc: UnicodeEncodeError):
+    """Mezza emoji, tagliata da chi l'ha mandata: nessun database la sa scrivere."""
+    route = request.scope.get("route")
+    logger.warning("Testo impossibile su %s %s", request.method, getattr(route, "path", request.url.path))
+    return JSONResponse(status_code=422, content={
+        "detail": "Un testo contiene un simbolo rotto, forse un'emoji tagliata: cancellalo e riprova"})
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     """Errori di validazione (422): `detail` è la frase intera in italiano, e

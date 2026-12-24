@@ -1019,6 +1019,11 @@ class Day2ConversionRow(BaseModel):
     conversion: float
 
 
+class OrganizationCreateIn(BaseModel):
+    name: OneLine = Field(min_length=2, max_length=160)
+    slug: str = ""
+
+
 class OrganizationOut(BaseModel):
     id: int
     slug: str

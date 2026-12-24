@@ -1953,7 +1953,6 @@
   "Non fai ancora parte di un negozio": "You aren't part of a store yet",
   "Non fai parte dello staff di questo negozio": "You aren't on this store's staff",
   "Nessuna organizzazione configurata": "No organization is set up",
-  "Nome organizzazione troppo corto": "The organization name is too short",
   "Slug già in uso": "This web address is already taken",
   "Sede non trovata": "Venue not found",
   "Gli incassi del negozio li gestisce il titolare": "Only the store owner manages its payments",
@@ -2121,5 +2120,10 @@
   "Iscritto 1 giocatore.": "1 player registered.",
   "Iscritti {n} giocatori.": "{n} players registered.",
   "In lista d'attesa: {n}.": "On the waitlist: {n}.",
-  "Saltati: {n}.": "Skipped: {n}."
+  "Saltati: {n}.": "Skipped: {n}.",
+  "Un testo contiene un simbolo rotto, forse un'emoji tagliata: cancellalo e riprova": "Some text contains a broken symbol, maybe a cut-off emoji: delete it and try again",
+  "La rete ha risposto con una pagina sua: se il Wi-Fi chiede di accedere, fallo e riprova.": "The network answered with a page of its own: if the Wi-Fi asks you to sign in, do that and try again.",
+  "Ritirarti da «{nome}»? Non parteciperai ai prossimi turni, e non si può annullare.": "Drop from “{nome}”? You won’t play the next rounds, and this can’t be undone.",
+  "Negozi di Magic — Mull2Five": "Magic stores — Mull2Five",
+  "Liste dei tornei e metagame — Mull2Five": "Tournament decklists and metagame — Mull2Five"
 }

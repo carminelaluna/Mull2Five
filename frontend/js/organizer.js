@@ -307,6 +307,11 @@ function render() {
   if (_tab !== 'regia' || !_activeId) stopConsole();
   renderCrumb();   // può cambiare scheda: prima di dire quale è aperta
   setScreen(_section !== 'eventi' ? _section : _activeId ? tabScreen(_activeId, _tab) : 'eventi');
+  // Il titolo della parte aperta, per chi ascolta la pagina: gli altri lo vedono nel menu e nelle schede.
+  const heading = _section === 'eventi' ? _activeId && EVENT_TABS.find((x) => x.id === _tab)?.label
+    : { community: 'Community', negozio: 'Negozio' }[_section];
+  $('#panelTitle').hidden = !heading;
+  $('#panelTitle').textContent = heading || '';
   // Senza i tornei nessuna sezione è vera, tranne il negozio che ne fa a meno.
   if (_loadError && !_tournaments.length && _section !== 'negozio') return showFailure($('#panel'), _loadError, reloadTournaments);
   if (_section === 'manifestazioni') return renderManifestazioni();

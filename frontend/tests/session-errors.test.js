@@ -23,6 +23,12 @@ describe('gli errori del server', () => {
       await expect(apiGet('/x')).rejects.toMatchObject({ status, message: expect.stringContaining(text) });
     });
 
+  it('la pagina del Wi-Fi al posto dei dati si dice con parole nostre', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("Unexpected token '<'"); } })));
+    await expect(apiRequest('/x')).rejects.toThrow('Wi-Fi');
+    await expect(apiGet('/x')).rejects.toThrow('Wi-Fi');
+  });
+
   it('quello che dice il server vince', async () => {
     answer(409, { detail: 'Sei già iscritto' });
     await expect(apiRequest('/x')).rejects.toThrow('Sei già iscritto');

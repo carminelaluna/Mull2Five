@@ -29,7 +29,8 @@
       #clock.over { animation:pulse 1s steps(2,end) infinite; }
       @keyframes pulse { 50% { opacity:.45; } }
       @media (prefers-reduced-motion: reduce) { #clock.over { animation:none; } body { transition:none; } }
-      #hint { position:fixed; bottom:12px; font-size:13px; font-weight:500; opacity:.7; }
+      #hint { position:fixed; bottom:12px; padding:0 4vw; font-size:13px; font-weight:500; text-align:center; opacity:.7; }
+      #hint.lost { font-size:clamp(17px,2vw,32px); font-weight:700; opacity:1; }
     </style>
     <script type="module" src="js/lang.js"></script>
   </head>
@@ -67,26 +68,36 @@
         clock.className = sec <= 0 ? 'over' : sec <= 60 ? 'warning last-minute' : sec <= 300 ? 'warning' : '';
       }
 
+      const AUTO = 'Aggiornamento automatico dal server';
+      function say(text, lost) {
+        if (hint.textContent !== text) hint.textContent = text;
+        hint.classList.toggle('lost', lost);
+      }
+
       async function refresh() {
         if (!linked) { hint.textContent = 'Apri questa pagina dal link nella Regia del torneo.'; return; }
         try {
           tid ??= await tournamentFromUrl('t');
           const r = await fetch(`/api/tournaments/${tid}/public-display`);
-          if (!r.ok) return;
+          if (!r.ok) throw Object.assign(new Error(), { status: r.status });
           const d = await r.json();
           name   = d.tournament_name || '';
           endsAt = d.round_ends_at ? new Date(d.round_ends_at) : null;
           label.textContent = d.round_number
             ? `${name} — Turno ${d.round_number}` : (name || 'Timer del turno');
           document.getElementById('tablesLeft').textContent = matchesLeftText(d.matches_left, d.matches_total);
-        } catch {}
+          say(AUTO, false);
+        } catch (err) {
+          // Il tempo già letto va avanti da solo: si dice solo che non si aggiorna.
+          say(err.status === 404 ? 'Torneo non trovato' : 'Connessione persa. Riprovo da solo.', true);
+        }
       }
       function tick() {
         if (!endsAt) { clock.textContent = '--:--'; clock.className = 'idle'; return; }
         paint((endsAt - Date.now()) / 1000);
       }
 
-      hint.textContent = 'Aggiornamento automatico dal server';
+      say(AUTO, false);
       refresh();
       setInterval(refresh, 10_000);  // riallinea con il backend
       setInterval(tick, 250);

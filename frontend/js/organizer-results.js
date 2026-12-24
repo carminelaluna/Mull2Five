@@ -14,6 +14,7 @@ import {
   $, activeId, activeT, apiFetch, csvCell, fetchAllRegs, fmtDate, money, startDraw, tabScreen,
 } from './organizer-common.js';
 import { apiDownload } from './session.js';
+import { today } from './when.js';
 
 export async function renderRisultati() {
   const onScreen = startDraw(tabScreen(activeId(), 'risultati'));
@@ -231,7 +232,7 @@ function downloadReportCsv(reports) {
   const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = `report-incassi-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.href = url; a.download = `report-incassi-${today()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

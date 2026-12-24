@@ -342,7 +342,7 @@ torneo e — per chi ha giocato — **dove vince**: il win rate per formato e pe
 archetipo, l'uno accanto all'altro. Un 50% complessivo può essere 75% in Modern
 e 25% in Legacy, e finché c'era solo il totale non si vedeva. Contano solo i
 tornei con la classifica pubblica; l'archetipo compare se è stato scritto con
-la lista.
+la lista, e solo a torneo concluso e con le liste pubbliche.
 
 ## Le email che arrivano
 

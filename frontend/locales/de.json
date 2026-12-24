@@ -1962,7 +1962,6 @@
   "Non fai ancora parte di un negozio": "Du gehörst noch zu keinem Laden",
   "Non fai parte dello staff di questo negozio": "Du gehörst nicht zum Staff dieses Ladens",
   "Nessuna organizzazione configurata": "Keine Organisation eingerichtet",
-  "Nome organizzazione troppo corto": "Der Name der Organisation ist zu kurz",
   "Slug già in uso": "Diese Webadresse ist schon vergeben",
   "Sede non trovata": "Standort nicht gefunden",
   "Gli incassi del negozio li gestisce il titolare": "Die Einnahmen des Ladens verwaltet nur der Inhaber",
@@ -2130,5 +2129,10 @@
   "Iscritto 1 giocatore.": "1 Spieler angemeldet.",
   "Iscritti {n} giocatori.": "{n} Spieler angemeldet.",
   "In lista d'attesa: {n}.": "Auf der Warteliste: {n}.",
-  "Saltati: {n}.": "Übersprungen: {n}."
+  "Saltati: {n}.": "Übersprungen: {n}.",
+  "Un testo contiene un simbolo rotto, forse un'emoji tagliata: cancellalo e riprova": "Ein Text enthält ein kaputtes Zeichen, vielleicht ein abgeschnittenes Emoji: Lösche es und versuche es erneut",
+  "La rete ha risposto con una pagina sua: se il Wi-Fi chiede di accedere, fallo e riprova.": "Das Netzwerk hat mit einer eigenen Seite geantwortet: Wenn das WLAN eine Anmeldung verlangt, melde dich an und versuche es erneut.",
+  "Ritirarti da «{nome}»? Non parteciperai ai prossimi turni, e non si può annullare.": "Aus „{nome}“ aussteigen? Du spielst die nächsten Runden nicht mit, und das lässt sich nicht rückgängig machen.",
+  "Negozi di Magic — Mull2Five": "Magic-Läden — Mull2Five",
+  "Liste dei tornei e metagame — Mull2Five": "Turnierlisten und Metagame — Mull2Five"
 }
