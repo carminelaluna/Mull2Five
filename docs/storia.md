@@ -638,3 +638,5 @@ testata è già quella nuova, quindi la voce del menu si accende al clic. Oltre 
   classe `arriving` si vede solo dopo 0,8 secondi, le schede finte dopo 0,4.
 - Back-office: `panelWaits` lascia la scheda di prima, che non si può toccare, e scrive "Caricamento…"
   dopo 0,4 secondi. La Regia chiede le sue sei cose insieme, non più una dopo l'altra.
+- **Due filtri premuti in fretta** (Metagame ed Eventi): la risposta del primo, arrivata per ultima, copriva
+  quella del secondo. Ogni `run()` ha il suo numero (`_runs`) e chi non è l'ultimo non disegna niente.

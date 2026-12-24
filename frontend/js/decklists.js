@@ -129,7 +129,7 @@ function renderFacets(state) {
 
 /* ── Metagame ──────────────────────────────────────────────── */
 
-async function renderMeta(state) {
+async function renderMeta(state, current) {
   const panel = $('#metaPanel');
   if (!state.format) {
     panel.innerHTML = `
@@ -141,8 +141,9 @@ async function renderMeta(state) {
   const q = new URLSearchParams({ days: state.days });
   if (state.format) q.set('format', state.format);
   let meta;
-  try { meta = await apiGet(`/decklists/meta?${q}`); } catch { panel.hidden = true; return; }
-  if (!meta.total_lists) { panel.hidden = true; return; }
+  try { meta = await apiGet(`/decklists/meta?${q}`); } catch { meta = null; }
+  if (!current()) return;
+  if (!meta?.total_lists) { panel.hidden = true; return; }
   // Le carte più giocate su due colonne da cinque, sotto il mosaico.
   const cardTable = (list) => `
     <table class="meta-table">
@@ -184,18 +185,19 @@ function allDecks(meta, state) {
 const deckOf = (row) => (row.archetype === 'Non indicato' ? '' : row.archetype);
 
 /** Nella scheda delle liste, il menu per passare a un altro archetipo. */
-async function renderDeckPicker(state) {
+async function renderDeckPicker(state, current) {
   const q = new URLSearchParams({ days: state.days });
   if (state.format) q.set('format', state.format);
   let meta;
   try { meta = await apiGet(`/decklists/meta?${q}`); } catch { return; }   // resta il menu di prima
+  if (!current()) return;
   const options = meta.archetypes.map((a) => [deckOf(a), `${tr(a.archetype)} (${a.lists})`]);
   options.unshift([ALL_DECKS, `${tr('Tutti gli archetipi')} (${meta.total_lists})`]);
-  const current = options.find(([deck]) => deck.toLowerCase() === state.deck.toLowerCase());
+  const shown = options.find(([deck]) => deck.toLowerCase() === state.deck.toLowerCase());
   // Un mazzo senza liste nel periodo scelto resta nel menu: è quello che si guarda.
-  if (!current) options.push([state.deck, `${deckTitle(state.deck)} (0)`]);
+  if (!shown) options.push([state.deck, `${deckTitle(state.deck)} (0)`]);
   $('#deckPick').innerHTML = options.map(([deck, label]) =>
-    `<option value="${esc(deck)}" ${deck === (current ? current[0] : state.deck) ? 'selected' : ''}>${esc(label)}</option>`).join('');
+    `<option value="${esc(deck)}" ${deck === (shown ? shown[0] : state.deck) ? 'selected' : ''}>${esc(label)}</option>`).join('');
 }
 
 /* ── Il mosaico degli archetipi ────────────────────────────── */
@@ -288,14 +290,15 @@ function matchupColor(rate) {
   return 'rgba(255, 255, 255, 0.08)';
 }
 
-async function renderMatchups(state) {
+async function renderMatchups(state, current) {
   const panel = $('#matchupPanel');
   if (!state.format) { panel.hidden = true; return; }
   const q = new URLSearchParams({ days: state.days });
   if (state.format) q.set('format', state.format);
   let data;
-  try { data = await apiGet(`/decklists/matchups?${q}`); } catch { panel.hidden = true; return; }
-  if (!data.matches || data.archetypes.length < 2) { panel.hidden = true; return; }
+  try { data = await apiGet(`/decklists/matchups?${q}`); } catch { data = null; }
+  if (!current()) return;
+  if (!data?.matches || data.archetypes.length < 2) { panel.hidden = true; return; }
   const cells = new Map(data.cells.map((c) => [`${c.archetype}\n${c.opponent}`, c]));
   const cell = (row, col) => {
     if (row === col) return '<td class="mirror">—</td>';
@@ -330,7 +333,7 @@ function summarize(state, total) {
   if (state.format) parts.push(`${esc(tr('di'))} <b>${esc(state.format)}</b>`);
   if (state.archetype) parts.push(`${esc(tr('archetipo'))} <b>${esc(state.archetype)}</b>`);
   if (state.card) parts.push(`${esc(tr('con'))} <b>${esc(state.card)}</b>`);
-  if (state.top) parts.push(`<b>${esc(state.top === 1 ? tr('vincitrici') : tr('nella top {n}', { n: state.top }))}</b>`);
+  if (state.top) parts.push(`<b>${esc(state.top === 1 ? tr(total === 1 ? 'vincitrice' : 'vincitrici') : tr('nella top {n}', { n: state.top }))}</b>`);
   const period = PERIODS.find((p) => p.value === state.days)?.label || '';
   $('#filterSummary').innerHTML = `${parts.join(' ')} · ${esc(tr(period).toLowerCase())}.`;
 }
@@ -368,15 +371,21 @@ function renderRows(data, state) {
   $('#nextPage')?.addEventListener('click', () => { writeState({ ...state, page: state.page + 1 }); run(); });
 }
 
+let _runs = 0;
+
 async function run({ keepFacets = false } = {}) {
+  // Con due filtri premuti in fretta la prima risposta può arrivare per ultima: si disegna solo quella dell'ultimo.
+  _runs += 1;
+  const mine = _runs;
+  const current = () => mine === _runs;
   const state = readState();
   if (!keepFacets) renderFacets(state);
   if (state.deck === null) {
-    renderMeta(state);
-    renderMatchups(state);
+    renderMeta(state, current);
+    renderMatchups(state, current);
   } else {
     showDeckHeading(state.deck);
-    renderDeckPicker(state);
+    renderDeckPicker(state, current);
   }
   const q = new URLSearchParams({
     days: state.days, page: state.page, per_page: state.deck === null ? PER_PAGE : DECK_PER_PAGE,
@@ -390,12 +399,14 @@ async function run({ keepFacets = false } = {}) {
   body.setAttribute('aria-busy', 'true');
   try {
     const data = await apiGet(`/decklists?${q}`);
+    if (!current()) return;
     summarize(state, data.total);
     renderRows(data, state);
   } catch (err) {
+    if (!current()) return;
     body.innerHTML = `<tr><td colspan="6" class="muted">${esc(err.message)}</td></tr>`;
   } finally {
-    body.removeAttribute('aria-busy');
+    if (current()) body.removeAttribute('aria-busy');
   }
 }
 

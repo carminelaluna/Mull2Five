@@ -268,7 +268,12 @@ function renderRows(events, state) {
   $('#nextPage')?.addEventListener('click', () => { _page++; run(); });
 }
 
+let _runs = 0;
+
 async function run({ keepFocus = false } = {}) {
+  // Come nel Metagame: di due filtri premuti in fretta si disegna solo la risposta dell'ultimo.
+  _runs += 1;
+  const mine = _runs;
   const state = readState();
   if (!keepFocus) renderFacets(state);
   renderSaved();
@@ -306,11 +311,13 @@ async function run({ keepFocus = false } = {}) {
   else loadingTiles(body, 6);
   try {
     const events = await publicGet('/tournaments?' + q.toString());
+    if (mine !== _runs) return;
     summarize(state, events.length);
     const draw = () => { body.removeAttribute('aria-busy'); renderRows(events, state); };
     if (settle) await morph(body, draw);
     else draw();
   } catch (err) {
+    if (mine !== _runs) return;
     body.removeAttribute('aria-busy');
     body.innerHTML = `<p class="muted">${esc(tr('Errore: {msg}', { msg: err.message }))}</p>`;
   }
