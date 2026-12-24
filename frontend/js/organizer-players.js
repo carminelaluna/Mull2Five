@@ -173,6 +173,7 @@ function playerRow(r) {
           <div class="row-menu-list">
             ${closed ? '' : `<button class="mini-button" data-act="fixed-table" type="button">${esc(r.fixed_table ? tr('Cambia tavolo fisso') : tr('Tavolo fisso…'))}</button>`}
             ${_suspendSlug && r.player_id ? `<button class="mini-button" data-act="suspend" type="button">${esc(tr('Sospendi dal negozio'))}</button>` : ''}
+            ${closed || !activeT()?.can_manage ? '' : `<button class="mini-button danger" data-act="remove" type="button">${esc(tr('Rimuovi dal torneo'))}</button>`}
           </div>
         </details>`}`)}
     </td>
@@ -226,7 +227,7 @@ function bindBulkActions(t) {
 
   $('#gBulkCheckIn').addEventListener('click', () => manda('bulk-check-in'));
   $('#gBulkDrop').addEventListener('click', () => manda('bulk-drop',
-    (n) => tr('Togliere {n} iscritti dal torneo?', { n })));
+    (n) => tr('Ritirare {n} iscritti dal torneo?', { n })));
 }
 
 function drawGiocatori(t) {
@@ -282,7 +283,7 @@ function drawGiocatori(t) {
       <div class="bulk-bar" id="gBulk" hidden>
         <span id="gBulkCount"></span>
         <button class="secondary" id="gBulkCheckIn" type="button">${esc(tr('Check-in'))}</button>
-        <button class="secondary danger-outline" id="gBulkDrop" type="button">${esc(tr('Togli dal torneo'))}</button>
+        <button class="secondary danger-outline" id="gBulkDrop" type="button">${esc(tr('Ritira'))}</button>
       </div>
 <div class="table-scroll">      <table class="bo players">
         <thead><tr>
@@ -329,6 +330,7 @@ function drawGiocatori(t) {
       if (act === 'deck-edit')  return openDeckDialog(t.id, reg);
       if (act === 'penalty')    return openPenaltyDialog(t.id, reg);
       if (act === 'fixed-table') return setFixedTable(t, reg);
+      if (act === 'remove')     return removePlayer(t, reg);
       if (act === 'refund-ok' || act === 'refund-no') return decideRefund(t, reg, act === 'refund-ok');
       if (act === 'suspend')    return openSuspendDialog(_suspendSlug, {
         user_id: reg.player_id, name: reg.player?.display_name || reg.player_email,
@@ -372,6 +374,19 @@ async function dropUnpaid(t) {
     const done = await apiFetch(`/tournaments/${t.id}/drop-unpaid?dry_run=false`, { method: 'POST' });
     toast(tr('Iscrizioni tolte: {n}.', { n: done.dropped.length })
       + (done.promoted ? ' ' + tr("Entrano dalla lista d'attesa: {p}.", { p: done.promoted }) : ''));
+    await loadTournaments();
+    renderGiocatori();
+  } catch (err) { toast('Errore: ' + err.message); }
+}
+
+/* "Ritira" lascia la riga, coi risultati fatti; questo la cancella. Chi ha pagato
+   o ha già giocato il server lo rifiuta, e dice perché. */
+async function removePlayer(t, reg) {
+  const nome = reg.player?.display_name || reg.player_email;
+  if (!confirm(tr('Rimuovere {nome} dal torneo? Si cancellano iscrizione e lista, e potrà iscriversi di nuovo. Per toglierlo solo dai prossimi turni usa «Ritira».', { nome }))) return;
+  try {
+    await apiFetch(`/tournaments/${t.id}/registrations/${reg.id}`, { method: 'DELETE' });
+    toast(tr('{nome} non è più nel torneo.', { nome }));
     await loadTournaments();
     renderGiocatori();
   } catch (err) { toast('Errore: ' + err.message); }

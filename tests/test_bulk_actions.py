@@ -72,3 +72,83 @@ def test_a_judge_checks_in_but_does_not_drop(client, torneo):
                        headers=judge, json={"registration_ids": torneo["iscritti"]}).status_code == 200
     assert client.post(f"/api/tournaments/{torneo['tid']}/registrations/bulk-drop",
                        headers=judge, json={"registration_ids": torneo["iscritti"]}).status_code in (403, 404)
+
+
+# ── Rimuovere del tutto ──────────────────────────────────
+
+def _remove(client, torneo, registration_id, headers=None):
+    return client.delete(f"/api/tournaments/{torneo['tid']}/registrations/{registration_id}",
+                         headers=headers or torneo["org"])
+
+
+def _ids(client, torneo):
+    rows = client.get(f"/api/tournaments/{torneo['tid']}/registrations", headers=torneo["org"]).json()
+    return {row["id"] for row in rows}
+
+
+def test_a_removed_player_is_gone_and_can_register_again(client, torneo):
+    player = _user(client, "bulk-player@example.com")
+    register = lambda: client.post(f"/api/tournaments/{torneo['tid']}/registrations", headers=player, json={})  # noqa: E731
+    first = register()
+    assert first.status_code == 201, first.text
+    assert _remove(client, torneo, first.json()["id"]).status_code == 204
+    assert first.json()["id"] not in _ids(client, torneo)
+
+    kinds = [n["kind"] for n in client.get("/api/notifications", headers=player).json()["items"]]
+    assert "removed" in kinds
+    assert register().status_code == 201
+
+
+def test_whoever_paid_or_played_cannot_be_removed(client, torneo):
+    paid, played, late = torneo["iscritti"]
+    refused = _remove(client, torneo, paid)
+    assert refused.status_code == 409 and "Ha pagato" in refused.json()["detail"]
+
+    penalty = client.post(f"/api/tournaments/{torneo['tid']}/penalties", headers=torneo["org"],
+                          json={"registration_id": played, "kind": "warning"})
+    assert penalty.status_code in (200, 201), penalty.text
+    refused = _remove(client, torneo, played)
+    assert refused.status_code == 409 and "penalità" in refused.json()["detail"]
+    assert _remove(client, torneo, late).status_code == 204
+    assert _ids(client, torneo) == {paid, played}
+
+
+def test_only_who_runs_the_tournament_removes(client, torneo):
+    target = torneo["iscritti"][1]
+    judge = _user(client, "bulk-judge2@example.com")
+    client.post(f"/api/tournaments/{torneo['tid']}/staff", headers=torneo["org"],
+                json={"email": "bulk-judge2@example.com", "role": "judge"})
+    other = _user(client, "bulk-other@example.com", role="organizer")
+    assert _remove(client, torneo, target, judge).status_code in (403, 404)
+    assert _remove(client, torneo, target, other).status_code in (403, 404)
+    assert target in _ids(client, torneo)
+
+
+def test_the_freed_seat_goes_to_the_waitlist(client, torneo):
+    client.patch(f"/api/tournaments/{torneo['tid']}", headers=torneo["org"], json={"capacity": 3})
+    waiting = _user(client, "bulk-waiting@example.com")
+    queued = client.post(f"/api/tournaments/{torneo['tid']}/registrations", headers=waiting, json={}).json()
+    assert queued["waitlisted"] is True
+    assert _remove(client, torneo, torneo["iscritti"][1]).status_code == 204
+    rows = client.get(f"/api/tournaments/{torneo['tid']}/registrations", headers=torneo["org"]).json()
+    assert next(row for row in rows if row["id"] == queued["id"])["waitlisted"] is False
+
+
+def test_a_paired_player_cannot_be_removed(client, torneo):
+    """A torneo iniziato: chi ha un tavolo resta, chi è entrato tardi no."""
+    free = client.post("/api/tournaments", headers=torneo["org"], json={
+        "name": "Gratis", "format": "Modern", "event_type": "locals", "starts_on": str(local_today()),
+        "capacity": 16, "entry_fee_cents": 0, "status": "published", "decklist_required": False,
+        "check_in_required": False}).json()["id"]
+    torneo, base = {**torneo, "tid": free}, f"/api/tournaments/{free}"
+    paired = [client.post(f"{base}/walk-in", headers=torneo["org"], json={"display_name": f"In gioco {i}"}).json()["id"]
+              for i in range(2)]
+    started = client.post(f"{base}/start", headers=torneo["org"])
+    assert started.status_code in (200, 201), started.text
+    for registration_id in paired:
+        refused = _remove(client, torneo, registration_id)
+        assert refused.status_code == 409 and "abbinamento" in refused.json()["detail"]
+    late = client.post(f"{base}/walk-in", headers=torneo["org"], json={"display_name": "Tardi"})
+    assert late.status_code == 201, late.text
+    assert _remove(client, torneo, late.json()["id"]).status_code == 204
+    assert _remove(client, torneo, late.json()["id"]).status_code == 404

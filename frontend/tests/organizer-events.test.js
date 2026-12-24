@@ -138,7 +138,7 @@ it('a torneo chiuso i giocatori si guardano, non si cambiano', async () => {
     payment_status: 'paid', decklist_status: 'valid', checked_in: true, tags: [] };
   const missing = { ...player, id: 6, decklist_status: 'missing' };
   for (const [status, acts] of [
-    ['running', ['checkin', 'deck-view', 'deck-edit', 'penalty', 'drop', 'fixed-table']],
+    ['running', ['checkin', 'deck-view', 'deck-edit', 'penalty', 'drop', 'fixed-table', 'remove']],
     ['completed', ['deck-view', 'penalty']],
   ]) {
     await backOffice([event(24, status)]);

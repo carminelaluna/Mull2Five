@@ -123,6 +123,12 @@ staging punta allo staging.
   Chi è già stato rimborsato e vuole tornare non si iscrive da solo: qui si
   preme **Reintegra** e poi **Segna pagato** (dal 16/12/2026 vale come un
   incasso nuovo al banco; il rimborso di prima resta scritto nel registro).
+  Per togliere qualcuno ci sono due modi. **Ritira** (sulla riga, o su più persone con
+  la spunta) lo lascia in elenco e non lo abbina più. **Rimuovi dal torneo**, nel menu
+  «⋯», cancella iscrizione e lista: serve a chi è finito dentro per sbaglio, il posto va
+  a chi aspetta e la persona può iscriversi di nuovo. Non si può rimuovere chi ha pagato,
+  o ha già un abbinamento, una penalità o un controllo lista: quella riga serve ai conti
+  e alla classifica. Chi viene tolto riceve l'avviso «Non sei più iscritto».
   Le liste si chiudono 30 minuti prima dell'inizio, anche se il torneo non è
   ancora partito: per riaprirle si sposta in avanti la scadenza in **Controlli
   liste**, e un avviso lo ricorda. All'avvio si chiudono comunque. Un torneo

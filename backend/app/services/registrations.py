@@ -18,6 +18,7 @@ from backend.app.core.config import get_settings
 from backend.app.models import (
     DiscountCode,
     Pairing,
+    Payment,
     PaymentStatus,
     Penalty,
     Registration,
@@ -234,6 +235,13 @@ def release_hold(registration: Registration, db: Session) -> None:
     db.execute(delete(Registration).where(Registration.id == registration.id))
 
 
+def money_moved(payment: Payment | None) -> bool:
+    """Vero se su questo pagamento è passato denaro, anche se poi è tornato indietro.
+    Al banco di un torneo gratuito l'iscritto risulta pagato, ma per zero euro."""
+    return bool(payment and payment.amount_cents
+                and payment.status not in (PaymentStatus.PENDING, PaymentStatus.FAILED))
+
+
 def delete_unpaid(registration: Registration, db: Session) -> bool:
     """Toglie del tutto un'iscrizione su cui non è passato denaro.
 
@@ -243,7 +251,7 @@ def delete_unpaid(registration: Registration, db: Session) -> bool:
     (già pagata, per esempio), e allora decide la notifica del pagamento.
     """
     payment = registration.payment
-    if payment and payment.status not in (PaymentStatus.PENDING, PaymentStatus.FAILED):
+    if money_moved(payment):
         return False
     if payment:
         registration_id = registration.id

@@ -220,12 +220,13 @@ def notify_tournament_changed(tournament: "Tournament", registrations: list["Reg
         send_email(reg.player.email, f"Cambiamento — {tournament.name}", body, html)
 
 
-def notify_removed(tournament: "Tournament", registrations: list["Registration"]) -> None:
+def notify_removed(tournament: "Tournament", registrations: list["Registration"], erased: bool = False) -> None:
     """Chi organizza li ha tolti dal torneo: prima lo scoprivano sul posto.
 
     A torneo iniziato chi era dentro è ritirato, non cancellato: resta in
-    classifica con i risultati che ha fatto, e l'avviso lo dice."""
-    started = tournament.status not in {TournamentStatus.DRAFT, TournamentStatus.PUBLISHED}
+    classifica con i risultati che ha fatto, e l'avviso lo dice. Con `erased`
+    l'iscrizione non c'è più, anche a torneo iniziato."""
+    started = not erased and tournament.status not in {TournamentStatus.DRAFT, TournamentStatus.PUBLISHED}
     withdrawn = [reg for reg in registrations if started and not reg.waitlisted]
     removed = [reg for reg in registrations if reg not in withdrawn]
     _tell_left_out(tournament, withdrawn, "withdrawn", "Ritiro dal torneo",

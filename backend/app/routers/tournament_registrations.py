@@ -9,9 +9,10 @@ tournament_teams.py e tournament_penalties.py. I controlli comuni a chi si iscri
 da solo e al banco stanno in services/signup_checks.py.
 """
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_get, cache_invalidate, cache_set
@@ -19,6 +20,7 @@ from backend.app.core.clock import local_today
 from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.models import (
+    DeckCheck,
     DiscountCode,
     Pairing,
     PaymentStatus,
@@ -71,6 +73,7 @@ from backend.app.services.registrations import (
     delete_unpaid,
     fields_of,
     lock_seats,
+    money_moved,
     promote_from_waitlist,
     release_hold,
     release_unpaid_holds,
@@ -549,6 +552,47 @@ def set_drop(
         if not registration.waitlisted:
             promote_from_waitlist(tournament, db)
     return organizer_registration_out(registration)
+
+
+@router.delete("/{tournament_id}/registrations/{registration_id}", status_code=204)
+def remove_registration(
+    tournament_id: int,
+    registration_id: int,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Toglie del tutto un iscritto: la riga sparisce e può iscriversi di nuovo.
+
+    Serve a chi è finito in elenco per sbaglio. Se la riga porta un risultato, un
+    atto dei judge o dei soldi resta, e chi organizza può solo ritirarlo.
+    """
+    tournament = load_owned_tournament(tournament_id, organizer, db)
+    ensure_tournament_live(tournament)
+    registration = load_registration_for_tournament(tournament_id, registration_id, db)
+    if money_moved(registration.payment):
+        raise HTTPException(status_code=409, detail="Ha pagato: la sua iscrizione serve ai conti. Puoi solo usare «Ritira».")
+    has_history = (
+        select(Pairing.id).where(or_(Pairing.player_a_registration_id == registration_id,
+                                     Pairing.player_b_registration_id == registration_id)),
+        select(Penalty.id).where(Penalty.registration_id == registration_id),
+        select(DeckCheck.id).where(DeckCheck.registration_id == registration_id),
+    )
+    if any(db.scalar(query.limit(1)) for query in has_history):
+        raise HTTPException(
+            status_code=409,
+            detail="Ha già un abbinamento, una penalità o un controllo lista. Puoi solo usare «Ritira».",
+        )
+    was_in = not registration.dropped
+    # Dopo la cancellazione l'iscrizione non si legge più, e l'avviso serve ancora.
+    left = SimpleNamespace(player_id=registration.player_id, player=registration.player, waitlisted=registration.waitlisted)
+    if not delete_unpaid(registration, db):
+        raise HTTPException(status_code=409, detail="Forse ha appena pagato online: riprova fra un minuto.")
+    # Senza il nome: tolta l'iscrizione, `forget_names` qui non lo troverebbe più.
+    write_audit(db, tournament.id, organizer.id, "registration_removed", f"iscrizione #{registration_id}")
+    db.commit()
+    if was_in:
+        notify_removed(tournament, [left], erased=True)
+    return Response(status_code=204)
 
 
 def _selected(tournament_id: int, ids: list[int], db: Session) -> list[Registration]:
