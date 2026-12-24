@@ -178,6 +178,31 @@ Tutte **no**.
 Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
 massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 
+### 2.2.7 (versionCode 12)
+
+```
+<it-IT>
+• Le email di Mull2Five arrivano nella lingua che usi nell'app.
+• Altri messaggi tradotti in inglese, spagnolo, francese e tedesco.
+</it-IT>
+<en-US>
+• Mull2Five emails now arrive in the language you use in the app.
+• More messages translated into English, Spanish, French and German.
+</en-US>
+<es-ES>
+• Los correos de Mull2Five llegan en el idioma que usas en la aplicación.
+• Más mensajes traducidos al inglés, español, francés y alemán.
+</es-ES>
+<fr-FR>
+• Les e-mails de Mull2Five arrivent dans la langue que vous utilisez dans l'application.
+• Davantage de messages traduits en anglais, espagnol, français et allemand.
+</fr-FR>
+<de-DE>
+• Die E-Mails von Mull2Five kommen in der Sprache, die du in der App nutzt.
+• Weitere Meldungen ins Englische, Spanische, Französische und Deutsche übersetzt.
+</de-DE>
+```
+
 ### 2.2.6 (versionCode 11)
 
 ```
