@@ -10,7 +10,7 @@ import { toast, tournamentsText } from './catalog.js';
 import { esc } from './escape.js';
 import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
-import { $, apiFetch, fmtDate, startDraw } from './organizer-common.js';
+import { $, apiFetch, fmtDate, panelWaits, startDraw } from './organizer-common.js';
 
 let _circuits = [];
 let _openId = null;
@@ -57,7 +57,7 @@ export async function renderCircuiti() {
   if (_openId) return renderCircuito(_openId);
   const onScreen = startDraw('circuiti');
   if (!onScreen()) return;
-  $('#panel').innerHTML = `<p class="empty">${esc(tr('Caricamento…'))}</p>`;
+  panelWaits(tr('Caricamento…'));
   try { await loadCircuits(); }
   catch (err) {
     if (onScreen()) showFailure($('#panel'), err, renderCircuiti);
@@ -201,7 +201,7 @@ function leaderboardTable(rows, threshold) {
 async function renderCircuito(id) {
   const onScreen = startDraw('circuiti');
   if (!onScreen()) return;
-  $('#panel').innerHTML = `<p class="empty">${esc(tr('Caricamento…'))}</p>`;
+  panelWaits(tr('Caricamento…'));
   let board;
   try {
     [, board] = await Promise.all([loadCircuits(), apiFetch(`/seasons/${id}/leaderboard`)]);

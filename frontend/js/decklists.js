@@ -384,13 +384,18 @@ async function run({ keepFacets = false } = {}) {
   if (state.deck !== null && state.deck !== ALL_DECKS) q.set('deck', state.deck);
   for (const key of ['format', 'archetype', 'card']) if (state[key]) q.set(key, state[key]);
   if (state.top) q.set('top', state.top);
-  $('#resultsBody').innerHTML = `<tr><td colspan="6" class="muted">${esc(tr('Caricamento…'))}</td></tr>`;
+  // Con un filtro restano le righe di prima finché non arrivano le nuove.
+  const body = $('#resultsBody');
+  if (!body.children.length) body.innerHTML = `<tr><td colspan="6" class="muted arriving">${esc(tr('Caricamento…'))}</td></tr>`;
+  body.setAttribute('aria-busy', 'true');
   try {
     const data = await apiGet(`/decklists?${q}`);
     summarize(state, data.total);
     renderRows(data, state);
   } catch (err) {
-    $('#resultsBody').innerHTML = `<tr><td colspan="6" class="muted">${esc(err.message)}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="6" class="muted">${esc(err.message)}</td></tr>`;
+  } finally {
+    body.removeAttribute('aria-busy');
   }
 }
 

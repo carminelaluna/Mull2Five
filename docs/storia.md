@@ -614,3 +614,27 @@ Negozi, Eventi e sulle pagine di un negozio e di un circuito. I dati si chiedeva
   perché i posti di un torneo cambiano.
 - Playwright e gli strumenti di Chrome spengono la preparazione (`PrerenderingDisabledByDevTools`):
   per misurarla si lancia Chrome da solo e i tempi li manda la pagina.
+
+## Una schermata sola, non due (24/12/2026)
+
+Chiesti prima i dati, il cambio si vedeva ancora. Due cause, trovate solo passando **da un link** e da
+collegati: le prove aprivano la pagina dall'indirizzo, da visitatore.
+
+- **La testata saltava di 48 pixel** fra 761 e 1023 (menu su una riga, poi su due). `early.js` la misurava
+  in `requestAnimationFrame`, ma il passaggio animato fra le pagine disegna un fotogramma prima. Ora si
+  misura in `pagereveal`; dove non c'è, resta l'altro.
+- **"Caricamento…" si vedeva** da collegati in quasi tutte le pagine (60-650 ms) e a ogni scheda del
+  back-office. Anticipare non basta: i dati di chi è collegato vogliono il token.
+
+**Resta a schermo la pagina di prima finché la nuova ha i suoi dati.** `early.js` mette `waiting` su
+`<html>`; `styles.css` tiene ferma l'immagine della pagina vecchia dentro il passaggio animato;
+`first-view.js` conta le richieste che passano da `request()` e toglie `waiting` quando sono finite. La
+testata è già quella nuova, quindi la voce del menu si accende al clic. Oltre 0,7 secondi si apre comunque.
+
+- **Nascondere la pagina nuova non funziona**: con `opacity: 0` si vede il vuoto. L'hanno detto i
+  fotogrammi (`Page.startScreencast`), non i numeri presi dentro la pagina, che sembravano a posto.
+- `early.js` è compilato a parte: se importa `first-view.js` ne ha una copia sua, sempre a zero richieste.
+- Senza passaggio animato (Firefox, animazioni spente, pagina aperta da fuori) il segnaposto con la
+  classe `arriving` si vede solo dopo 0,8 secondi, le schede finte dopo 0,4.
+- Back-office: `panelWaits` lascia la scheda di prima, che non si può toccare, e scrive "Caricamento…"
+  dopo 0,4 secondi. La Regia chiede le sue sei cose insieme, non più una dopo l'altra.

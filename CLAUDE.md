@@ -140,17 +140,17 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 
 **Sito**
 - Il back-office ha un file per schermata: `organizer-*.js`. Nessuna importa `organizer.js`: i pezzi
-  comuni stanno in `organizer-common.js`. Chi disegna comincia da `startDraw` e ricontrolla dopo
-  ogni `await`.
-- Un caricamento fallito si dice con `showFailure`, mai `.catch(() => [])`; dove "non c'è" è una
-  risposta, `orWhenMissing`.
+  comuni stanno in `organizer-common.js`. Chi disegna comincia da `startDraw`, aspetta con
+  `panelWaits` (resta la scheda di prima) e ricontrolla dopo ogni `await`.
+- Caricamento fallito: `showFailure`, mai `.catch(() => [])`; se "non c'è" è una risposta, `orWhenMissing`.
 - Le stesse cose in un posto solo: `dayText`/`whenText`, `seatsText`, `fmtPercent`. "Turno", mai
   "round"; etichette senza emoji. Una frase è un `t()` intero coi segnaposto, mai pezzi incollati.
 - **Pagine veloci**: i primi dati si chiedono dal `<head>` (`FIRST_DATA` in `vite.config.js`, o
   `first-data.js`), con lo stesso indirizzo dello script e `publicGet`; richieste insieme, mai in fila.
-  Chrome prepara la pagina prima del clic: visite e avvisi passano da `whenOpened`. Quello che si riempie
-  dopo ha già il suo posto (`min-height`). Un font nuovo prende un nome nuovo; testi stretti in `em`, mai
-  in `ch`. La testata la disegna `early.js`: quello che ci si mette va in `page-frame.js`.
+  Chrome prepara la pagina prima del clic: visite e avvisi passano da `whenOpened`. Finché mancano i dati
+  resta quella di prima (`first-view.js`); un "Caricamento…" è `arriving`. Un cambio di pagina si prova **da
+  un link**, mai dall'indirizzo. Testi stretti in `em`, mai in `ch`; un font nuovo, un nome nuovo. La
+  testata sta in `page-frame.js`, la disegna `early.js`.
 - Una tabella con pulsanti o molte colonne non scorre di lato: `people` (righe fino a 860px) o `slim`
   (fino a 640px), col titolo della colonna in `data-label`.
 - **Grafica**: un colore pieno per parte del sito (`data-suit` sul `<body>`), un torneo è sempre `eventTile`.
@@ -171,7 +171,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
 chiusa. L'app è alla **2.2.6** (`versionCode` 11), nel test chiuso di Google Play. Test: 1151 backend
-(5 solo su PostgreSQL), 250 frontend, 53 dell'app, 20 end-to-end.
+(5 solo su PostgreSQL), 259 frontend, 53 dell'app, 21 end-to-end.
 
 ## Cosa resta — in ordine
 

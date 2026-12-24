@@ -149,7 +149,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   const editing = new Set();   // pairing in correzione
   const leftAsIs = new Set();  // turni da rifare di cui si è scelto di non vedere più l'avviso
 
-  host.innerHTML = `<div class="ctl-console">${SHELL}</div>`;
+  host.innerHTML = `<div class="ctl-console arriving">${SHELL}</div>`;
   const el = (name) => host.querySelector(`[data-el="${name}"]`);
 
   const apiFetch = (path, opts = {}) => apiRequest(path, { requireLogin: true, ...opts });
@@ -235,16 +235,20 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const following = onLastRound();   // chi guarda l'ultimo turno passa al nuovo, chiunque l'abbia fatto
     lost = false;
     const sentBefore = sent;
-    const fresh = await load('/rounds', rounds, []);
-    if (!sending && sent === sentBefore) rounds = [...fresh].sort((a, b) => a.number - b.number);
-    tournament = await load('', tournament, null);
-    myRole = (await load('/my-role', { role: myRole }, null))?.role || 'none';
-    deckChecks = await load('/deck-checks', deckChecks, []);
-    // La classifica serve in sala quanto gli abbinamenti: chi chiede "a che punto sono"
-    // non deve mandare l'organizzatore in un'altra pagina.
-    standings = await load('/standings', standings, []);
-    bracket = await load('/bracket', bracket, []);
+    // Insieme: una dopo l'altra la Regia ci metteva quasi un secondo ad aprirsi. La classifica
+    // serve in sala quanto gli abbinamenti: chi chiede "a che punto sono" la trova qui.
+    const [fresh, now, role, checks, table, tree] = await Promise.all([
+      load('/rounds', rounds, []), load('', tournament, null), load('/my-role', { role: myRole }, null),
+      load('/deck-checks', deckChecks, []), load('/standings', standings, []), load('/bracket', bracket, []),
+    ]);
     if (!alive) return;   // il pannello può essere stato smontato durante le fetch
+    if (!sending && sent === sentBefore) rounds = [...fresh].sort((a, b) => a.number - b.number);
+    tournament = now;
+    myRole = role?.role || 'none';
+    deckChecks = checks;
+    standings = table;
+    bracket = tree;
+    host.firstElementChild?.classList.remove('arriving');
     renderOffline();
     if (polling && isPicking()) return;
     if (following || !rounds.some((r) => String(r.id) === String(activeRoundId))) activeRoundId = rounds.at(-1)?.id ?? null;

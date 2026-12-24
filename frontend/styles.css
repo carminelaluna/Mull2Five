@@ -210,6 +210,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .74); }
 .testing-banner { position: sticky; top: 0; z-index: 30; margin-left: calc(-1 * var(--rail)); padding: 6px 16px; background: var(--amber); color: var(--black); font-size: .84rem; font-weight: 650; line-height: 1.4; text-align: center; }
 /* Nelle altre lingue la pagina aspetta il dizionario (early.js, lang.js): prima si vedeva in italiano,
    e tradotta cambiava altezza. */
+/* Un segnaposto si vede solo se l'attesa è lunga: per un decimo di secondo è un lampo. */
+.arriving { animation: arrive 1ms .8s both; }
+.tile.skeleton { animation: arrive 1ms .4s both; }
+@keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
 .translating body > :not(.testing-banner, .public-header, .bottom-bar) { visibility: hidden; }
 /* Il posto della striscia prima che site.js la scriva: la pagina sotto non salta. */
 body:not(.banner-ready):has(> .public-header)::before { content: ""; display: block; height: 32px; }
@@ -391,6 +395,11 @@ a.inbox-item:hover { background: var(--felt-3); }
 .bottom-bar { view-transition-name: bottom-bar; }
 ::view-transition-group(root), ::view-transition-group(site-header), ::view-transition-group(testing-banner), ::view-transition-group(bottom-bar) { animation: none; }
 ::view-transition-old(root), ::view-transition-old(site-header), ::view-transition-old(testing-banner), ::view-transition-old(bottom-bar) { display: none; }
+/* La pagina nuova aspetta i suoi dati (first-view.js): intanto resta l'immagine di quella di prima.
+   L'animazione non muove niente, tiene solo aperto il passaggio finché c'è `waiting`. */
+.waiting::view-transition-old(root), .waiting::view-transition-old(*.item) { display: block; opacity: 1; mix-blend-mode: normal; animation: hold 1s both !important; }
+.waiting::view-transition-new(root), .waiting::view-transition-new(*.item) { opacity: 0; animation: none; }
+@keyframes hold { from, to { opacity: 1; } }
 ::view-transition-new(root), ::view-transition-new(site-header), ::view-transition-new(testing-banner), ::view-transition-new(bottom-bar) { animation: none; }
 @keyframes m2f-item-out { to { opacity: 0; } }
 @keyframes m2f-item-in { from { opacity: 0; transform: translateY(10px); } }

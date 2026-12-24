@@ -9,7 +9,7 @@ import { toast } from './catalog.js';
 import { esc } from './escape.js';
 import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
-import { $, apiFetch, fetchAllRegs, fmtDate, startDraw, tournaments } from './organizer-common.js';
+import { $, apiFetch, fetchAllRegs, fmtDate, panelWaits, startDraw, tournaments } from './organizer-common.js';
 import { myStore } from './organizer-store.js';
 
 let _tagEventId = null;      // da quale evento pescare i giocatori in Community
@@ -17,7 +17,7 @@ let _tagEventId = null;      // da quale evento pescare i giocatori in Community
 export async function renderTag() {
   const onScreen = startDraw('community');
   if (!onScreen()) return;
-  $('#panel').innerHTML = '<p class="empty">Caricamento tag…</p>';
+  panelWaits(tr('Caricamento tag…'));
   try { await myStore(); } catch (err) {
     if (!onScreen()) return;
     if (err.status === 404) return renderTagNoStore();

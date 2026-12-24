@@ -11,7 +11,7 @@ import { orWhenMissing, showFailure } from './load-failed.js';
 import { gameInfo, tiebreakerColumns } from './games.js';
 import { t as tr } from './i18n.js';
 import {
-  $, activeId, activeT, apiFetch, csvCell, fetchAllRegs, fmtDate, money, startDraw, tabScreen,
+  $, activeId, activeT, apiFetch, csvCell, fetchAllRegs, fmtDate, money, panelWaits, startDraw, tabScreen,
 } from './organizer-common.js';
 import { apiDownload } from './session.js';
 import { today } from './when.js';
@@ -20,7 +20,7 @@ export async function renderRisultati() {
   const onScreen = startDraw(tabScreen(activeId(), 'risultati'));
   if (!onScreen()) return;
   // Arrivando da un'altra scheda; aggiornando questa, i risultati restano in vista.
-  if (!$('#metaBox')) $('#panel').innerHTML = '<p class="empty">Caricamento…</p>';
+  if (!$('#metaBox')) panelWaits(tr('Caricamento…'));
   if (!await renderReport(onScreen)) return;
   await renderOfficial(onScreen);
   await renderClassifica(onScreen);

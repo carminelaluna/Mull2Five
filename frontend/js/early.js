@@ -18,6 +18,13 @@ import { accountMarkup, bottomBar, drawBell, fitHeader, hideOrganizerLinks, test
 import { firstData } from './first-data.js';
 import { getSession } from './token.js';
 
+// Finché mancano i dati (first-view.js) resta a schermo la pagina di prima, al massimo LIMIT_MS: su una
+// rete lenta si deve vedere che sta arrivando qualcosa.
+const LIMIT_MS = 700;
+const { responseStart = 0 } = performance.getEntriesByType('navigation')[0] || {};
+document.documentElement.classList.add('waiting');
+setTimeout(() => document.documentElement.classList.remove('waiting'), Math.max(0, LIMIT_MS - (performance.now() - responseStart)));
+
 const fetchNow = (href, attrs) => { if (href) document.head.append(Object.assign(document.createElement('link'), attrs, { href })); };
 fetchNow(firstData(location), { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous' });
 
@@ -35,6 +42,19 @@ if (language !== 'it') {
   fetchNow(files.font, { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
 }
 
+/* Quello che si misura va misurato a stili pronti, prima del primo disegno. Arrivando da un link il
+   passaggio animato disegna un fotogramma prima di requestAnimationFrame, e la testata si vedeva su
+   una riga e poi su due: lì il momento giusto è `pagereveal`. Dove non c'è, vale l'altro. */
+const measures = [];
+let revealed = false;
+const measure = () => measures.splice(0).forEach((fn) => fn());
+addEventListener('pagereveal', () => { revealed = true; measure(); }, { once: true });
+function beforePaint(fn) {
+  if (revealed) { fn(); return; }
+  measures.push(fn);
+  requestAnimationFrame(measure);
+}
+
 function drawFrame(header) {
   const tr = (text) => words[language]?.[text] || text;
   const session = getSession();
@@ -44,9 +64,9 @@ function drawFrame(header) {
   if (account) account.innerHTML = accountMarkup(session, tr);
   if (!header.querySelector('.lang-select')) header.append(buildLanguageSelect(language, tr('Lingua')));
   if (session) drawBell(header, tr).dataset.early = '1';
-  testingBanner(tr, requestAnimationFrame);
+  testingBanner(tr, beforePaint);
   bottomBar(session, tr);
-  requestAnimationFrame(fitHeader);
+  beforePaint(fitHeader);
 }
 
 /* Un pezzo di pagina c'è tutto quando dopo di lui è cominciato qualcos'altro. */

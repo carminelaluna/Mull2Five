@@ -18,7 +18,7 @@ import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
 import {
   $, activeT, apiFetch, downloadCsv, fetchAllRegs, fmtDate, inMyStores, isClosed, isScreen, loadTournaments,
-  registrationOnly, render, renderWarnings, startDraw, tabScreen,
+  registrationOnly, render, renderWarnings, panelWaits, startDraw, tabScreen,
 } from './organizer-common.js';
 import { openSuspendDialog } from './organizer-community.js';
 import { openDeskDialog } from './organizer-desk.js';
@@ -44,7 +44,7 @@ export async function renderGiocatori() {
   if (!t) { $('#panel').innerHTML = '<p class="empty">Apri un evento dalla lista.</p>'; return; }
   const onScreen = startDraw(tabScreen(t.id, 'giocatori'));
   if (!onScreen()) return;
-  $('#panel').innerHTML = '<p class="empty">Caricamento giocatori…</p>';
+  panelWaits(tr('Caricamento giocatori…'));
   try {
     const loaded = await Promise.all([
       fetchAllRegs(t.id),

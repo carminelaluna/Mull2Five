@@ -328,3 +328,35 @@ test('nelle altre lingue la pagina si vede solo già tradotta', async ({ page })
     await expect.poll(() => page.evaluate(() => window.titlesSeen)).toEqual([title]);
   }
 });
+
+test('passando a un\'altra pagina "Caricamento…" non si vede: arriva già coi suoi dati', async ({ page }) => {
+  await page.setViewportSize({ width: 870, height: 800 });
+  await page.addInitScript(() => {
+    window.seen = [];
+    window.jumps = 0;   // la testata su una riga e poi su due: succede solo arrivando da un link
+    new PerformanceObserver((list) => list.getEntries().forEach((e) => {
+      // Sotto 0.01 è il logo che si assesta di un paio di pixel col font: la riga in più vale 0.16.
+      if (e.value > 0.01 && e.sources.some((s) => s.node?.closest?.('.public-header'))) window.jumps += 1;
+    })).observe({ type: 'layout-shift', buffered: true });
+    const look = () => {
+      const main = document.querySelector('main');
+      if (main && !document.documentElement.classList.contains('waiting')) {
+        const text = main.querySelector('.skeleton') ? 'schede finte' : main.innerText.match(/Caricamento[^\n]*/)?.[0] || 'dati';
+        if (window.seen.at(-1) !== text) window.seen.push(text);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.route('**/api/**', async (route) => {
+    await new Promise((done) => { setTimeout(done, 150); });
+    await route.continue();
+  });
+  await page.goto('/cookie.html');
+  for (const path of ['circuits.html', 'stores.html', 'events.html']) {
+    await page.evaluate((to) => { setTimeout(() => { location.href = to; }); }, path);
+    await page.waitForURL(`**/${path}`);
+    await expect.poll(() => page.evaluate(() => window.seen), path).toEqual(['dati']);
+    expect(await page.evaluate(() => window.jumps), path).toBe(0);
+  }
+});

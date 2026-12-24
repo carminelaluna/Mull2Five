@@ -5,16 +5,20 @@
  * backend/app/games.py): qui c'è solo come mostrarli, non una seconda copia
  * delle regole.
  */
+import { pageWaits } from './first-view.js';
 import { t } from './i18n.js';
 
 let catalog = null;
 
 /** L'elenco dei giochi, chiesto una volta per pagina: se non arriva, si richiede. */
 export function loadGames() {
-  catalog ??= Promise.resolve()
+  if (catalog) return catalog;
+  const arrived = pageWaits('/api/games');
+  catalog = Promise.resolve()
     .then(() => fetch('/api/games'))
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .catch(() => { catalog = null; return []; });
+    .catch(() => { catalog = null; return []; })
+    .finally(arrived);
   return catalog;
 }
 

@@ -9,14 +9,14 @@ import { toast } from './catalog.js';
 import { esc } from './escape.js';
 import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
-import { $, activeT, apiFetch, startDraw, tabScreen } from './organizer-common.js';
+import { $, activeT, apiFetch, panelWaits, startDraw, tabScreen } from './organizer-common.js';
 
 export async function renderAnnunci() {
   const t = activeT();
   if (!t) { $('#panel').innerHTML = '<p class="empty">Apri un evento dalla lista.</p>'; return; }
   const onScreen = startDraw(tabScreen(t.id, 'annunci'));
   if (!onScreen()) return;
-  $('#panel').innerHTML = '<p class="empty">Caricamento annunci…</p>';
+  panelWaits(tr('Caricamento annunci…'));
 
   let list = [];
   let tags = [];

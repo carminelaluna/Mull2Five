@@ -12,7 +12,7 @@ import { esc } from './escape.js';
 import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
 import { adminPanels, bindAdminPanels } from './organizer-admin.js';
-import { $, apiFetch, session, startDraw } from './organizer-common.js';
+import { $, apiFetch, session, panelWaits, startDraw } from './organizer-common.js';
 
 /* Dopo aver cambiato o modificato il negozio i tornei in lista cambiano: chi
    ci porta qui dice come ricaricarli. */
@@ -47,7 +47,7 @@ async function geocode(query) {
 export async function renderNegozio() {
   const onScreen = startDraw('negozio');
   if (!onScreen()) return;
-  $('#panel').innerHTML = '<p class="empty">Caricamento profilo…</p>';
+  panelWaits(tr('Caricamento profilo…'));
   let org = null;
   try {
     org = await myStore();

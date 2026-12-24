@@ -9,7 +9,7 @@ import { toast } from './catalog.js';
 import { esc } from './escape.js';
 import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
-import { $, activeT, apiFetch, registrationOnly, render, startDraw, tabScreen } from './organizer-common.js';
+import { $, activeT, apiFetch, registrationOnly, render, panelWaits, startDraw, tabScreen } from './organizer-common.js';
 import { tournamentRef } from './tournament-link.js';
 
 export async function renderStaff() {
@@ -17,7 +17,7 @@ export async function renderStaff() {
   if (!t) { $('#panel').innerHTML = '<p class="empty">Apri un evento dalla lista.</p>'; return; }
   const onScreen = startDraw(tabScreen(t.id, 'staff'));
   if (!onScreen()) return;
-  $('#panel').innerHTML = '<p class="empty">Caricamento staff…</p>';
+  panelWaits(tr('Caricamento staff…'));
 
   let members = [];
   let myRole = 'none';

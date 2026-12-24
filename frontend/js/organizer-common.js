@@ -35,6 +35,27 @@ export function startDraw(name) {
 }
 
 export const $ = (s) => document.querySelector(s);
+
+/** Mentre la schermata nuova carica resta quella di prima, che non si può toccare: "Caricamento…"
+    per un decimo di secondo era un lampo a ogni scheda. Oltre WAIT_MS lo si scrive. */
+const WAIT_MS = 400;
+let stopWaiting = () => {};
+export function panelWaits(note) {
+  stopWaiting();
+  const panel = $('#panel');
+  panel.inert = true;
+  panel.setAttribute('aria-busy', 'true');
+  const drawn = new MutationObserver(() => stopWaiting());
+  const timer = setTimeout(() => { panel.innerHTML = `<p class="empty">${note}</p>`; }, WAIT_MS);
+  stopWaiting = () => {
+    clearTimeout(timer);
+    drawn.disconnect();
+    panel.inert = false;
+    panel.removeAttribute('aria-busy');
+    stopWaiting = () => {};
+  };
+  drawn.observe(panel, { childList: true });
+}
 export const money = (c, cur = 'EUR') => ((c || 0) / 100).toLocaleString('it-IT', { style: 'currency', currency: cur });
 export const fmtDate = (d) => d ? d.substring(0, 10).split('-').reverse().join('/') : '—';
 

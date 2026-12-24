@@ -14,7 +14,7 @@ import { bindFormatPicker, formatOptions, formatPicker, formatValue } from './fo
 import { gameLabel, loadGames } from './games.js';
 import { t as tr } from './i18n.js';
 import {
-  $, activeT, apiFetch, fmtDate, loadTournaments, money, registrationOnly, render, startDraw, tabScreen,
+  $, activeT, apiFetch, fmtDate, loadTournaments, money, registrationOnly, render, panelWaits, startDraw, tabScreen,
   tournaments,
 } from './organizer-common.js';
 import { renderFieldsEditor } from './organizer-fields.js';
@@ -38,7 +38,7 @@ export async function renderImpostazioni() {
   if (!t) { $('#panel').innerHTML = '<p class="empty">Apri un evento dalla lista.</p>'; return; }
   const onScreen = startDraw(tabScreen(t.id, 'impostazioni'));
   if (!onScreen()) return;
-  $('#panel').innerHTML = '<p class="empty">Caricamento…</p>';
+  panelWaits(tr('Caricamento…'));
   // Un torneo di un gioco oggi spento lo tiene: tra le scelte c'è anche il suo.
   const enabled = await loadGames();
   if (!onScreen()) return;

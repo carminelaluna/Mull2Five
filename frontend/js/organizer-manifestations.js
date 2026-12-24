@@ -13,7 +13,7 @@ import { esc } from './escape.js';
 import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
 import {
-  $, apiFetch, fmtDate, loadTournaments, render, startDraw, statusLabel, tournaments, warnChip, warningText,
+  $, apiFetch, fmtDate, loadTournaments, render, panelWaits, startDraw, statusLabel, tournaments, warnChip, warningText,
 } from './organizer-common.js';
 import { today } from './when.js';
 
@@ -30,7 +30,7 @@ export async function renderManifestazioni() {
   if (_openEventId) return renderManifestazione(_openEventId);
   const onScreen = startDraw('manifestazioni');
   if (!onScreen()) return;
-  $('#panel').innerHTML = '<p class="empty">Caricamento…</p>';
+  panelWaits(tr('Caricamento…'));
   try { _events = await apiFetch('/events/mine') || []; }
   catch (err) {
     if (onScreen()) showFailure($('#panel'), err, renderManifestazioni);
@@ -126,7 +126,7 @@ function openManifestazioneDialog() {
 async function renderManifestazione(eventId) {
   const onScreen = startDraw('manifestazioni');
   if (!onScreen()) return;
-  $('#panel').innerHTML = '<p class="empty">Caricamento…</p>';
+  panelWaits(tr('Caricamento…'));
   let staff = [];
   try {
     if (!_events.length) _events = await apiFetch('/events/mine') || [];

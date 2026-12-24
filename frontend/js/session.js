@@ -8,6 +8,7 @@
  *   acting        — per chi gestisce il profilo di un figlio: agisce per lui (X-Act-As);
  *   requireLogin  — senza sessione valida si torna al login, e poi di nuovo qui.
  */
+import { pageWaits } from './first-view.js';
 import { actingHeaders, setActing } from './acting.js';
 import { t as tr } from './i18n.js';
 import { TOKEN_KEY, decodeToken, getSession, getToken } from './token.js';
@@ -139,10 +140,13 @@ export async function responseError(r) {
 
 /** fetch, ma senza rete dice cosa succede invece di "Failed to fetch". */
 export async function request(url, opts) {
+  const arrived = pageWaits(url);
   try {
     return await fetch(url, opts);
   } catch {
     throw new Error(tr('Nessuna connessione: controlla la rete e riprova.'));
+  } finally {
+    arrived();
   }
 }
 
