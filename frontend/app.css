@@ -329,6 +329,11 @@ img.mana { width: 16px; height: 16px; vertical-align: middle; }
 
 /* ── Negozi, circuiti, manifestazioni, giocatori ───────────── */
 
+.profile-head, .event-main { container-type: inline-size; }
+/* Il nome resta quello di styles.css, o più piccolo se una sua parola non ci sta (bigName). */
+.profile-head h1[style] { font-size: min(clamp(2.7rem, 7.2vw, 6.4rem), max(1.2rem, (100cqw - var(--logo, 0px)) / (var(--chars) * .6))); }
+@media (min-width: 641px) { .profile-logo + div { --logo: 132px; } }   /* il logo sta accanto: 104 più lo spazio */
+.event-detail-header.plate h1[style] { font-size: min(clamp(2.5rem, 6.4vw, 5.8rem), max(1.2rem, 100cqw / (var(--chars) * .6))); }
 .profile-head { align-items: center; justify-content: flex-start; gap: 20px 28px; }
 .profile-logo { flex: none; width: 104px; height: 104px; border-radius: 18px; object-fit: cover; background: var(--black); }
 .profile-logo.blank { display: grid; place-items: center; color: var(--suit); font-size: 3.4rem; font-weight: 820; }

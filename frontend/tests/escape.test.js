@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { esc } from '../js/escape.js';
+import { bigName, esc } from '../js/escape.js';
 import { eventTile } from '../js/catalog.js';
 
 const PAYLOAD = 'x" onmouseover="alert(1)';
@@ -80,4 +80,15 @@ describe('una sola copia', () => {
       && /(?:const|let|function)\s+esc\s*[=(]/.test(readFileSync(join(root, f), 'utf8')));
     expect(copie).toEqual([]);
   });
+});
+
+describe('bigName', () => {
+  const chars = (name) => +bigName(name).match(/--chars:(\d+)/)[1];
+  it('misura la parola più lunga, e il trattino va a capo', () => {
+    expect(chars('Ada')).toBe(4);
+    expect(chars('Alexandria Montgomery-Featherstonehaugh')).toBe(18);
+    expect(chars('GRAN TORNEO')).toBe(8);
+    expect([chars(''), chars(null)]).toEqual([1, 1]);
+  });
+  it('non lascia uscire il testo', () => expect(handlers(bigName(PAYLOAD))).toEqual([]));
 });

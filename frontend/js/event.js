@@ -1,5 +1,5 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { esc } from './escape.js';
+import { bigName, esc } from './escape.js';
 import { bestOfLabel, gameInfo, gameLabel } from './games.js';
 import { t as tr } from './i18n.js';
 import { capital, whenText } from './when.js';
@@ -129,7 +129,7 @@ async function loadEvent() {
         <div class="event-main">
           <p class="event-type">${esc(t.format)} — ${esc(tr(typeLabel(t.event_type)))}
             <span class="game-badge game-${esc(t.game || 'mtg')}">${esc(gameLabel(t.game))}</span></p>
-          <h1>${esc(t.name)}</h1>
+          ${bigName(t.name)}
           <p class="event-when">${esc(capital(whenText(t, { long: true })))}${where ? `<span>${esc(where)} ${map}</span>` : ''}</p>
           ${organizerLine}
           ${imported ? `<p class="muted-text locator-note">${esc(tr('Dal Wizards Event Locator: iscrizione e pagamento si fanno presso il negozio.'))}</p>` : ''}

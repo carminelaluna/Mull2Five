@@ -1,6 +1,6 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, fmtPercent, getSession, toast, updateAuthNav } from './catalog.js';
-import { esc } from './escape.js';
+import { bigName, esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { showMissing, showPageFailure } from './load-failed.js';
 import { dayText } from './when.js';
@@ -108,7 +108,7 @@ async function loadProfile() {
         <div class="profile-logo blank" aria-hidden="true">${esc(initials)}</div>
         <div>
           <span class="eyebrow">${esc(isOrganizer ? tr('Organizzatore') : tr('Giocatore'))}</span>
-          <h1>${esc(playerName)}</h1>
+          ${bigName(playerName)}
         </div>
       </div>
 

@@ -3,6 +3,7 @@
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { publicGet, esc, eventTile, fmtDate, updateAuthNav } from './catalog.js';
+import { bigName } from './escape.js';
 import { t as tr } from './i18n.js';
 import { showMissing, showPageFailure } from './load-failed.js';
 
@@ -48,7 +49,7 @@ async function load() {
     <div class="profile-head">
       <div style="flex:1;min-width:240px">
         <span class="eyebrow">${esc(s.is_active ? tr('Circuito · in corso') : tr('Circuito · concluso'))}</span>
-        <h1>${esc(s.name)}</h1>
+        ${bigName(s.name)}
         ${s.description ? `<p style="color:var(--muted);margin:0">${esc(s.description)}</p>` : ''}
         ${period ? `<div class="tile-meta" style="margin-top:8px"><span>${esc(period)}</span></div>` : ''}
         <div class="profile-stats">

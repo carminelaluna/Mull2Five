@@ -3,6 +3,7 @@
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { publicGet, esc, eventTile, updateAuthNav } from './catalog.js';
+import { bigName } from './escape.js';
 import { t as tr } from './i18n.js';
 import { showMissing, showPageFailure } from './load-failed.js';
 
@@ -67,7 +68,7 @@ async function load() {
         : blankLogo(o.name)}
       <div style="flex:1;min-width:240px">
         <span class="eyebrow">Negozio${o.is_premium ? ' · Premium' : ''}</span>
-        <h1>${esc(o.name)}</h1>
+        ${bigName(o.name)}
         ${o.description ? `<p style="color:var(--muted);margin:0">${esc(o.description)}</p>` : ''}
         <div class="tile-meta" style="margin-top:8px">
           ${o.city ? `<span>${esc(o.city)}</span>` : ''}

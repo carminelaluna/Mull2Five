@@ -8,6 +8,7 @@
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { publicGet, esc, eventTile, fmtDate, updateAuthNav } from './catalog.js';
+import { bigName } from './escape.js';
 import { t as tr } from './i18n.js';
 import { showMissing, showPageFailure } from './load-failed.js';
 
@@ -56,7 +57,7 @@ async function load() {
     <div class="profile-head">
       <div style="flex:1;min-width:240px">
         <span class="eyebrow">Manifestazione</span>
-        <h1>${esc(ev.name)}</h1>
+        ${bigName(ev.name)}
         ${ev.description ? `<p style="color:var(--muted);margin:0">${esc(ev.description)}</p>` : ''}
         <div class="tile-meta" style="margin-top:8px">
           <span>${esc(periodo)}</span>
