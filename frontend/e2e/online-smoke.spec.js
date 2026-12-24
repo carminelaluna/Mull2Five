@@ -329,6 +329,17 @@ test('nelle altre lingue la pagina si vede solo già tradotta', async ({ page })
   }
 });
 
+// Senza, col foglio di stile in ritardo Chrome annulla il passaggio e si vede la pagina ancora vuota.
+test('il permesso per il passaggio animato è scritto nella pagina, prima di script e stili', async ({ request }) => {
+  for (const path of ['/index.html', '/events.html', '/my-registrations.html', '/organizer.html']) {
+    const html = await (await request.get(path)).text();
+    const at = html.indexOf('@view-transition');
+    expect(at, path).toBeGreaterThan(0);
+    expect(at, path).toBeLessThan(html.indexOf('js/early.js'));
+    expect(at, path).toBeLessThan(html.indexOf('rel="stylesheet"'));
+  }
+});
+
 test('passando a un\'altra pagina "Caricamento…" non si vede: arriva già coi suoi dati', async ({ page }) => {
   await page.setViewportSize({ width: 870, height: 800 });
   await page.addInitScript(() => {

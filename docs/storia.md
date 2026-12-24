@@ -636,6 +636,9 @@ testata è già quella nuova, quindi la voce del menu si accende al clic. Oltre 
 - `early.js` è compilato a parte: se importa `first-view.js` ne ha una copia sua, sempre a zero richieste.
 - Senza passaggio animato (Firefox, animazioni spente, pagina aperta da fuori) il segnaposto con la
   classe `arriving` si vede solo dopo 0,8 secondi, le schede finte dopo 0,4.
+- **Il permesso (`@view-transition`) sta anche in testa a ogni pagina** (`vite.config.js`). Solo in `styles.css`
+  non bastava: col foglio in ritardo di 0,3 secondi Chrome annullava 3 passaggi su 6 («opt-in disabled»),
+  e sul sito vero 2-3 su 10. Con la riga nella pagina, nessuno.
 - Back-office: `panelWaits` lascia la scheda di prima, che non si può toccare, e scrive "Caricamento…"
   dopo 0,4 secondi. La Regia chiede le sue sei cose insieme, non più una dopo l'altra.
 - **Due filtri premuti in fretta** (Metagame ed Eventi): la risposta del primo, arrivata per ultima, copriva

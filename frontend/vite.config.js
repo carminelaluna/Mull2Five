@@ -67,6 +67,10 @@ const font = /url\("(\/fonts\/archivo[^"]+)"\)/.exec(fs.readFileSync(new URL('./
 const neededEarly = (bundle) => Object.fromEntries(Object.values(bundle)
   .map((chunk) => [/\/locales\/(\w+)\.json$/.exec(chunk.facadeModuleId || '')?.[1], `/${chunk.fileName}`])
   .filter(([lang]) => lang).sort().concat([['font', font]]).map(([name, file]) => [`data-${name}`, file]));
+/* Il permesso per il passaggio animato fra le pagine sta scritto nella pagina, non solo in styles.css: se il
+   foglio arriva un attimo tardi Chrome lo annulla, e la pagina di prima sparisce prima che ci siano i dati. */
+const PAGE_TRANSITION = '@view-transition { navigation: auto; types: page; }';
+
 const earlyFrame = {
   name: 'early-frame',
   async buildStart() {
@@ -82,6 +86,8 @@ const earlyFrame = {
   transformIndexHtml: {
     order: 'post',
     handler: (html, { bundle }) => (html.includes('class="public-header"') ? [{
+      tag: 'style', injectTo: 'head-prepend', children: PAGE_TRANSITION,
+    }, {
       tag: 'script', injectTo: 'head-prepend',   // prima dei fogli di stile: dopo, li aspetterebbe
       attrs: earlyFile ? { src: `/${earlyFile}`, ...neededEarly(bundle) } : { type: 'module', blocking: 'render', src: '/js/early.js' },
     }] : []),
