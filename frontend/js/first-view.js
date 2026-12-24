@@ -8,7 +8,7 @@
  * Nascondere la pagina nuova non basta: si vedrebbe il vuoto (provato, 24/12/2026).
  */
 const SETTLE_MS = 30;          // da una risposta può partire subito un'altra richiesta
-const BACKGROUND = /^\/api\/(notifications|auth\/refresh|analytics)/;   // la pagina non le aspetta
+const BACKGROUND = /^\/api\/(notifications|auth\/(refresh|me\/language)|analytics)/;   // la pagina non le aspetta
 
 const page = document.documentElement;
 let pending = 0;

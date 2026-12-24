@@ -89,6 +89,7 @@ from backend.app.security import (
 from backend.app.services import google_login
 from backend.app.services.email import Sender, send_email
 from backend.app.services.email_confirmation import mark_confirmed
+from backend.app.services.email_texts import speak_to
 from backend.app.services.google_login import GoogleAccount, GoogleLoginError
 
 router = APIRouter(prefix="/auth/google", tags=["auth"])
@@ -231,17 +232,20 @@ def _merge_by_email(db: Session, user: User, account: GoogleAccount) -> bool:
 
 
 def _tell_about_merge(user: User, account: GoogleAccount) -> None:
+    say = speak_to(user)
     send_email(
         user.email,
-        "Mull2Five — Google collegato al tuo account",
-        f"Ciao {user.display_name},\n\n"
-        f"sei appena entrato in Mull2Five con Google ({account.email}): l'account che "
-        "avevi con questa email è lo stesso, e da adesso si apre con Google.\n\n"
-        "Per sicurezza abbiamo disattivato la password che aveva l'account e chiuso le "
-        "sessioni aperte: un account con password si può aprire anche con l'indirizzo di "
-        "un altro, Google invece ci conferma che l'email è tua.\n\n"
-        "Se vuoi entrare anche con la password, scegline una nuova con «Password "
-        "dimenticata» dalla pagina di accesso.",
+        say("Mull2Five — Google collegato al tuo account"),
+        "\n\n".join((
+            say("Ciao {nome},", nome=user.display_name),
+            say("sei appena entrato in Mull2Five con Google ({email}): l'account che "
+                "avevi con questa email è lo stesso, e da adesso si apre con Google.", email=account.email),
+            say("Per sicurezza abbiamo disattivato la password che aveva l'account e chiuso le "
+                "sessioni aperte: un account con password si può aprire anche con l'indirizzo di "
+                "un altro, Google invece ci conferma che l'email è tua."),
+            say("Se vuoi entrare anche con la password, scegline una nuova con «Password "
+                "dimenticata» dalla pagina di accesso."),
+        )),
         sender=Sender.ACCOUNT,
     )
 
@@ -537,6 +541,7 @@ def _create_from_google(claims: dict, payload: GoogleSignupIn, db: Session) -> U
                 password_hash=None,   # se la vuole, la sceglie con «Password dimenticata»
                 organization_id=default_org.id if default_org else None,
                 terms_accepted_at=datetime.now(UTC),
+                language=payload.language,
             )
             db.add(user)
             db.flush()

@@ -26,45 +26,49 @@ from backend.app.models import (
     TournamentStatus,
 )
 from backend.app.services.email import event_announcement_html, send_email
+from backend.app.services.email_texts import Say, speak, speak_to
 from backend.app.services.inbox import event_url, notify
 from backend.app.services.payments import amount_due, is_settled, payment_methods
 from backend.app.services.recipients import reachable
 
 
-def reminder_body(player_name: str, tournament: Tournament, due_cents: int) -> str:
+def reminder_body(player_name: str, tournament: Tournament, due_cents: int, say: Say | None = None) -> str:
     """Il testo del promemoria. Fuori dalla funzione che manda, così un test può
     leggerlo senza un server SMTP. `due_cents` è quanto resta da pagare a lui,
     sconti compresi: zero se è a posto."""
+    say = say or speak(None)
     pagina = f"{str(get_settings().frontend_url).rstrip('/')}/event.html?id={tournament.ref}"
-    ora = f" alle {tournament.start_time}" if tournament.start_time else ""
-    righe = [
-        f"Ciao {player_name},",
-        "",
-        f"domani si gioca: {tournament.name} ({tournament.format}), "
-        f"{tournament.starts_on.strftime('%d/%m')}{ora}.",
-    ]
+    what = {"torneo": tournament.name, "formato": tournament.format, "giorno": tournament.starts_on.strftime("%d/%m")}
+    if tournament.start_time:
+        when = say("domani si gioca: {torneo} ({formato}), {giorno} alle {ora}.", **what, ora=tournament.start_time)
+    else:
+        when = say("domani si gioca: {torneo} ({formato}), {giorno}.", **what)
+    righe = [say("Ciao {nome},", nome=player_name), "", when]
     if tournament.is_online:
         # Il link della stanza lo vedono solo gli iscritti, e qui lo sono tutti.
-        dove = f" su {tournament.online_platform}" if tournament.online_platform else ""
-        righe.append(f"Si gioca online{dove}.")
+        righe.append(say("Si gioca online su {piattaforma}.", piattaforma=tournament.online_platform)
+                     if tournament.online_platform else say("Si gioca online."))
         if tournament.online_link:
-            righe.append(f"Stanza: {tournament.online_link}")
+            righe.append(say("Stanza: {link}", link=tournament.online_link))
     elif tournament.place:
-        righe.append(f"Dove: {tournament.place}")
+        righe.append(say("Dove: {luogo}", luogo=tournament.place))
     if due_cents:
         # Chi deve ancora pagare lo scopre adesso, non al banco con la fila dietro.
         quota = f"{due_cents / 100:.2f} {tournament.currency}"
         methods = payment_methods(tournament)
         if methods == ["at_event"]:
-            come = "si paga al banco, il giorno del torneo."
+            due = say("L'iscrizione risulta ancora da pagare ({quota}): si paga al banco, il giorno del torneo.",
+                      quota=quota)
         elif "at_event" in methods:
-            come = "puoi farlo dalla pagina del torneo, o al banco."
+            due = say("L'iscrizione risulta ancora da pagare ({quota}): puoi farlo dalla pagina del torneo, "
+                      "o al banco.", quota=quota)
         else:
-            come = "puoi farlo dalla pagina del torneo."
-        righe += ["", f"L'iscrizione risulta ancora da pagare ({quota}): {come}"]
+            due = say("L'iscrizione risulta ancora da pagare ({quota}): puoi farlo dalla pagina del torneo.",
+                      quota=quota)
+        righe += ["", due]
     if tournament.decklist_required:
-        righe += ["", "Ricordati la lista del mazzo."]
-    righe += ["", f"Tutti i dettagli: {pagina}", "", "Mull2Five"]
+        righe += ["", say("Ricordati la lista del mazzo.")]
+    righe += ["", say("Tutti i dettagli: {pagina}", pagina=pagina), "", "Mull2Five"]
     return "\n".join(righe)
 
 
@@ -100,9 +104,10 @@ def send_event_reminders(db: Session) -> int:
                       tournament.start_time or "", tournament.id))
         for reg in reachable(registrations) if tournament.email_notifications_enabled else []:
             due = 0 if is_settled(reg, tournament) else amount_due(reg, tournament)
-            body = reminder_body(reg.player.display_name, tournament, due)
-            html = event_announcement_html(tournament.name, "Si gioca domani", body)
-            if send_email(reg.player.email, f"Domani: {tournament.name}", body, html):
+            say = speak_to(reg.player)
+            body = reminder_body(reg.player.display_name, tournament, due, say)
+            html = event_announcement_html(tournament.name, say("Si gioca domani"), body)
+            if send_email(reg.player.email, say("Domani: {torneo}", torneo=tournament.name), body, html):
                 sent += 1
         # Segnato anche se non è partita nessuna email (SMTP spento, nessun
         # iscritto): il torneo è stato guardato, e non va riguardato ogni ora.

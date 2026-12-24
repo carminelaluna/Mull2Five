@@ -45,6 +45,18 @@ class AppContainer(context: Context) {
     /** Un indirizzo arrivato da fuori, in attesa che l'interfaccia lo prenda. */
     val incoming = MutableStateFlow<Incoming?>(null)
 
+    /**
+     * Dice al server in che lingua scrivere le email. Una volta sola finché non cambia,
+     * come il sito (tellLanguage in session.js): vince l'ultima lingua scelta.
+     */
+    suspend fun tellLanguage() {
+        val user = session.user.value ?: return
+        val now = "${user.id}:${texts.language}"
+        if (session.toldLanguage == now) return
+        staffApi.setLanguage(texts.language)   // a nome suo, anche con il profilo di un figlio aperto
+        session.toldLanguage = now
+    }
+
     /** Com'è andato il collegamento con Google chiesto dall'account: lo mostra la schermata dell'account. */
     val googleLink = MutableStateFlow<LinkOutcome?>(null)
 

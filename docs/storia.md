@@ -649,3 +649,18 @@ testata è già quella nuova, quindi la voce del menu si accende al clic. Oltre 
   quelle, e chi ha un valore in mezzo deve passare da `t()` col segnaposto.
 - "Risultato inviato … in attesa di conferma" era un'etichetta che non va a capo, e da telefono allargava la
   pagina: una frase in un'etichetta vuole anche `phrase`.
+
+## Le email nella lingua di chi le legge (24/12/2026)
+
+Partivano in italiano per tutti, anche a chi usa il sito in tedesco. Ora l'account ha `language`
+(migrazione 0026), vuota finché il sito o l'app non la dicono: vuota vale italiano, come prima.
+
+- La dice `tellLanguage` (session.js, e `AppContainer` nell'app): una volta sola per browser e account,
+  finché lì non cambia. Vince l'ultima scelta: se ogni pagina la ripetesse, il computer in italiano
+  rimetterebbe l'italiano a chi sul telefono ha appena scelto un'altra lingua.
+- La registrazione la manda col modulo, perché l'email di conferma parte subito; «Password dimenticata»
+  pure, ma vale solo se l'account non ha ancora la sua.
+- I testi stanno in `say("…")` (services/email_texts.py), con dizionari a parte da quelli del sito: quelli
+  li scarica ogni browser, e queste frasi non le mostra mai. `tests/test_email_languages.py` le raccoglie
+  dal codice: una frase nuova senza traduzione, o una traduzione che non serve più, rompe il test.
+- Gli annunci restano come li ha scritti chi organizza. Gli avvisi tecnici su Telegram sono in italiano.

@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 from backend.app.core.config import get_settings
 from backend.app.models import TournamentStatus
 from backend.app.services.email import Sender, event_announcement_html, send_email
+from backend.app.services.email_texts import Say, speak_to
 from backend.app.services.inbox import TICKETS_URL, event_url, live_url, notify
 from backend.app.services.recipients import reachable
 
@@ -40,75 +41,76 @@ logger = logging.getLogger(__name__)
 # ── Template helpers ─────────────────────────────────
 
 
-def _registration_confirmed(player_name: str, tournament: "Tournament") -> tuple[str, str, str]:
-    subject = f"Iscrizione confermata — {tournament.name}"
-    body = (
-        f"Ciao {player_name},\n\n"
-        f"La tua iscrizione a {tournament.name} è stata confermata.\n\n"
-        f"Data: {tournament.starts_on.strftime('%d/%m/%Y') if tournament.starts_on else 'TBD'}\n"
-        f"Formato: {tournament.format}\n"
-        f"Luogo: {tournament.place or 'TBD'}\n\n"
-        f"Buona fortuna!\n\nMull2Five"
+def _letter(say: Say, user: "User", *paragraphs: str) -> str:
+    return "\n\n".join((say("Ciao {nome},", nome=user.display_name), *paragraphs, "Mull2Five"))
+
+
+def _registration_confirmed(player: "User", tournament: "Tournament") -> tuple[str, str, str]:
+    say = speak_to(player)
+    unknown = say("da definire")
+    body = _letter(
+        say, player,
+        say("La tua iscrizione a {torneo} è stata confermata.", torneo=tournament.name),
+        "\n".join((
+            say("Data: {data}",
+                data=tournament.starts_on.strftime("%d/%m/%Y") if tournament.starts_on else unknown),
+            say("Formato: {formato}", formato=tournament.format),
+            say("Luogo: {luogo}", luogo=tournament.place or unknown),
+        )),
+        say("Buona fortuna!"),
     )
-    html = event_announcement_html(tournament.name, "Iscrizione confermata ✓", body)
-    return subject, body, html
+    html = event_announcement_html(tournament.name, say("Iscrizione confermata ✓"), body)
+    return say("Iscrizione confermata — {torneo}", torneo=tournament.name), body, html
 
 
-def _pairings_ready(player_name: str, tournament: "Tournament", round_number: int) -> tuple[str, str, str]:
-    subject = f"Turno {round_number} — {tournament.name}"
-    body = (
-        f"Ciao {player_name},\n\n"
-        f"Gli abbinamenti del turno {round_number} di {tournament.name} sono pronti.\n"
-        f"Controlla i pairings sul sito e siediti al tuo tavolo.\n\n"
-        f"In bocca al lupo!\n\nMull2Five"
+def _pairings_ready(player: "User", tournament: "Tournament", round_number: int) -> tuple[str, str, str]:
+    say = speak_to(player)
+    body = _letter(
+        say, player,
+        say("Gli abbinamenti del turno {n} di {torneo} sono pronti.", n=round_number, torneo=tournament.name)
+        + "\n" + say("Guarda sul sito qual è il tuo tavolo, e siediti."),
+        say("In bocca al lupo!"),
     )
-    html = event_announcement_html(tournament.name, f"Turno {round_number} — Abbinamenti pronti", body)
-    return subject, body, html
+    html = event_announcement_html(tournament.name, say("Turno {n} — Abbinamenti pronti", n=round_number), body)
+    return say("Turno {n} — {torneo}", n=round_number, torneo=tournament.name), body, html
 
 
-def _tournament_started(player_name: str, tournament: "Tournament") -> tuple[str, str, str]:
-    subject = f"Il torneo è iniziato — {tournament.name}"
-    body = (
-        f"Ciao {player_name},\n\n"
-        f"{tournament.name} è ufficialmente iniziato.\n"
-        f"Assicurati di avere la tua decklist con te.\n\n"
-        f"Mull2Five"
-    )
-    html = event_announcement_html(tournament.name, "Il torneo è iniziato!", body)
-    return subject, body, html
+def _tournament_started(player: "User", tournament: "Tournament") -> tuple[str, str, str]:
+    say = speak_to(player)
+    body = _letter(say, player, say("{torneo} è ufficialmente iniziato.", torneo=tournament.name)
+                   + "\n" + say("Assicurati di avere la tua decklist con te."))
+    html = event_announcement_html(tournament.name, say("Il torneo è iniziato!"), body)
+    return say("Il torneo è iniziato — {torneo}", torneo=tournament.name), body, html
 
 
-def _payment_confirmed(player_name: str, tournament: "Tournament", amount: float) -> tuple[str, str, str]:
-    subject = f"Pagamento confermato — {tournament.name}"
-    body = (
-        f"Ciao {player_name},\n\n"
-        f"Il tuo pagamento di €{amount:.2f} per {tournament.name} è stato ricevuto.\n\n"
-        f"Mull2Five"
-    )
-    html = event_announcement_html(tournament.name, "Pagamento confermato ✓", body)
-    return subject, body, html
+def _payment_confirmed(player: "User", tournament: "Tournament", amount: float) -> tuple[str, str, str]:
+    say = speak_to(player)
+    body = _letter(say, player, say("Il tuo pagamento di €{quota} per {torneo} è stato ricevuto.",
+                                    quota=f"{amount:.2f}", torneo=tournament.name))
+    html = event_announcement_html(tournament.name, say("Pagamento confermato ✓"), body)
+    return say("Pagamento confermato — {torneo}", torneo=tournament.name), body, html
 
 
 def _tournament_cancelled(
-    player_name: str, tournament: "Tournament", refund: str | None, amount: float,
+    player: "User", tournament: "Tournament", refund: str | None, amount: float,
 ) -> tuple[str, str, str]:
-    subject = f"Torneo annullato — {tournament.name}"
-    giorno = f" del {tournament.starts_on.strftime('%d/%m/%Y')}" if tournament.starts_on else ""
-    body = (
-        f"Ciao {player_name},\n\n"
-        f"il negozio ha annullato {tournament.name}{giorno}: il torneo non si gioca.\n\n"
-    )
-    if refund == "refunded":
-        body += (f"Avevi pagato €{amount:.2f}: il rimborso è partito e torna sul metodo con cui "
-                 "avevi pagato. Possono volerci alcuni giorni prima che tu lo veda.\n\n")
-    elif refund == "requested":
-        body += (f"Avevi pagato €{amount:.2f}: la richiesta di rimborso è registrata, e la quota "
-                 "te la restituisce il negozio. Per qualsiasi cosa, scrivi a chi organizza.\n\n")
+    say = speak_to(player)
+    if tournament.starts_on:
+        news = say("il negozio ha annullato {torneo} del {data}: il torneo non si gioca.",
+                   torneo=tournament.name, data=tournament.starts_on.strftime("%d/%m/%Y"))
     else:
-        body += "Non devi fare niente.\n\n"
-    body += "Mull2Five"
-    html = event_announcement_html(tournament.name, "Torneo annullato", body)
-    return subject, body, html
+        news = say("il negozio ha annullato {torneo}: il torneo non si gioca.", torneo=tournament.name)
+    if refund == "refunded":
+        money = say("Avevi pagato €{quota}: il rimborso è partito e torna sul metodo con cui avevi pagato. "
+                    "Possono volerci alcuni giorni prima che tu lo veda.", quota=f"{amount:.2f}")
+    elif refund == "requested":
+        money = say("Avevi pagato €{quota}: la richiesta di rimborso è registrata, e la quota te la "
+                    "restituisce il negozio. Per qualsiasi cosa, scrivi a chi organizza.", quota=f"{amount:.2f}")
+    else:
+        money = say("Non devi fare niente.")
+    body = _letter(say, player, news, money)
+    html = event_announcement_html(tournament.name, say("Torneo annullato"), body)
+    return say("Torneo annullato — {torneo}", torneo=tournament.name), body, html
 
 
 # ── Funzioni pubbliche chiamate dai router ────────────
@@ -125,7 +127,7 @@ def notify_registration_confirmed(registration: "Registration") -> None:
     if not tournament or not getattr(tournament, "email_notifications_enabled", False):
         return
     subject, body, html = _registration_confirmed(
-        registration.player.display_name, tournament
+        registration.player, tournament
     )
     send_email(registration.player.email, subject, body, html)
 
@@ -136,7 +138,7 @@ def notify_pairings_ready(tournament: "Tournament", round_number: int, registrat
     if not getattr(tournament, "email_notifications_enabled", False):
         return
     for reg in reachable(registrations):
-        subject, body, html = _pairings_ready(reg.player.display_name, tournament, round_number)
+        subject, body, html = _pairings_ready(reg.player, tournament, round_number)
         send_email(reg.player.email, subject, body, html)
 
 
@@ -157,7 +159,7 @@ def notify_tournament_started(tournament: "Tournament", registrations: list) -> 
     if not getattr(tournament, "email_notifications_enabled", False):
         return
     for reg in reachable(registrations):
-        subject, body, html = _tournament_started(reg.player.display_name, tournament)
+        subject, body, html = _tournament_started(reg.player, tournament)
         send_email(reg.player.email, subject, body, html)
 
 
@@ -178,7 +180,7 @@ def notify_tournament_cancelled(
     for reg, refund, amount in notices:
         if reg.id not in told:
             continue
-        subject, body, html = _tournament_cancelled(reg.player.display_name, tournament, refund, amount)
+        subject, body, html = _tournament_cancelled(reg.player, tournament, refund, amount)
         send_email(reg.player.email, subject, body, html, sender=Sender.PAYMENTS)
 
 
@@ -186,7 +188,7 @@ def deletion_notice(tournament: "Tournament", registrations: list["Registration"
     """L'avviso per un torneo che si cancella del tutto, da mandare a cancellazione
     fatta. La campanella non porta da nessuna parte: la pagina non c'è più."""
     name, players = tournament.name, [reg.player_id for reg in registrations]
-    emails = [(reg.player.email, *_tournament_cancelled(reg.player.display_name, tournament, None, 0.0))
+    emails = [(reg.player.email, *_tournament_cancelled(reg.player, tournament, None, 0.0))
               for reg in reachable(registrations)]
 
     def send(db: "Session") -> None:
@@ -212,12 +214,15 @@ def notify_tournament_changed(tournament: "Tournament", registrations: list["Reg
     notify(object_session(tournament), [reg.player_id for reg in registrations], "changed",
            context=tournament.name, body=where, url=event_url(tournament.id))
     for reg in reachable(registrations):
-        body = (f"Ciao {reg.player.display_name},\n\n"
-                f"chi organizza ha cambiato data, ora o luogo di {tournament.name}. Adesso è:\n\n"
-                f"{where}\n\n"
-                "Se non puoi più venire, annulla l'iscrizione dalla pagina del torneo.\n\nMull2Five")
-        html = event_announcement_html(tournament.name, "Data, ora o luogo cambiati", body)
-        send_email(reg.player.email, f"Cambiamento — {tournament.name}", body, html)
+        say = speak_to(reg.player)
+        body = _letter(
+            say, reg.player,
+            say("chi organizza ha cambiato data, ora o luogo di {torneo}. Adesso è:", torneo=tournament.name),
+            where,
+            say("Se non puoi più venire, annulla l'iscrizione dalla pagina del torneo."),
+        )
+        html = event_announcement_html(tournament.name, say("Data, ora o luogo cambiati"), body)
+        send_email(reg.player.email, say("Cambiamento — {torneo}", torneo=tournament.name), body, html)
 
 
 def notify_removed(tournament: "Tournament", registrations: list["Registration"], erased: bool = False) -> None:
@@ -229,15 +234,24 @@ def notify_removed(tournament: "Tournament", registrations: list["Registration"]
     started = not erased and tournament.status not in {TournamentStatus.DRAFT, TournamentStatus.PUBLISHED}
     withdrawn = [reg for reg in registrations if started and not reg.waitlisted]
     removed = [reg for reg in registrations if reg not in withdrawn]
-    _tell_left_out(tournament, withdrawn, "withdrawn", "Ritiro dal torneo",
-                   f"chi organizza {tournament.name} ti ha ritirato: dal prossimo turno non hai più un tavolo.\n"
-                   "I risultati già fatti restano in classifica.")
-    _tell_left_out(tournament, removed, "removed", "Non sei più iscritto",
-                   f"chi organizza {tournament.name} ti ha tolto dal torneo: non risulti più iscritto.")
+    _tell_left_out(tournament, withdrawn, "withdrawn")
+    _tell_left_out(tournament, removed, "removed")
 
 
-def _tell_left_out(tournament: "Tournament", registrations: list["Registration"], kind: str,
-                   title: str, reason: str) -> None:
+def _left_out(say: Say, tournament: "Tournament", kind: str) -> tuple[str, str, str]:
+    if kind == "withdrawn":
+        return (
+            say("Ritiro dal torneo"), say("Ritiro dal torneo — {torneo}", torneo=tournament.name),
+            say("chi organizza {torneo} ti ha ritirato: dal prossimo turno non hai più un tavolo.",
+                torneo=tournament.name) + "\n" + say("I risultati già fatti restano in classifica."),
+        )
+    return (
+        say("Non sei più iscritto"), say("Non sei più iscritto — {torneo}", torneo=tournament.name),
+        say("chi organizza {torneo} ti ha tolto dal torneo: non risulti più iscritto.", torneo=tournament.name),
+    )
+
+
+def _tell_left_out(tournament: "Tournament", registrations: list["Registration"], kind: str) -> None:
     if not registrations:
         return
     notify(object_session(tournament), [reg.player_id for reg in registrations], kind,
@@ -245,10 +259,12 @@ def _tell_left_out(tournament: "Tournament", registrations: list["Registration"]
     if not getattr(tournament, "email_notifications_enabled", False):
         return
     for reg in reachable(registrations):
-        body = (f"Ciao {reg.player.display_name},\n\n{reason}\n"
-                "Se pensi che sia un errore, scrivi a chi organizza.\n\nMull2Five")
+        say = speak_to(reg.player)
+        title, subject, reason = _left_out(say, tournament, kind)
+        body = _letter(say, reg.player,
+                       reason + "\n" + say("Se pensi che sia un errore, scrivi a chi organizza."))
         html = event_announcement_html(tournament.name, title, body)
-        send_email(reg.player.email, f"{title} — {tournament.name}", body, html)
+        send_email(reg.player.email, subject, body, html)
 
 
 def notify_never_started(tournament: "Tournament", managers: list["User"]) -> None:
@@ -259,37 +275,39 @@ def notify_never_started(tournament: "Tournament", managers: list["User"]) -> No
     for user in managers:
         if not user.email:
             continue
-        body = (f"Ciao {user.display_name},\n\n"
-                f"{tournament.name} era in programma il {tournament.starts_on:%d/%m/%Y}, e su Mull2Five non è "
-                "mai stato avviato.\n\n"
-                "Si è giocato altrove? Non devi fare niente: domani il sito lo mette fra i conclusi. Le quote "
-                "restano dove sono, e ai giocatori non arriva niente. Se non ha iscritti, lo annulla.\n\n"
-                "Non si è giocato? Eliminalo dal back-office: gli iscritti ricevono l'avviso, e chi ha pagato "
-                "riceve il rimborso.\n\n"
-                "Si gioca un altro giorno? Cambia la data.\n\n"
-                f"{site_page('organizer.html')}\n\nMull2Five")
-        send_email(user.email, f"Mai avviato — {tournament.name}", body,
-                   event_announcement_html(tournament.name, "Non è mai stato avviato", body))
+        say = speak_to(user)
+        body = _letter(
+            say, user,
+            say("{torneo} era in programma il {data}, e su Mull2Five non è mai stato avviato.",
+                torneo=tournament.name, data=f"{tournament.starts_on:%d/%m/%Y}"),
+            say("Si è giocato altrove? Non devi fare niente: domani il sito lo mette fra i conclusi. Le quote "
+                "restano dove sono, e ai giocatori non arriva niente. Se non ha iscritti, lo annulla."),
+            say("Non si è giocato? Eliminalo dal back-office: gli iscritti ricevono l'avviso, e chi ha pagato "
+                "riceve il rimborso."),
+            say("Si gioca un altro giorno? Cambia la data."),
+            site_page("organizer.html"),
+        )
+        send_email(user.email, say("Mai avviato — {torneo}", torneo=tournament.name), body,
+                   event_announcement_html(tournament.name, say("Non è mai stato avviato"), body))
 
 
-def _ticket_opened(recipient_name: str, ticket: "Ticket", page: str) -> tuple[str, str, str]:
-    opener = ticket.opened_by.display_name if ticket.opened_by else "Un giocatore"
-    about = f"sul torneo {ticket.tournament.name}" if ticket.tournament else "per chi tiene il sito"
+def _ticket_opened(recipient: "User", ticket: "Ticket", page: str) -> tuple[str, str, str]:
+    say = speak_to(recipient)
+    opener = ticket.opened_by.display_name if ticket.opened_by else say("Un giocatore")
     # L'oggetto lo scrive il giocatore e va nell'intestazione dell'email, dove un
     # a capo non può stare (EmailMessage solleva): lo si tiene su una riga.
     title = " ".join(ticket.subject.split())
     first = ticket.messages[0].body if ticket.messages else ""
-    subject = f"Nuova segnalazione: {title}"
-    body = (
-        f"Ciao {recipient_name},\n\n"
-        f"{opener} ha aperto una segnalazione {about}.\n\n"
-        f"{title}\n\n{first}\n\n"
-        f"La leggi e rispondi da Segnalazioni, scheda Ricevute: {page}\n\n"
-        "Mull2Five"
-    )
-    context = ticket.tournament.name if ticket.tournament else "Segnalazione al sito"
-    html = event_announcement_html(context, "Nuova segnalazione", body)
-    return subject, body, html
+    if ticket.tournament:
+        context = ticket.tournament.name
+        news = say("{chi} ha aperto una segnalazione sul torneo {torneo}.", chi=opener, torneo=context)
+    else:
+        context = say("Segnalazione al sito")
+        news = say("{chi} ha aperto una segnalazione per chi tiene il sito.", chi=opener)
+    body = _letter(say, recipient, news, title, first,
+                   say("La leggi e rispondi da Segnalazioni, scheda Ricevute: {pagina}", pagina=page))
+    html = event_announcement_html(context, say("Nuova segnalazione"), body)
+    return say("Nuova segnalazione: {titolo}", titolo=title), body, html
 
 
 def notify_ticket_opened(ticket: "Ticket", recipients: list["User"], page: str) -> None:
@@ -301,7 +319,7 @@ def notify_ticket_opened(ticket: "Ticket", recipients: list["User"], page: str) 
            body=ticket.messages[0].body if ticket.messages else "", url=TICKETS_URL)
     for user in recipients:
         if user.email:
-            subject, body, html = _ticket_opened(user.display_name, ticket, page)
+            subject, body, html = _ticket_opened(user, ticket, page)
             send_email(user.email, subject, body, html)
 
 
@@ -326,10 +344,10 @@ def notify_organizer_enabled(user: "User", request: "Ticket | None", welcome: st
         notify_ticket_reply(request, welcome, [user])
     if not user.email:
         return
-    body = (f"Ciao {user.display_name},\n\n{welcome}\n\n"
-            f"{site_page('organizer.html')}\n\nMull2Five")
-    send_email(user.email, "Ora puoi organizzare tornei", body,
-               event_announcement_html("Il tuo account", "Ora puoi organizzare tornei", body))
+    say = speak_to(user)
+    title = say("Ora puoi organizzare tornei")
+    body = _letter(say, user, say(welcome), site_page("organizer.html"))
+    send_email(user.email, title, body, event_announcement_html(say("Il tuo account"), title, body))
 
 
 def notify_payment_confirmed(registration: "Registration", amount: float) -> None:
@@ -341,6 +359,6 @@ def notify_payment_confirmed(registration: "Registration", amount: float) -> Non
     if not reachable([registration]):
         return
     subject, body, html = _payment_confirmed(
-        registration.player.display_name, tournament, amount
+        registration.player, tournament, amount
     )
     send_email(registration.player.email, subject, body, html, sender=Sender.PAYMENTS)

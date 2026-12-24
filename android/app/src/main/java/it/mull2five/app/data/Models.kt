@@ -245,10 +245,14 @@ data class SignupIn(
     val password: String,
     @SerialName("age_confirmed") val ageConfirmed: Boolean,
     @SerialName("terms_accepted") val termsAccepted: Boolean,
+    val language: String,
 )
 
 @Serializable
-data class EmailIn(val email: String)
+data class ForgotPasswordIn(val email: String, val language: String)
+
+@Serializable
+data class LanguageIn(val language: String)
 
 @Serializable
 data class GoogleCodeIn(val code: String, val verifier: String)
@@ -260,6 +264,7 @@ data class GoogleSignupIn(
     @SerialName("display_name") val displayName: String,
     @SerialName("age_confirmed") val ageConfirmed: Boolean,
     @SerialName("terms_accepted") val termsAccepted: Boolean,
+    val language: String,
 )
 
 /** RegistrationCreate. */

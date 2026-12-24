@@ -19,16 +19,17 @@ from backend.app.core.config import get_settings
 from backend.app.models import Notification, User
 from backend.app.security import create_email_confirm_token
 from backend.app.services.email import Sender, send_email
+from backend.app.services.email_texts import Say, speak_to
 from backend.app.services.inbox import notify
 
 BELL = "confirm_email"
 ACCOUNT_URL = "/account.html"
 
 
-def greeting(user: User) -> str:
+def greeting(user: User, say: Say) -> str:
     """Il nome solo a chi ha confermato: lo sceglie chi si registra, e in una email
     a un indirizzo altrui diventerebbe un testo a piacere spedito dal sito."""
-    return f"Ciao {user.display_name}," if user.email_confirmed else "Ciao,"
+    return say("Ciao {nome},", nome=user.display_name) if user.email_confirmed else say("Ciao,")
 
 
 def send_confirmation(db: Session, user: User) -> bool:
@@ -37,14 +38,17 @@ def send_confirmation(db: Session, user: User) -> bool:
         return False
     url = (f"{str(get_settings().frontend_url).rstrip('/')}/confirm-email.html"
            f"?token={create_email_confirm_token(user)}")
+    say = speak_to(user)
     sent = send_email(
         user.email,
-        "Mull2Five — Conferma la tua email",
-        f"{greeting(user)}\n\n"
-        f"per confermare che questo indirizzo è tuo apri il link (valido 7 giorni):\n{url}\n\n"
-        "Da lì in poi ti scriviamo anche per email dei tuoi tornei: promemoria, posti che "
-        "si liberano, annunci. L'account intanto funziona già.\n\n"
-        "Se non hai aperto tu un account su Mull2Five, ignora questa email.",
+        say("Mull2Five — Conferma la tua email"),
+        "\n\n".join((
+            greeting(user, say),
+            say("per confermare che questo indirizzo è tuo apri il link (valido 7 giorni):") + f"\n{url}",
+            say("Da lì in poi ti scriviamo anche per email dei tuoi tornei: promemoria, posti che "
+                "si liberano, annunci. L'account intanto funziona già."),
+            say("Se non hai aperto tu un account su Mull2Five, ignora questa email."),
+        )),
         sender=Sender.ACCOUNT,
     )
     if sent:

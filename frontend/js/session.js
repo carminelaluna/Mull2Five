@@ -10,7 +10,7 @@
  */
 import { pageWaits } from './first-view.js';
 import { actingHeaders, setActing } from './acting.js';
-import { t as tr } from './i18n.js';
+import { getLang, t as tr } from './i18n.js';
 import { TOKEN_KEY, decodeToken, getSession, getToken } from './token.js';
 
 export { TOKEN_KEY, decodeToken, getSession, getToken };
@@ -19,6 +19,8 @@ export { TOKEN_KEY, decodeToken, getSession, getToken };
 export const PUSH_KEY = 'mull2five-push';
 // L'email di chi si è appena registrato, finché una pagina non gli dice del link.
 export const SIGNED_UP_KEY = 'mull2five-signed-up';
+// L'ultima lingua detta al server da questo browser, e per quale account.
+const TOLD_KEY = 'mull2five-lang-told';
 const API = '/api';
 // Il token vale tre giorni: dopo mezza giornata se ne chiede uno nuovo.
 const REFRESH_AFTER_SECONDS = 12 * 3600;
@@ -272,6 +274,22 @@ export async function refreshSession(now = Date.now()) {
 export async function syncRole() {
   const before = getSession()?.role;
   return Boolean(before) && await renewToken() && getSession()?.role !== before;
+}
+
+/**
+ * Dice al server in che lingua scrivere le email: quella di questa pagina, una volta
+ * sola finché non cambia. Così chi la cambia su un altro dispositivo non se la ritrova
+ * com'era, solo perché qui è rimasta l'altra.
+ */
+export async function tellLanguage() {
+  const session = getSession();
+  if (!session) return;
+  const now = `${session.sub}:${getLang()}`;
+  try {
+    if (localStorage.getItem(TOLD_KEY) === now) return;
+    await apiRequest('/auth/me/language', { method: 'PUT', body: JSON.stringify({ language: getLang() }) });
+    localStorage.setItem(TOLD_KEY, now);
+  } catch { /* si riprova alla prossima pagina */ }
 }
 
 async function renewToken() {

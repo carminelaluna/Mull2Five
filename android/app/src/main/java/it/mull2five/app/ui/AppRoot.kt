@@ -205,6 +205,7 @@ fun AppRoot(container: AppContainer) {
             container.attempt { container.inbox.showNew() }
             // Con Firebase, il server sveglia questo telefono per chi è appena entrato.
             container.attempt { container.inbox.registerDevice() }
+            container.attempt { container.tellLanguage() }
             if (container.inbox.needsPermissionPrompt()) {
                 container.inbox.permissionAsked()
                 askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)

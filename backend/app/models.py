@@ -461,6 +461,8 @@ class User(Base):
     # Quando ha dimostrato che l'email è sua (services/email_confirmation.py). Vuoto:
     # il sito non gli scrive dei tornei.
     email_confirmed_at: Mapped[datetime | None] = mapped_column(UtcDateTime(timezone=True), nullable=True)
+    # In che lingua scrivergli (services/email_texts.py). Vuota: non l'ha ancora detta, e vale l'italiano.
+    language: Mapped[str | None] = mapped_column(String(5), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
     # Profilo gestito (un minore): niente email né password, lo iscrive e lo segue
     # l'account del genitore.

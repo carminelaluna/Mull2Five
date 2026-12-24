@@ -272,6 +272,10 @@ altre pagine porta a `login.html#registrati`, con la scheda già aperta. Nuova d
 21/12/2026. Il bottone c'è solo se il sito ha le credenziali Google
 (`GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, vedi `docs/hosting.md`).
 
+**Le email arrivano nella lingua del sito** (dal 24/12/2026): quella scelta per ultima, sul sito o
+nell'app. Chi non è più entrato da allora le riceve in italiano. Gli annunci restano come li scrive
+chi organizza.
+
 **L'email si conferma** (dal 22/12/2026). Chi si registra con la password riceve un
 link, valido 7 giorni, che apre `confirm-email.html`. **L'account funziona subito**:
 ci si iscrive, si manda la lista e si gioca anche senza averlo aperto, perché in negozio

@@ -55,7 +55,11 @@ class Api(
     suspend fun login(email: String, password: String): String =
         post<LoginIn, TokenOut>("/auth/login", LoginIn(email, password)).accessToken
     suspend fun signup(body: SignupIn): String = post<SignupIn, TokenOut>("/auth/register", body).accessToken
-    suspend fun forgotPassword(email: String) { send("POST", "/auth/forgot-password", json.encodeToString(EmailIn(email))) }
+    suspend fun forgotPassword(email: String) {
+        send("POST", "/auth/forgot-password", json.encodeToString(ForgotPasswordIn(email, texts.language)))
+    }
+    /** In che lingua il sito scrive le email a questo account. */
+    suspend fun setLanguage(language: String) { send("PUT", "/auth/me/language", json.encodeToString(LanguageIn(language))) }
     suspend fun refresh(): String = decode<TokenOut>(send("POST", "/auth/refresh", null)).accessToken
 
     suspend fun googleFinish(code: String, verifier: String): GoogleFinish =

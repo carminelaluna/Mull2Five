@@ -3,7 +3,7 @@
  * link dell'email (reset-password.html).
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { t as tr } from './i18n.js';
+import { getLang, t as tr } from './i18n.js';
 import { apiRequest } from './session.js';
 
 const $ = (s) => document.querySelector(s);
@@ -38,7 +38,9 @@ function offerNewLink() {
 const post = async (path, body) => (await apiRequest(path, { method: 'POST', body: JSON.stringify(body) })).detail;
 
 onReady(() => {
-  if ($('#forgotForm')) bind('forgot', () => post('/auth/forgot-password', { email: $('#forgotEmail').value.trim() }));
+  if ($('#forgotForm')) {
+    bind('forgot', () => post('/auth/forgot-password', { email: $('#forgotEmail').value.trim(), language: getLang() }));
+  }
   if (!$('#resetForm')) return;
 
   const token = new URLSearchParams(location.search).get('token') || '';

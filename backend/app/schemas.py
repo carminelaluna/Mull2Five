@@ -93,6 +93,14 @@ class TokenOut(BaseModel):
     token_type: str = "bearer"
 
 
+# Le lingue del sito e dell'app.
+Language = Literal["it", "en", "es", "fr", "de"]
+
+
+class LanguageIn(BaseModel):
+    language: Language
+
+
 class UserCreate(BaseModel):
     email: EmailStr
     display_name: OneLine = Field(min_length=2, max_length=160)
@@ -102,6 +110,8 @@ class UserCreate(BaseModel):
     age_confirmed: bool | None = None
     # E di accettare termini e informativa privacy: False blocca la registrazione.
     terms_accepted: bool | None = None
+    # Quella della pagina: l'email di conferma parte subito.
+    language: Language | None = None
 
 
 class ProfileIn(BaseModel):
@@ -151,6 +161,7 @@ class GoogleSignupIn(BaseModel):
     role: str = "player"
     age_confirmed: bool | None = None
     terms_accepted: bool | None = None
+    language: Language | None = None
 
 
 class GoogleAppCodeIn(BaseModel):
@@ -677,6 +688,8 @@ class TableExtendIn(BaseModel):
 
 class ForgotPasswordIn(BaseModel):
     email: EmailStr
+    # Quella della pagina: vale se l'account non ha ancora la sua.
+    language: Language | None = None
 
 
 class ResetPasswordIn(BaseModel):
@@ -886,7 +899,7 @@ class PushSubscriptionKeys(BaseModel):
 class PushSubscriptionIn(BaseModel):
     endpoint: str = Field(max_length=1000)
     keys: PushSubscriptionKeys
-    lang: Literal["it", "en", "es", "fr", "de"] = "it"
+    lang: Language = "it"
 
     @field_validator("endpoint")
     @classmethod

@@ -21,7 +21,7 @@ import { t as tr } from './i18n.js';
 import { bottomBar, fitHeader, hideOrganizerLinks, testingBanner } from './page-frame.js';
 import { mountInbox } from './inbox.js';
 import { syncPush } from './push.js';
-import { SIGNED_UP_KEY, getSession, refreshSession, watchAccount } from './session.js';
+import { SIGNED_UP_KEY, getSession, refreshSession, tellLanguage, watchAccount } from './session.js';
 
 watchAccount();   // subito: se l'account cambia, la pagina si ricarica
 
@@ -156,6 +156,7 @@ onReady(() => {
     sayConfirmEmail();
     refreshSession();   // il token si rinnova da solo finché si usa il sito
     syncPush();         // e il server sa in che lingua e a chi mandare le notifiche
+    tellLanguage();     // e le email
   });
   // Le pagine con una CTA fissa nell'HTML la segnano con data-sticky-cta. Con la
   // barra in basso no: in home è "Trova un torneo", che la barra ha già (Eventi).

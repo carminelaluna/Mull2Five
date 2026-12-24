@@ -16,6 +16,9 @@ class ServerText(private val context: Context) {
     @Volatile
     private var table: Pair<String, Map<String, String>>? = null
 
+    /** Una delle cinque del sito: in un'altra l'app parla italiano. */
+    val language: String get() = AppLanguage.current(context).takeIf { it in AppLanguage.CHOICES } ?: "it"
+
     fun translate(text: String): String {
         val language = AppLanguage.current(context)
         val current = table?.takeIf { it.first == language } ?: (language to load(language)).also { table = it }

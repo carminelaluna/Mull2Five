@@ -38,6 +38,7 @@ from backend.app.schemas import (
     ChangePasswordIn,
     ConfirmEmailIn,
     ForgotPasswordIn,
+    LanguageIn,
     LoginIn,
     ProfileOut,
     ResetPasswordIn,
@@ -63,6 +64,7 @@ from backend.app.services import google_login
 from backend.app.services.audit import forget_names
 from backend.app.services.email import Sender, send_email
 from backend.app.services.email_confirmation import greeting, mark_confirmed, send_confirmation
+from backend.app.services.email_texts import speak, speak_to
 from backend.app.services.registrations import leave_tournaments
 from backend.app.services.stores import leave_stores
 
@@ -93,6 +95,7 @@ def register(request: Request, payload: UserCreate, db: Session = Depends(get_db
         password_hash=hash_password(payload.password),
         organization_id=default_org.id if default_org else None,
         terms_accepted_at=datetime.now(UTC) if payload.terms_accepted else None,
+        language=payload.language,
     )
     db.add(user)
     db.commit()
@@ -150,6 +153,19 @@ def me(user: User = Depends(get_current_user)) -> User:
     return user
 
 
+@router.put("/me/language", status_code=204)
+def set_language(
+    request: Request, payload: LanguageIn,
+    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+) -> None:
+    """In che lingua scrivergli. La dicono il sito e l'app, quando cambia."""
+    if request.headers.get("X-Act-As"):
+        raise HTTPException(status_code=400, detail="Si cambia dal proprio account, non da un profilo gestito")
+    if user.language != payload.language:
+        user.language = payload.language
+        db.commit()
+
+
 @router.post("/forgot-password")
 @limiter.limit(EMAIL_LINK_LIMIT)
 def forgot_password(
@@ -162,12 +178,15 @@ def forgot_password(
     if user and user.is_active:
         token = create_reset_token(user)
         reset_url = f"{str(settings.frontend_url).rstrip('/')}/reset-password.html?token={token}"
+        say = speak(user.language or payload.language)
         send_email(
             user.email,
-            "Mull2Five — Reimposta la tua password",
-            f"{greeting(user)}\n\n"
-            f"per reimpostare la password apri questo link (valido 30 minuti):\n{reset_url}\n\n"
-            "Se non hai richiesto tu il reset, ignora questa email.",
+            say("Mull2Five — Reimposta la tua password"),
+            "\n\n".join((
+                greeting(user, say),
+                say("per reimpostare la password apri questo link (valido 30 minuti):") + f"\n{reset_url}",
+                say("Se non hai richiesto tu il reset, ignora questa email."),
+            )),
             sender=Sender.ACCOUNT,
         )
     return {"detail": "Se l'email è registrata, ti abbiamo mandato un link per scegliere una password nuova."}
@@ -251,12 +270,15 @@ def change_email(
         raise HTTPException(status_code=409, detail="Questa email è già usata da un altro account")
     token = create_email_change_token(user, new_email)
     url = f"{str(get_settings().frontend_url).rstrip('/')}/confirm-email.html?token={token}"
+    say = speak_to(user)
     send_email(
         new_email,
-        "Mull2Five — Conferma la nuova email",
-        f"Ciao {user.display_name},\n\n"
-        f"per usare questo indirizzo sul tuo account Mull2Five apri il link (valido 24 ore):\n{url}\n\n"
-        "Finché non lo apri resta l'email di prima. Se non hai chiesto tu il cambio, ignora questa email.",
+        say("Mull2Five — Conferma la nuova email"),
+        "\n\n".join((
+            say("Ciao {nome},", nome=user.display_name),
+            say("per usare questo indirizzo sul tuo account Mull2Five apri il link (valido 24 ore):") + f"\n{url}",
+            say("Finché non lo apri resta l'email di prima. Se non hai chiesto tu il cambio, ignora questa email."),
+        )),
         sender=Sender.ACCOUNT,
     )
     return {"detail": "Ti abbiamo mandato un link alla nuova email: il cambio vale quando lo apri."}
@@ -288,12 +310,16 @@ def confirm_email(request: Request, payload: ConfirmEmailIn, db: Session = Depen
     mark_confirmed(db, user)
     db.commit()
     lockout_reset(old_email)
+    say = speak_to(user)
     send_email(
         old_email,
-        "Mull2Five — La tua email è cambiata",
-        f"Ciao {user.display_name},\n\n"
-        f"da adesso il tuo account Mull2Five usa l'email {new_email}: è con quella che si accede.\n\n"
-        "Se non sei stato tu, rispondi subito a questa email.",
+        say("Mull2Five — La tua email è cambiata"),
+        "\n\n".join((
+            say("Ciao {nome},", nome=user.display_name),
+            say("da adesso il tuo account Mull2Five usa l'email {email}: è con quella che si accede.",
+                email=new_email),
+            say("Se non sei stato tu, rispondi subito a questa email."),
+        )),
         sender=Sender.ACCOUNT,
     )
     return {"detail": "Email aggiornata: da adesso accedi con quella nuova."}
@@ -429,6 +455,7 @@ def export_my_data(
             "email": user.email,
             "display_name": user.display_name,
             "role": user.role,
+            "language": user.language,
             "created_at": user.created_at.isoformat(),
             "email_confirmed_at": user.email_confirmed_at.isoformat() if user.email_confirmed_at else None,
             "terms_accepted_at": user.terms_accepted_at.isoformat() if user.terms_accepted_at else None,
@@ -507,6 +534,7 @@ def delete_my_account(
     user.display_name = DELETED_NAME
     user.password_hash = None
     user.email_confirmed_at = None
+    user.language = None
     user.is_active = False
     user.token_version = (user.token_version or 0) + 1
     db.commit()

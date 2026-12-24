@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   apiRequest, askLogout, clearToken, decodeToken, errorText, finishGoogleLogin, getSession, getToken,
-  refreshSession, requireSession, safeNext, setToken, syncRole, watchAccount,
+  refreshSession, requireSession, safeNext, setToken, syncRole, tellLanguage, watchAccount,
   TOKEN_KEY,
 } from '../js/session.js';
 import { actingAs, setActing } from '../js/acting.js';
@@ -276,6 +276,33 @@ describe('safeNext', () => {
       '/\\altrove.example', 'javascript:alert(1)', '/javascript:alert(1)', '']) {
       expect(safeNext(next, 'fallback.html')).toBe('fallback.html');
     }
+  });
+});
+
+describe('la lingua delle email', () => {
+  const enter = (sub) => setToken(fakeToken({ sub, iat: now(), exp: now() + 3600 }));
+
+  it('si dice al server una volta sola per account', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(response(204));
+    await tellLanguage();
+    expect(fetchMock).not.toHaveBeenCalled();   // da visitatore non c'è niente da dire
+    enter('7');
+    await tellLanguage();
+    await tellLanguage();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, options] = fetchMock.mock.calls[0];
+    expect([url, options.method, options.body]).toEqual(['/api/auth/me/language', 'PUT', '{"language":"it"}']);
+    enter('8');
+    await tellLanguage();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('se il server non risponde si riprova alla pagina dopo', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+    enter('7');
+    await tellLanguage();
+    await tellLanguage();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 

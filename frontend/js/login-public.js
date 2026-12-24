@@ -1,7 +1,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { openAskedTab, openTab, sayWhy } from './auth-tabs.js';
 import { busy, clearErrors, fieldError } from './form-state.js';
-import { t } from './i18n.js';
+import { getLang, t } from './i18n.js';
 import { sentence, strong } from './sentence.js';
 import {
   SIGNED_UP_KEY,
@@ -99,7 +99,7 @@ onReady(() => {
     try {
       const { access_token } = await apiRequest('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ display_name: name, email, password, role, age_confirmed: true, terms_accepted: true }),
+        body: JSON.stringify({ display_name: name, email, password, role, age_confirmed: true, terms_accepted: true, language: getLang() }),
       });
       setToken(access_token);
       sessionStorage.setItem(SIGNED_UP_KEY, email);   // lo dice la prossima pagina (site.js)
@@ -139,7 +139,7 @@ onReady(() => {
 
     busy(btn, true, 'Registrazione in corso…');
     try {
-      await completeGoogleSignup({ display_name: name, role, age_confirmed: true, terms_accepted: true });
+      await completeGoogleSignup({ display_name: name, role, age_confirmed: true, terms_accepted: true, language: getLang() });
       goOn();
     } catch (err) {
       errEl.textContent = err.message;

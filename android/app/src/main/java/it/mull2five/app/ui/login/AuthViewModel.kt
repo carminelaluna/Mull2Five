@@ -78,7 +78,7 @@ class AuthViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun signup(name: String, email: String, password: String, ageConfirmed: Boolean, termsAccepted: Boolean) = launchBusy {
-        c.session.save(c.api.signup(SignupIn(email.trim(), name.trim(), password, ageConfirmed, termsAccepted)))
+        c.session.save(c.api.signup(SignupIn(email.trim(), name.trim(), password, ageConfirmed, termsAccepted, c.texts.language)))
         _events.send(AuthEvent.SignedIn)
     }
 
@@ -152,7 +152,7 @@ class AuthViewModel(private val c: AppContainer) : ViewModel() {
         val verifier = c.session.googleVerifier ?: return
         launchBusy {
             c.session.save(
-                c.api.googleSignup(GoogleSignupIn(pending.code, verifier, name.trim(), ageConfirmed, termsAccepted))
+                c.api.googleSignup(GoogleSignupIn(pending.code, verifier, name.trim(), ageConfirmed, termsAccepted, c.texts.language))
             )
             c.session.googleVerifier = null
             googleSignup = null

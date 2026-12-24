@@ -40,6 +40,7 @@ from backend.app.security import (
 )
 from backend.app.services.audit import write_audit
 from backend.app.services.email import Sender, send_email
+from backend.app.services.email_texts import speak_to
 from backend.app.services.notifications import notify_registration_confirmed
 from backend.app.services.payments import (
     PAGE_STILL_OPEN,
@@ -137,13 +138,16 @@ def _invite_to_set_a_password(player: User, tournament: Tournament) -> None:
     """
     settings = get_settings()
     link = f"{str(settings.frontend_url).rstrip('/')}/reset-password.html?token={create_reset_token(player)}"
+    say = speak_to(player)
     send_email(
         player.email,
-        f"Mull2Five — Il tuo account per {tournament.name}",
-        f"Ciao {player.display_name},\n\n"
-        f'ti abbiamo iscritto a "{tournament.name}" e ti abbiamo aperto un account.\n'
-        f"Scegli la tua password da qui (il link vale 30 minuti):\n{link}\n\n"
-        'Se il link è scaduto, usa "Password dimenticata" dalla pagina di accesso.',
+        say("Mull2Five — Il tuo account per {torneo}", torneo=tournament.name),
+        "\n\n".join((
+            say("Ciao {nome},", nome=player.display_name),
+            say("ti abbiamo iscritto a «{torneo}» e ti abbiamo aperto un account.", torneo=tournament.name)
+            + "\n" + say("Scegli la tua password da qui (il link vale 30 minuti):") + f"\n{link}",
+            say("Se il link è scaduto, usa «Password dimenticata» dalla pagina di accesso."),
+        )),
         sender=Sender.ACCOUNT,
     )
 

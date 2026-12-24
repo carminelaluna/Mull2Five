@@ -27,6 +27,7 @@ from backend.app.models import (
     TournamentStatus,
 )
 from backend.app.services.email import Sender, send_email
+from backend.app.services.email_texts import Say, speak_to
 from backend.app.services.inbox import event_url, notify
 from backend.app.services.payments import (
     HOLD_GRACE_MINUTES,
@@ -164,10 +165,11 @@ def promote_from_waitlist(tournament: Tournament, db: Session) -> int:
         if not reachable([registration]):
             continue
         try:
+            say = speak_to(registration.player)
             send_email(
                 registration.player.email,
-                f"{tournament.name} — Sei dentro!",
-                _promotion_text(registration, tournament),
+                say("{torneo} — Sei dentro!", torneo=tournament.name),
+                _promotion_text(registration, tournament, say),
                 sender=Sender.PAYMENTS if must_pay else Sender.GENERAL,
             )
         except Exception:  # noqa: BLE001 — il posto è già suo, e la campanella gliel'ha detto
@@ -175,7 +177,7 @@ def promote_from_waitlist(tournament: Tournament, db: Session) -> int:
     return len(promoted)
 
 
-def _promotion_text(registration: Registration, tournament: Tournament) -> str:
+def _promotion_text(registration: Registration, tournament: Tournament, say: Say) -> str:
     """L'email di chi entra dalla lista d'attesa.
 
     Se il posto scade, questa email è l'unico modo in cui il giocatore può
@@ -183,25 +185,27 @@ def _promotion_text(registration: Registration, tournament: Tournament) -> str:
     avere un orologio addosso. Se non scade, non gli si chiede di pagare.
     """
     pagina = f"{str(get_settings().frontend_url).rstrip('/')}/event.html?id={tournament.ref}"
-    testo = (
-        f"Ciao {registration.player.display_name},\n\n"
-        f"si è liberato un posto per \"{tournament.name}\" e sei stato promosso "
-        "dalla lista d'attesa.\n\n"
-    )
+    paragraphs = [
+        say("Ciao {nome},", nome=registration.player.display_name),
+        say("si è liberato un posto per «{torneo}» e sei stato promosso dalla lista d'attesa.",
+            torneo=tournament.name),
+    ]
     if registration.promoted_at:
-        scadenza = registration.promoted_at + timedelta(hours=WAITLIST_PAY_HOURS)
-        return testo + (
-            f"Il posto resta tuo per {WAITLIST_PAY_HOURS} ore: completa il pagamento "
-            f"entro il {scadenza.strftime('%d/%m alle %H:%M')} UTC, altrimenti torni in "
-            "fondo alla coda e il posto passa al prossimo.\n\n"
-            f"Paga qui: {pagina}"
-        )
+        deadline = registration.promoted_at + timedelta(hours=WAITLIST_PAY_HOURS)
+        return "\n\n".join((
+            *paragraphs,
+            say("Il posto resta tuo per {ore} ore: completa il pagamento entro il {giorno} alle {ora} UTC, "
+                "altrimenti torni in fondo alla coda e il posto passa al prossimo.",
+                ore=WAITLIST_PAY_HOURS, giorno=f"{deadline:%d/%m}", ora=f"{deadline:%H:%M}"),
+            say("Paga qui: {pagina}", pagina=pagina),
+        ))
     quota = amount_due(registration, tournament)
     if quota and "at_event" in payment_methods(tournament):
-        testo += f"Sei iscritto. La quota (€{quota / 100:.2f}) la paghi al banco, il giorno del torneo.\n\n"
+        paragraphs.append(say("Sei iscritto. La quota (€{quota}) la paghi al banco, il giorno del torneo.",
+                              quota=f"{quota / 100:.2f}"))
     else:
-        testo += "Sei iscritto.\n\n"
-    return testo + f"Pagina del torneo: {pagina}"
+        paragraphs.append(say("Sei iscritto."))
+    return "\n\n".join((*paragraphs, say("Pagina del torneo: {pagina}", pagina=pagina)))
 
 
 def release_hold(registration: Registration, db: Session) -> None:

@@ -69,7 +69,13 @@ class Session(context: Context) {
         get() = prefs.getBoolean(KEY_LINKING, false)
         set(value) = prefs.edit { putBoolean(KEY_LINKING, value) }
 
+    /** L'ultima lingua detta al server da questo telefono, e per quale account. */
+    var toldLanguage: String?
+        get() = prefs.getString(KEY_TOLD_LANGUAGE, null)
+        set(value) = prefs.edit { putString(KEY_TOLD_LANGUAGE, value) }
+
     private companion object {
+        const val KEY_TOLD_LANGUAGE = "told_language"
         const val KEY_TOKEN = "token"
         const val KEY_VERIFIER = "google_verifier"
         const val KEY_LINKING = "google_linking"
