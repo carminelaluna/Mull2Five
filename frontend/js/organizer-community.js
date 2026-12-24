@@ -103,7 +103,7 @@ export async function renderTag() {
 
   $('#panel').querySelectorAll('[data-drop-tag]').forEach(btn =>
     btn.addEventListener('click', async () => {
-      if (!window.confirm('Eliminare il tag? Sparisce da tutti i giocatori.')) return;
+      if (!window.confirm(tr('Eliminare il tag? Sparisce da tutti i giocatori.'))) return;
       try {
         await apiFetch(`/tags/${btn.dataset.dropTag}`, { method: 'DELETE' });
         toast('Tag eliminato.');
@@ -124,7 +124,7 @@ export async function renderTag() {
       await apiFetch(`/tags/${$('#tgPick').value}/players`, {
         method: 'POST', body: JSON.stringify({ user_ids: ids }),
       });
-      toast(`Tag assegnato a ${ids.length} giocatori.`);
+      toast(ids.length === 1 ? tr('Tag assegnato a un giocatore.') : tr('Tag assegnato a {n} giocatori.', { n: ids.length }));
       renderTag();
     } catch (err) { toast('Errore: ' + err.message); }
   });

@@ -2,6 +2,7 @@
  * my-push.js — Il pulsante delle notifiche nella pagina Iscrizioni.
  */
 import { toast } from './catalog.js';
+import { t as tr } from './i18n.js';
 
 /* ── Notifiche Web Push ──────────────────────────────── */
 export async function setupPushToggle() {
@@ -35,7 +36,7 @@ export async function setupPushToggle() {
         if (ok) { toast('Notifiche attivate su questo dispositivo.'); paint('subscribed'); }
         else { toast('Permesso negato o non disponibile.'); paint(await push.pushStatus()); }
       }
-    } catch (err) { toast('Errore notifiche: ' + err.message); }
+    } catch (err) { toast(tr('Errore notifiche: {msg}', { msg: err.message })); }
     finally { btn.disabled = false; }
   });
 }

@@ -643,3 +643,9 @@ testata è già quella nuova, quindi la voce del menu si accende al clic. Oltre 
   dopo 0,4 secondi. La Regia chiede le sue sei cose insieme, non più una dopo l'altra.
 - **Due filtri premuti in fretta** (Metagame ed Eventi): la risposta del primo, arrivata per ultima, copriva
   quella del secondo. Ogni `run()` ha il suo numero (`_runs`) e chi non è l'ultimo non disegna niente.
+- **Frasi rimaste in italiano nelle altre lingue** (24/12/2026): il test guardava solo `t()` e `tr()`. Quelle
+  mostrate senza (`toast`, `placeholder`, `Error`, i pezzi di pagina) le traduce `i18n.js` da sé, ma solo se
+  sono intere e nei dizionari: `Lista di ${nome}` non lo è mai. Ora `tests/translations.test.js` legge anche
+  quelle, e chi ha un valore in mezzo deve passare da `t()` col segnaposto.
+- "Risultato inviato … in attesa di conferma" era un'etichetta che non va a capo, e da telefono allargava la
+  pagina: una frase in un'etichetta vuole anche `phrase`.

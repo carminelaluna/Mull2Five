@@ -1369,7 +1369,7 @@ def set_round_format(
     tournament, _ = load_tournament_for_head_judge(tournament_id, user, db)
     rnd = db.get(Round, round_id)
     if not rnd or rnd.tournament_id != tournament.id:
-        raise HTTPException(status_code=404, detail="Round non trovato")
+        raise HTTPException(status_code=404, detail="Turno non trovato")
     rnd.format = (payload.format or "").strip() or None
     db.commit()
     db.refresh(rnd)

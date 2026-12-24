@@ -113,7 +113,7 @@ async function loadRegistrations() {
                             .map(({ tournament: t }) => t.id));
 
   } catch (err) {
-    container.innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`;
+    container.innerHTML = `<p class="empty">${esc(tr('Errore: {msg}', { msg: err.message }))}</p>`;
   }
 }
 
@@ -390,18 +390,20 @@ function renderMyPairing(t, round, reg) {
   if (opponent === 'BYE') {
     resultCell = '<span class="badge ok">BYE</span>';
   } else if (confirmed) {
-    resultCell = `<span class="badge ok">Risultato confermato${myScore ? ': ' + esc(myScore) : ''}</span>`;
+    resultCell = `<span class="badge ok">${esc(myScore ? tr('Risultato confermato: {r}', { r: myScore }) : tr('Risultato confermato'))}</span>`;
   } else if (status === 'conflict') {
-    resultCell = '<span class="badge warn">⚠️ Risultato in conflitto — chiama un Judge</span>';
+    resultCell = '<span class="badge warn phrase">⚠️ Risultato in conflitto — chiama un Judge</span>';
   } else if (oppReported && status === 'pending') {
     // L'avversario ha refertato per primo: devo confermare o contestare.
     resultCell = `<div class="result-confirm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <span class="badge warn">L'avversario ha inserito: ${esc(myScore || score)}</span>
+        <span class="badge warn phrase">${esc(tr('L\'avversario ha inserito: {r}', { r: myScore || score }))}</span>
         <button class="primary" data-action="confirm-result" data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button">${esc(tr('Conferma'))}</button>
         <button class="secondary danger-outline" data-action="reject-result" data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button">${esc(tr('Contesta / Chiama Judge'))}</button>
       </div>`;
   } else if (iReported && status === 'pending') {
-    resultCell = `<span class="badge warn">Risultato inviato${myScore ? ': ' + esc(myScore) : ''} — in attesa di conferma dell'avversario</span>`;
+    resultCell = `<span class="badge warn phrase">${esc(myScore
+        ? tr('Risultato inviato: {r} — in attesa di conferma dell\'avversario', { r: myScore })
+        : tr('Risultato inviato — in attesa di conferma dell\'avversario'))}</span>`;
   } else {
     resultCell = `<button class="primary" data-action="submit-result"
            data-tournament-id="${t.id}"
@@ -592,7 +594,7 @@ async function confirmResult(tournamentId, pairingId) {
 
 /* Contesta il risultato dell'avversario → conflitto, da risolvere col Judge. */
 async function rejectResult(tournamentId, pairingId) {
-  const note = window.prompt('Contesti il risultato inserito dall\'avversario.\nDescrivi il problema (un Judge interverrà):', '');
+  const note = window.prompt(`${tr('Contesti il risultato inserito dall\'avversario.')}\n${tr('Descrivi il problema: interviene un Judge.')}`, '');
   if (note === null) return;   // annullato
   try {
     await apiFetch(`/tournaments/${tournamentId}/pairings/${pairingId}/player-result/reject`, {

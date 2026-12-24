@@ -113,7 +113,7 @@ function drawCard(canvas, size) {
 
     ctx.fillStyle = ACCENT;
     ctx.font = `700 ${Math.round(20 * scale)}px Inter, system-ui, sans-serif`;
-    ctx.fillText('VINCITORE', pad + 28 * scale, y + 38 * scale);
+    ctx.fillText(tr('Vincitore').toUpperCase(), pad + 28 * scale, y + 38 * scale);
 
     ctx.fillStyle = INK;
     ctx.font = `800 ${Math.round(40 * scale)}px Inter, system-ui, sans-serif`;
@@ -209,7 +209,7 @@ function drawBars(ctx, title, rows, x, y, colW, bottom, scale) {
   if (!rows.length) {
     ctx.fillStyle = MUTED;
     ctx.font = `500 ${Math.round(20 * scale)}px Inter, system-ui, sans-serif`;
-    ctx.fillText('Archetipi non disponibili', x, y + 40 * scale);
+    ctx.fillText(tr('Archetipi non disponibili'), x, y + 40 * scale);
     return;
   }
   const max = Math.max(...rows.map((r) => r.players));

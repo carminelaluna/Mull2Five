@@ -30,7 +30,7 @@ async function load() {
         <div class="public-events-grid">${closed.map(seriesTile).join('')}</div>` : '',
     ].join('');
   } catch (err) {
-    placeholder(grid, `Impossibile caricare i circuiti: ${err.message}`);
+    placeholder(grid, tr('Impossibile caricare i circuiti: {msg}', { msg: err.message }));
   }
 }
 

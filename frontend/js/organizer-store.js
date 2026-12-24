@@ -80,7 +80,7 @@ export async function renderNegozio() {
 
   $('#panel').innerHTML = `${storeSwitcher(stores)}
   <div class="panel">
-    <h3>Profilo pubblico — ${esc(org.name)}</h3>
+    <h3>${esc(tr('Profilo pubblico — {nome}', { nome: org.name }))}</h3>
     <p class="muted" style="margin-top:0;font-size:.85rem">
       Visibile su <a class="secondary-link" href="store.html?s=${esc(org.slug)}" target="_blank" rel="noopener">store.html?s=${esc(org.slug)}</a>
     </p>

@@ -5,6 +5,7 @@ import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.j
 import {
   askPosition, esc, loadingTiles, placeholder, publicGet, savedPosition, storeTile, updateAuthNav,
 } from './catalog.js';
+import { t as tr } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -59,7 +60,7 @@ async function load() {
     _all = await publicGet(`/organizations${q.size ? `?${q}` : ''}`);
     draw();
   } catch (err) {
-    placeholder($('#storeGrid'), `Impossibile caricare i negozi: ${err.message}`);
+    placeholder($('#storeGrid'), tr('Impossibile caricare i negozi: {msg}', { msg: err.message }));
   }
 }
 

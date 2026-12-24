@@ -51,6 +51,47 @@ function callsWithValues() {
   return calls;
 }
 
+/* Nomi ed esempi: restano così in ogni lingua. */
+const SAME = new Set(['Mull2Five', 'mull2five.it', 'Judge', 'Decklist', 'Deck check', 'Community', 'Meta', 'Magic', 'Wizards',
+  'Wizards Account', 'Wizards Store Locator ↗', 'Stripe', 'Online Stripe', 'Online PayPal', 'Checkout', 'Logo (URL)', 'Bracket Top 8',
+  'Milano', 'RCQ Modern', 'min', '⏹ Stop', '+5 min', '+10 min', 'Slow play, deck error…', 'https://…', 'blob vuoto', 'index.html']);
+const SHOWS = /^(toast|placeholder|Error|prompt|confirm|alert|fillText)$/;
+const plain = (text) => text.replace(/\s+/g, ' ').trim();
+
+/** Le frasi che finiscono sullo schermo senza passare da t(). Intere le traduce i18n.js mentre la pagina
+ *  si disegna, se stanno nei dizionari; quelle con un valore in mezzo no, e vogliono t() col segnaposto. */
+function shownWithoutT() {
+  const whole = []; const pieces = [];
+  const word = (text) => /[a-zà-ù]{3}/.test(text) && !/[;=]|@|&#10;/.test(text);
+  for (const file of fs.readdirSync(path.join(ROOT, 'js')).filter((name) => name.endsWith('.js'))) {
+    const add = (list, text) => { if (word(text) && !SAME.has(plain(text))) list.push([plain(text), file]); };
+    const template = (node) => node.quasis.map((q) => q.value.cooked).join('\u0001');
+    const visit = (node) => {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) { node.forEach(visit); return; }
+      const name = node.callee?.name || node.callee?.property?.name;
+      if (['CallExpression', 'NewExpression'].includes(node.type) && SHOWS.test(name || '')) {
+        for (const arg of node.arguments) {
+          if (typeof arg.value === 'string') add(whole, arg.value);
+          // "Errore: " davanti al messaggio del server lo traduce toast().
+          if (arg.type === 'BinaryExpression' && typeof arg.left.value === 'string' && arg.left.value !== 'Errore: ') add(pieces, arg.left.value);
+          if (arg.type === 'TemplateLiteral' && !/[<>]/.test(template(arg))) add(pieces, template(arg));
+        }
+      }
+      if (node.type === 'TemplateLiteral') {
+        for (const [, text] of template(node).matchAll(/>([^<>{}]+)(?=<)/g)) {
+          // Un valore che comincia con un tag non spezza la frase: "Formato" prima della sua tendina.
+          if (!text.includes('\u0001')) add(whole, text);
+          else if (!['Formato\u0001', '\u0001 — pod'].includes(plain(text))) add(pieces, text);
+        }
+      }
+      Object.values(node).forEach(visit);
+    };
+    visit(parseAst(fs.readFileSync(path.join(ROOT, 'js', file), 'utf8')));
+  }
+  return { whole, pieces };
+}
+
 const dictionaries = Object.fromEntries(
   LANGUAGES.map((lang) => [lang, JSON.parse(fs.readFileSync(path.join(ROOT, 'locales', `${lang}.json`), 'utf8'))]),
 );
@@ -64,6 +105,14 @@ describe('i dizionari', () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it('hanno anche le frasi mostrate senza t()', () => {
+    const { whole, pieces } = shownWithoutT();
+    expect(whole.length).toBeGreaterThan(150);
+    // Basta l'inglese: dove una lingua dice come l'italiano ("Calendario") la frase può mancare.
+    expect(whole.filter(([text]) => !(text in dictionaries.en))).toEqual([]);
+    expect(pieces).toEqual([]);
   });
 
   it('ricevono i valori che la frase aspetta, con lo stesso nome', () => {

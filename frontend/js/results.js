@@ -114,7 +114,7 @@ function drawBracket(matches, box) {
       const side = (name, wins) => `<div class="${m.winner && m.winner === name ? 'bw' : ''}">${esc(name || 'BYE')} <span class="muted">${wins}</span></div>`;
       return `<div class="bracket-match">${side(m.player_a, m.match_wins_a)}${side(m.player_b, m.match_wins_b)}</div>`;
     }).join('');
-    return `<div class="bracket-col"><h4>Turno ${number}</h4>${cells}</div>`;
+    return `<div class="bracket-col"><h4>${esc(tr('Turno {n}', { n: number }))}</h4>${cells}</div>`;
   }).join('');
   addPanel(box, `<h3>Bracket Top 8</h3>
     <div class="bracket-grid" style="display:flex;gap:16px;overflow-x:auto">${cols}</div>`);

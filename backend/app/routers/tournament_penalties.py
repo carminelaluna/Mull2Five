@@ -88,7 +88,7 @@ def create_penalty(
     registration = load_registration_for_tournament(tournament.id, payload.registration_id, db)
     # Un turno rifatto mentre il judge aveva la pagina aperta non c'è più.
     if payload.round_id is not None and payload.round_id not in {r.id for r in tournament.rounds}:
-        raise HTTPException(status_code=404, detail="Round non trovato")
+        raise HTTPException(status_code=404, detail="Turno non trovato")
     penalty = Penalty(
         tournament_id=tournament.id,
         registration_id=payload.registration_id,

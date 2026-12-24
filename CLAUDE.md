@@ -47,7 +47,7 @@ va aggiornato quando cambia una procedura o arriva un avviso nuovo.
 
 - Nomi in inglese nel codice, commenti e interfaccia in italiano.
 - Le traduzioni partono dall'italiano: `t('testo italiano')` è la chiave, e la
-  stessa frase sta in `frontend/locales/{en,es,fr,de}.json`. Un test lo verifica.
+  stessa frase sta in `frontend/locales/{en,es,fr,de}.json`. Un test lo verifica, anche senza `t()`.
 - **Lo schema lo descrivono i modelli e lo applica Alembic.** Niente `ALTER
   TABLE` scritte a mano: una revisione nuova in `migrations/versions/`.
 - Sessione e chiamate all'API passano da `frontend/js/session.js`.
@@ -171,7 +171,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
 chiusa. L'app è alla **2.2.6** (`versionCode` 11), nel test chiuso di Google Play. Test: 1151 backend
-(5 solo su PostgreSQL), 262 frontend, 53 dell'app, 22 end-to-end.
+(5 solo su PostgreSQL), 263 frontend, 53 dell'app, 22 end-to-end.
 
 ## Cosa resta — in ordine
 

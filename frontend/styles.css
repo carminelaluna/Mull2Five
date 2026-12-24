@@ -173,6 +173,8 @@ button[aria-busy="true"]::before { content: ""; width: 1em; height: 1em; border:
 .badge, .pill, .type-badge, .game-badge, .online-badge, .player-tag, .warn-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: var(--r-tag); background: var(--line); color: var(--ink); font-size: .82rem; font-weight: 650; line-height: 1.25; white-space: nowrap; }
 :is(.badge, .pill).ok { background: rgba(53, 199, 191, .2); color: #7fe3dd; }
 :is(.badge, .pill).warn, .warn-chip { background: rgba(232, 161, 60, .2); color: #f5c078; }
+/* Una frase intera («Risultato inviato: … in attesa») va a capo: da telefono usciva dalla pagina. */
+.badge.phrase { white-space: normal; text-align: left; }
 .badge.bad, .pill.danger { background: rgba(239, 106, 94, .2); color: var(--danger-ink); }
 .warn-chip { cursor: help; }
 .online-badge { background: rgba(53, 199, 191, .2); color: var(--teal); }

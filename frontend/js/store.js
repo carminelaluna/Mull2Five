@@ -67,7 +67,7 @@ async function load() {
         ? `<img class="profile-logo" src="${esc(o.logo_url)}" alt="${esc(tr('Logo di {nome}', { nome: o.name }))}" />`
         : blankLogo(o.name)}
       <div style="flex:1;min-width:240px">
-        <span class="eyebrow">Negozio${o.is_premium ? ' · Premium' : ''}</span>
+        <span class="eyebrow">${esc(tr('Negozio'))}${o.is_premium ? ' · Premium' : ''}</span>
         ${bigName(o.name)}
         ${o.description ? `<p style="color:var(--muted);margin:0">${esc(o.description)}</p>` : ''}
         <div class="tile-meta" style="margin-top:8px">

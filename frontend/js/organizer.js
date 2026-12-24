@@ -271,7 +271,7 @@ async function renderWarnings(t) {
     warnings = (await apiFetch(`/tournaments/${t.id}/warnings`)) || [];
   } catch (err) {
     box.style.display = '';
-    box.innerHTML = `<div class="bo-warning info"><span class="bo-warning-text">Avvisi non disponibili: ${esc(err.message)}</span></div>`;
+    box.innerHTML = `<div class="bo-warning info"><span class="bo-warning-text">${esc(tr('Avvisi non disponibili: {msg}', { msg: err.message }))}</span></div>`;
     return;
   }
   if (String(_activeId) !== String(t.id)) return;   // nel frattempo si e cambiato torneo

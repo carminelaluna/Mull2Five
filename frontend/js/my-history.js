@@ -40,7 +40,7 @@ export async function loadHistory(showDeck) {
       });
     });
   } catch (err) {
-    box.innerHTML = `<p class="empty">Errore storico: ${esc(err.message)}</p>`;
+    box.innerHTML = `<p class="empty">${esc(tr('Impossibile caricare lo storico: {msg}', { msg: err.message }))}</p>`;
   }
 }
 
@@ -90,7 +90,7 @@ async function showTournamentDetail(tid) {
       apiFetch(`/tournaments/${tid}/my-registration`),
     ]);
   } catch (err) {
-    body.innerHTML = stats + `<p class="empty">Non riesco a caricare i turni: ${esc(err.message)}</p>`;
+    body.innerHTML = stats + `<p class="empty">${esc(tr('Impossibile caricare i turni: {msg}', { msg: err.message }))}</p>`;
     return;
   }
 

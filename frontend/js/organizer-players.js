@@ -111,7 +111,7 @@ function playerRow(r) {
       const avute = new Set(r.decklist_formats || []);
       const mancanti = attesi.filter((f) => !avute.has(f)).map((f) => f || 'Costruito');
       notes.push(mancanti.length
-        ? `<div class="cell-note" style="color:var(--warn)">manca: ${esc(mancanti.join(', '))}</div>`
+        ? `<div class="cell-note" style="color:var(--warn)">${esc(tr('manca: {cosa}', { cosa: mancanti.map((f) => tr(f)).join(', ') }))}</div>`
         : '<div class="cell-note" style="color:var(--green)">tutti i segmenti</div>');
     }
     if (r.decklist_errors) notes.push(`<div class="cell-note" style="color:var(--danger)">${esc(r.decklist_errors)}</div>`);
@@ -427,7 +427,7 @@ function openDeckDialog(tid, reg) {
   const segmenti = activeT()?.decklist_formats?.length ? activeT().decklist_formats : [''];
   dlg.innerHTML = `
     <form method="dialog" class="modal">
-      <header><div><span class="eyebrow">Decklist</span><h2>Lista di ${esc(name)}</h2></div>
+      <header><div><span class="eyebrow">Decklist</span><h2>${esc(tr('Lista di {nome}', { nome: name }))}</h2></div>
         <button class="icon-button" value="cancel" formnovalidate>&times;</button></header>
       ${segmenti.length > 1 ? `<label>Segmento<select id="duFormat">
         ${segmenti.map((f) => `<option value="${esc(f)}">${esc(f || 'Costruito')}</option>`).join('')}

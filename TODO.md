@@ -271,9 +271,10 @@ decisioni tue.
       `(1,1)` al meglio di 2 e di 3. Vedi `js/console.js:20` e `games.py:128`.
 - [x] Il contatore degli iscritti. È una `COUNT` sulle iscrizioni a ogni lettura
       (`routers/tournaments.py:399`), quindi non può restare indietro comunque si iscriva.
-- [ ] Import giocatori: si è costretti a premere "Anteprima" prima di poter importare.
+- [x] Import giocatori: si è costretti a premere "Anteprima" prima di poter importare.
       Il codice lo fa di proposito — «prima l'anteprima riga per riga, poi l'import: niente
       sorprese» (`js/organizer.js:1076`). Da decidere: è una protezione o un intralcio?
+      *Chiuso*: l'anteprima parte da sola appena si sceglie il file o si incolla la lista.
 - [x] Torneo concluso: niente più iscrizioni, anche con data futura
       (`routers/tournament_registrations.py:314`, `:503`, `:766`).
 - [x] Game loss: la partita si chiude 2-0 per l'avversario (`_close_match_against`).
@@ -282,9 +283,10 @@ decisioni tue.
 - [x] "Almeno due giocatori idonei" dice cosa manca e a chi (`services/pairings.py:118`).
 
 **Permessi**
-- [ ] Un player non deve vedere la scheda Organizzazione. Il link "Organizza" nel menu è
+- [x] Un player non deve vedere la scheda Organizzazione. Il link "Organizza" nel menu è
       statico e lo vedono tutti (`index.html:39`) — ma lì è un invito ad aprire un negozio,
       non un accesso. Da chiarire quale delle due cose va nascosta.
+      *Chiuso*: la voce non compare a chi gioca soltanto (`js/page-frame.js`).
 - [x] Solo organizzatore o capojudge avviano il turno successivo
       (`load_tournament_for_head_judge`, `routers/tournament_rounds.py:207`).
 

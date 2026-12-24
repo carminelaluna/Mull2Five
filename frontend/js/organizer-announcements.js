@@ -64,8 +64,7 @@ export async function renderAnnunci() {
        </fieldset>`
     : erroreTag
       ? `<p class="muted" style="grid-column:1/-1;font-size:.85rem;color:var(--danger)">
-           Tag non caricati (${esc(erroreTag.message)}): per ora l'annuncio va a tutti
-           gli iscritti. Ricarica la scheda per sceglierne i destinatari.</p>`
+           ${esc(tr('Tag non caricati ({motivo}): per ora l\'annuncio va a tutti gli iscritti. Ricarica la scheda per sceglierne i destinatari.', { motivo: erroreTag.message }))}</p>`
       : `<p class="muted" style="grid-column:1/-1;font-size:.85rem">
            L'annuncio va a tutti gli iscritti. Per mandarlo a un sottoinsieme, crea dei
            tag in <strong>Community</strong> e assegnali ai giocatori.</p>`;
@@ -145,7 +144,7 @@ export async function renderAnnunci() {
       }
     } catch (err) {
       if (!onScreen()) return;
-      const msg = 'Conteggio non riuscito: ' + err.message;
+      const msg = tr('Conteggio non riuscito: {msg}', { msg: err.message });
       if (box) box.textContent = msg; else $('#aEmailNote').textContent = msg;
     }
   }

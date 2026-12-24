@@ -5,6 +5,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, eventTile, updateAuthNav } from './catalog.js';
 import { esc } from './escape.js';
+import { t as tr } from './i18n.js';
 
 let _all = [];
 
@@ -14,7 +15,7 @@ async function loadHistory() {
     // I tornei conclusi (status=completed). list_tournaments è pubblico.
     _all = (await apiGet('/tournaments?status=completed')) || [];
     _all.sort((a, b) => String(b.starts_on).localeCompare(String(a.starts_on)));
-  } catch (err) { list.innerHTML = `<p class="empty">Errore: ${esc(err.message)}</p>`; return; }
+  } catch (err) { list.innerHTML = `<p class="empty">${esc(tr('Errore: {msg}', { msg: err.message }))}</p>`; return; }
   draw();
 }
 

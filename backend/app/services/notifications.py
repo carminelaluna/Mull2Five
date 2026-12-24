@@ -55,14 +55,14 @@ def _registration_confirmed(player_name: str, tournament: "Tournament") -> tuple
 
 
 def _pairings_ready(player_name: str, tournament: "Tournament", round_number: int) -> tuple[str, str, str]:
-    subject = f"Round {round_number} — {tournament.name}"
+    subject = f"Turno {round_number} — {tournament.name}"
     body = (
         f"Ciao {player_name},\n\n"
-        f"Gli abbinamenti del Round {round_number} di {tournament.name} sono pronti.\n"
+        f"Gli abbinamenti del turno {round_number} di {tournament.name} sono pronti.\n"
         f"Controlla i pairings sul sito e siediti al tuo tavolo.\n\n"
         f"In bocca al lupo!\n\nMull2Five"
     )
-    html = event_announcement_html(tournament.name, f"Round {round_number} — Abbinamenti pronti", body)
+    html = event_announcement_html(tournament.name, f"Turno {round_number} — Abbinamenti pronti", body)
     return subject, body, html
 
 
