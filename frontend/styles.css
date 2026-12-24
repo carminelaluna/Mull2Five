@@ -411,7 +411,7 @@ a.inbox-item:hover { background: var(--felt-3); }
 [aria-busy="true"] > [data-vt] { opacity: .4; }
 .spark { position: fixed; z-index: 80; width: 9px; height: 9px; border-radius: 2px; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(bar-dot) { animation-duration: 520ms; animation-timing-function: var(--spring); }
+  ::view-transition-group(bar-dot) { animation-duration: 180ms; animation-timing-function: var(--spring); }
   ::view-transition-group(*.item) { animation-duration: 480ms; animation-timing-function: var(--spring); }
   ::view-transition-old(*.item):only-child { animation: 200ms var(--ease-out) both m2f-item-out; }
   ::view-transition-new(*.item):only-child { animation: 420ms var(--spring) 80ms both m2f-item-in; }
