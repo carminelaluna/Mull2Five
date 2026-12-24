@@ -296,6 +296,7 @@ test('accesso: il modulo è già al suo posto, e "Registrati" apre quello giusto
     const held = new Promise((resolve) => { release = resolve; });
     await page.route(/\/js\/login-public\.js/, async (route) => { await held; await route.continue(); });
     await page.goto(`/login.html${path}`, { waitUntil: 'commit' });
+    await expect(page.locator('.public-header .lang-select')).toBeAttached();   // early.js ha finito
     await expect(page.locator(open)).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const first = await places();
