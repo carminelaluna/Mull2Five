@@ -638,6 +638,10 @@
     <string name="manage_drop">Aus dem Turnier nehmen</string>
     <string name="manage_reinstate">Wieder aufnehmen</string>
     <string name="manage_drop_text">%1$s wird nicht mehr gepaart. Kann wieder aufgenommen werden.</string>
+    <string name="manage_delete">Aus dem Turnier löschen</string>
+    <string name="manage_delete_text">Anmeldung und Liste von %1$s werden gelöscht, eine neue Anmeldung ist möglich. Nur für die nächsten Runden: „Aus dem Turnier nehmen“.</string>
+    <string name="manage_delete_confirm">Löschen</string>
+    <string name="manage_player_removed">Nicht mehr im Turnier.</string>
     <string name="manage_no_staff">Kein Judge ernannt.</string>
     <string name="manage_staff_add">Zum Staff hinzufügen</string>
     <string name="manage_staff_email">E-Mail des Kontos</string>

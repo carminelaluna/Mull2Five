@@ -226,6 +226,10 @@ class Api(
     suspend fun setDropped(id: Int, registrationId: Int, dropped: Boolean) {
         send("PATCH", "/tournaments/$id/registrations/$registrationId/drop", null, listOf("dropped" to "$dropped"))
     }
+    /** Cancella l'iscrizione. Il server rifiuta chi ha pagato o ha già giocato, e dice perché. */
+    suspend fun removeRegistration(id: Int, registrationId: Int) {
+        send("DELETE", "/tournaments/$id/registrations/$registrationId", null)
+    }
     suspend fun markPaid(id: Int, registrationId: Int) {
         send("POST", "/tournaments/$id/registrations/$registrationId/mark-paid", null)
     }

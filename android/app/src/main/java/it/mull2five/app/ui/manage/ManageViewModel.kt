@@ -260,6 +260,7 @@ class ManageViewModel(private val c: AppContainer, private val id: Int) : ViewMo
 
     fun checkIn(r: DeskRegistration, value: Boolean) = act { api.setCheckIn(id, r.id, value) }
     fun drop(r: DeskRegistration, value: Boolean) = act { api.setDropped(id, r.id, value) }
+    fun remove(r: DeskRegistration) = act(R.string.manage_player_removed) { api.removeRegistration(id, r.id) }
     fun markPaid(r: DeskRegistration) = act { api.markPaid(id, r.id) }
 
     fun addStaff(email: String, role: String, onDone: () -> Unit) = act(R.string.manage_staff_added) {

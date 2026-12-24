@@ -655,6 +655,10 @@
     <string name="manage_drop">Ritira dal torneo</string>
     <string name="manage_reinstate">Rimetti in gioco</string>
     <string name="manage_drop_text">%1$s non verrà più abbinato. Si può rimettere in gioco.</string>
+    <string name="manage_delete">Rimuovi dal torneo</string>
+    <string name="manage_delete_text">Si cancellano iscrizione e lista di %1$s, e potrà iscriversi di nuovo. Per i soli prossimi turni usa «Ritira dal torneo».</string>
+    <string name="manage_delete_confirm">Rimuovi</string>
+    <string name="manage_player_removed">Non è più nel torneo.</string>
     <string name="manage_no_staff">Nessun judge nominato.</string>
     <string name="manage_staff_add">Aggiungi allo staff</string>
     <string name="manage_staff_email">Email dell\'account</string>

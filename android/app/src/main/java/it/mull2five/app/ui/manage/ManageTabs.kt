@@ -153,7 +153,7 @@ private fun PlayerRow(t: Tournament, r: DeskRegistration, vm: ManageViewModel) {
                     label = { Text(stringResource(R.string.mine_check_in)) },
                 )
             }
-            if (live && !r.waitlisted) PlayerMenu(r, vm) else Spacer(Modifier.width(16.dp))
+            if (live) PlayerMenu(r, vm) else Spacer(Modifier.width(16.dp))
         }
     }
 }
@@ -162,21 +162,28 @@ private fun PlayerRow(t: Tournament, r: DeskRegistration, vm: ManageViewModel) {
 private fun PlayerMenu(r: DeskRegistration, vm: ManageViewModel) {
     var open by remember { mutableStateOf(false) }
     var dropping by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.manage_more)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (r.owes) {
+            if (r.owes && !r.waitlisted) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.manage_mark_paid)) },
                     onClick = { open = false; vm.markPaid(r) },
                 )
             }
+            if (!r.waitlisted) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (r.dropped) R.string.manage_reinstate else R.string.manage_drop)) },
+                    onClick = {
+                        open = false
+                        if (r.dropped) vm.drop(r, false) else dropping = true
+                    },
+                )
+            }
             DropdownMenuItem(
-                text = { Text(stringResource(if (r.dropped) R.string.manage_reinstate else R.string.manage_drop)) },
-                onClick = {
-                    open = false
-                    if (r.dropped) vm.drop(r, false) else dropping = true
-                },
+                text = { Text(stringResource(R.string.manage_delete), color = MaterialTheme.colorScheme.error) },
+                onClick = { open = false; removing = true },
             )
         }
     }
@@ -187,6 +194,15 @@ private fun PlayerMenu(r: DeskRegistration, vm: ManageViewModel) {
             stringResource(R.string.manage_drop),
             onDismiss = { dropping = false },
             onConfirm = { dropping = false; vm.drop(r, true) },
+        )
+    }
+    if (removing) {
+        ConfirmDialog(
+            stringResource(R.string.manage_delete),
+            stringResource(R.string.manage_delete_text, r.player.displayName),
+            stringResource(R.string.manage_delete_confirm),
+            onDismiss = { removing = false },
+            onConfirm = { removing = false; vm.remove(r) },
         )
     }
 }

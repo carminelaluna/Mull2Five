@@ -178,6 +178,26 @@ Tutte **no**.
 Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
 massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 
+### 2.2.6 (versionCode 11)
+
+```
+<it-IT>
+• Per chi organizza: "Rimuovi dal torneo" cancella chi è finito fra i giocatori per sbaglio.
+</it-IT>
+<en-US>
+• For organizers: "Remove from tournament" deletes a player who was added by mistake.
+</en-US>
+<es-ES>
+• Para quien organiza: "Eliminar del torneo" borra a quien se añadió por error.
+</es-ES>
+<fr-FR>
+• Pour les organisateurs : « Supprimer du tournoi » efface un joueur ajouté par erreur.
+</fr-FR>
+<de-DE>
+• Für Veranstalter: „Aus dem Turnier löschen“ entfernt versehentlich eingetragene Spieler.
+</de-DE>
+```
+
 ### 2.2.5 (versionCode 10)
 
 ```

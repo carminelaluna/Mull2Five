@@ -638,6 +638,10 @@
     <string name="manage_drop">Retirer du tournoi</string>
     <string name="manage_reinstate">Remettre en jeu</string>
     <string name="manage_drop_text">%1$s ne sera plus apparié. On peut le remettre en jeu.</string>
+    <string name="manage_delete">Supprimer du tournoi</string>
+    <string name="manage_delete_text">L’inscription et la liste de %1$s sont effacées, et une nouvelle inscription reste possible. Pour les prochaines rondes seulement, utilisez « Retirer du tournoi ».</string>
+    <string name="manage_delete_confirm">Supprimer</string>
+    <string name="manage_player_removed">Ne fait plus partie du tournoi.</string>
     <string name="manage_no_staff">Aucun juge nommé.</string>
     <string name="manage_staff_add">Ajouter au staff</string>
     <string name="manage_staff_email">E-mail du compte</string>

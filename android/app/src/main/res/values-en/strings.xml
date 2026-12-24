@@ -638,6 +638,10 @@
     <string name="manage_drop">Drop from tournament</string>
     <string name="manage_reinstate">Put back in</string>
     <string name="manage_drop_text">%1$s will no longer be paired. You can put them back in.</string>
+    <string name="manage_delete">Remove from tournament</string>
+    <string name="manage_delete_text">%1$s\'s registration and decklist are deleted, and they can register again. For the next rounds only, use “Drop from tournament”.</string>
+    <string name="manage_delete_confirm">Remove</string>
+    <string name="manage_player_removed">No longer in the tournament.</string>
     <string name="manage_no_staff">No judges appointed.</string>
     <string name="manage_staff_add">Add to staff</string>
     <string name="manage_staff_email">Account email</string>

@@ -138,7 +138,8 @@ controlla il server a ogni chiamata, l'app nasconde solo i pulsanti):
   torna su da solo, perché chi ha corretto un tavolo in fondo non lo vedrebbe.
 - **Classifica**.
 - **Giocatori**, solo per chi organizza: check-in, "Segna come pagato", ritira e
-  rimetti in gioco.
+  rimetti in gioco, e dalla 2.2.6 **Rimuovi dal torneo**, con le regole del sito
+  (`docs/back-office.md`).
 - **Staff** — chi c'è; l'organizzatore e il capojudge aggiungono e tolgono.
 
 L'elenco mostra i tornei in corso, in programma e conclusi da meno di una
