@@ -568,3 +568,21 @@ cambiava tutto; con una finestra media la pagina scendeva di 47 pixel.
 - Misurato con un telefono lento simulato, prima visita: qualcosa si vede 0,4 secondi dopo (1,6 contro
   1,2), ma la pagina vera 0,2 prima. Alla pagina dopo, sul computer, 83 ms invece di 142.
 - Lo prova `online-smoke.spec.js`, tenendo fermi gli altri script.
+
+## La pagina di accesso ferma mentre si carica (24/12/2026)
+
+Il modulo scendeva di 118 pixel a pagina già disegnata, e da "Registrati" si vedeva prima quello per
+accedere. Le cause erano quattro:
+
+- **"Accedi con Google"** compariva alla risposta di `/api/auth/rules`. Ora c'è da subito e si toglie se
+  il server non ha le credenziali: in produzione e sullo staging ci sono, quindi non si muove niente.
+- **`login.html#registrati`** apriva la scheda giusta solo quando arrivava lo script. Ora lo fa
+  `early.js`, con `js/auth-tabs.js`, lo stesso che usa `login-public.js`.
+- **Il font di riserva** aveva due misure sole. Archivo si allarga col peso e Arial no: ora ogni fascia
+  di pesi ha la sua, misurata su sei frasi (da 95,6% a 104,5%). Vale per tutto il sito.
+- **Le larghezze in `ch`** dipendono dallo zero del font: cambiavano all'arrivo di quello vero, e il
+  testo andava a capo altrove. In quella pagina ora sono in `em`.
+
+Resta, alla prima visita da computer, il titolo di "Registrati" che prende una riga in più: il modulo a
+destra non si sposta. Nelle altre lingue il testo passa ancora dall'italiano, e può cambiare altezza.
+Lo prova `online-smoke.spec.js`.

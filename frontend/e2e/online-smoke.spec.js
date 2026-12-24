@@ -282,3 +282,28 @@ test('la testata è quella definitiva dal primo disegno', async ({ page }) => {
     await page.unroute(/\/js\/(site|circuits)\.js/);
   }
 });
+
+test('accesso: il modulo è già al suo posto, e "Registrati" apre quello giusto', async ({ page }) => {
+  await page.route('**/api/auth/rules', (route) => route.fulfill({ json: { min_account_age: 14, google_login: true } }));
+  const places = () => page.evaluate(() => ['.auth-tabs', '#googleBox', '#formLogin', '#formRegister'].map((id) => {
+    const el = document.querySelector(id);
+    return `${id} ${el.offsetParent ? Math.round(el.getBoundingClientRect().top) : 'chiuso'}`;
+  }));
+  for (const [path, width, open] of [['', 390, '#formLogin'], ['#registrati', 390, '#formRegister'], ['?next=organizer.html', 1280, '#formLogin']]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/404.html');   // cambiare solo il cancelletto non riapre la pagina
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route(/\/js\/login-public\.js/, async (route) => { await held; await route.continue(); });
+    await page.goto(`/login.html${path}`, { waitUntil: 'commit' });
+    await expect(page.locator(open)).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const first = await places();
+    const answered = page.waitForResponse('**/api/auth/rules');
+    release();
+    await answered;
+    await expect(page.locator('.skip-link')).toBeAttached();
+    expect(await places(), path || 'accedi').toEqual(first);
+    await page.unroute(/\/js\/login-public\.js/);
+  }
+});

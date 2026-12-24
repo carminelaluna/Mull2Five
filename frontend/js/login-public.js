@@ -1,7 +1,8 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
+import { openAskedTab, openTab, sayWhy } from './auth-tabs.js';
 import { busy, clearErrors, fieldError } from './form-state.js';
-import { sentence, strong } from './home-text.js';
 import { t } from './i18n.js';
+import { sentence, strong } from './sentence.js';
 import {
   SIGNED_UP_KEY,
   apiRequest,
@@ -37,40 +38,17 @@ onReady(() => {
   const formGoogle  = document.querySelector('#formGoogle');
   const googleBox   = document.querySelector('#googleBox');
   const googleBtn   = document.querySelector('#googleBtn');
-  const googleLabel = document.querySelector('#googleLabel');
-
-  /* La frase grande dice perché si entra: l'iscrizione lasciata a metà, il
-     back-office, o il primo torneo. */
-  const [nextPage, nextQuery] = (NEXT || '').split('?');
-  const signingUp = nextPage === 'event.html' && new URLSearchParams(nextQuery).has('iscriviti');
-  const roleSelect = document.querySelector('#regRole');
-  function say() {
-    const registering = !formReg.classList.contains('hidden');
-    const organizes = registering ? roleSelect.value === 'organizer' : nextPage === 'organizer.html';
-    const goal = signingUp && !organizes ? t('completa l’iscrizione al torneo')
-      : organizes ? (registering ? t('organizza il tuo primo torneo') : t('gestisci i tuoi tornei'))
-        : registering ? t('iscriviti al primo torneo') : t('torna a giocare');
-    document.querySelector('#authSay').innerHTML = sentence(
-      registering ? t('Crea un account e {cosa}') : t('Entra e {cosa}'), { cosa: strong(goal) });
-  }
 
   tabLogin.addEventListener('click', () => {
-    tabLogin.classList.add('active'); tabRegister.classList.remove('active');
-    formLogin.classList.remove('hidden'); formReg.classList.add('hidden');
     document.querySelector('#errLogin').textContent = '';
-    googleLabel.textContent = t('Accedi con Google');
-    say();
+    openTab(false, t);
   });
   tabRegister.addEventListener('click', () => {
-    tabRegister.classList.add('active'); tabLogin.classList.remove('active');
-    formReg.classList.remove('hidden'); formLogin.classList.add('hidden');
     document.querySelector('#errRegister').textContent = '';
-    googleLabel.textContent = t('Registrati con Google');
-    say();
+    openTab(true, t);
   });
-  roleSelect.addEventListener('change', say);
-  // "Registrati" porta a login.html#registrati: si apre già la scheda giusta.
-  if (location.hash === '#registrati') tabRegister.click(); else say();
+  document.querySelector('#regRole').addEventListener('change', () => sayWhy(t));
+  openAskedTab(t);
 
   formLogin.addEventListener('submit', async e => {
     e.preventDefault();
@@ -211,12 +189,11 @@ function checkAgeAndTerms(ageSelector, termsSelector) {
   return true;
 }
 
-// L'età minima la decide il server (MIN_ACCOUNT_AGE), e il bottone Google c'è
-// solo se il server ha le credenziali.
+// L'età minima la decide il server (MIN_ACCOUNT_AGE). Il bottone Google c'è da subito, così il
+// modulo non scende quando arriva la risposta: si toglie se il server non ha le credenziali.
 fetch('/api/auth/rules').then((r) => r.json()).then((rules) => {
   if (rules.min_account_age) {
     document.querySelectorAll('.age-years').forEach((el) => { el.textContent = rules.min_account_age; });
   }
-  const signingUp = !document.querySelector('#formGoogle')?.classList.contains('hidden');
-  if (rules.google_login && !signingUp) document.querySelector('#googleBox')?.classList.remove('hidden');
+  if (!rules.google_login) document.querySelector('#googleBox')?.classList.add('hidden');
 }).catch(() => {});

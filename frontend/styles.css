@@ -13,9 +13,15 @@
    chi visita. Il file non cambia mai: uno nuovo prende un nome nuovo, o resta quello di prima
    nei browser. */
 @font-face { font-family: "Archivo"; src: url("/fonts/archivo-latin-wght-normal.woff2") format("woff2-variations"); font-weight: 100 900; font-style: normal; font-display: swap; }
-/* Finché Archivo non è arrivato: caratteri di sistema con la sua larghezza, così il testo non si sposta. */
-@font-face { font-family: "Archivo di riserva"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Roboto"); font-weight: 100 599; size-adjust: 96.5%; }
-@font-face { font-family: "Archivo di riserva"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold"); font-weight: 600 900; size-adjust: 98%; }
+/* Finché Archivo non è arrivato: caratteri di sistema con la sua larghezza, così il testo non va a capo
+   in un altro punto. Archivo si allarga col peso e Arial no: a ogni fascia di pesi la sua misura. */
+@font-face { font-family: "Archivo di riserva"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Roboto"); font-weight: 100 449; size-adjust: 98.6%; }
+@font-face { font-family: "Archivo di riserva"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Roboto"); font-weight: 450 524; size-adjust: 100%; }
+@font-face { font-family: "Archivo di riserva"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Roboto"); font-weight: 525 599; size-adjust: 101.4%; }
+@font-face { font-family: "Archivo di riserva"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold"); font-weight: 600 674; size-adjust: 95.6%; }
+@font-face { font-family: "Archivo di riserva"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold"); font-weight: 675 749; size-adjust: 98.2%; }
+@font-face { font-family: "Archivo di riserva"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold"); font-weight: 750 799; size-adjust: 101.5%; }
+@font-face { font-family: "Archivo di riserva"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold"); font-weight: 800 900; size-adjust: 104.5%; }
 
 :root {
   color-scheme: dark;

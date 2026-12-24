@@ -12,6 +12,7 @@
  * prima del primo disegno.
  */
 import words from 'virtual:frame-words';
+import { openAskedTab } from './auth-tabs.js';
 import { buildLanguageSelect, detectLanguage } from './languages.js';
 import { accountMarkup, bottomBar, drawBell, fitHeader, hideOrganizerLinks, testingBanner } from './page-frame.js';
 import { getSession } from './token.js';
@@ -31,13 +32,20 @@ function drawFrame(header) {
   requestAnimationFrame(fitHeader);
 }
 
-/* La testata c'è tutta quando dopo di lei è cominciato qualcos'altro. */
+/* Un pezzo di pagina c'è tutto quando dopo di lui è cominciato qualcos'altro. */
+const whole = (selector) => { const el = document.querySelector(selector); return el?.nextElementSibling ? el : null; };
 const waiting = new MutationObserver(attempt);
+let drawn = false;
 function attempt() {
-  const header = document.querySelector('body > .public-header');
-  if (!header?.nextElementSibling) return;
+  const header = whole('body > .public-header');
+  if (!header) return;
+  if (!drawn) { drawn = true; drawFrame(header); }
+  // Accedi o Registrati: il modulo giusto da subito. In italiano, come il resto della pagina.
+  if (document.body.classList.contains('auth-page')) {
+    if (!whole('.auth-main')) return;
+    if (document.querySelector('#formRegister')) openAskedTab((text) => text);
+  }
   waiting.disconnect();
-  drawFrame(header);
 }
 waiting.observe(document.documentElement, { childList: true, subtree: true });
 attempt();

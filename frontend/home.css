@@ -103,8 +103,9 @@
 .auth-page .public-header .lang-select { margin-left: auto; }
 .auth-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr); }
 .auth-say { display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(28px, 5vw, 72px) var(--side); background: var(--lime); color: var(--black); }
-.auth-say .say { max-width: 11ch; margin-left: -.04em; font-size: clamp(2.9rem, 7.4vw, 7.4rem); font-weight: 830; line-height: .95; letter-spacing: -.04em; overflow-wrap: break-word; }
-.auth-say p { max-width: 34ch; margin: 24px 0 0; font-size: 1.15rem; font-weight: 550; }
+/* In em e non in ch: la larghezza dello zero cambia quando arriva il font vero, e il testo andava a capo altrove. */
+.auth-say .say { max-width: 7.02em; margin-left: -.04em; font-size: clamp(2.9rem, 7.4vw, 7.4rem); font-weight: 830; line-height: .95; letter-spacing: -.04em; overflow-wrap: break-word; }
+.auth-say p { max-width: 19.52em; margin: 24px 0 0; font-size: 1.15rem; font-weight: 550; }
 .auth-card { align-self: center; justify-self: center; width: 100%; max-width: 500px; padding: 40px var(--side); }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 24px; padding: 4px; border-radius: 13px; background: var(--felt); }
 .auth-tab { min-height: 46px; border-radius: 10px; background: none; color: var(--muted); font-size: 1.05rem; font-weight: 700; }
@@ -128,7 +129,7 @@
 .auth-page .public-footer { margin-top: 0; }
 @media (max-width: 900px) {
   .auth-main { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .auth-say .say { max-width: 14ch; font-size: clamp(2.6rem, 11vw, 4.6rem); }
+  .auth-say .say { max-width: 8.93em; font-size: clamp(2.6rem, 11vw, 4.6rem); }
   .auth-say p { margin-top: 14px; font-size: 1rem; }
   .auth-card { padding-block: 26px 48px; }
 }

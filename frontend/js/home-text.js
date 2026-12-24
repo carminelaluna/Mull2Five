@@ -8,22 +8,10 @@
 import { placeLabel } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { sentence, strong } from './sentence.js';
 import { dayText, daysTo, whenText } from './when.js';
 
-export { dayText, daysTo, whenText };
-
-/** Una frase con i segnaposto {nome} riempiti di HTML già pronto (una tendina, un
-    <b>). Il resto è testo, e la frase si traduce intera: l'ordine delle parole
-    cambia da una lingua all'altra. */
-export function sentence(text, slots) {
-  return String(text).split(/(\{\w+\})/).map((piece) => {
-    const name = /^\{(\w+)\}$/.exec(piece)?.[1];
-    return name && name in slots ? slots[name] : esc(piece);
-  }).join('');
-}
-
-/** La parola in evidenza, quella che non si cambia. */
-export const strong = (text) => `<b>${esc(text)}</b>`;
+export { dayText, daysTo, sentence, strong, whenText };
 
 /** La parola che si cambia: una tendina vera. `options` sono coppie [valore, testo]. */
 export function word(id, label, options, current) {
