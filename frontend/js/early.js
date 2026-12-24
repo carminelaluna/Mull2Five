@@ -15,17 +15,34 @@ import words from 'virtual:frame-words';
 import { openAskedTab } from './auth-tabs.js';
 import { buildLanguageSelect, detectLanguage } from './languages.js';
 import { accountMarkup, bottomBar, drawBell, fitHeader, hideOrganizerLinks, testingBanner } from './page-frame.js';
+import { firstData } from './first-data.js';
 import { getSession } from './token.js';
 
+const fetchNow = (href, attrs) => { if (href) document.head.append(Object.assign(document.createElement('link'), attrs, { href })); };
+fetchNow(firstData(location), { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous' });
+
+/* Il testo della pagina è in italiano: nelle altre lingue resta nascosto finché lang.js non l'ha
+   tradotto. Intanto si chiedono subito il dizionario e il font, che da soli partirebbero per ultimi:
+   gli indirizzi li scrive vite.config.js qui sullo script. In italiano il font non si anticipa: la
+   pagina non aspetta niente, e uscirebbe un decimo dopo. Se qualcosa va storto, si vede in italiano. */
+const language = detectLanguage();
+if (language !== 'it') {
+  const page = document.documentElement;
+  page.classList.add('translating');
+  setTimeout(() => page.classList.remove('translating'), 3000);
+  const files = document.currentScript?.dataset || {};
+  fetchNow(files[language], { rel: 'modulepreload' });
+  fetchNow(files.font, { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
+}
+
 function drawFrame(header) {
-  const lang = detectLanguage();
-  const tr = (text) => words[lang]?.[text] || text;
+  const tr = (text) => words[language]?.[text] || text;
   const session = getSession();
   hideOrganizerLinks(session);
   header.querySelectorAll('.public-nav a').forEach((a) => { a.textContent = tr(a.textContent.trim()); });
   const account = header.querySelector('#publicAuth');
   if (account) account.innerHTML = accountMarkup(session, tr);
-  if (!header.querySelector('.lang-select')) header.append(buildLanguageSelect(lang, tr('Lingua')));
+  if (!header.querySelector('.lang-select')) header.append(buildLanguageSelect(language, tr('Lingua')));
   if (session) drawBell(header, tr).dataset.early = '1';
   testingBanner(tr, requestAnimationFrame);
   bottomBar(session, tr);
@@ -40,7 +57,7 @@ function attempt() {
   const header = whole('body > .public-header');
   if (!header) return;
   if (!drawn) { drawn = true; drawFrame(header); }
-  // Accedi o Registrati: il modulo giusto da subito. In italiano, come il resto della pagina.
+  // Accedi o Registrati: il modulo giusto da subito. In italiano: lo traduce lang.js.
   if (document.body.classList.contains('auth-page')) {
     if (!whole('.auth-main')) return;
     if (document.querySelector('#formRegister')) openAskedTab((text) => text);

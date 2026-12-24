@@ -1,4 +1,18 @@
 {
+  "prerender": [
+    {
+      "where": {
+        "and": [
+          { "href_matches": [
+            "/", "/index.html", "/events.html", "/decklists.html", "/circuits.html", "/stores.html",
+            "/event.html\\?*", "/store.html\\?*", "/series.html\\?*", "/event-page.html\\?*"
+          ] },
+          { "not": { "href_matches": ["/event.html\\?*iscriviti=*", "/event.html\\?*pagamento=*"] } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ],
   "prefetch": [
     {
       "where": {

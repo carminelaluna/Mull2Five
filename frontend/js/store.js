@@ -2,7 +2,7 @@
  * store.js — Profilo pubblico di un negozio: anagrafica, calendario e albo d'oro.
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { apiGet, esc, eventTile, updateAuthNav } from './catalog.js';
+import { publicGet, esc, eventTile, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
 import { showMissing, showPageFailure } from './load-failed.js';
 
@@ -47,7 +47,7 @@ async function load() {
 
   let data;
   try {
-    data = await apiGet(`/organizations/${encodeURIComponent(slug)}/profile`);
+    data = await publicGet(`/organizations/${encodeURIComponent(slug)}/profile`);
   } catch (err) {
     showPageFailure(host, err, load);
     return;

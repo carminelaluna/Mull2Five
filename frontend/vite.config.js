@@ -21,6 +21,8 @@ const siteUrl = {
 const FIRST_DATA = {
   '/index.html': ['/api/tournaments?status=published&days=90', '/api/decklists/meta?days=30'],
   '/decklists.html': ['/api/decklists/meta?days=90'],
+  '/circuits.html': ['/api/seasons/public'],
+  '/stores.html': ['/api/organizations'],
 };
 const usesGames = (chunk, bundle, seen = new Set()) => {
   if (!chunk || chunk.type !== 'chunk' || seen.has(chunk.fileName)) return false;
@@ -60,6 +62,11 @@ const frameWords = {
 /* js/early.js nel <head>, e il browser lo aspetta prima di disegnare. Vite scrive solo moduli,
    che girano a pagina già vista: questo si compila a parte, in un file normale con il suo hash. */
 let earlyFile = null;
+// data-en="/assets/en-….js" e data-font: early.js li chiede subito a chi non legge in italiano.
+const font = /url\("(\/fonts\/archivo[^"]+)"\)/.exec(fs.readFileSync(new URL('./styles.css', import.meta.url), 'utf8'))[1];
+const neededEarly = (bundle) => Object.fromEntries(Object.values(bundle)
+  .map((chunk) => [/\/locales\/(\w+)\.json$/.exec(chunk.facadeModuleId || '')?.[1], `/${chunk.fileName}`])
+  .filter(([lang]) => lang).sort().concat([['font', font]]).map(([name, file]) => [`data-${name}`, file]));
 const earlyFrame = {
   name: 'early-frame',
   async buildStart() {
@@ -74,9 +81,9 @@ const earlyFrame = {
   },
   transformIndexHtml: {
     order: 'post',
-    handler: (html) => (html.includes('class="public-header"') ? [{
+    handler: (html, { bundle }) => (html.includes('class="public-header"') ? [{
       tag: 'script', injectTo: 'head-prepend',   // prima dei fogli di stile: dopo, li aspetterebbe
-      attrs: earlyFile ? { src: `/${earlyFile}` } : { type: 'module', blocking: 'render', src: '/js/early.js' },
+      attrs: earlyFile ? { src: `/${earlyFile}`, ...neededEarly(bundle) } : { type: 'module', blocking: 'render', src: '/js/early.js' },
     }] : []),
   },
 };

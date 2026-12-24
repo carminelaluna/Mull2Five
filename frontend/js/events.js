@@ -11,7 +11,7 @@ import { t as tr } from './i18n.js';
 import { morph } from './motion.js';
 import {
   DATE_RANGES, DISTANCES, EVENT_TYPES, FORMATS, RELS,
-  apiGet, askPosition, esc, eventTile, loadingTiles, savedPosition, typeLabel, updateAuthNav } from './catalog.js';
+  askPosition, esc, eventTile, loadingTiles, publicGet, savedPosition, typeLabel, updateAuthNav } from './catalog.js';
 
 const $ = (s) => document.querySelector(s);
 const SAVED_KEY = 'mull2five-saved-searches-v1';
@@ -305,7 +305,7 @@ async function run({ keepFocus = false } = {}) {
   // Carte finte finché arrivano i risultati: l'elenco non cambia altezza di colpo.
   else loadingTiles(body, 6);
   try {
-    const events = await apiGet('/tournaments?' + q.toString());
+    const events = await publicGet('/tournaments?' + q.toString());
     summarize(state, events.length);
     const draw = () => { body.removeAttribute('aria-busy'); renderRows(events, state); };
     if (settle) await morph(body, draw);

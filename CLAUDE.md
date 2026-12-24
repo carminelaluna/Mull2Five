@@ -146,10 +146,11 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   risposta, `orWhenMissing`.
 - Le stesse cose in un posto solo: `dayText`/`whenText`, `seatsText`, `fmtPercent`. "Turno", mai
   "round"; etichette senza emoji. Una frase è un `t()` intero coi segnaposto, mai pezzi incollati.
-- **Pagine veloci**: i primi dati si chiedono dal `<head>` (`FIRST_DATA` in `vite.config.js`), con
-  lo stesso indirizzo dello script e `publicGet`; richieste insieme, mai in fila. Quello che si
-  riempie dopo ha già il suo posto (`min-height`). Un font nuovo prende un nome nuovo; testi stretti
-  in `em`, mai in `ch`. La testata la disegna `early.js`: quello che ci si mette va in `page-frame.js`.
+- **Pagine veloci**: i primi dati si chiedono dal `<head>` (`FIRST_DATA` in `vite.config.js`, o
+  `first-data.js`), con lo stesso indirizzo dello script e `publicGet`; richieste insieme, mai in fila.
+  Chrome prepara la pagina prima del clic: visite e avvisi passano da `whenOpened`. Quello che si riempie
+  dopo ha già il suo posto (`min-height`). Un font nuovo prende un nome nuovo; testi stretti in `em`, mai
+  in `ch`. La testata la disegna `early.js`: quello che ci si mette va in `page-frame.js`.
 - Una tabella con pulsanti o molte colonne non scorre di lato: `people` (righe fino a 860px) o `slim`
   (fino a 640px), col titolo della colonna in `data-label`.
 - **Grafica**: un colore pieno per parte del sito (`data-suit` sul `<body>`), un torneo è sempre `eventTile`.
@@ -170,7 +171,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
 chiusa. L'app è alla **2.2.6** (`versionCode` 11), nel test chiuso di Google Play. Test: 1151 backend
-(5 solo su PostgreSQL), 243 frontend, 53 dell'app, 19 end-to-end.
+(5 solo su PostgreSQL), 250 frontend, 53 dell'app, 20 end-to-end.
 
 ## Cosa resta — in ordine
 

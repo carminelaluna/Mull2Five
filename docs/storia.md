@@ -486,7 +486,7 @@ invece di 1,8, e lo spostamento (CLS) nei Negozi passa da 0,99 a 0,01.
 - Font (30 giorni), logo (un'ora) e `/api/games` (un'ora) restano nel browser: prima si
   richiedevano a ogni pagina. Chi cambia `ENABLED_GAMES` lo vede dopo un'ora al massimo.
 - `public/speculation-rules.json`: Chrome prepara l'HTML della pagina quando il puntatore si
-  ferma su un link. La scarica e basta, senza eseguirla: le visite non si contano due volte.
+  ferma su un link. Dal 24/12/2026 le pagine pubbliche le prepara intere (vedi in fondo).
 - Da telefono il menu in alto sparisce già nel CSS, non quando arriva `site.js`: la testata si
   stringeva a pagina disegnata e tirava su tutto.
 
@@ -586,3 +586,31 @@ accedere. Le cause erano quattro:
 Resta, alla prima visita da computer, il titolo di "Registrati" che prende una riga in più: il modulo a
 destra non si sposta. Nelle altre lingue il testo passa ancora dall'italiano, e può cambiare altezza.
 Lo prova `online-smoke.spec.js`.
+
+## Le altre lingue si vedono già tradotte (24/12/2026)
+
+Il testo delle pagine è scritto in italiano e lo traduce `lang.js` quando arriva il dizionario, che
+partiva per ultimo: per 0,1-0,4 secondi si leggeva l'italiano, poi il testo cambiava altezza.
+
+- `early.js` mette `translating` su `<html>` e il contenuto resta nascosto (la testata no, è già
+  tradotta). `lang.js` la toglie appena ha tradotto. Dopo 3 secondi si toglie comunque.
+- Dizionario e font si chiedono subito: gli indirizzi li scrive `vite.config.js` sullo script
+  (`data-en`, `data-font`). Così la pagina vera arriva prima di quando si vedeva quella in italiano
+  cambiare, e il testo ha già il suo font.
+- In italiano il font **non** si anticipa: provato, la pagina usciva 0,1 secondi dopo senza guadagno.
+
+## Gli elenchi arrivano con la pagina (24/12/2026)
+
+Tolta l'anteprima della testata si vedeva bene il resto: "Caricamento…" per 0,1-0,4 secondi su Circuiti,
+Negozi, Eventi e sulle pagine di un negozio e di un circuito. I dati si chiedevano per ultimi.
+
+- `FIRST_DATA` copre anche Circuiti e Negozi. Dove l'indirizzo dipende dalla pagina (`store.html?s=…`)
+  lo compone `first-data.js`, chiamato da `early.js`. Il torneo lo anticipa già il server.
+- **Chrome prepara la pagina intera, dati compresi**, quando il puntatore si ferma sul link
+  (`prerender` in `speculation-rules.json`): al clic è pronta. Safari e Firefox lo ignorano.
+- Una pagina preparata gira prima che qualcuno la guardi. In `site.js` visita, avvisi, rinnovo del
+  token e notifiche passano da `whenOpened`. Pagine che fanno qualcosa da sole non si preparano:
+  accesso, back-office, `event.html` con `iscriviti` o `pagamento`. Oltre un minuto si ricarica,
+  perché i posti di un torneo cambiano.
+- Playwright e gli strumenti di Chrome spengono la preparazione (`PrerenderingDisabledByDevTools`):
+  per misurarla si lancia Chrome da solo e i tempi li manda la pagina.

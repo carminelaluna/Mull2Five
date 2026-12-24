@@ -2,7 +2,7 @@
  * series.js — Pagina pubblica di un circuito: classifica cumulativa e tappe.
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { apiGet, esc, eventTile, fmtDate, updateAuthNav } from './catalog.js';
+import { publicGet, esc, eventTile, fmtDate, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
 import { showMissing, showPageFailure } from './load-failed.js';
 
@@ -34,7 +34,7 @@ async function load() {
 
   let data;
   try {
-    data = await apiGet(`/seasons/by-slug/${encodeURIComponent(slug)}`);
+    data = await publicGet(`/seasons/by-slug/${encodeURIComponent(slug)}`);
   } catch (err) {
     showPageFailure(host, err, load);
     return;

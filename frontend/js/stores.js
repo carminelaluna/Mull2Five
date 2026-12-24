@@ -3,7 +3,7 @@
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import {
-  apiGet, askPosition, esc, loadingTiles, placeholder, savedPosition, storeTile, updateAuthNav,
+  askPosition, esc, loadingTiles, placeholder, publicGet, savedPosition, storeTile, updateAuthNav,
 } from './catalog.js';
 
 const $ = (s) => document.querySelector(s);
@@ -56,7 +56,7 @@ async function load() {
     q.set('radius_km', 250);
   }
   try {
-    _all = await apiGet('/organizations?' + q.toString());
+    _all = await publicGet(`/organizations${q.size ? `?${q}` : ''}`);
     draw();
   } catch (err) {
     placeholder($('#storeGrid'), `Impossibile caricare i negozi: ${err.message}`);

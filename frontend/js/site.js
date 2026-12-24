@@ -64,6 +64,16 @@ async function sayConfirmEmail() {
   toast(tr("Account aperto. Per confermare l'email apri il link che ti abbiamo mandato a {email}.", { email }), 9000);
 }
 
+/* Chrome prepara la pagina prima del clic (speculation-rules.json): quello che conta una visita o
+   parla a chi guarda aspetta che si apra davvero. Preparata da più di un minuto, si rifà: i posti
+   di un torneo intanto cambiano. */
+const STALE_MS = 60_000;
+function whenOpened(fn) {
+  if (document.prerendering) document.addEventListener('prerenderingchange', fn, { once: true });
+  else fn();
+}
+if (document.prerendering) whenOpened(() => { if (performance.now() > STALE_MS) location.reload(); });
+
 function countVisit() {
   if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
   const body = JSON.stringify({ path: location.pathname, referrer: document.referrer, width: window.innerWidth });
@@ -140,11 +150,13 @@ onReady(() => {
   footerLanguage();
   mountMotion();      // luce sotto il puntatore, fogli che si trascinano
   fitHeader();
-  countVisit();
-  privacyNotice();
-  sayConfirmEmail();
-  refreshSession();   // il token si rinnova da solo finché si usa il sito
-  syncPush();         // e il server sa in che lingua e a chi mandare le notifiche
+  whenOpened(() => {
+    countVisit();
+    privacyNotice();
+    sayConfirmEmail();
+    refreshSession();   // il token si rinnova da solo finché si usa il sito
+    syncPush();         // e il server sa in che lingua e a chi mandare le notifiche
+  });
   // Le pagine con una CTA fissa nell'HTML la segnano con data-sticky-cta. Con la
   // barra in basso no: in home è "Trova un torneo", che la barra ha già (Eventi).
   // L'"Iscriviti" del torneo invece resta (event.js), appena sopra la barra.

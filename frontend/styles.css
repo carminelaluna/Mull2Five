@@ -208,6 +208,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .74); }
 /* ── Testata: una colonna a sinistra sul computer, una riga altrove ─────── */
 
 .testing-banner { position: sticky; top: 0; z-index: 30; margin-left: calc(-1 * var(--rail)); padding: 6px 16px; background: var(--amber); color: var(--black); font-size: .84rem; font-weight: 650; line-height: 1.4; text-align: center; }
+/* Nelle altre lingue la pagina aspetta il dizionario (early.js, lang.js): prima si vedeva in italiano,
+   e tradotta cambiava altezza. */
+.translating body > :not(.testing-banner, .public-header, .bottom-bar) { visibility: hidden; }
 /* Il posto della striscia prima che site.js la scriva: la pagina sotto non salta. */
 body:not(.banner-ready):has(> .public-header)::before { content: ""; display: block; height: 32px; }
 .public-header { position: sticky; top: var(--testing-h, 0px); z-index: 20; display: flex; align-items: center; gap: 22px; padding: 12px var(--side); background: var(--black); }

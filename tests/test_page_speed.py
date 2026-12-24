@@ -49,11 +49,14 @@ def test_un_link_strano_non_esce_dall_intestazione(client, dist):
 def test_i_primi_dati_hanno_l_indirizzo_che_usano_gli_script():
     config = (FRONTEND / "vite.config.js").read_text(encoding="utf-8")
     js = {name: (FRONTEND / "js" / name).read_text(encoding="utf-8")
-          for name in ("home-play.js", "app.js", "decklists.js", "games.js")}
+          for name in ("home-play.js", "app.js", "decklists.js", "games.js", "circuits.js", "stores.js")}
     for address in ("/api/games", "/api/tournaments?status=published&days=90",
-                    "/api/decklists/meta?days=30", "/api/decklists/meta?days=90"):
+                    "/api/decklists/meta?days=30", "/api/decklists/meta?days=90",
+                    "/api/seasons/public", "/api/organizations"):
         assert f"'{address}'" in config, address
     assert "fetch('/api/games')" in js["games.js"]
     assert "query = 'status=published&days=90'" in js["home-play.js"]
     assert "META_WINDOWS = [30," in js["app.js"]
     assert "DEFAULT_DAYS = 90" in js["decklists.js"]
+    assert "publicGet('/seasons/public')" in js["circuits.js"]
+    assert "publicGet(`/organizations${" in js["stores.js"]

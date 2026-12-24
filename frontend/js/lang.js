@@ -21,6 +21,7 @@ for (const name of ['alert', 'confirm', 'prompt']) {
 function mount() {
   document.title = translateText(document.title);
   watchTranslations(document.body);
+  document.documentElement.classList.remove('translating');   // messa da early.js: ora si può vedere
   const header = document.querySelector('.public-header');
   if (header && !header.querySelector('.lang-select')) header.append(languageSelect());
 }

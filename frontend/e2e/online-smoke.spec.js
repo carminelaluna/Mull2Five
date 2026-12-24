@@ -308,3 +308,23 @@ test('accesso: il modulo è già al suo posto, e "Registrati" apre quello giusto
     await page.unroute(/\/js\/login-public\.js/);
   }
 });
+
+test('nelle altre lingue la pagina si vede solo già tradotta', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mull2five-lang', 'de');
+    window.titlesSeen = [];
+    const look = () => {
+      const title = document.querySelector('main h1');
+      const text = title && getComputedStyle(title).visibility === 'visible' && title.textContent.trim();
+      if (text && window.titlesSeen.at(-1) !== text) window.titlesSeen.push(text);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  for (const [path, title] of [['circuits.html', 'Turnierserien'], ['login.html', 'Melde dich an und spiel weiter']]) {
+    await page.goto(`/${path}`);
+    await expect(page.locator('main h1')).toHaveText(title);
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.titlesSeen)).toEqual([title]);
+  }
+});
