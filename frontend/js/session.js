@@ -10,8 +10,10 @@
  */
 import { actingHeaders, setActing } from './acting.js';
 import { t as tr } from './i18n.js';
+import { TOKEN_KEY, decodeToken, getSession, getToken } from './token.js';
 
-export const TOKEN_KEY = 'mull2five-jwt-v1';
+export { TOKEN_KEY, decodeToken, getSession, getToken };
+
 // C'è se questo browser riceve le notifiche a sito chiuso (push.js).
 export const PUSH_KEY = 'mull2five-push';
 // L'email di chi si è appena registrato, finché una pagina non gli dice del link.
@@ -19,10 +21,6 @@ export const SIGNED_UP_KEY = 'mull2five-signed-up';
 const API = '/api';
 // Il token vale tre giorni: dopo mezza giornata se ne chiede uno nuovo.
 const REFRESH_AFTER_SECONDS = 12 * 3600;
-
-export function getToken() {
-  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
-}
 
 export function setToken(token) {
   localStorage.setItem(TOKEN_KEY, token);
@@ -32,22 +30,6 @@ export function setToken(token) {
 export function clearToken() {
   try { localStorage.removeItem(TOKEN_KEY); } catch { /* niente da togliere */ }
   setActing(null);
-}
-
-/** Il contenuto del token, senza verificarlo: la verifica la fa il server. */
-export function decodeToken(token = getToken()) {
-  if (!token) return null;
-  try {
-    return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-  } catch {
-    return null;
-  }
-}
-
-/** Chi è collegato (email, ruolo, id), se il token c'è e non è scaduto. */
-export function getSession() {
-  const payload = decodeToken();
-  return payload && payload.exp * 1000 > Date.now() ? payload : null;
 }
 
 /* L'account del token, anche scaduto: un token scaduto non è un altro account. */

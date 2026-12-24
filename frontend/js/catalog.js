@@ -5,6 +5,7 @@
  * periodo e il rendering delle schede, così le quattro pagine pubbliche parlano
  * la stessa lingua senza duplicare markup.
  */
+import { accountMarkup } from './page-frame.js';
 import { esc } from './escape.js';
 import { gameLabel } from './games.js';
 import { getLang, t as tr } from './i18n.js';
@@ -116,39 +117,8 @@ export function updateAuthNav() {
   const el = document.querySelector('#publicAuth');
   if (!el) return;
   const s = getSession();
-  if (!s) {
-    el.innerHTML = `<a class="secondary-link" href="login.html">Accedi</a>
-       <a class="primary-btn" href="login.html#registrati">Registrati</a>`;
-    return;
-  }
-  el.innerHTML = accountMenu(s);
-  mountAccountMenu(el.querySelector('.account-menu'));
-}
-
-/* Il menu sul nome: tutto quello che è del giocatore in un posto solo. Prima
-   Profilo, Segnalazioni ed Esci stavano sciolti nell'header, e iscrizioni,
-   liste e account si trovavano solo dentro il profilo (18/12/2026). */
-function accountMenu(s) {
-  const staff = s.role === 'organizer' || s.role === 'admin';
-  const item = (href, label) => `<a role="menuitem" href="${href}">${esc(tr(label))}</a>`;
-  const initial = (s.email || '?').trim().charAt(0).toUpperCase();
-  return `<div class="account-menu">
-      <button class="account-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenuList">
-        <span class="account-avatar" aria-hidden="true">${esc(initial)}</span>
-        <span class="account-label">${esc(tr('Il mio account'))}</span>
-      </button>
-      <div class="account-menu-list" id="accountMenuList" role="menu" hidden>
-        <p class="account-menu-who">${esc(s.email || '')}</p>
-        ${item(`player.html?p=${encodeURIComponent(s.pid || '')}`, 'Profilo e statistiche')}
-        ${item('my-registrations.html', 'Le mie iscrizioni')}
-        ${item('decks.html', 'Le mie liste')}
-        ${item('account.html', 'Account e lingua')}
-        ${item('tickets.html', 'Segnalazioni')}
-        ${staff ? item('organizer.html', 'Organizza') : ''}
-        <hr>
-        <button role="menuitem" type="button" data-logout>${esc(tr('Esci'))}</button>
-      </div>
-    </div>`;
+  el.innerHTML = accountMarkup(s, tr);
+  if (s) mountAccountMenu(el.querySelector('.account-menu'));
 }
 
 function mountAccountMenu(menu) {

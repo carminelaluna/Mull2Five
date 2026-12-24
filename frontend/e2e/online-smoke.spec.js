@@ -253,3 +253,32 @@ test('un torneo si avvia da dentro, dalla scheda Giocatori, e si apre la Regia',
   await expect(page.locator('#tournamentName')).toContainText(name);
   await expect(page.locator('body')).toContainText('E2E Uno');
 });
+
+/* La testata si vedeva prima com'è scritta nell'HTML e poi com'è davvero. Qui gli script della
+   pagina restano fermi: quello che si vede intanto deve essere già la testata finale. */
+test('la testata è quella definitiva dal primo disegno', async ({ page }) => {
+  const header = () => page.evaluate(() => {
+    const place = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round).join(); };
+    const seen = [...document.querySelectorAll('.testing-banner, .public-header, .public-header :is(a, button, select), .bottom-bar a')];
+    return seen.filter((el) => el.offsetParent || el.matches('.testing-banner, .public-header'))
+      .map((el) => `${el.className} ${el.matches('a') ? el.textContent.trim() : ''} ${place(el)}`).sort();
+  });
+  for (const [who, width] of [['visitatore', 870], ['visitatore', 1280], ['organizzatore', 870], ['organizzatore', 390]]) {
+    await page.setViewportSize({ width, height: 800 });
+    if (who === 'organizzatore' && !await page.evaluate((key) => localStorage.getItem(key), TOKEN_KEY)) {
+      await loginAsOrganizer(page, 'Testata');
+      await expect(page).toHaveURL(/organizer\.html/);
+    }
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route(/\/js\/(site|circuits)\.js/, async (route) => { await held; await route.continue(); });
+    await page.goto('/circuits.html', { waitUntil: 'commit' });
+    await expect(page.locator('.public-header .public-auth')).toContainText(who === 'visitatore' ? 'Registrati' : 'Il mio account');
+    await expect(page.locator('.public-footer')).toBeAttached();
+    const first = await header();
+    release();
+    await expect(page.locator('.skip-link')).toBeAttached();   // site.js ha finito
+    expect(await header(), `${who} a ${width}`).toEqual(first);
+    await page.unroute(/\/js\/(site|circuits)\.js/);
+  }
+});

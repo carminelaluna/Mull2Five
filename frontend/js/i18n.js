@@ -10,33 +10,15 @@
  * Il dizionario della lingua scelta si carica una volta, all'avvio della pagina
  * (ready()); l'italiano non ne ha bisogno.
  */
-export const LANGUAGES = [
-  { code: 'it', label: 'Italiano' },
-  { code: 'en', label: 'English' },
-  { code: 'es', label: 'Español' },
-  { code: 'fr', label: 'Français' },
-  { code: 'de', label: 'Deutsch' },
-];
-const CODES = LANGUAGES.map((l) => l.code);
-const STORE_KEY = 'mull2five-lang';
+import { CODES, LANGUAGES, buildLanguageSelect, detectLanguage, setLang } from './languages.js';
+
+export { LANGUAGES, detectLanguage, setLang };
 
 // Vite prepara un file per lingua e carica solo quello che serve.
 const DICTIONARIES = import.meta.glob('../locales/*.json');
 
 let current = 'it';
 let dictionary = {};
-
-function readStored() {
-  try { return localStorage.getItem(STORE_KEY); } catch { return null; }
-}
-
-/** La lingua salvata, altrimenti quella del browser se la supportiamo, altrimenti l'italiano. */
-export function detectLanguage() {
-  const stored = readStored();
-  if (CODES.includes(stored)) return stored;
-  const browser = (globalThis.navigator?.language || '').slice(0, 2).toLowerCase();
-  return CODES.includes(browser) ? browser : 'it';
-}
 
 export function getLang() { return current; }
 
@@ -50,13 +32,6 @@ export async function ready(lang = detectLanguage()) {
   }
   if (globalThis.document?.documentElement) document.documentElement.lang = current;
   return current;
-}
-
-/** Cambia lingua e ricarica la pagina: ogni testo viene ridisegnato da capo. */
-export function setLang(lang) {
-  if (!CODES.includes(lang)) return;
-  try { localStorage.setItem(STORE_KEY, lang); } catch { /* storage bloccato: vale per questa pagina */ }
-  globalThis.location?.reload();
 }
 
 /** Il testo nella lingua corrente, con i segnaposto {nome} sostituiti. */
@@ -153,17 +128,4 @@ export function translatePage(root = globalThis.document) {
 }
 
 /** Un selettore di lingua pronto da inserire nell'header. */
-export function languageSelect() {
-  const select = document.createElement('select');
-  select.className = 'lang-select';
-  select.setAttribute('aria-label', t('Lingua'));
-  for (const { code, label } of LANGUAGES) {
-    const option = document.createElement('option');
-    option.value = code;
-    option.textContent = label;
-    option.selected = code === current;
-    select.append(option);
-  }
-  select.addEventListener('change', () => setLang(select.value));
-  return select;
-}
+export const languageSelect = () => buildLanguageSelect(current, t('Lingua'));

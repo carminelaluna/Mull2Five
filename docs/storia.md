@@ -549,3 +549,22 @@ quindi una scheda che si muove sotto il dito segna il tavolo sbagliato. Le prote
 "Genera il turno successivo" resta spento finché manca un risultato. Il tempo extra (+2′, +5′) sta
 sotto ⚑ con gli altri strumenti dei judge. Un diario di ogni risultato non c'è: il sito registra le
 correzioni, non ogni risultato scritto. Lo provano `console-board.test.js` e `back-office.spec.js`.
+
+## La testata definitiva dal primo disegno (24/12/2026)
+
+Aprendo una pagina si vedeva per un attimo la testata scritta nell'HTML: niente striscia, niente
+"Accedi", "Organizza" per tutti, il menu su una riga. Poi arrivavano `site.js` e `catalog.js` e
+cambiava tutto; con una finestra media la pagina scendeva di 47 pixel.
+
+- `js/early.js` sta nel `<head>` e il browser lo aspetta. Disegna la testata appena è arrivata, con le
+  funzioni di `js/page-frame.js`, le stesse che usano dopo `site.js`, `catalog.js` e `inbox.js`: due
+  copie si sarebbero allontanate. Per restare piccolo (3 KB) importa solo `token.js`, `languages.js`
+  e `page-frame.js`, mai `i18n.js` o `session.js`.
+- Le parole nelle altre lingue le prende dai dizionari la compilazione (`FRAME_WORDS` in
+  `vite.config.js`): una che manca ferma la build. Il testo della pagina sotto si traduce ancora dopo.
+- Vite scrive solo moduli, che girano a pagina già vista: `early.js` si compila a parte, come script
+  normale con il suo hash. Non è scritto dentro l'HTML perché la CSP non ammette script in pagina.
+- Sta prima dei fogli di stile, e misura nel primo `requestAnimationFrame`, a stili pronti.
+- Misurato con un telefono lento simulato, prima visita: qualcosa si vede 0,4 secondi dopo (1,6 contro
+  1,2), ma la pagina vera 0,2 prima. Alla pagina dopo, sul computer, 83 ms invece di 142.
+- Lo prova `online-smoke.spec.js`, tenendo fermi gli altri script.

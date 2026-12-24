@@ -1,4 +1,6 @@
-import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import { build, defineConfig } from 'vite';
 
 /* In WSL2, 'localhost' può risolvere a ::1 (IPv6) ma uvicorn ascolta solo
    su IPv4. Usiamo 127.0.0.1 esplicitamente per forzare IPv4. */
@@ -36,10 +38,53 @@ const firstData = {
   },
 };
 
+/* Le parole della testata nelle altre lingue, prese dai dizionari: early.js non può aspettare
+   un dizionario intero. */
+const FRAME_WORDS = ['Eventi', 'Iscrizioni', 'Metagame', 'Circuiti', 'Negozi', 'Organizza', 'Accedi', 'Registrati',
+  'Il mio account', 'Notifiche', 'Lingua', 'Navigazione', 'Profilo', 'Sito in testing: puoi trovare errori o pagine incomplete.'];
+const frameWords = {
+  name: 'frame-words',
+  resolveId: (id) => (id === 'virtual:frame-words' ? `\0${id}` : null),
+  load(id) {
+    if (id !== '\0virtual:frame-words') return null;
+    const words = Object.fromEntries(['en', 'es', 'fr', 'de'].map((lang) => {
+      const all = JSON.parse(fs.readFileSync(new URL(`./locales/${lang}.json`, import.meta.url), 'utf8'));
+      const missing = FRAME_WORDS.filter((word) => !all[word]);
+      if (missing.length) throw new Error(`Testata senza traduzione in ${lang}: ${missing.join(', ')}`);
+      return [lang, Object.fromEntries(FRAME_WORDS.map((word) => [word, all[word]]))];
+    }));
+    return `export default ${JSON.stringify(words)};`;
+  },
+};
+
+/* js/early.js nel <head>, e il browser lo aspetta prima di disegnare. Vite scrive solo moduli,
+   che girano a pagina già vista: questo si compila a parte, in un file normale con il suo hash. */
+let earlyFile = null;
+const earlyFrame = {
+  name: 'early-frame',
+  async buildStart() {
+    if (this.meta.watchMode) return;   // con `npx vite` basta il modulo
+    const made = await build({
+      configFile: false, root: import.meta.dirname, publicDir: false, logLevel: 'warn', plugins: [frameWords],
+      build: { write: false, target: 'es2022', lib: { entry: 'js/early.js', formats: ['iife'], name: 'Mull2FiveEarly' } },
+    });
+    const { code } = [made].flat()[0].output[0];
+    earlyFile = `assets/early-${createHash('sha256').update(code).digest('hex').slice(0, 8)}.js`;
+    this.emitFile({ type: 'asset', fileName: earlyFile, source: code });
+  },
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) => (html.includes('class="public-header"') ? [{
+      tag: 'script', injectTo: 'head-prepend',   // prima dei fogli di stile: dopo, li aspetterebbe
+      attrs: earlyFile ? { src: `/${earlyFile}` } : { type: 'module', blocking: 'render', src: '/js/early.js' },
+    }] : []),
+  },
+};
+
 export default defineConfig({
   root: '.',
   publicDir: 'public',   // asset statici: brand/, icone, site.webmanifest, sw.js
-  plugins: [siteUrl, firstData],
+  plugins: [siteUrl, firstData, frameWords, earlyFrame],
 
   server: {
     port: 5173,
