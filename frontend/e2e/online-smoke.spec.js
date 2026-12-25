@@ -279,6 +279,8 @@ test('la testata è quella definitiva dal primo disegno', async ({ page }) => {
     await page.goto('/circuits.html', { waitUntil: 'commit' });
     await expect(page.locator('.public-header .public-auth')).toContainText(who === 'visitatore' ? 'Registrati' : 'Il mio account');
     await expect(page.locator('.public-footer')).toBeAttached();
+    // early.js misura appena prima del primo disegno: su un computer lento si arrivava prima di lui.
+    await page.evaluate(() => new Promise((drawn) => { requestAnimationFrame(drawn); }));
     const first = await header();
     release();
     await expect(page.locator('.skip-link')).toBeAttached();   // site.js ha finito
