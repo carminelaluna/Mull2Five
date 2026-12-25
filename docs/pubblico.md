@@ -20,6 +20,20 @@ I colori sono quelli del marchio; cambia come si usano. Tre regole:
   Negozi e circuiti usano la stessa carta con un conto al posto del giorno.
 - **Si separa col fondo, non coi bordi.** I campi da riempire fanno eccezione (`--edge`).
 
+**I difetti da cercare** prima di dire che una schermata è a posto. L'elenco è adattato e ridotto da
+[unslop](https://github.com/heydamir/unslop) di Damir Sokolovsky ([@heydamir](https://x.com/heydamir)),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dove dice il contrario di queste regole, valgono queste.
+
+- **Spazi**: le righe di un elenco hanno la stessa altezza e lo stesso distacco; dentro un gruppo c'è meno
+  spazio che fra un gruppo e l'altro; icone, scritte e numeri stanno ognuno in una colonna.
+- **Effetti**: niente aloni, ombre colorate, testo sfumato o macchie di colore dietro al contenuto.
+- **Una cosa in vista per schermata**, con un'azione principale sola. Se tutto è acceso, niente lo è.
+- **Parole**: il titolo dice cosa si fa lì, e non andrebbe bene per un altro sito. Niente frasi da
+  pubblicità, e mai numeri, voti o testimonianze che non sono veri. Una differenza dice rispetto a cosa.
+- **Numeri**: un formato solo nella stessa schermata, incolonnati (`tabular-nums`).
+- **Movimento**: niente che si ripete da solo, se non dice che qualcosa è in corso.
+- **Una schermata già buona non si ridisegna**: si corregge quello che si è trovato, il resto si propone.
+
 Le misure dell'accessibilità, quelle dello standard europeo EN 301 549 (WCAG, livello AA): testo 4,5:1
 sul suo fondo, 3:1 se è grande e per il bordo dei campi; quello che si tocca è almeno 24×24; i titoli
 non saltano un livello (sotto l'`h1` viene un `h2`, anche nascosto con `sr-only`); la pagina non esce

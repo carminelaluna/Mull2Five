@@ -670,3 +670,12 @@ Partivano in italiano per tutti, anche a chi usa il sito in tedesco. Ora l'accou
 La scala di `AGENTS.md` viene da ponytail 5.4: è il suo testo di regole, tradotto e adattato. Fuori sono
 rimasti i livelli e la chiusura dei messaggi, perché qui c'è già lo schemino. Il plugin non è installato:
 aggiunge script che girano a ogni sessione e un registro dei consumi, e le regole funzionano senza.
+
+## Tre repo lette, e cosa ne è rimasto (25/12/2026)
+
+- **unslop**: l'elenco dei difetti, in `docs/pubblico.md`. Fuori i toni grigi, i pesi leggeri e i colori usati
+  poco: qui il colore pieno per parte del sito è una scelta. Fuori anche le immagini generate e i video.
+- **Elephant-Goldfish**: il piano riletto a mente fresca, in `AGENTS.md`. Fuori i revisori in fila: sono
+  subagenti, consumano dallo stesso limite e si usano solo se li chiede l'utente.
+- **Agent Reach**: due regole per leggere dal web. Il programma non è installato: legge i social con gli
+  accessi di chi lo usa, da un browser suo, e al progetto non serve.

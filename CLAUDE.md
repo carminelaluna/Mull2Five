@@ -28,7 +28,7 @@ wsl bash -lc 'cd "/mnt/c/Users/Zero/Documents/Project/Tournament Organizer" && .
 - **Frontend**: `cd frontend && npx vite` (porta 5173, inoltra `/api` alla 8000).
 - **Le operazioni ripetute hanno un comando**, `.\m2f <comando>` (guida: `docs/script.md`; senza
   comando apre un menu): si usa quello, non i comandi a mano. Da Git Bash: `powershell -NoProfile -File m2f.ps1 <comando>`.
-- **Il codice minimo che risolve tutto**: prima di scrivere si scende la scala di `AGENTS.md` (da ponytail).
+- **Il codice minimo**: prima di scrivere si scende la scala di `AGENTS.md`; un lavoro grande parte da un piano.
 - **Prima di dire che è fatto**: `m2f test`, cioè `pytest` (SQLite e PostgreSQL), `ruff`,
   migrazioni, lint, test e build del sito, prove nel browser.
 - **Mai modificare i file mentre pytest gira**, e sappi che fermare il task
@@ -154,7 +154,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 - Una tabella con pulsanti o molte colonne non scorre di lato: `people` (righe fino a 860px) o `slim`
   (fino a 640px), col titolo della colonna in `data-label`.
 - **Grafica**: un colore pieno per parte del sito (`data-suit` sul `<body>`), un torneo è sempre `eventTile`.
-  Fogli e regole in `docs/pubblico.md`, "La grafica". Il back-office sta in `office.css`.
+  Fogli, regole e difetti da cercare in `docs/pubblico.md`, "La grafica". Il back-office sta in `office.css`.
 - Le tendine restano `<select>`: da aperte il fuoco è sull'`<option>`, si chiede con `closest('select')`.
 - **Regia**: a risultato scritto le schede (`console-tables.js`) tengono altezza e posto: sopra i
   tavoli si spegne, non si toglie, e a dito giù non si ridisegna. Un tocco basta a segnare, e un

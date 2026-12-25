@@ -25,6 +25,27 @@ usa, poi ci si ferma al **primo gradino che risolve tutto**.
 **Non si taglia mai**: controlli su quello che arriva da fuori, errori che evitano di perdere dati,
 sicurezza, accessibilità, traduzioni, e tutto quello che è stato chiesto.
 
+## Un lavoro grande comincia da un piano
+
+Dall'idea di [Elephant-Goldfish](https://github.com/google/elephant-goldfish-model) (Google, Apache-2.0):
+chi ha scritto il piano non ne vede i buchi, chi lo legge da zero sì. Vale per una funzione nuova su più
+schermate, per una modifica allo schema con dati veri o per i pagamenti. Un ritocco si fa e basta.
+
+1. Il piano sta in `reports/`, una pagina: cosa cambia per chi usa il sito, cosa resta fuori, le scelte con
+   l'alternativa scartata, i casi scomodi, **come si prova** ogni pezzo e come si torna indietro.
+2. Quello che non è stato verificato nel codice si segna **da verificare**, non si dà per buono.
+3. Si propone una rilettura a mente fresca: una chat nuova che riceve solo il piano e il codice, non i
+   discorsi fatti, e cerca buchi senza modificare niente. Decide l'utente se farla e cosa correggere.
+4. Si scrive codice dopo il sì al piano. Se il codice poi va da un'altra parte, si corregge il documento.
+
+## Leggere dal web
+
+Da [Agent Reach](https://github.com/Panniantong/Agent-Reach) (MIT) vengono le regole, non il programma.
+
+- Il titolo o l'anteprima di un risultato non è la pagina: si dice cosa si è letto davvero.
+- Accesso richiesto, CAPTCHA o troppe richieste: ci si ferma e lo si dice. Niente altri account, altre strade
+  o tentativi a ripetizione. Si legge soltanto: non si scrive, non si commenta, non si mette "mi piace".
+
 ## Dopo ogni modifica: lo schemino
 
 Il messaggio che chiude una modifica porta uno schemino: quali file sono cambiati,
