@@ -107,25 +107,5 @@ export function watchTranslations(root = globalThis.document?.body) {
   return observer;
 }
 
-/**
- * Traduce il markup statico delle pagine: gli elementi con data-i18n (il testo) e
- * data-i18n-attr="placeholder,title" (gli attributi). Il testo originale resta
- * nell'HTML, così la pagina è italiana anche senza JavaScript.
- */
-export function translatePage(root = globalThis.document) {
-  if (!root || current === 'it') return;
-  root.querySelectorAll('[data-i18n]').forEach((el) => {
-    const source = el.dataset.i18nSource || el.textContent.trim();
-    el.dataset.i18nSource = source;
-    el.textContent = t(source);
-  });
-  root.querySelectorAll('[data-i18n-attr]').forEach((el) => {
-    for (const attr of el.dataset.i18nAttr.split(',').map((a) => a.trim())) {
-      const value = el.getAttribute(attr);
-      if (value) el.setAttribute(attr, t(value));
-    }
-  });
-}
-
 /** Un selettore di lingua pronto da inserire nell'header. */
 export const languageSelect = () => buildLanguageSelect(current, t('Lingua'));

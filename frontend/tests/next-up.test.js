@@ -3,7 +3,7 @@
  * dell'iscrizione nell'ordine in cui si fanno, e il tavolo quando si gioca.
  */
 import { describe, expect, it } from 'vitest';
-import { myTable, pickNext, steps, timeLeft } from '../js/next-up.js';
+import { myTable, steps, timeLeft, upcoming } from '../js/next-up.js';
 
 const NOW = new Date('2026-12-18T10:00:00');
 const row = (tournament, registration = {}) => ({
@@ -11,25 +11,25 @@ const row = (tournament, registration = {}) => ({
   registration: { dropped: false, ...registration },
 });
 
-describe('pickNext', () => {
+describe('upcoming', () => {
   it('sceglie il primo in calendario, e prima di tutto quello in corso', () => {
     const later = row({ id: 1, starts_on: '2026-12-30' });
     const sooner = row({ id: 2, starts_on: '2026-12-20' });
     const live = row({ id: 3, starts_on: '2026-12-17', status: 'running' });
-    expect(pickNext([later, sooner], NOW).tournament.id).toBe(2);
-    expect(pickNext([later, sooner, live], NOW).tournament.id).toBe(3);
+    expect(upcoming([later, sooner], NOW)[0].tournament.id).toBe(2);
+    expect(upcoming([later, sooner, live], NOW)[0].tournament.id).toBe(3);
   });
 
   it('lascia fuori ritiri, conclusi e tornei mai avviati con la data passata', () => {
-    expect(pickNext([
+    expect(upcoming([
       row({ id: 1, starts_on: '2026-12-20' }, { dropped: true }),
       row({ id: 2, starts_on: '2026-12-20', status: 'completed' }),
       row({ id: 3, starts_on: '2026-10-09' }),
-    ], NOW)).toBeNull();
+    ], NOW)).toEqual([]);
   });
 
   it('un torneo di oggi conta ancora', () => {
-    expect(pickNext([row({ id: 1, starts_on: '2026-12-18' })], NOW).tournament.id).toBe(1);
+    expect(upcoming([row({ id: 1, starts_on: '2026-12-18' })], NOW)[0].tournament.id).toBe(1);
   });
 });
 

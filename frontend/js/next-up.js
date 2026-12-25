@@ -20,14 +20,10 @@ function startsAt(t) {
   return new Date(`${String(t.starts_on).slice(0, 10)}T${t.start_time || '00:00'}`);
 }
 
-/** Il torneo da mostrare: quello in corso, altrimenti il primo in calendario.
+/** I tornei da mostrare: prima quello in corso, poi il calendario.
     Uno in calendario con la data passata non è "il prossimo": è un torneo mai
     avviato, che fra tre giorni finisce fra i conclusi (never_started.py). */
-export function pickNext(rows, now = new Date()) {
-  return upcoming(rows, now)[0] || null;
-}
-
-function upcoming(rows, now = new Date()) {
+export function upcoming(rows, now = new Date()) {
   const day = today(now);
   const open = rows.filter(({ tournament: t, registration: r }) => OPEN.includes(t.status) && !r.dropped
     && (t.status === 'running' || String(t.starts_on).slice(0, 10) >= day));

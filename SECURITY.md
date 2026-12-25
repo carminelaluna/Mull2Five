@@ -1,8 +1,9 @@
 # Segnalare un problema di sicurezza
 
-Il codice di Mull2Five è pubblico, il servizio no: è **in prova**, non ancora
-aperto ai negozi. Su `https://mull2five.onrender.com` gira una versione di
-collaudo, con pagamenti simulati e dati di prova.
+Il codice di Mull2Five è pubblico, il servizio è **in prova**, non ancora aperto
+ai negozi. Su `https://mull2five.it` però **gli account e i tornei sono veri**:
+non fare lì prove che toccano i dati di altri o rallentano il sito. Provale in
+locale: il codice c'è tutto. I pagamenti online per ora sono spenti, si paga al banco.
 
 Questo cambia la gravità delle cose, non la loro importanza: un difetto trovato
 adesso costa un commit, lo stesso difetto trovato dopo l'apertura costa i soldi
@@ -25,7 +26,7 @@ trovato un problema di sicurezza, come te lo mando?», senza dettagli.
 - cosa hai trovato, in una frase;
 - come riprodurlo — richiesta, parametri, ruolo dell'utente;
 - cosa ottiene chi lo sfrutta: dati di altri, soldi, accesso a un negozio non suo;
-- se l'hai provato sul sito di collaudo o solo leggendo il codice.
+- se l'hai provato in locale, sul sito, o solo leggendo il codice.
 
 Rispondo appena posso. Il progetto lo porta avanti una persona sola, quindi non
 prometto tempi che non potrei mantenere.
@@ -43,10 +44,9 @@ Quindi contano soprattutto:
 
 ## Cosa non è un difetto di sicurezza
 
-- Il primo caricamento lento: il piano gratuito di Render addormenta il
-  servizio, e il database si mette in pausa dopo una settimana di inattività.
 - `mull2five-staging.onrender.com`: è una copia di prova, con dati anonimizzati,
-  tenuta fuori dai motori di ricerca apposta.
+  tenuta fuori dai motori di ricerca apposta. Il primo caricamento lì è lento,
+  perché il piano gratuito la addormenta.
 - La registrazione accetta il ruolo scelto da chi si iscrive. È voluto **finché
   il servizio è in prova**, ed è già fra le cose da chiudere prima
   dell'apertura ai negozi.

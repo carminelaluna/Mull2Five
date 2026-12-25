@@ -1063,23 +1063,7 @@ def extend_table_timer(
 ) -> RoundOut:
     """Aggiunge minuti al singolo tavolo (es. ruling del judge). Organizer o staff."""
     ensure_tournament_live(load_tournament_for_staff(tournament_id, user, db))
-    pairing = db.scalar(
-        select(Pairing)
-        .join(Round)
-        .where(Pairing.id == pairing_id, Round.tournament_id == tournament_id)
-        .options(
-            selectinload(Pairing.round)
-            .selectinload(Round.pairings)
-            .selectinload(Pairing.player_a)
-            .selectinload(Registration.player),
-            selectinload(Pairing.round)
-            .selectinload(Round.pairings)
-            .selectinload(Pairing.player_b)
-            .selectinload(Registration.player),
-        )
-    )
-    if not pairing:
-        raise HTTPException(status_code=404, detail="Partita non trovata")
+    pairing = _load_pairing_of_round(tournament_id, pairing_id, db)
     pairing.extra_seconds = (pairing.extra_seconds or 0) + payload.minutes * 60
     db.commit()
     db.refresh(pairing.round)
@@ -1088,23 +1072,7 @@ def extend_table_timer(
 
 
 def load_player_pairing(tournament_id: int, pairing_id: int, user: User, db: Session) -> Pairing:
-    pairing = db.scalar(
-        select(Pairing)
-        .join(Round)
-        .where(Pairing.id == pairing_id, Round.tournament_id == tournament_id)
-        .options(
-            selectinload(Pairing.round)
-            .selectinload(Round.pairings)
-            .selectinload(Pairing.player_a)
-            .selectinload(Registration.player),
-            selectinload(Pairing.round)
-            .selectinload(Round.pairings)
-            .selectinload(Pairing.player_b)
-            .selectinload(Registration.player),
-        )
-    )
-    if not pairing:
-        raise HTTPException(status_code=404, detail="Partita non trovata")
+    pairing = _load_pairing_of_round(tournament_id, pairing_id, db)
     participant_ids = {
         pairing.player_a.player_id,
         pairing.player_b.player_id if pairing.player_b else None,

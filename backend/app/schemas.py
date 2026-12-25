@@ -114,10 +114,6 @@ class UserCreate(BaseModel):
     language: Language | None = None
 
 
-class ProfileIn(BaseModel):
-    display_name: OneLine = Field(min_length=2, max_length=160)
-
-
 class AdminOrganizerIn(BaseModel):
     """L'account da abilitare a organizzare."""
     email: EmailStr

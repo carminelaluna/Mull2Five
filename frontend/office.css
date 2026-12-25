@@ -185,7 +185,6 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
 .bracket-col h4 { margin: 0; color: var(--muted); font-size: .95rem; font-weight: 600; }
 .bracket-match { display: grid; gap: 8px; padding: 13px 15px; border-radius: 12px; background: var(--panel); }
 .bracket-match.pending { opacity: .5; }
-.bracket-player.winner { color: var(--accent); font-weight: 800; }
 .hand-dialog :is(.hand-help, .hand-pool, [data-hand="error"]) { margin: 0; white-space: normal; text-align: left; }
 .hand-rows { display: grid; gap: 8px; max-height: 52vh; overflow-y: auto; }
 .hand-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto minmax(0, 1fr) 6.5rem; align-items: center; gap: 8px; }

@@ -4,7 +4,7 @@
 
 **Piattaforma per tornei di carte: ricerca eventi, iscrizioni, pagamenti, turni, abbinamenti e liste dei mazzi.**
 
-[![Sito](https://img.shields.io/badge/SITO-mull2five.onrender.com-c6ff3d?style=for-the-badge&labelColor=0d0d0f)](https://mull2five.onrender.com)
+[![Sito](https://img.shields.io/badge/SITO-mull2five.it-c6ff3d?style=for-the-badge&labelColor=0d0d0f)](https://mull2five.it)
 [![Guide](https://img.shields.io/badge/GUIDE-come_funziona-c6ff3d?style=for-the-badge&labelColor=0d0d0f)](docs/README.md)
 
 [![Stato](https://img.shields.io/badge/STATO-in_prova-f0a02d?style=for-the-badge&labelColor=0d0d0f)](#stato)
@@ -13,16 +13,16 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/img/home.png" alt="La home: eventi, negozi e circuiti vicino a te" /></td>
+    <td width="50%"><img src="docs/img/home.png" alt="La home: scegli formato, periodo e distanza, e vedi i prossimi tornei" /></td>
     <td width="50%"><img src="docs/img/ricerca.png" alt="Ricerca eventi con filtri per tipo, formato, REL, periodo e distanza" /></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Scopri</b> — eventi, negozi e circuiti vicino a te</sub></td>
+    <td align="center"><sub><b>Home</b> — formato, quando e dove, in una frase</sub></td>
     <td align="center"><sub><b>Cerca eventi</b> — tipo, formato, REL, periodo, distanza</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/img/evento.png" alt="La pagina pubblica di un torneo: formato, REL, quota, posti" /></td>
-    <td width="50%"><img src="docs/img/backoffice.png" alt="Il back-office: elenco eventi con avvia, regia, modifica, duplica, chiudi" /></td>
+    <td width="50%"><img src="docs/img/backoffice.png" alt="Il back-office: i tuoi eventi, con Avvia e Apri la Regia" /></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Pagina del torneo</b> — formato, REL, quota, posti</sub></td>
@@ -30,15 +30,15 @@
   </tr>
 </table>
 
-<sub>Schermate prese da ambienti di prova: dati anonimizzati sullo staging, dati finti in locale. Nessun nome è di una persona vera.</sub>
+<sub>Schermate prese in locale con dati inventati: nessun nome è di una persona vera.</sub>
 
 </div>
 
 > [!IMPORTANT]
 > **Il servizio è in prova, non ancora aperto ai negozi.** Su
-> `mull2five.onrender.com` gira una versione di collaudo: pagamenti simulati,
-> dati di prova, e chi si registra può scegliersi il ruolo. Il primo caricamento
-> è lento perché il piano gratuito addormenta il servizio.
+> [mull2five.it](https://mull2five.it) gli account e i tornei sono veri; i
+> pagamenti online sono spenti, si paga al banco. Chi si registra può scegliersi
+> il ruolo.
 
 > [!NOTE]
 > Il codice è leggibile, ma **non è software libero**: nessuna licenza d'uso è
@@ -65,7 +65,7 @@ Due ambienti, stessa immagine, database separati:
 
 | | Ramo | A cosa serve |
 |---|---|---|
-| **Produzione** | `main` | il sito di collaudo, aperto a chi ha il link |
+| **Produzione** | `main` | il sito vero, [mull2five.it](https://mull2five.it) |
 | **Staging** | `develop` | le prove, con una copia anonimizzata dei dati |
 
 Si lavora su `develop`, si guarda lo staging, si fonde in `main`. `/health` dice
@@ -73,8 +73,7 @@ quale commit sta girando e se lo schema è allineato al codice. Dettagli in
 [docs/hosting.md](docs/hosting.md).
 
 Cosa manca prima di aprire ai negozi: verifica legale di privacy e termini,
-Stripe Connect sull'account vero, un piano Render che non si addormenti, e la
-firma del webhook PayPal. Elenco completo in [TODO.md](TODO.md).
+Stripe Connect sull'account vero e i webhook di Stripe e PayPal. Elenco completo in [TODO.md](TODO.md).
 
 ## Brand
 
@@ -85,26 +84,28 @@ Il nome si scrive sempre `Mull2Five`.
 
 ## Funzionalità
 
-App **interamente online** (tutto passa dal backend, niente localStorage): accessibile
-da più PC contemporaneamente, pensata anche per tornei grandi.
+Tutto passa dal server: lo stesso torneo si segue da più computer e telefoni insieme.
+Nel browser restano solo l'accesso e le preferenze. C'è anche l'app Android
+([docs/android.md](docs/android.md)), nel test chiuso di Google Play.
 
 ### Giocatori
-- Home "Scopri": rail per eventi, negozi e circuiti con filtri rapidi
-- Ricerca eventi a facet: tipo evento, formati multipli, REL, periodo, distanza in km, ricerche salvate
+- Home: "Voglio giocare a…" con formato, periodo e distanza, e i mazzi più giocati
+- Ricerca eventi: tipo, formati multipli, REL, periodo, distanza in km, ricerche salvate
 - Profili negozio e pagine circuito pubbliche, con classifica e soglia di qualificazione
-- Iscrizione + pagamento obbligatorio (Stripe/PayPal/sandbox)
-- "Le mie iscrizioni": pairings, risultati, decklist self-service, QR check-in, storico tornei
-- Notifiche Web Push (annunci, nuovo round) + profilo pubblico condivisibile
-- Interfaccia bilingue IT/EN
+- Iscrizione, con la quota al banco oppure online (Stripe e PayPal, per ora solo in prova)
+- Iscrizioni: tavolo, risultati, lista del mazzo, check-in col QR, storico
+- Metagame: gli archetipi e le liste dei tornei conclusi
+- Notifiche sul browser e sul telefono, profilo pubblico condivisibile
+- Sito, app ed email in italiano, inglese, spagnolo, francese e tedesco
 
 ### Organizzatori
 - Back-office (`organizer.html`): tornei, iscritti, liste, annunci, penalità, classifica, report
-- Console Regia (`control.html`): timer round (restart/extend), +min per tavolo, risultati, genera round, vista judge
+- Regia (`control.html`): una scheda per tavolo, risultato in un tocco, timer, minuti in più, turno dopo, vista judge
 - Schermi condivisibili full-screen: `timer.html?t=CODICE`, `display.html?t=CODICE` (TV negozio)
-- Pairing svizzero, Top 8 bracket, multi-tenant (più negozi)
+- Svizzera, tabellone e tornei a squadre; più negozi, ognuno coi suoi clienti
 
 ### Infrastruttura
-- Redis (cache + lockout), Web Push (VAPID), Prometheus `/metrics`, alerting email/Telegram + watchdog DB
+- Web Push (VAPID) e Firebase, Prometheus `/metrics`, avvisi su Telegram; Redis è facoltativo
 - Schema descritto dai modelli e aggiornato da Alembic all'avvio, backup PostgreSQL cifrati ogni notte (GitHub Actions)
 - Rate limiting (slowapi), account lockout, JWT expiry, CSP headers
 - GitHub Actions CI/CD; test: pytest (backend) + Vitest + Playwright E2E
@@ -115,8 +116,7 @@ da più PC contemporaneamente, pensata anche per tornei grandi.
 
 **Un solo frontend online** in `frontend/` (Vite multi-page). In produzione la build
 (`frontend/dist`) la serve lo stesso processo FastAPI dell'API, su `/`; l'API sta su `/api`.
-Il vecchio organizer tool offline (localStorage) è stato rimosso: ogni funzione passa
-ora dal backend ed è accessibile da qualunque dispositivo.
+L'app Android (`android/`, Kotlin e Compose) usa la stessa API.
 
 ---
 
@@ -192,21 +192,13 @@ npm run test
 npm run test:cover
 ```
 
-I test vivono in `tests/` e coprono:
-
-| File | Cosa testa |
-|---|---|
-| `tests/utils.test.js` | `invertResult`, `parseDeck` (duplicati, Commander), `haversine`, `Paginator`, `escapeHtml`, `storageKB` |
-| `tests/state.test.js` | `computeStandings`, `swissPairing`, `isRoundComplete`, `getResultObj` (retrocompat) |
-| `tests/auth.test.js` | `registerUser`, `loginUser`, `startSession`, `isOrganizer` |
-| `tests/round.test.js` | Coerenza risultati pair[0]/pair[1], lock giocatore, formato stringa |
-| `tests/search.test.js` | `filterEventsSync` (nome, formato, data, venue, raggio), edge cases deck parser |
+Stanno in `frontend/tests/`, un file per argomento; quelle nel browser in `frontend/e2e/`.
 
 ### Backend (Python)
 
 ```bash
 # Dalla root del progetto (venv attivo)
-python -m unittest discover -s tests -v
+pytest -q
 
 # Oppure con make
 make test
@@ -222,6 +214,7 @@ make test
 │   ├── routers/          # auth, tournaments, events, tags, organizations, payments, push, seasons, admin
 │   ├── services/         # email, notifiche, pagamenti, decklist, oauth, avvisi all'organizzatore
 │   └── core/             # config, rate limit, lockout, cache/Redis, monitoring, tenant, web push
+├── android/              # l'app, Kotlin e Compose
 ├── frontend/             # Vite multi-page; in produzione lo serve il backend
 │   ├── js/               # un modulo per pagina, più i condivisi:
 │   │                     #   catalog.js (schede e vocabolario), escape.js (escape HTML),
@@ -231,7 +224,7 @@ make test
 │   ├── e2e/              # Playwright
 │   └── *.html            # una pagina per sezione
 ├── tests/                # pytest; tests/load/ per i test di carico (Locust)
-├── scripts/              # dev.sh, dati di prova
+├── scripts/              # dev.sh, dati di prova, i comandi di m2f
 ├── docs/                 # cosa fa ogni schermata, e la messa online
 ├── .github/workflows/    # CI e backup notturno cifrato
 ├── Dockerfile            # immagine unica: build del frontend + backend
@@ -286,11 +279,10 @@ Una guida per parte, in [`docs/`](docs/README.md): il
   corrispondano ai modelli, su SQLite e su PostgreSQL.
 - **Sessione e chiamate all'API** passano da `frontend/js/session.js`: niente
   `fetch` con il token scritto a mano nelle pagine.
-- **Un file, un argomento.** I tornei stanno in quattro file: `tournaments.py`
-  (il torneo come oggetto), `tournament_registrations.py` (chi gioca),
-  `tournament_rounds.py` (il torneo mentre si gioca) e i servizi sotto
-  `backend/app/services/` per quello che si calcola senza rispondere a una
-  richiesta. Il back-office è diviso allo stesso modo: un file per
+- **Un file, un argomento.** Le rotte dei tornei stanno in
+  `backend/app/routers/tournament_*.py`, `my_tournaments.py` e
+  `my_registration.py`; quello che si calcola senza rispondere a una richiesta
+  sta sotto `backend/app/services/`. Il back-office è diviso allo stesso modo: un file per
   schermata (`organizer-*.js`), aperto da `organizer.js`, con i pezzi comuni in
   `organizer-common.js`.
 - **Il lint non è facoltativo**: `ruff` dietro al backend, `npm run lint`
@@ -323,7 +315,7 @@ Con `PAYMENT_SANDBOX_MOCK=true` il backend genera una pagina sandbox locale per 
 
 ## Deploy
 
-Versione di prova online: Render (un servizio Docker per API e pagine) e
+Render (un servizio Docker per API e pagine) e
 Supabase (PostgreSQL), con backup cifrati ogni notte. Passaggi, variabili
 d'ambiente e ripristino in [docs/hosting.md](docs/hosting.md).
 

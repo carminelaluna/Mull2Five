@@ -2,7 +2,7 @@
  * i18n.test.js — Lingue dell'interfaccia.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { autoTranslate, detectLanguage, getLang, ready, t, translatePage, translateText, watchTranslations } from '../js/i18n.js';
+import { autoTranslate, detectLanguage, getLang, ready, t, translateText, watchTranslations } from '../js/i18n.js';
 
 beforeEach(async () => {
   localStorage.clear();
@@ -46,19 +46,6 @@ describe('scelta della lingua', () => {
   it('una lingua sconosciuta ricade sull’italiano', async () => {
     await ready('xx');
     expect(getLang()).toBe('it');
-  });
-});
-
-describe('translatePage()', () => {
-  it('traduce testo e attributi segnati, e si può ripetere senza perdere l’originale', async () => {
-    document.body.innerHTML = `
-      <span data-i18n>Lingua</span>
-      <input data-i18n-attr="placeholder" placeholder="Lingua">`;
-    await ready('es');
-    translatePage();
-    translatePage();
-    expect(document.querySelector('span').textContent).toBe('Idioma');
-    expect(document.querySelector('input').placeholder).toBe('Idioma');
   });
 });
 
