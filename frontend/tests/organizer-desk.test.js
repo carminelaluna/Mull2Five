@@ -88,6 +88,26 @@ describe('iscrivere al banco', () => {
     expect(document.querySelectorAll('[data-player]')).toHaveLength(3);
   });
 
+  it('chi era spuntato lo resta anche dopo un guasto', async () => {
+    let ko = false;
+    await open({ people: async () => { if (ko) throw new Error('Errore interno'); return PEOPLE; } });
+    tick('[data-mode="tags"]');
+    tick('[data-tags] input[value="1"]');
+    await settle();
+    tick('[data-player="9"]');
+    ko = true;
+    tick('[data-tags] input[value="2"]');
+    await settle();
+    expect($('#wSubmit').disabled).toBe(true);
+    tick('[data-retry]');   // un secondo guasto di fila
+    await settle();
+    ko = false;
+    tick('[data-retry]');
+    await settle();
+    expect($('[data-player="9"]').checked).toBe(true);
+    expect($('#wSubmit').textContent).toBe('Iscrivi 1');
+  });
+
   it('senza tag, o senza negozio, resta il modulo di sempre', async () => {
     for (const tags of [async () => [], async () => { throw Object.assign(new Error('no'), { status: 403 }); }]) {
       const { posts } = await open({ tags });

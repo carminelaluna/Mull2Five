@@ -113,8 +113,9 @@ function tagGroup(box, t, tags, onChange) {
   const picked = () => [...box.querySelectorAll('[data-tags] input:checked')].map((i) => Number(i.value));
   const chosen = () => [...list.querySelectorAll('[data-player]:checked')].map((i) => Number(i.dataset.player));
   let asked = 0;
+  let kept = new Set();   // chi era spuntato: fuori da load(), perché resti anche dopo un guasto
 
-  const draw = (people, kept) => {
+  const draw = (people) => {
     const free = people.filter((p) => !p.blocked);
     const rows = people.map((p) => {
       const note = whyNot(p.blocked) || (p.is_guest ? tr('ospite') : '');
@@ -143,12 +144,12 @@ function tagGroup(box, t, tags, onChange) {
   // Cambiando i tag chi era spuntato lo resta, se c'è ancora.
   async function load() {
     const turn = ++asked;
-    const kept = new Set(chosen());
+    if (!list.querySelector('[data-retry]')) kept = new Set(chosen());
     const ids = picked();
     if (!ids.length) { list.innerHTML = ''; onChange(); return; }
     try {
       const people = await apiFetch(`/tournaments/${t.id}/desk-players?${ids.map((id) => `tag_ids=${id}`).join('&')}`);
-      if (turn === asked) draw(people, kept);
+      if (turn === asked) draw(people);
     } catch (err) {
       if (turn !== asked) return;
       showFailure(list, err, load);
