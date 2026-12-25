@@ -281,6 +281,7 @@ a.inbox-item:hover { background: var(--felt-3); }
 .inbox-where, .inbox-body { color: var(--muted); font-size: .9rem; }
 .inbox-body { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .inbox-for { color: var(--teal); font-size: .84rem; font-weight: 650; }
+.inbox-list > .load-failed { padding: 4px 20px 22px; }
 .inbox-empty { margin: 0; padding: 22px 20px 30px; color: var(--muted); }
 .inbox-more { margin: 12px 20px; }
 .inbox-push { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--felt-3); color: var(--muted); font-size: .88rem; line-height: 1.4; }

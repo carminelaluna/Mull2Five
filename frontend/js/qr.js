@@ -9,6 +9,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, esc, fmtDate, placeLabel, toast, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
+import { showPageFailure } from './load-failed.js';
 import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
 const $ = (s) => document.querySelector(s);
@@ -36,7 +37,7 @@ async function load() {
     const id = await tournamentFromUrl('t');
     if (!id) { page.innerHTML = `<p class="empty">${esc(tr('Torneo non indicato.'))}</p>`; return; }
     t = await apiGet(`/tournaments/${id}`);
-  } catch (err) { page.innerHTML = `<p class="empty">${esc(err.message)}</p>`; return; }
+  } catch (err) { showPageFailure(page, err, () => location.reload()); return; }
 
   const link = registrationLink(location.origin, t);
   const qr = `/api/tournaments/${t.id}/registration-qr`;

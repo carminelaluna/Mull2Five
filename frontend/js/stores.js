@@ -5,7 +5,7 @@ import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.j
 import {
   askPosition, esc, loadingTiles, placeholder, publicGet, savedPosition, storeTile, updateAuthNav,
 } from './catalog.js';
-import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -17,7 +17,7 @@ const RAILS = [
 
 let _position = savedPosition();
 let _active = _position ? 1 : 0;
-let _all = [];
+let _all = null;   // finché non arriva non si dice che è vuoto
 
 function renderChips() {
   $('#storeChips').innerHTML = RAILS.map((r, i) =>
@@ -38,6 +38,7 @@ function renderChips() {
 /* Il filtro testuale lavora su quanto già scaricato: la lista dei negozi di un
    tenant è corta, non vale un giro sul server a ogni tasto. */
 function draw() {
+  if (!_all) return;
   const q = ($('#storeSearch').value || '').toLowerCase();
   const items = _all.filter((o) => `${o.name} ${o.city} ${o.address}`.toLowerCase().includes(q));
   const grid = $('#storeGrid');
@@ -60,7 +61,8 @@ async function load() {
     _all = await publicGet(`/organizations${q.size ? `?${q}` : ''}`);
     draw();
   } catch (err) {
-    placeholder($('#storeGrid'), tr('Impossibile caricare i negozi: {msg}', { msg: err.message }));
+    _all = null;
+    showFailure($('#storeGrid'), err, load);
   }
 }
 

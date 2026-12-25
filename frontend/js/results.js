@@ -7,6 +7,7 @@ import { apiGet, fmtDate, fmtPercent } from './catalog.js';
 import { renderDeck } from './deck-view.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { tournamentRef } from './tournament-link.js';
 
 const hasDeck = (results, row) => Boolean(results.decklists_public && row.decklist);
@@ -39,7 +40,8 @@ export async function showResults(box, tournamentId) {
   const meta = apiGet(`/tournaments/${tournamentId}/public-meta`).catch(() => []);
   let results;
   try { results = await apiGet(`/tournaments/${tournamentId}/public-results`); } catch (err) {
-    box.innerHTML = `<div class="panel"><p class="empty">${esc(err.message)}</p></div>`;
+    box.innerHTML = '<div class="panel"></div>';
+    showFailure(box.firstElementChild, err, () => showResults(box, tournamentId));
     return;
   }
   if (!results.standings_public || !results.standings.length) {

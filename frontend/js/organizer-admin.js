@@ -7,6 +7,7 @@
 import { toast } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { $, apiFetch, fmtDate, session } from './organizer-common.js';
 
 export function adminPanels() {
@@ -48,7 +49,9 @@ function bindLocatorPanel() {
       : tr("Spenta sul server: si accende con WIZARDS_LOCATOR_ENABLED=true. Le condizioni d'uso di Wizards vietano la raccolta automatica dei dati: prima di accenderla chiedi il permesso a Wizards (WPN).");
     $('#locSubmit').disabled = !st.enabled;
   };
-  apiFetch('/admin/wizards-locator').then(showStatus).catch((err) => { $('#locatorState').textContent = 'Errore: ' + err.message; });
+  const loadStatus = () => apiFetch('/admin/wizards-locator').then(showStatus)
+    .catch((err) => showFailure($('#locatorState'), err, loadStatus));
+  loadStatus();
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const button = $('#locSubmit');
@@ -99,7 +102,7 @@ async function renderOrganizers() {
   if (!host) return;
   let people;
   try { people = await apiFetch('/admin/organizers'); } catch (err) {
-    host.innerHTML = `<p class="muted" style="margin:0">${esc(err.message)}</p>`;
+    showFailure(host, err, renderOrganizers);
     return;
   }
   if (!people.length) {
@@ -227,7 +230,7 @@ function bindAnalyticsPanel() {
           <div><h4>${esc(tr('Schermi'))}</h4>${list(a.devices, (x) => screens[x] || x)}</div>
         </div>`;
     } catch (err) {
-      if (select.isConnected) $('#anBody').innerHTML = `<p class="field-error">${esc(err.message)}</p>`;
+      if (select.isConnected) showFailure($('#anBody'), err, load);
     }
   };
   select.addEventListener('change', load);

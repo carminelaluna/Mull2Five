@@ -10,6 +10,7 @@
  */
 import { esc } from './escape.js';
 import { getLang, t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { disablePush, enablePush, pushStatus } from './push.js';
 import { drawBell } from './page-frame.js';
 import { apiRequest, getSession } from './session.js';
@@ -187,6 +188,7 @@ export function mountInbox(header = document.querySelector('.public-header')) {
   const load = async (offset) => {
     try {
       const page = await apiRequest(`/notifications?limit=${PAGE}&offset=${offset}`);
+      if (!offset) list.innerHTML = '';   // via l'errore di prima, se si è riprovato
       if (!offset && !page.items.length) {
         list.innerHTML = `<p class="inbox-empty">${esc(tr('Nessuna notifica, per ora.'))}</p>`;
       } else {
@@ -196,8 +198,8 @@ export function mountInbox(header = document.querySelector('.public-header')) {
       more.hidden = page.items.length < PAGE;
       // Aperte vuol dire viste: il numero va a zero, l'evidenza resta finché si guarda.
       if (page.unread) showCount((await apiRequest('/notifications/read', { method: 'POST', body: '{}' })).unread);
-    } catch {
-      if (!offset) list.innerHTML = `<p class="inbox-empty">${esc(tr('Le notifiche non si sono potute caricare.'))}</p>`;
+    } catch (err) {
+      if (!offset) showFailure(list, err, () => load(0));
     }
   };
 

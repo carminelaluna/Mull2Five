@@ -494,23 +494,29 @@ function fillSegments(row) {
 async function openSendDialog() {
   if (!deckToText(current).trim()) { toast(tr('La lista è vuota.')); return; }
   if (!current.archetype.trim()) { toast(tr('Scegli il nome del mazzo.')); focusDeckName('dDeckName'); return; }
-  $('#sendError').textContent = '';
   $('#sendHint').textContent = tr('Mandi «{name}» come sta adesso, anche se non è ancora salvata.', { name: current.name || tr('questa lista') });
+  $('#sendDialog').showModal();
+  loadSendable();
+}
+
+async function loadSendable() {
+  let failed = null;
+  $('#sendError').textContent = '';
   $('#sendTournament').innerHTML = `<option value="">${esc(tr('Caricamento…'))}</option>`;
   $('#sendSegmentRow').style.display = 'none';
-  $('#sendDialog').showModal();
   try {
     _open = sendableRegistrations(await apiFetch('/tournaments/me/registrations'));
   } catch (err) {
     _open = [];
-    $('#sendError').textContent = err.message;
+    failed = err;
+    showFailure($('#sendError'), err, loadSendable);
   }
   const select = $('#sendTournament');
   select.disabled = !_open.length;
   $('#sendSubmit').disabled = !_open.length;
   select.innerHTML = _open.length
     ? _open.map((row) => `<option value="${row.tournament.id}">${esc(row.tournament.name)} · ${esc(row.tournament.format)} · ${esc(fmtDay(row.tournament.starts_on))}</option>`).join('')
-    : `<option value="">${esc(tr('Nessun torneo che aspetta una lista'))}</option>`;
+    : `<option value="">${failed ? '—' : esc(tr('Nessun torneo che aspetta una lista'))}</option>`;
   fillSegments(_open[0]);
   select.onchange = () => fillSegments(_open.find((row) => String(row.tournament.id) === select.value));
 }

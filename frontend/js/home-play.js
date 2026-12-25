@@ -10,6 +10,7 @@ import {
 } from './catalog.js';
 import { matching, firstWindow, latest, sentence, whenText, word, writeSentence } from './home-text.js';
 import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { tournamentRef } from './tournament-link.js';
 
 const SHOWN = 5;        // una mano: cinque carte
@@ -146,12 +147,16 @@ export async function loadPlay(registrations) {
     choice.place = '';
     draw();
   });
+  await start(registrations);
+}
+
+async function start(registrations) {
   drawSentence();
   try {
     const [mine] = await Promise.all([registrations, fetchTournaments()]);
     joined = new Set(mine.filter(({ registration: r }) => !r.dropped).map(({ tournament: t }) => t.id));
   } catch (err) {
-    $('#playFound').innerHTML = `<p class="none">${esc(tr('Impossibile caricare gli eventi: {errore}', { errore: err.message }))}</p>`;
+    showFailure($('#playFound'), err, () => start(registrations));
     return;
   }
   // Chi ha già concesso la posizione riparte da "vicino a me", se lì si gioca.

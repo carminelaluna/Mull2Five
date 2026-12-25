@@ -5,6 +5,7 @@
 import { toast } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { $, apiFetch, loadTournaments } from './organizer-common.js';
 
 /** Perché uno non si può spuntare. */
@@ -150,7 +151,7 @@ function tagGroup(box, t, tags, onChange) {
       if (turn === asked) draw(people, kept);
     } catch (err) {
       if (turn !== asked) return;
-      list.innerHTML = `<p class="field-error">${esc(err.message)}</p>`;
+      showFailure(list, err, load);
       onChange();
     }
   }

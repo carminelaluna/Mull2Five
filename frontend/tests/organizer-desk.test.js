@@ -76,6 +76,18 @@ describe('iscrivere al banco', () => {
     expect($('#wSubmit').textContent).toBe('Iscrivi 1');
   });
 
+  it('se il gruppo non si carica si riprova', async () => {
+    let ko = true;
+    await open({ people: async () => { if (ko) throw new Error('Errore interno'); return PEOPLE; } });
+    tick('[data-mode="tags"]');
+    tick('[data-tags] input[value="1"]');
+    await settle();
+    ko = false;
+    tick('[data-retry]');
+    await settle();
+    expect(document.querySelectorAll('[data-player]')).toHaveLength(3);
+  });
+
   it('senza tag, o senza negozio, resta il modulo di sempre', async () => {
     for (const tags of [async () => [], async () => { throw Object.assign(new Error('no'), { status: 403 }); }]) {
       const { posts } = await open({ tags });

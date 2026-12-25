@@ -506,7 +506,7 @@ function openPenaltyDialog(tid, reg) {
     </form>`;
   dlg.showModal();
   // Lo storico negli altri tornei: chi arbitra ora capisce se è recidivo.
-  apiFetch(`/tournaments/${tid}/registrations/${reg.id}/penalty-history`).then((rows) => {
+  const loadPast = () => apiFetch(`/tournaments/${tid}/registrations/${reg.id}/penalty-history`).then((rows) => {
     $('#pHistory').innerHTML = rows.length
       ? `<table class="bo slim"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Turno'))}</th><th>${esc(tr('Tipo'))}</th><th>${esc(tr('Nota'))}</th><th>Judge</th></tr></thead><tbody>
         ${rows.map((p) => `<tr>
@@ -517,7 +517,8 @@ function openPenaltyDialog(tid, reg) {
           <td data-label="Judge"><small class="muted">${esc(p.judge_name || '—')}</small></td>
         </tr>`).join('')}</tbody></table>`
       : `<p class="muted">${esc(tr('Nessuna penalità negli altri tornei.'))}</p>`;
-  }).catch((err) => { $('#pHistory').innerHTML = `<p class="muted">${esc(err.message)}</p>`; });
+  }).catch((err) => showFailure($('#pHistory'), err, loadPast));
+  loadPast();
   $('#pSubmit').addEventListener('click', async () => {
     try {
       await apiFetch(`/tournaments/${tid}/penalties`, {

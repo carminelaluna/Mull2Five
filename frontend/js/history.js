@@ -4,10 +4,9 @@
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { apiGet, eventTile, updateAuthNav } from './catalog.js';
-import { esc } from './escape.js';
-import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 
-let _all = [];
+let _all = null;   // finché non arriva non si dice che è vuoto
 
 async function loadHistory() {
   const list = document.querySelector('#histList');
@@ -15,11 +14,12 @@ async function loadHistory() {
     // I tornei conclusi (status=completed). list_tournaments è pubblico.
     _all = (await apiGet('/tournaments?status=completed')) || [];
     _all.sort((a, b) => String(b.starts_on).localeCompare(String(a.starts_on)));
-  } catch (err) { list.innerHTML = `<p class="empty">${esc(tr('Errore: {msg}', { msg: err.message }))}</p>`; return; }
+  } catch (err) { showFailure(list, err, loadHistory); return; }
   draw();
 }
 
 function draw() {
+  if (!_all) return;
   const q = (document.querySelector('#histSearch').value || '').toLowerCase();
   const items = _all.filter(t => t.name.toLowerCase().includes(q));
   const list = document.querySelector('#histList');

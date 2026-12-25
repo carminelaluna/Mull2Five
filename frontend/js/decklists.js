@@ -19,6 +19,7 @@ import { renderDeck } from './deck-view.js';
 import { ALL_DECKS, deckListsHref, mosaicLayout } from './mosaic.js';
 import { loadGames } from './games.js';
 import { getLang, t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { dayText } from './when.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -404,7 +405,8 @@ async function run({ keepFacets = false } = {}) {
     renderRows(data, state);
   } catch (err) {
     if (!current()) return;
-    body.innerHTML = `<tr><td colspan="6" class="muted">${esc(err.message)}</td></tr>`;
+    body.innerHTML = '<tr><td colspan="6"></td></tr>';
+    showFailure(body.querySelector('td'), err, () => run({ keepFacets: true }));
   } finally {
     if (current()) body.removeAttribute('aria-busy');
   }
@@ -418,11 +420,11 @@ async function openDeck(id) {
   body.innerHTML = `<p class="empty">${esc(tr('Caricamento lista…'))}</p>`;
   $('#deckSave').hidden = !getSession();
   $('#deckPlayer').hidden = true;
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
   try {
     _open = await apiGet(`/decklists/${id}`);
   } catch (err) {
-    body.innerHTML = `<p class="empty">${esc(err.message)}</p>`;
+    showFailure(body, err, () => openDeck(id));
     return;
   }
   $('#deckViewEyebrow').textContent = `${_open.position}° · ${_open.tournament_name}`;

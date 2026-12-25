@@ -207,7 +207,7 @@ async function loadMetaStats(tid) {
   box.innerHTML = '<div class="panel">Carico statistiche meta…</div>';
   let stats = [];
   try { stats = (await apiFetch(`/tournaments/${tid}/meta-stats`)) || []; }
-  catch (err) { box.innerHTML = `<div class="panel muted">${esc(tr('Errore: {msg}', { msg: err.message }))}</div>`; return; }
+  catch (err) { showFailure(box.firstElementChild, err, () => loadMetaStats(tid)); return; }
   if (!stats.length) { box.innerHTML = '<div class="panel muted">Nessun dato meta per questo torneo.</div>'; return; }
   const rows = stats.map(s => `
     <tr>

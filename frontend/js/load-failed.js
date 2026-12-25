@@ -8,11 +8,12 @@
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 
-/** Scrive l'errore dentro `box`, con il pulsante che riprova. */
-export function showFailure(box, err, retry) {
+/** Scrive l'errore dentro `box`, con il pulsante che riprova. `text` serve dove dal posto
+    non si capisce che cosa manca. */
+export function showFailure(box, err, retry, text = tr('Non si è caricato: {errore}', { errore: err.message })) {
   if (!box) return;
   box.innerHTML = `<div class="load-failed" role="alert">
-    <p>${esc(tr('Non si è caricato: {errore}', { errore: err.message }))}</p>
+    <p>${esc(text)}</p>
     <button class="secondary" data-retry type="button">${esc(tr('Riprova'))}</button>
   </div>`;
   box.querySelector('[data-retry]').addEventListener('click', (e) => {

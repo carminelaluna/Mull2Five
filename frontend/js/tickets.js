@@ -113,18 +113,25 @@ async function openDialog() {
   $('#tkError').textContent = '';
   $('#tkSubject').value = '';
   $('#tkBody').value = '';
+  await fillTournaments();
+  $('#ticketDialog').showModal();
+}
+
+async function fillTournaments() {
   let miei = [];
-  try { miei = await apiFetch('/tournaments/me/registrations'); } catch (err) {
-    $('#tkError').textContent = tr('I tuoi tornei non si sono caricati: {errore}', { errore: err.message });
-  }
+  let failed = null;
+  try { miei = await apiFetch('/tournaments/me/registrations'); } catch (err) { failed = err; }
   const scelte = (miei || []).map((r) => r.tournament);
   $('#tkTournament').innerHTML = scelte.length
     ? scelte.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')
-    : `<option value="">${esc(tr('Nessun torneo a cui sei iscritto'))}</option>`;
+    : `<option value="">${failed ? '—' : esc(tr('Nessun torneo a cui sei iscritto'))}</option>`;
   // Senza tornei resta solo la segnalazione al sito: non c'è un organizzatore a cui scrivere.
   $('#tkScope').value = scelte.length ? 'organizer' : 'admin';
   syncScope();
-  $('#ticketDialog').showModal();
+  $('#tkError').textContent = '';
+  if (failed) {
+    showFailure($('#tkError'), failed, fillTournaments, tr('I tuoi tornei non si sono caricati: {errore}', { errore: failed.message }));
+  }
 }
 
 function syncScope() {

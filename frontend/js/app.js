@@ -11,6 +11,7 @@ import { cardFromHash, mountHand } from './hand.js';
 import { loadPlay } from './home-play.js';
 import { roundPlan, sentence, strong, word, writeSentence } from './home-text.js';
 import { getLang, t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { deckListsHref } from './mosaic.js';
 import { loadMine } from './next-up.js';
 import { PUSH_KEY } from './session.js';
@@ -25,6 +26,10 @@ const META_WINDOWS = [30, 90, 365];
 const percent = (n) => `${n.toLocaleString(getLang(), { maximumFractionDigits: 1 })}%`;
 
 async function loadMeta() {
+  try { await fetchMeta(); } catch (err) { metaFailed(err); }
+}
+
+async function fetchMeta() {
   let days = 0;
   let formats = [];
   for (const window of META_WINDOWS) {
@@ -42,7 +47,8 @@ async function loadMeta() {
     if (!top.length) { noMeta(); return; }
     drawMeta(format, names, top, days, meta.total_lists);
   };
-  $('#metaSay').addEventListener('change', (e) => { show(e.target.value).catch(noMeta); });
+  // `onchange`: riprovando non se ne aggiunge un secondo.
+  $('#metaSay').onchange = (e) => { show(e.target.value).catch(metaFailed); };
   await show(names[0]);
 }
 
@@ -59,6 +65,13 @@ function drawMeta(format, names, top, days, lists) {
       <i style="--w:${Math.max(3, Math.round(100 * a.share / widest))}%"></i><span>${percent(a.share)}</span></li>`).join('');
   $('#metaNote').textContent = tr('Da {liste} liste degli ultimi {n} giorni', { liste: lists, n: days });
   $('#metaAll').href = `decklists.html?format=${encodeURIComponent(format)}`;
+}
+
+/* Un guasto non è "non ci sono ancora liste": si dice, e si riprova. */
+function metaFailed(err) {
+  $('#metaSay').textContent = tr('Il mazzo da battere');
+  $('#metaNote').textContent = '';
+  showFailure($('#metaBars'), err, loadMeta);
 }
 
 function noMeta() {
@@ -170,7 +183,7 @@ onReady(async () => {
   const registrations = session ? apiGet('/tournaments/me/registrations').catch(() => []) : Promise.resolve([]);
   if (organizes) mountOrganize();
   loadPlay(registrations);
-  loadMeta().catch(noMeta);
+  loadMeta();
 
   if (wanted) hand.show(wanted);
 

@@ -8,6 +8,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { gameLabel, loadGames } from './games.js';
 import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { morph } from './motion.js';
 import {
   DATE_RANGES, DISTANCES, EVENT_TYPES, FORMATS, RELS,
@@ -319,7 +320,7 @@ async function run({ keepFocus = false } = {}) {
   } catch (err) {
     if (mine !== _runs) return;
     body.removeAttribute('aria-busy');
-    body.innerHTML = `<p class="muted">${esc(tr('Errore: {msg}', { msg: err.message }))}</p>`;
+    showFailure(body, err, () => run({ keepFocus: true }));
   }
 }
 

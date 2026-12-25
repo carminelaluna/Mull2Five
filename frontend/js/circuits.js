@@ -7,6 +7,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { loadingTiles, placeholder, publicGet, seriesTile, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -30,7 +31,7 @@ async function load() {
         <div class="public-events-grid">${closed.map(seriesTile).join('')}</div>` : '',
     ].join('');
   } catch (err) {
-    placeholder(grid, tr('Impossibile caricare i circuiti: {msg}', { msg: err.message }));
+    showFailure(grid, err, load);
   }
 }
 
