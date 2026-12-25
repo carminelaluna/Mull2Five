@@ -664,3 +664,9 @@ Partivano in italiano per tutti, anche a chi usa il sito in tedesco. Ora l'accou
   li scarica ogni browser, e queste frasi non le mostra mai. `tests/test_email_languages.py` le raccoglie
   dal codice: una frase nuova senza traduzione, o una traduzione che non serve più, rompe il test.
 - Gli annunci restano come li ha scritti chi organizza. Gli avvisi tecnici su Telegram sono in italiano.
+
+## Il codice minimo, da ponytail (25/12/2026)
+
+La scala di `AGENTS.md` viene da ponytail 5.4: è il suo testo di regole, tradotto e adattato. Fuori sono
+rimasti i livelli e la chiusura dei messaggi, perché qui c'è già lo schemino. Il plugin non è installato:
+aggiunge script che girano a ogni sessione e un registro dei consumi, e le regole funzionano senza.

@@ -2,6 +2,29 @@
 
 Valgono per chiunque scriva codice qui, insieme a `CLAUDE.md`, che lo richiama.
 
+## Prima di scrivere: il codice minimo
+
+Adattato da [ponytail](https://github.com/DietrichGebert/ponytail) (MIT, © 2026 DietrichGebert).
+Pigri sulla soluzione, mai sul capire: prima si legge il codice che la modifica tocca e chi lo
+usa, poi ci si ferma al **primo gradino che risolve tutto**.
+
+1. Serve davvero? Funzioni e opzioni che nessuno ha chiesto non si scrivono: si nominano in una riga.
+2. C'è già qui (una funzione, un pezzo di pagina, un servizio)? Si usa, come la usa il resto del codice.
+3. Lo fa il linguaggio, il browser o il database? Si usa quello, ma un pezzo nostro viene prima.
+4. Lo fa una libreria già installata? Si usa. Una nuova non si aggiunge per poche righe.
+5. Basta una riga che si capisce al volo? Una riga.
+6. Altrimenti il minimo che funziona, dentro la struttura che c'è.
+
+- Niente strati, conversioni, impostazioni o codice "per dopo". Togliere è meglio che aggiungere.
+- Il commento dice solo il perché che il codice non mostra.
+- Un difetto si corregge una volta, nel punto comune, dopo aver cercato chi lo chiama.
+- Fra due soluzioni lunghe uguali, quella giusta nei casi limite. Il codice spostato tiene i suoi controlli.
+- Logica nuova (una condizione, un ciclo, soldi, permessi) porta un test piccolo; un ritocco no.
+- Una scorciatoia con un limite noto si scrive: `scorciatoia: <il limite>, <quando cambiarla>`.
+
+**Non si taglia mai**: controlli su quello che arriva da fuori, errori che evitano di perdere dati,
+sicurezza, accessibilità, traduzioni, e tutto quello che è stato chiesto.
+
 ## Dopo ogni modifica: lo schemino
 
 Il messaggio che chiude una modifica porta uno schemino: quali file sono cambiati,

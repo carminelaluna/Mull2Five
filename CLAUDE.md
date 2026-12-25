@@ -3,8 +3,7 @@
 Piattaforma per tornei di carte: ricerca eventi, iscrizioni, pagamenti, turni,
 abbinamenti, liste dei mazzi. Live su **https://mull2five.it** (dal 23/11/2026;
 `mull2five.onrender.com` rimanda lì, tranne API e webhook) su Render, Docker,
-piano 0.5c-512mb, regione Frankfurt, con PostgreSQL su Supabase Frankfurt.
-Dominio e DNS su register.it.
+piano 0.5c-512mb, con PostgreSQL su Supabase, tutti e due a Frankfurt. Dominio e DNS su register.it.
 Repository **pubblico**, deploy automatico al push. Due rami, due ambienti:
 `develop` → staging (`mull2five-staging.onrender.com`, con un progetto Supabase
 suo), `main` → produzione. Si lavora su `develop`, si guarda lo staging, si fonde
@@ -29,6 +28,7 @@ wsl bash -lc 'cd "/mnt/c/Users/Zero/Documents/Project/Tournament Organizer" && .
 - **Frontend**: `cd frontend && npx vite` (porta 5173, inoltra `/api` alla 8000).
 - **Le operazioni ripetute hanno un comando**, `.\m2f <comando>` (guida: `docs/script.md`; senza
   comando apre un menu): si usa quello, non i comandi a mano. Da Git Bash: `powershell -NoProfile -File m2f.ps1 <comando>`.
+- **Il codice minimo che risolve tutto**: prima di scrivere si scende la scala di `AGENTS.md` (da ponytail).
 - **Prima di dire che è fatto**: `m2f test`, cioè `pytest` (SQLite e PostgreSQL), `ruff`,
   migrazioni, lint, test e build del sito, prove nel browser.
 - **Mai modificare i file mentre pytest gira**, e sappi che fermare il task
