@@ -34,6 +34,8 @@ Security Guidance di [Anthropic](https://github.com/anthropics/claude-plugins-of
   correzioni a vuoto ci si ferma: è sbagliata l'idea, e se ne parla con l'utente.
 - Il test di una correzione si vede **fallire** senza di lei. «Corretto» vuol dire che il difetto di partenza
   è stato riprovato; «dovrebbe» vuol dire che manca la prova.
+- Una schermata toccata si prova anche senza rete e col server in errore: un guasto non sembra un elenco vuoto.
+- «Verde» vuol dire che i test sono girati: si guarda quanti, non solo il codice d'uscita.
 - Un sospetto, trovato da soli o in una revisione, si verifica nel codice prima di scriverlo o di correggerlo.
 - Una rotta che legge o scrive per `id` controlla **di chi è** quella riga. Testo di un utente in `innerHTML`
   passa da `esc`; in un flusso di GitHub non entra mai con `${{ … }}` dentro un comando.

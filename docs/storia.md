@@ -692,3 +692,14 @@ Qui sono entrate solo le regole che mancavano; l'agente universale, che lavora s
   scelta, CLAUDE.md Management dalla regola delle 200 righe, Playwright da `frontend/e2e/`, GitHub da `gh`.
 - **Non servono qui**: Context7 è un servizio esterno (basta la documentazione ufficiale), vidIQ è per
   YouTube, Marketing e Finance non riguardano il codice.
+
+## Le regole nuove provate su lavoro vero (25/12/2026)
+
+Un controllo su back-office, Regia, Iscrizioni e profilo. Le misure automatiche non hanno trovato niente;
+guardare le immagini due difetti, e riaprire le pagine **col server in errore** gli altri tre: «Le mie liste»
+diceva «Nessuna lista salvata» a chi ne aveva. Da qui la riga in `AGENTS.md`.
+
+- **Un "codice 0" che non aveva provato niente**: le prove nel browser non erano partite, perché con tre suite
+  insieme il loro server non si accendeva in tempo. Si guarda quanti test sono girati.
+- **La prova della testata cadeva a caso**: misurava prima del primo disegno, quando `early.js` non aveva ancora
+  misurato. Ora aspetta un `requestAnimationFrame`. Il sito era giusto.
