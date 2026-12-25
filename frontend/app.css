@@ -451,6 +451,9 @@ img.mana { width: 16px; height: 16px; vertical-align: middle; }
 .thanks-plate.warn { --suit: var(--amber); }
 .thanks-plate h1 { margin-block: 20px 14px !important; }
 .thanks-plate .thanks-steps { max-width: 780px; }
+/* La campanella la disegna early.js a chi è entrato: a sito chiuso non risponde. */
+.closed-page .inbox { display: none; }
+.closed-page .lang-select { margin-left: auto; }
 .plate-lead { max-width: 56ch; margin: 14px 0 0; font-size: 1.12rem; font-weight: 550; }
 .thanks-icon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 16px; background: var(--black); color: var(--suit); font-size: 2rem; font-weight: 850; }
 .thanks-steps { display: grid; gap: 8px; margin: 26px 0 0; padding: 0; list-style: none; }

@@ -2153,5 +2153,10 @@
   "Sessione assente: vado al login": "Not signed in: going to the login page",
   "Nessun negozio trovato.": "No stores found.",
   "Vincitore": "Winner",
-  "Costruito": "Constructed"
+  "Costruito": "Constructed",
+  "Sito in manutenzione — Mull2Five": "Site under maintenance — Mull2Five",
+  "Stiamo sistemando il sito": "We're working on the site",
+  "È chiuso per manutenzione. Iscrizioni, liste e risultati già salvati restano al loro posto: non devi rifare niente.": "It's closed for maintenance. Registrations, decklists and results already saved stay where they are: you don't have to redo anything.",
+  "Riprova fra qualche minuto: si apre la pagina che volevi.": "Try again in a few minutes: the page you wanted will open.",
+  "Il sito è in manutenzione: riprova fra poco.": "The site is under maintenance: try again shortly."
 }

@@ -302,6 +302,9 @@ anche cosa lo staging deve cambiare. Tre variabili, se sbagliate, fanno danni:
   soldi da un giocatore.
 - `SMTP_*` → vuote. Altrimenti lo staging manda email a persone vere.
 
+`MAINTENANCE=true` chiude il sito per lavori, in tutti e due: come e quando in
+[`comandi.md`](comandi.md), "Chiudere il sito per lavori".
+
 E `APP_ENV=staging`, che tiene lo staging fuori dai motori di ricerca: una copia
 risponde `Disallow: /` e manda `X-Robots-Tag: noindex` (`core/config.py`,
 `is_copy`).

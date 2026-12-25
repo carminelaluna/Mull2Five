@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- La manda il server, con un 503, a chiunque apra una pagina quando il sito è chiuso (MAINTENANCE, backend/app/main.py).
+     Non deve chiedere niente all'API: è chiusa anche lei. Per questo niente menu, account o site.js. -->
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sito in manutenzione — Mull2Five</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0d0d0f" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body class="closed-page">
+    <header class="public-header">
+      <span class="brand">
+        <img src="/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" class="brand-logo" />
+      </span>
+    </header>
+
+    <main class="public-main">
+      <section class="plate thanks-plate warn">
+        <h1>Stiamo sistemando il sito</h1>
+        <p class="plate-lead">È chiuso per manutenzione. Iscrizioni, liste e risultati già salvati restano al loro posto: non devi rifare niente.</p>
+        <p class="plate-lead">Riprova fra qualche minuto: si apre la pagina che volevi.</p>
+        <div class="hero-cta">
+          <a class="primary" href="">Riprova</a>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="js/lang.js"></script>
+  </body>
+</html>

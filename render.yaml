@@ -167,6 +167,10 @@ services:
       # Spento: le condizioni d'uso di Wizards vietano la raccolta automatica.
       - key: WIZARDS_LOCATOR_ENABLED
         value: "false"
+      # Il sito chiuso per lavori: true/false dal cruscotto, così applicare il
+      # Blueprint non lo riapre a metà (docs/comandi.md, sezione 3).
+      - key: MAINTENANCE
+        sync: false
       - key: ENABLED_GAMES
         value: mtg
       - key: ANALYTICS_ENABLED
@@ -263,6 +267,8 @@ services:
       - key: ALERT_EMAIL
         sync: false
 
+      - key: MAINTENANCE
+        sync: false
       - key: ENABLED_GAMES
         value: mtg
       - key: WIZARDS_LOCATOR_ENABLED

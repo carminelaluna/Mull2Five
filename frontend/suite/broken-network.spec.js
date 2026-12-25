@@ -7,7 +7,7 @@ import { enter, settled, watch } from './checks.js';
 import { LEGAL, NAMES, pages } from './pages.js';
 
 // Queste non chiedono niente al server, o chiedono solo quando si preme.
-const STILL = [...LEGAL, '404', 'iPhone', 'tester', 'accesso', 'registrazione', 'password dimenticata', 'password nuova', 'conferma email',
+const STILL = [...LEGAL, '404', 'manutenzione', 'iPhone', 'tester', 'accesso', 'registrazione', 'password dimenticata', 'password nuova', 'conferma email',
   'back-office, un giocatore', 'pagamento di prova',
   // Senza rete mostrano quello che sanno, e non dicono niente di falso.
   'account', 'grazie'];

@@ -2156,5 +2156,10 @@
   "Sessione assente: vado al login": "Sin sesión: voy a la página de acceso",
   "Nessun negozio trovato.": "No se ha encontrado ninguna tienda.",
   "Vincitore": "Ganador",
-  "Costruito": "Construido"
+  "Costruito": "Construido",
+  "Sito in manutenzione — Mull2Five": "Sitio en mantenimiento — Mull2Five",
+  "Stiamo sistemando il sito": "Estamos arreglando el sitio",
+  "È chiuso per manutenzione. Iscrizioni, liste e risultati già salvati restano al loro posto: non devi rifare niente.": "Está cerrado por mantenimiento. Las inscripciones, las listas y los resultados ya guardados siguen en su sitio: no tienes que rehacer nada.",
+  "Riprova fra qualche minuto: si apre la pagina che volevi.": "Vuelve a intentarlo en unos minutos: se abrirá la página que querías.",
+  "Il sito è in manutenzione: riprova fra poco.": "El sitio está en mantenimiento: vuelve a intentarlo en un rato."
 }

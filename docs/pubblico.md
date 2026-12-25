@@ -47,7 +47,8 @@ Quello che la testata dice già non si ripete sotto: nei dettagli di un torneo n
 formato, quota e iscritti. Com'è messo chi guarda ("✓ Iscritto", "Torneo concluso") è una scritta,
 non un pulsante. `grazie.html` è tutta una piastra: lime a posto, ambra se manca qualcosa. Un
 indirizzo sbagliato (torneo, negozio, circuito, profilo) ha la sua piastra, `showMissing`; un
-guasto resta `showFailure`, con «Riprova». Le frasi della home si scrivono con `writeSentence`:
+guasto resta `showFailure`, con «Riprova». Il sito chiuso per lavori ha una pagina sua, `maintenance.html`,
+che manda il server e che non chiede niente all'API. Le frasi della home si scrivono con `writeSentence`:
 una tendina non va a capo, e con una scelta lunga la frase intera si fa più piccola.
 
 Da 1000 pixel in su il menu è una colonna a sinistra; sotto è in alto, sul telefono in fondo.

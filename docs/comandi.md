@@ -119,6 +119,31 @@ riuscito) sono in **Events**.
 ⚠️ Render → `mull2five` → **Manual Deploy** → **Deploy latest commit**.
 Se il problema era la cache della build: **Clear build cache & deploy**.
 
+### Chiudere il sito per lavori
+Chi apre una pagina trova «Stiamo sistemando il sito»; chi ce l'ha già aperto resta dov'è, e alla
+prima richiesta legge «Il sito è in manutenzione: riprova fra poco». Lo stesso nell'app.
+
+⚠️ Resta fuori **chiunque**, admin compreso, e un torneo in corso si ferma: si fa a sale vuote.
+
+1. Render → `mull2five` → **Environment** → `MAINTENANCE` = `true` → **Save and deploy** (non serve
+   ricostruire). Vuota non va bene, il deploy fallisce: o `true`, o `false`, o la variabile non c'è.
+2. È chiuso quando questo risponde `503`:
+   ```powershell
+   curl.exe -s -o NUL -w "%{http_code}" https://mull2five.it/
+   ```
+3. Per riaprire: `MAINTENANCE` = `false` → **Save and deploy**, e lo stesso comando risponde `200`.
+
+Restano aperti `/health` (quindi niente avvisi su Telegram: se ne arriva uno, è un guasto vero), i webhook
+di Stripe e PayPal e i file. Stanno fermi la lista d'attesa, le scadenze dei pagamenti, i promemoria e i
+nomi delle carte: ripartono con il sito, e le scadenze passate intanto scattano subito dopo. A sito chiuso
+`.\m2f sito` segna un errore su ogni pagina: è giusto così.
+
+**Se sono giù il server o il database** la variabile non basta, perché per ripartire il sito aspetta il
+database. Render → `mull2five` → **Settings** → **Maintenance Mode**: vale subito, con la pagina
+standard di Render. Chiude tutto, `/health` e webhook compresi, quindi su Telegram arriva 🔴.
+Va bene anche quando si ripristina un backup sullo stesso database: la nostra pagina promette
+che i dati salvati restano al loro posto, e lì non è vero.
+
 ### A tutti esce "troppe richieste" (429)
 
 I limiti contano per indirizzo di chi visita (`backend/app/core/visitor.py`). Se
@@ -451,8 +476,8 @@ da un backup", punto 6.
 2. Scegli il backup buono più recente, scaricalo e decifralo (sopra).
 3. Due strade:
    - **Stesso progetto Supabase**: `pg_restore --clean --if-exists` come sopra,
-     con l'URL di produzione. Il sito resta acceso, quindi meglio farlo quando
-     c'è poca gente sopra.
+     con l'URL di produzione. Prima si chiude il sito con la modalità manutenzione
+     di Render (sezione 3, "Chiudere il sito per lavori").
    - **Progetto Supabase nuovo**, a Francoforte: ripristina lì, poi Render →
      `mull2five` → Environment → `DATABASE_URL` nuovo (session pooler,
      `postgresql+psycopg://`). Salvare fa partire il deploy. Va aggiornato anche

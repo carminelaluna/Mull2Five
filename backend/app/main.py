@@ -3,13 +3,13 @@ import hmac
 import logging
 import os
 from contextlib import asynccontextmanager
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -245,13 +245,15 @@ async def lifespan(app: FastAPI):
         tasks.append(asyncio.create_task(_site_watch(600)))
     if settings.heartbeat_url and settings.heartbeat_interval_secs > 0:
         tasks.append(asyncio.create_task(_heartbeat(settings.heartbeat_interval_secs)))
-    # Sweeper waitlist ogni 10 minuti (riaccoda i promossi non paganti scaduti).
-    tasks.append(asyncio.create_task(_waitlist_sweeper(600)))
-    # Ogni due minuti: chi ha scelto di pagare online e non ha pagato non è iscritto.
-    tasks.append(asyncio.create_task(_hold_sweeper(120)))
-    # Promemoria ogni ora: cerca i tornei di domani che non l'hanno ancora avuto.
-    tasks.append(asyncio.create_task(_reminder_sweeper(3600)))
-    tasks.append(asyncio.create_task(_names_sweeper(600)))
+    # A sito chiuso stanno fermi: nessuno perde il posto perché non ha potuto pagare.
+    if not settings.maintenance:
+        # Sweeper waitlist ogni 10 minuti (riaccoda i promossi non paganti scaduti).
+        tasks.append(asyncio.create_task(_waitlist_sweeper(600)))
+        # Ogni due minuti: chi ha scelto di pagare online e non ha pagato non è iscritto.
+        tasks.append(asyncio.create_task(_hold_sweeper(120)))
+        # Promemoria ogni ora: cerca i tornei di domani che non l'hanno ancora avuto.
+        tasks.append(asyncio.create_task(_reminder_sweeper(3600)))
+        tasks.append(asyncio.create_task(_names_sweeper(600)))
     try:
         yield
     finally:
@@ -354,6 +356,28 @@ async def problem_handler(request: Request, exc: Problem):
     """La frase intera, e a pezzi per il sito che la traduce."""
     return JSONResponse(status_code=exc.status_code, content={
         "detail": exc.detail, "errors": [{"label": "", "text": exc.text, "params": exc.params}]})
+
+
+# Aperti anche a sito chiuso: un pagamento già partito deve arrivare, e Render,
+# il battito e il controllo da GitHub non devono credere che il sito sia giù.
+OPEN_IN_MAINTENANCE = ("/health", "/metrics", "/api/payments/stripe/webhook", "/api/payments/paypal/webhook")
+
+
+@app.middleware("http")
+async def closed_for_maintenance(request: Request, call_next):
+    """Il sito chiuso per lavori (MAINTENANCE). I file passano: servono alla pagina
+    stessa, e assetlinks.json all'app. 503 e non 200, così né i motori di ricerca
+    né public/sw.js tengono questa pagina al posto di quella vera."""
+    path = request.url.path
+    is_api = path.startswith("/api/")
+    is_file = not is_api and PurePosixPath(path).suffix not in ("", ".html")
+    if not settings.maintenance or is_file or path in OPEN_IN_MAINTENANCE:
+        return await call_next(request)
+    headers = {"Retry-After": "600", "Cache-Control": "no-store"}
+    if is_api or not settings.frontend_dist:
+        return JSONResponse({"detail": "Il sito è in manutenzione: riprova fra poco."}, 503, headers)
+    page = Path(settings.frontend_dist) / "maintenance.html"
+    return HTMLResponse(page.read_text(encoding="utf-8"), 503, headers)
 
 
 if settings.app_env == "development":

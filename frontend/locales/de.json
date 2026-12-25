@@ -2162,5 +2162,10 @@
   "Sessione assente: vado al login": "Nicht angemeldet: weiter zur Anmeldung",
   "Nessun negozio trovato.": "Keine Läden gefunden.",
   "Vincitore": "Sieger",
-  "Costruito": "Constructed"
+  "Costruito": "Constructed",
+  "Sito in manutenzione — Mull2Five": "Seite wird gewartet — Mull2Five",
+  "Stiamo sistemando il sito": "Wir arbeiten an der Seite",
+  "È chiuso per manutenzione. Iscrizioni, liste e risultati già salvati restano al loro posto: non devi rifare niente.": "Sie ist wegen Wartung geschlossen. Bereits gespeicherte Anmeldungen, Decklisten und Ergebnisse bleiben erhalten: Du musst nichts noch einmal machen.",
+  "Riprova fra qualche minuto: si apre la pagina che volevi.": "Versuche es in ein paar Minuten erneut: Dann öffnet sich die gewünschte Seite.",
+  "Il sito è in manutenzione: riprova fra poco.": "Die Seite wird gerade gewartet: Versuche es in Kürze erneut."
 }

@@ -60,6 +60,7 @@ export function pages() {
     ['regia a parte', 'org', `/control.html?t=${id('running')}`],
     ['regia di un torneo chiuso', 'org', `/control.html?t=${id('closed')}`],
     ['404', null, '/404.html'],
+    ['manutenzione', null, '/maintenance.html'],
     ['iPhone', null, '/iphone.html'],
     ['tester', null, '/tester.html'],
     ['privacy', null, '/privacy.html'],
@@ -78,6 +79,6 @@ export const NAMES = [
   'le mie iscrizioni, vuota', 'le mie liste', 'una lista', 'storico', 'segnalazioni', 'account', 'grazie', 'pagamento di prova', 'back-office',
   'back-office, negozio nuovo', 'back-office, un giocatore', 'back-office, admin', 'back-office, manifestazioni', 'back-office, circuiti',
   'back-office, community', 'back-office, negozio', 'back-office, torneo', 'back-office, regia', 'regia a parte', 'regia di un torneo chiuso',
-  '404', 'iPhone', 'tester', 'privacy', 'termini', 'cookie', 'elimina account',
+  '404', 'manutenzione', 'iPhone', 'tester', 'privacy', 'termini', 'cookie', 'elimina account',
 ];
 export const LEGAL = ['privacy', 'termini', 'cookie', 'elimina account'];   // testi legali: solo in italiano

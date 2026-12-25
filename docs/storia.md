@@ -703,3 +703,18 @@ diceva «Nessuna lista salvata» a chi ne aveva. Da qui la riga in `AGENTS.md`.
   insieme il loro server non si accendeva in tempo. Si guarda quanti test sono girati.
 - **La prova della testata cadeva a caso**: misurava prima del primo disegno, quando `early.js` non aveva ancora
   misurato. Ora aspetta un `requestAnimationFrame`. Il sito era giusto.
+
+## Il sito chiuso per lavori (25/12/2026)
+
+`MAINTENANCE=true` su Render: `closed_for_maintenance` (`main.py`) risponde 503 a pagine e API, `maintenance.html`
+è la pagina. Quello che deve restare raggiungibile sta in `OPEN_IN_MAINTENANCE`. La procedura è in
+`docs/comandi.md`, sezione 3.
+
+- **Non la modalità di Render come strada normale**: chiude anche i webhook e `/health`, e vuole la pagina
+  ospitata su un altro servizio. Resta per quando sono giù server o database: lì la variabile non arriva,
+  perché il riavvio aspetta il database (`prepara_database.py`).
+- **Non un interruttore nel back-office**: vorrebbe una tabella, una schermata e il database acceso.
+- **Nessun ingresso per l'admin**: la sessione sta nel browser e non viaggia con l'apertura di una pagina.
+- **I giri automatici sulle iscrizioni stanno fermi**: a sito chiuso si perderebbe il posto senza poter pagare.
+- La pagina non carica `site.js`: chiede dati all'API, che è chiusa. La campanella che `early.js` disegna a chi
+  è entrato lì non risponderebbe, e `app.css` la nasconde.

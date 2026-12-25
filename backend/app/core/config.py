@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     # Spento in produzione finché i pagamenti online non sono passati dal legale;
     # lo staging li tiene accesi per provarli.
     online_payments_enabled: bool = True
+    # Il sito chiuso per lavori: pagine e API rispondono 503 (main.py, `closed_for_maintenance`).
+    # Si accende dal cruscotto di Render: docs/comandi.md, "Chiudere il sito per lavori".
+    maintenance: bool = False
     # Quota della piattaforma sui pagamenti con carta che vanno a un negozio con
     # Stripe collegato (0 = tutto al negozio, meno le commissioni di Stripe).
     platform_fee_percent: float = 0.0
