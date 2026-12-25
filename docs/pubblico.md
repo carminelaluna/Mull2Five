@@ -30,6 +30,9 @@ I colori sono quelli del marchio; cambia come si usano. Tre regole:
 - **Una cosa in vista per schermata**, con un'azione principale sola. Se tutto è acceso, niente lo è.
 - **Parole**: il titolo dice cosa si fa lì, e non andrebbe bene per un altro sito. Niente frasi da
   pubblicità, e mai numeri, voti o testimonianze che non sono veri. Una differenza dice rispetto a cosa.
+- **Messaggi** (da [Design](https://github.com/anthropics/knowledge-work-plugins/tree/main/design), Anthropic,
+  Apache-2.0): un errore dice cosa è successo e come si rimedia; un elenco vuoto dice da dove si comincia;
+  una conferma dice cosa si perde, e il pulsante ha il nome dell'azione, non «OK».
 - **Numeri**: un formato solo nella stessa schermata, incolonnati (`tabular-nums`).
 - **Movimento**: niente che si ripete da solo, se non dice che qualcosa è in corso.
 - **Una schermata già buona non si ridisegna**: si corregge quello che si è trovato, il resto si propone.

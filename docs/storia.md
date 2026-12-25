@@ -679,3 +679,16 @@ aggiunge script che girano a ogni sessione e un registro dei consumi, e le regol
   subagenti, consumano dallo stesso limite e si usano solo se li chiede l'utente.
 - **Agent Reach**: due regole per leggere dal web. Il programma non è installato: legge i social con gli
   accessi di chi lo usa, da un browser suo, e al progetto non serve.
+
+## Quattordici plugin letti, e cosa ne è rimasto (25/12/2026)
+
+Qui sono entrate solo le regole che mancavano; l'agente universale, che lavora su qualunque progetto, le ha tutte.
+
+- **Superpowers, Code Review, Security Guidance**: «Un difetto comincia dalla causa», in `AGENTS.md`. Fuori
+  l'obbligo di scrivere sempre prima il test e i revisori in fila, che sono subagenti. Security Guidance non è
+  installato: a fine turno manda le modifiche a un altro modello, e consuma dallo stesso limite.
+- **Design**: la riga sui messaggi, in `docs/pubblico.md`. L'accessibilità c'era già, e più precisa.
+- **Già coperti**: Feature Dev dal piano, Code Simplifier dal codice minimo, Frontend Design dalla grafica
+  scelta, CLAUDE.md Management dalla regola delle 200 righe, Playwright da `frontend/e2e/`, GitHub da `gh`.
+- **Non servono qui**: Context7 è un servizio esterno (basta la documentazione ufficiale), vidIQ è per
+  YouTube, Marketing e Finance non riguardano il codice.

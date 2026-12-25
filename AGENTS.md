@@ -25,6 +25,20 @@ usa, poi ci si ferma al **primo gradino che risolve tutto**.
 **Non si taglia mai**: controlli su quello che arriva da fuori, errori che evitano di perdere dati,
 sicurezza, accessibilità, traduzioni, e tutto quello che è stato chiesto.
 
+## Un difetto comincia dalla causa
+
+Da [Superpowers](https://github.com/obra/superpowers) (MIT, © 2025 Jesse Vincent) e dai plugin Code Review e
+Security Guidance di [Anthropic](https://github.com/anthropics/claude-plugins-official) (Apache-2.0).
+
+- Prima si riproduce, poi si fa un'ipotesi sola e la si prova con la modifica più piccola. Dopo tre
+  correzioni a vuoto ci si ferma: è sbagliata l'idea, e se ne parla con l'utente.
+- Il test di una correzione si vede **fallire** senza di lei. «Corretto» vuol dire che il difetto di partenza
+  è stato riprovato; «dovrebbe» vuol dire che manca la prova.
+- Un sospetto, trovato da soli o in una revisione, si verifica nel codice prima di scriverlo o di correggerlo.
+- Una rotta che legge o scrive per `id` controlla **di chi è** quella riga. Testo di un utente in `innerHTML`
+  passa da `esc`; in un flusso di GitHub non entra mai con `${{ … }}` dentro un comando.
+- Una funzione di libreria di cui non si è certi si cerca nella documentazione della versione installata.
+
 ## Un lavoro grande comincia da un piano
 
 Dall'idea di [Elephant-Goldfish](https://github.com/google/elephant-goldfish-model) (Google, Apache-2.0):
