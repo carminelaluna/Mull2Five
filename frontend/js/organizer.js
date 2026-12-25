@@ -502,7 +502,7 @@ async function tournamentAction(act, id) {
   try {
     if (act === 'start' || act === 'start-hand') {
       const byHand = act === 'start-hand';
-      if (!await confirmStart(apiFetch, id)) return;
+      if (!await confirmStart(apiFetch, id, _tournaments.find((t) => t.id === +id)?.starts_on)) return;
       await apiFetch(`/tournaments/${id}/start${byHand ? '?by_hand=true' : ''}`, { method: 'POST' });
       toast(byHand
         ? tr('Torneo avviato: ora scrivi gli abbinamenti del primo turno.')

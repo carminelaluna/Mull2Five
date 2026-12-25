@@ -41,7 +41,8 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
   Quando tocca al tabellone il primo dice cosa genera ("Genera semifinali",
   "Genera finale"); con la finale in corso resta solo **Chiudi torneo**. L'app
   fa lo stesso dalla 2.1.0.
-- **Avvia torneo** dice chi resterebbe fuori e perché, e chiede conferma. Pagamento,
+- **Avvia torneo** dice chi resterebbe fuori e perché, e chiede conferma. La chiede sempre
+  prima del giorno in calendario: gli iscritti ricevono subito l'avviso. Pagamento,
   check-in e lista contano per entrare: chi ha già avuto un tavolo resta negli
   abbinamenti anche se poi la sua lista non è più valida o se chiede un rimborso
   (dal 22/12/2026). Dai tavoli si esce solo con il ritiro.

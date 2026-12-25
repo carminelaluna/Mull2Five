@@ -232,7 +232,11 @@ test('un torneo si avvia da dentro, dalla scheda Giocatori, e si apre la Regia',
   await page.reload();
   await page.click(`[data-open="${id}"] .bo-event-name`);
   await expect(page.locator('#boCrumb')).toContainText(name);
+  // Il torneo è domani: prima di partire lo si chiede.
+  let asked = '';
+  page.once('dialog', (dialog) => { asked = dialog.message(); dialog.accept(); });
   await page.click('#boCrumb [data-act="start"]');
+  await expect.poll(() => asked).toContain('in calendario per domani');
 
   await expect(page.locator('#boCrumb')).toContainText('In corso', { timeout: 15_000 });
   await expect(page.locator('.bo-tab.active')).toContainText('Regia');

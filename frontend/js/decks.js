@@ -16,6 +16,7 @@ import { bindDeckName, deckNamePicker, fillDeckNames, focusDeckName } from './de
 import { esc } from './escape.js';
 import { loadGames } from './games.js';
 import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { toast, updateAuthNav } from './catalog.js';
 import { renderProfileTabs } from './profile-tabs.js';
 import { withRenamed } from './saved-decks.js';
@@ -554,7 +555,22 @@ function download() {
 }
 
 /* ── Init ────────────────────────────────────────────── */
-async function init() {
+async function load() {
+  // Finché l'elenco non arriva, una lista nuova lo farebbe sembrare vuoto.
+  $('#newDeck').disabled = true;
+  games = await loadGames();
+  try {
+    decks = await apiFetch('/decks');
+  } catch (err) { showFailure($('#decksList'), err, load); return; }
+  $('#newDeck').disabled = false;
+  const wanted = +new URLSearchParams(location.search).get('deck');
+  const start = decks.find((deck) => deck.id === wanted) || decks[0];
+  current = start ? fromSaved(start) : blankDeck();
+  renderList();
+  renderEditor();
+}
+
+function init() {
   updateAuthNav();
   renderProfileTabs(session.pid, 'decks');
   const who = actingAs();
@@ -571,18 +587,7 @@ async function init() {
     e.preventDefault();
     e.returnValue = '';
   });
-  games = await loadGames();
-  try {
-    decks = await apiFetch('/decks');
-  } catch (err) {
-    toast(err.message);
-    decks = [];
-  }
-  const wanted = +new URLSearchParams(location.search).get('deck');
-  const start = decks.find((deck) => deck.id === wanted) || decks[0];
-  current = start ? fromSaved(start) : blankDeck();
-  renderList();
-  renderEditor();
+  load();
 }
 
 init();

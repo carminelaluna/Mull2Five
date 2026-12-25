@@ -191,8 +191,8 @@ async function renderReport(onScreen) {
       <div class="panel" style="text-align:center"><small class="muted">Presenze totali</small><div style="font-size:1.5rem;font-weight:bold">${totPlayers}</div></div>
       <div class="panel" style="text-align:center"><small class="muted">Tornei</small><div style="font-size:1.5rem;font-weight:bold">${reports.length}</div></div>
     </div>
-    <div class="panel"><h3 style="display:flex;justify-content:space-between;align-items:center">Report incassi
-      <button class="secondary" id="repCsv" type="button">${esc(tr('Scarica CSV'))}</button></h3>
+    <div class="panel"><div class="bo-head"><h3>Report incassi</h3>
+      <button class="secondary" id="repCsv" type="button">${esc(tr('Scarica CSV'))}</button></div>
       <table class="bo slim"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Iscritti'))}</th><th>${esc(tr('Paganti'))}</th><th>${esc(tr('Incasso'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div id="metaBox"></div>`;
   $('#repCsv').addEventListener('click', () => downloadReportCsv(reports));

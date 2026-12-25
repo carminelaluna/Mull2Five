@@ -48,6 +48,15 @@ describe('la Regia', () => {
     await vi.waitFor(() => expect(offline().style.display).toBe('none'));
   });
 
+  it('aperta senza rete non dice che il torneo non è iniziato', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    const host = document.createElement('div');
+    document.body.append(host);
+    view = mountConsole(host, '24');
+    await vi.waitFor(() => expect(host.querySelector('[data-el="offline"]').style.display).toBe('block'));
+    expect(host.querySelector('[data-el="roundLabel"]').textContent).toBe('');
+  });
+
   it('cambiata scheda subito dopo un risultato, non si disegna più', async () => {
     const { host } = await regia();
     host.querySelector('[data-score="2-0"]').click();

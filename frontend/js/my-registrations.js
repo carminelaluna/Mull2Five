@@ -5,6 +5,7 @@ import { bindDeckName, deckNamePicker, deckNameValue, fillDeckNames, focusDeckNa
 import { esc } from './escape.js';
 import { gameInfo, gameLabel, scoresFor } from './games.js';
 import { getLang, t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { capital, whenText } from './when.js';
 import { feeNow, fmtMoney, toast, updateAuthNav } from './catalog.js';
 import { apiFetch } from './my-common.js';
@@ -112,9 +113,7 @@ async function loadRegistrations() {
     startRoundWatcher(myRegs.filter(({ tournament: t }) => t.status === 'running')
                             .map(({ tournament: t }) => t.id));
 
-  } catch (err) {
-    container.innerHTML = `<p class="empty">${esc(tr('Errore: {msg}', { msg: err.message }))}</p>`;
-  }
+  } catch (err) { showFailure(container, err, loadRegistrations); }
 }
 
 async function buildCard(t, reg) {
@@ -471,8 +470,12 @@ async function fillSavedDecks() {
   select.innerHTML = `<option value="">${esc(tr('Caricamento…'))}</option>`;
   try {
     _savedDecks = await apiFetch('/decks');
-  } catch {
+  } catch (err) {
+    // Resta il modulo: si può incollare la lista, e riaprendo la finestra si riprova.
     _savedDecks = [];
+    select.innerHTML = `<option value="">${esc(tr('Non si è caricato: {errore}', { errore: err.message }))}</option>`;
+    select.disabled = true;
+    return;
   }
   const ordered = decksFor(_savedDecks, { format: _activeTournament.format });
   select.innerHTML = ordered.length
@@ -487,15 +490,13 @@ async function showMyDeck(tournamentId, tournamentName, fmt = '') {
   document.querySelector('#deckViewTitle').textContent =
     `${tournamentName || 'La mia lista'}${fmt ? ' — ' + fmt : ''}`;
   body.innerHTML = '<p class="empty">Caricamento lista…</p>';
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
   try {
     const deck = await apiFetch(`/tournaments/${tournamentId}/decklist?format=${encodeURIComponent(fmt)}`);
     await renderDeck(body, deck?.raw_text || '', { meta: {
       title: deck?.archetype || tr('La mia lista'), details: [tournamentName, fmt],
     } });
-  } catch (err) {
-    body.innerHTML = `<p class="empty">${esc(err.message)}</p>`;
-  }
+  } catch (err) { showFailure(body, err, () => showMyDeck(tournamentId, tournamentName, fmt)); }
 }
 
 async function submitDeck() {

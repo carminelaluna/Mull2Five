@@ -3,6 +3,7 @@
  */
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { apiFetch } from './my-common.js';
 import { tournamentRef } from './tournament-link.js';
 import { dayText } from './when.js';
@@ -39,9 +40,7 @@ export async function loadHistory(showDeck) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
       });
     });
-  } catch (err) {
-    box.innerHTML = `<p class="empty">${esc(tr('Impossibile caricare lo storico: {msg}', { msg: err.message }))}</p>`;
-  }
+  } catch (err) { showFailure(box, err, () => loadHistory(showDeck)); }
 }
 
 function matchRow(round, pairing, myRegId) {
@@ -73,7 +72,8 @@ async function showTournamentDetail(tid) {
   document.querySelector('#historyTitle').textContent = row?.tournament_name || 'Torneo';
   document.querySelector('#historyFull').href = `event.html?id=${row ? tournamentRef(row) : tid}`;
   body.innerHTML = '<p class="empty">Caricamento…</p>';
-  document.querySelector('#historyDialog').showModal();
+  const dialog = document.querySelector('#historyDialog');
+  if (!dialog.open) dialog.showModal();
 
   const stats = `<div class="profile-stats" style="margin-bottom:18px">
     <div class="profile-stat"><strong>${row?.placement ? row.placement + '°' : '—'}</strong><span>piazzamento</span></div>
@@ -90,7 +90,8 @@ async function showTournamentDetail(tid) {
       apiFetch(`/tournaments/${tid}/my-registration`),
     ]);
   } catch (err) {
-    body.innerHTML = stats + `<p class="empty">${esc(tr('Impossibile caricare i turni: {msg}', { msg: err.message }))}</p>`;
+    body.innerHTML = `${stats}<div></div>`;
+    showFailure(body.lastElementChild, err, () => showTournamentDetail(tid));
     return;
   }
 

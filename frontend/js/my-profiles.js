@@ -5,6 +5,7 @@ import { actingAs, actingBanner, bindActingBanner, setActing } from './acting.js
 import { toast } from './catalog.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { showFailure } from './load-failed.js';
 import { apiFetch } from './my-common.js';
 
 /* ── Profili dei minori ──────────────────────────────────
@@ -30,10 +31,7 @@ export async function loadProfiles() {
       apiFetch('/auth/me/profiles'),
       fetch('/api/auth/rules').then((r) => r.json()).then((r) => r.min_account_age).catch(() => 14),
     ]);
-  } catch (err) {
-    box.innerHTML = `<p class="empty">${esc(err.message)}</p>`;
-    return;
-  }
+  } catch (err) { showFailure(box, err, loadProfiles); return; }
   box.innerHTML = `
     <p class="muted-text" style="margin-top:0">${esc(tr('Sotto i {anni} anni non si apre un account da soli: aggiungi qui i tuoi figli. Li iscrivi e paghi tu, e al tavolo giocano con il loro nome.', { anni: minAge }))}</p>
     ${profiles.map((p) => `

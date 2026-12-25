@@ -331,7 +331,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
 
   async function startTournament(byHand) {
     try {
-      if (!await confirmStart(apiFetch, tid)) return;
+      if (!await confirmStart(apiFetch, tid, tournament?.starts_on)) return;
       await apiFetch(`/tournaments/${tid}/start${byHand ? '?by_hand=true' : ''}`, { method: 'POST' });
       toast(byHand
         ? tr('Torneo avviato: ora scrivi gli abbinamenti del primo turno.')
@@ -641,7 +641,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     // Di un torneo chiuso il conto non serve: non si gioca più niente.
     const counting = total > 0 && !isClosed();
     let label = counting ? matchesLeftText(left, total) : '';
-    if (!round) {
+    // Senza nemmeno un caricamento riuscito non si sa: lo dice già "Connessione persa".
+    if (!round && lastGood) {
       label = tournament?.status === 'running'
         ? tr('Nessun turno: generalo, o scrivi a mano gli abbinamenti.')
         : tr('Il torneo non è ancora iniziato.');
