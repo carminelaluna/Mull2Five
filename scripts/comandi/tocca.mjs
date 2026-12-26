@@ -5,8 +5,7 @@ import { basename, join } from 'node:path';
 
 const git = (...args) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { encoding: 'utf8' }).split('\n').filter(Boolean);
 const since = process.argv[2];
-const changed = [...new Set([...git('diff', '--name-only', since), ...git('ls-files', '--others', '--exclude-standard')])]
-  .filter((file) => !file.startsWith('mockup di esempio/'));
+const changed = [...new Set([...git('diff', '--name-only', since), ...git('ls-files', '--others', '--exclude-standard')])];
 
 // Da ogni file del sito a quelli che carica: import, script e fogli di stile.
 const uses = {};

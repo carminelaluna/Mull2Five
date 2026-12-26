@@ -18,9 +18,9 @@ function Invoke-Git {
     $out
 }
 
-# I file che git non conosce ancora, senza la cartella dei mockup che resta sempre fuori.
+# I file che git non conosce ancora.
 function Get-NewFiles([string[]]$Where = '.') {
-    Invoke-Git ls-files --others --exclude-standard '--' @Where | Where-Object { $_ -notlike 'mockup di esempio/*' }
+    Invoke-Git ls-files --others --exclude-standard '--' @Where
 }
 
 function Confirm-Yes([string]$Question, [bool]$Already) {

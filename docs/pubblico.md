@@ -115,7 +115,7 @@ a tempo fermo mostra il turno, in grande.
   - il **nome del giocatore** porta al suo profilo pubblico (`player.html`), se
     ha un account: un ospite iscritto al banco non ne ha (`player_public_id`
     nullo). Lo stesso pulsante c'è nella finestra della lista.
-  - gli archetipi sono un **mosaico** (dal mockup 07 di `ESEMPI/`): una tessera
+  - gli archetipi sono un **mosaico**: una tessera
     per ciascuno dei dieci più giocati, più grande quanto più si gioca
     (`mosaicLayout` in `js/mosaic.js`, griglia di 12 colonne, due
     dove il riquadro è stretto: telefono, o filtri a lato su uno schermo medio). Ogni tessera dice la quota, liste, Top 8 e vittorie, e una
