@@ -101,6 +101,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   `SafeWriter` o `csvCell`.
 - Senza Redis le cache sono spente, tranne `public-display` (`in_process=True`): chi cambia
   quello che mostra chiama `cache_invalidate(f"public-display:{id}")`.
+- Una rotta usa il database solo da `get_db`: `MAX_REQUESTS` alla volta, sempre meno dei 40 lavoratori, o si blocca.
 
 **Tornei**
 - **Il prezzo lo decide un posto solo**, `services/payments.py`: la quota per la vetrina,
@@ -170,8 +171,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.7** (`versionCode` 12), nel test chiuso di Google Play. Test: 1270 backend
-(5 solo su PostgreSQL), 286 frontend, 53 dell'app, 22 end-to-end.
+chiusa. L'app è alla **2.2.7** (`versionCode` 12), nel test chiuso di Google Play. Test: 1286 backend
+(5 solo su PostgreSQL), 289 frontend, 53 dell'app, 22 end-to-end.
 
 ## Cosa resta — in ordine
 

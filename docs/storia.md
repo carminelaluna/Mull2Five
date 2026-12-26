@@ -718,3 +718,21 @@ diceva «Nessuna lista salvata» a chi ne aveva. Da qui la riga in `AGENTS.md`.
 - **I giri automatici sulle iscrizioni stanno fermi**: a sito chiuso si perderebbe il posto senza poter pagare.
 - La pagina non carica `site.js`: chiede dati all'API, che è chiusa. La campanella che `early.js` disegna a chi
   è entrato lì non risponderebbe, e `app.css` la nasconde.
+
+## Il blocco con tante persone insieme (26/12/2026)
+
+La prova di carico (`.\m2f carico`) ha visto il sito fermarsi a 300 telefoni con la CPU a riposo. Ogni passo di
+una richiesta `def` gira in uno dei 40 lavoratori di anyio. Una richiesta prendeva la connessione per riconoscere
+chi la fa, la teneva e tornava in fila per un lavoratore; ma i 40 erano tutti fermi ad aspettare una delle 10
+connessioni. Nessuno si muoveva fino all'errore dopo 30 secondi, e poi ricominciava.
+
+- `get_db` passa da `_turn`, con `max_concurrency` di FastAPI: chi aspetta il turno non occupa un lavoratore. Sta lì
+  e non in un middleware, perché FastAPI legge il corpo prima: chi spedisce piano non occupa un posto.
+- **30 e non 10**: basta stare sotto i 40 lavoratori. Con 10 posti dieci pagamenti lenti fermerebbero tutti, e sotto
+  carico 30 e 10 rendono uguale.
+- Dopo 15 secondi in fila, 503. Senza, a fine assalto il sito lavorava ancora un minuto e mezzo per telefoni che
+  avevano già rinunciato. `request.is_disconnected()` è stato provato e tolto: dal vivo non cambiava niente
+  (dal codice di Starlette sembra che i middleware `http` nascondano la disconnessione: non misurato), e su un `POST` può mangiare
+  il corpo che la notifica di Stripe legge dopo.
+- **La capienza non cambia**, resta la CPU: con 0,5 CPU circa 100 persone. A 200 si passa da 0 a 15-17 risposte al secondo.
+- `tests/test_many_people.py`: 300 richieste insieme su 10 connessioni. Senza il limite, 270 errori.

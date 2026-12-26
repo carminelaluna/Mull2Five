@@ -169,6 +169,16 @@ sulla stessa rete è un indirizzo solo. I limiti (`backend/app/core/limiter.py`)
 Al più dura dieci minuti, e chi è già entrato continua a usare il sito. Chi ha
 fretta passa dai dati del telefono, oppure **Restart** del servizio.
 
+### A tutti esce "In questo momento il sito è pieno" (503)
+
+Arrivano più richieste di quante il sito riesca a servirne: chi aspetta da più di 15 secondi riceve
+questa risposta, così il sito continua a lavorare per gli altri. Non serve riavviare: quando la gente
+cala passa da solo.
+
+- Se succede durante un evento grande, serve più potenza: su Render, il piano del servizio.
+- Se succede con poche persone, qualcosa è lento: guarda la CPU nelle *Metrics* di Render, poi il database, qui sotto.
+- Quante persone regge lo dice `.\m2f carico`, su una copia in questo computer.
+
 ### Il database non risponde
 1. Supabase → progetto di produzione: c'è scritto *Paused*? → **Resume project**
    (circa sei minuti), poi su Render **Deploy latest commit**. In produzione non

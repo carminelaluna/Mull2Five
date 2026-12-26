@@ -12,9 +12,11 @@ l'allineamento ad Alembic allo startup, la RLS di Supabase (non è una
 migrazione: vale anche per le tabelle che arriveranno) e i due seed.
 """
 import os
-from collections.abc import Generator
+import time
+from collections.abc import AsyncGenerator, Generator
 from datetime import UTC, datetime
 
+from fastapi import Depends, HTTPException
 from sqlalchemy import DateTime, TypeDecorator, create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -123,7 +125,26 @@ class Base(DeclarativeBase):
     pass
 
 
-def get_db() -> Generator[Session, None, None]:
+# Quante richieste usano il database insieme; le altre aspettano senza occupare un
+# lavoratore. Meno dei 40 lavoratori di anyio: se restano tutti ad aspettare una
+# connessione, chi ce l'ha non trova un lavoratore per finire, e il sito si ferma.
+MAX_REQUESTS = 30
+MAX_WAIT_SECONDS = 15
+
+
+async def _arrival() -> float:
+    return time.monotonic()
+
+
+async def _turn(arrived: float = Depends(_arrival)) -> AsyncGenerator[None, None]:
+    # Dopo un assalto il sito non lavora per chi ha già rinunciato. Provato
+    # `is_disconnected`: dal vivo non se ne accorge (docs/storia.md).
+    if time.monotonic() - arrived > MAX_WAIT_SECONDS:
+        raise HTTPException(503, "In questo momento il sito è pieno: riprova fra poco.")
+    yield
+
+
+def get_db(turn: None = Depends(_turn, max_concurrency=MAX_REQUESTS)) -> Generator[Session, None, None]:
     db = SessionLocal()
     try:
         yield db

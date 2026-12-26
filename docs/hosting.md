@@ -44,7 +44,8 @@ millisecondi in più. Dati dei giocatori in UE, come vuole il GDPR.
 - `backend/app/main.py`: con `FRONTEND_DIST` (impostata nell'immagine) le pagine
   sono servite su `/`, dopo `/api`, `/health` e `/docs`. In sviluppo non cambia niente.
 - `backend/app/db.py`: pool da `DB_POOL_SIZE` / `DB_MAX_OVERFLOW`; RLS attiva su
-  tutte le tabelle quando il database è PostgreSQL.
+  tutte le tabelle quando il database è PostgreSQL. Al database entrano 30 richieste alla
+  volta (`MAX_REQUESTS`); chi aspetta più di 15 secondi riceve un 503, «il sito è pieno».
 - `.github/workflows/backup.yml`: backup cifrato ogni notte e a richiesta.
 - Tolti i file dell'EC2 (`scripts/deploy.sh`, `deploy/systemd`, `deploy/nginx`, i
   timer di backup) e i riferimenti in README e `.env.example`.
