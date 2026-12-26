@@ -107,11 +107,12 @@ while ($true) {
         0 { return }
         1 { $words = 'stato' }
         2 {
-            switch (Read-Choice 'Quali controlli?' 'Tutti, prima di pubblicare (circa 7 minuti)', 'Veloci, senza PostgreSQL e senza browser (circa 2 minuti)', 'Solo un file di test', 'Il collaudo di tutto, con il report (circa 25 minuti)') {
+            switch (Read-Choice 'Quali controlli?' 'Tutti, prima di pubblicare (circa 7 minuti)', 'Veloci, senza PostgreSQL e senza browser (circa 2 minuti)', 'Solo un file di test', 'Il collaudo di tutto, con il report (circa 25 minuti)', 'Quante persone insieme regge il sito, su una copia (circa 12 minuti)') {
                 1 { $words = 'test' }
                 2 { $words = 'test', '-Veloce' }
                 3 { $file = "$(Read-Host '  Quale file (per esempio tests/test_payments.py)')".Trim().Trim('"'); if ($file) { $words = 'test', $file } }
                 4 { $words = 'collaudo' }
+                5 { $words = 'carico' }
             }
         }
         3 { $save = Read-Commit; if ($save) { $words = @('commit') + $save } }

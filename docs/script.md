@@ -50,6 +50,7 @@ Se non c'è niente da guardare a mano, 3 e 4 insieme: `.\m2f pubblica tutto "Cos
 | `.\m2f test` | ruff, ESLint, test del server su SQLite e PostgreSQL, migrazioni, test del sito, build, prove nel browser | circa 7 min |
 | `.\m2f test -Veloce` | Lo stesso senza PostgreSQL e senza prove nel browser: per i passi intermedi | circa 2 min |
 | `.\m2f collaudo` | Ogni prova che c'è, anche quelle lunghe, e un report in `reports/`. Con `-Veloce`, `-App`, `-Online`: `docs/collaudo.md` | circa 25 min |
+| `.\m2f carico` | Quante persone insieme regge il sito: una copia con la CPU di Render, in container senza internet, e da 100 a 10.000 telefoni finti. Con `-Giocatori`, `-Cpu`, `-Processi`, `-Wifi`. Col portatile in carica | circa 12 min |
 | `.\m2f test <file>` | Solo quei test, del server o del sito (`frontend/tests/x.test.js`) | secondi |
 | `.\m2f tocca` | Per ogni file cambiato, le pagine e i file che lo usano: la base dello schemino | secondi |
 | `.\m2f commit "…"` | Un commit su `develop`, senza pubblicare | secondi |
