@@ -86,7 +86,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   `hide_parameters`. Il `fileConfig` di Alembic gira solo da riga di comando.
 - L'indirizzo di chi visita si chiede solo a `visitor_ip`. Il Wi-Fi di un negozio è un
   indirizzo solo: chi è entrato si conta con `account_or_ip`, accesso e registrazione mai per
-  account, con le costanti di `core/limiter.py`.
+  account, con le costanti di `core/limiter.py`. Il limite generale è `within_general_limit`, su tutta l'app.
 - Chi chiama Stripe, PayPal o Scryfall è `def`, mai `async def`, e prima fa `db.commit()`. I
   pagamenti passano da `stripe_call` e `paypal_client`; "pagato" online lo scrive solo
   `_mark_paid`. Gli oggetti di Stripe non sono dizionari: `_field`, mai `.get`.
@@ -171,7 +171,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.7** (`versionCode` 12), nel test chiuso di Google Play. Test: 1286 backend
+chiusa. L'app è alla **2.2.7** (`versionCode` 12), nel test chiuso di Google Play. Test: 1289 backend
 (5 solo su PostgreSQL), 289 frontend, 53 dell'app, 22 end-to-end.
 
 ## Cosa resta — in ordine

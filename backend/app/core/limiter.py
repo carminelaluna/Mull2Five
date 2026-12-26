@@ -15,6 +15,7 @@ from backend.app.core.visitor import visitor_ip
 ACCESS_LIMIT = "60/minute;100/10 minutes"     # accesso, Google
 SIGNUP_LIMIT = "30/minute;60/10 minutes"      # account nuovi
 EMAIL_LINK_LIMIT = "10/minute;30/10 minutes"  # link spediti per email
+GENERAL_LIMIT = "600/minute"                  # tutto il resto (`within_general_limit`, security.py)
 
 # Quante persone nuove un organizzatore invita per email iscrivendole al banco.
 INVITES_PER_HOUR = 60
@@ -24,13 +25,7 @@ CONFIRMATIONS_PER_DAY = 5
 
 # Nei test le richieste partono tutte dallo stesso "indirizzo" e in pochi secondi:
 # con il limite acceso una suite lunga si spegne da sola a metà.
-limiter = Limiter(
-    key_func=visitor_ip,
-    # Vale per ogni indirizzo del sito: cento telefoni in sala chiedono tutti gli
-    # abbinamenti dello stesso torneo, due volte al minuto.
-    default_limits=["600/minute"],
-    enabled=get_settings().app_env != "test",
-)
+limiter = Limiter(key_func=visitor_ip, enabled=get_settings().app_env != "test")
 
 
 def allow(limit: str, *key: str) -> bool:

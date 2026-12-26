@@ -6,14 +6,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError
 from starlette.middleware.gzip import GZipMiddleware
@@ -58,6 +57,7 @@ from backend.app.routers import (
     tournament_teams,
     tournaments,
 )
+from backend.app.security import within_general_limit
 from backend.app.services import site_watch
 from backend.app.services.email import finish_sending
 
@@ -262,11 +262,10 @@ async def lifespan(app: FastAPI):
         await asyncio.to_thread(finish_sending)
 
 
-app = FastAPI(title=settings.app_name, lifespan=lifespan)
+app = FastAPI(title=settings.app_name, lifespan=lifespan, dependencies=[Depends(within_general_limit)])
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-app.add_middleware(SlowAPIMiddleware)
 app.add_middleware(BodyLimitMiddleware)
 
 

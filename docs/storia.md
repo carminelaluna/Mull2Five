@@ -736,3 +736,15 @@ connessioni. Nessuno si muoveva fino all'errore dopo 30 secondi, e poi ricominci
   il corpo che la notifica di Stripe legge dopo.
 - **La capienza non cambia**, resta la CPU: con 0,5 CPU circa 100 persone. A 200 si passa da 0 a 15-17 risposte al secondo.
 - `tests/test_many_people.py`: 300 richieste insieme su 10 connessioni. Senza il limite, 270 errori.
+
+## Il limite generale era spento (26/12/2026)
+
+Uscito dalla prova di carico: 700 richieste su 700 accettate, con 600 al minuto scritto nel codice. `slowapi` 0.1.10
+cerca la rotta nell'elenco dell'app, ma FastAPI 0.168 tiene ogni router incluso in un involucro (`_IncludedRouter`);
+non trovandola, lasciava passare tutto. I limiti col decoratore funzionavano, e nessun test guardava quello generale.
+
+- Ora è `within_general_limit` (`security.py`), una dipendenza di tutta l'app: gira dopo la scelta della rotta e non
+  dipende da come FastAPI le tiene. `SlowAPIMiddleware` e `default_limits` sono tolti; i decoratori restano.
+- **Per account in tutto, per rete e per modello di rotta**: solo per rete avrebbe fermato una sala da 300 telefoni. Il
+  modello (`/tournaments/{id}`) e non l'indirizzo, sennò chi prova tutti i numeri avrebbe un conto nuovo ogni volta.
+- Chi usa tante reti insieme passa lo stesso: lì serve Cloudflare, non questo.

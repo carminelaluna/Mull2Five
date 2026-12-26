@@ -10,6 +10,7 @@ import time
 import pytest
 from starlette.requests import Request
 
+from backend.app import security
 from backend.app.core.config import get_settings
 from backend.app.core.limiter import limiter
 from backend.app.core.visitor import visitor_ip
@@ -142,3 +143,29 @@ def test_a_full_room_reads_the_same_page(client, on_render, limits_on):
     """Cento telefoni che chiedono gli abbinamenti due volte al minuto, e poi ricaricano."""
     for _ in range(300):
         assert client.get("/api/games", headers=SHOP).status_code != 429
+
+
+# ── Il limite generale: vale per ogni indirizzo dell'API ─────────────────────
+
+def test_one_account_has_one_count_for_the_whole_site(client, on_render, limits_on, monkeypatch):
+    """Cambiare pagina non fa ripartire il conto, e sullo stesso Wi-Fi gli altri continuano."""
+    greedy, neighbour = _new_account(client, 1), _new_account(client, 2)
+    monkeypatch.setattr(security, "GENERAL_LIMIT", "4/minute")
+    pages = ["/api/notifications/unread", "/api/games", "/api/tournaments", "/api/games", "/api/tournaments"]
+    assert [client.get(page, headers=greedy).status_code for page in pages] == [200] * 4 + [429]
+    assert client.get("/api/games", headers=neighbour).status_code == 200
+    assert client.get("/api/games", headers=SHOP).status_code == 200
+
+
+def test_who_is_not_logged_in_is_counted_by_page_and_not_by_tournament(client, on_render, limits_on, monkeypatch):
+    """Una sala guarda pagine diverse; un programma che prova tutti i numeri è una pagina sola."""
+    monkeypatch.setattr(security, "GENERAL_LIMIT", "4/minute")
+    statuses = [client.get(f"/api/tournaments/{number}", headers=SHOP).status_code for number in range(1, 6)]
+    assert statuses == [404] * 4 + [429]
+    assert client.get("/api/games", headers=SHOP).status_code == 200
+
+
+def test_the_general_limit_says_what_to_do(client, on_render, limits_on, monkeypatch):
+    monkeypatch.setattr(security, "GENERAL_LIMIT", "1/minute")
+    client.get("/api/games", headers=SHOP)
+    assert "aspetta un minuto" in client.get("/api/games", headers=SHOP).json()["detail"]

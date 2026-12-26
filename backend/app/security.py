@@ -22,6 +22,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import get_settings
+from backend.app.core.limiter import GENERAL_LIMIT, allow
 from backend.app.core.visitor import visitor_ip
 from backend.app.db import get_db
 from backend.app.models import User, UserRole
@@ -169,6 +170,16 @@ def account_or_ip(request: Request) -> str:
     si avrebbero tanti tentativi (lì vale l'indirizzo, core/limiter.py)."""
     claims = _session_claims(request.headers.get("Authorization", "").removeprefix("Bearer "))
     return f"account:{claims[0]}" if claims else visitor_ip(request)
+
+
+async def within_general_limit(request: Request) -> None:
+    """Il limite di ogni rotta (`dependencies` dell'app, in main.py). Un account ha un
+    conto solo. Chi non è entrato ne ha uno per tipo di pagina: cento telefoni in sala
+    sono un indirizzo, e chiedono tutti gli abbinamenti due volte al minuto."""
+    who = account_or_ip(request)
+    page = () if who.startswith("account:") else (request.scope["route"].path,)
+    if not allow(GENERAL_LIMIT, "general", who, *page):
+        raise HTTPException(429, "Troppe richieste in poco tempo: aspetta un minuto e riprova.")
 
 
 def get_current_user(

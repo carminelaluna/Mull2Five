@@ -164,7 +164,10 @@ sulla stessa rete è un indirizzo solo. I limiti (`backend/app/core/limiter.py`)
 | Entrare, anche con Google | 60 al minuto, 100 in dieci minuti |
 | Account nuovi | 30 al minuto, 60 in dieci minuti |
 | Link "password dimenticata" | 10 al minuto, 30 in dieci minuti |
-| Aprire la stessa pagina o gli stessi abbinamenti | 600 al minuto |
+| Aprire la stessa pagina senza essere entrati | 600 al minuto |
+
+Chi è entrato si conta per account, non per rete: 600 richieste al minuto in tutto. Una scheda della
+Regia ne fa circa 80, un telefono meno di 10.
 
 Al più dura dieci minuti, e chi è già entrato continua a usare il sito. Chi ha
 fretta passa dai dati del telefono, oppure **Restart** del servizio.
