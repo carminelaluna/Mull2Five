@@ -111,6 +111,8 @@ test('la giornata di un torneo: banco, importazione, turni, chiusura', async ({ 
   await expect(board).toHaveCount(4, SLOW);
   await expect(board.first()).toContainText('2/0/0');
   await expect(board.last()).toContainText('0/2/0');
+  // I mazzi giocati si vedono da soli, senza cercare il pulsante «Meta» fra gli incassi.
+  await expect(page.locator('#eventMeta tbody tr')).toHaveCount(2, SLOW);
 
   // Chiuso, i giocatori si guardano e basta.
   await tab(page, 'giocatori');

@@ -292,7 +292,8 @@ a.inbox-item:hover { background: var(--felt-3); }
   .public-header:has(> .public-nav a) .account-menu-list { position: fixed; top: auto; right: auto; bottom: 18px; left: calc(var(--rail) + 8px); }
   .public-header:has(> .public-nav a) .inbox-bell { width: 100%; }
   .public-header:has(> .public-nav a) .inbox-count { top: 11px; right: 12px; }
-  .public-header:has(> .public-nav a) .inbox-panel { top: auto !important; right: auto !important; bottom: 18px; left: calc(var(--rail) + 8px) !important; max-height: min(70vh, 580px) !important; }
+  /* Il pannello sta nel body, non nella testata (js/inbox.js). */
+  body:has(> .public-header > .public-nav a) > .inbox-panel { top: auto !important; right: auto !important; bottom: 18px; left: calc(var(--rail) + 8px) !important; max-height: min(70vh, 580px) !important; }
 }
 
 /* Sul telefono: quattro voci in fondo, sotto il pollice. */

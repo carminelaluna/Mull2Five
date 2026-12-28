@@ -131,9 +131,11 @@ async function renderClassifica(onScreen) {
   }
   const html = `${teamHtml}<div class="panel" style="margin-bottom:16px"><h3>${esc(tr('Classifica'))}</h3>
     <table class="bo slim"><thead><tr><th>#</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Punti'))}</th><th>${esc(tr('V/S/P'))}</th>
-      ${columns.map((c) => `<th>${esc(c.label)}</th>`).join('')}${t.can_manage ? `<th>${esc(tr('Premio'))}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>`;
+      ${columns.map((c) => `<th>${esc(c.label)}</th>`).join('')}${t.can_manage ? `<th>${esc(tr('Premio'))}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+    ${t.can_manage ? '<div id="eventMeta" style="margin-bottom:16px"></div>' : ''}`;
   if (!onScreen()) return;
   $('#panel').insertAdjacentHTML('afterbegin', html);
+  if (t.can_manage) loadMetaStats(t.id, $('#eventMeta'));
   $('#panel').querySelectorAll('[data-prize]').forEach((b) => b.addEventListener('click', () => togglePrize(t, b)));
 }
 
@@ -194,20 +196,23 @@ async function renderReport(onScreen) {
     <div class="panel"><div class="bo-head"><h3>Report incassi</h3>
       <button class="secondary" id="repCsv" type="button">${esc(tr('Scarica CSV'))}</button></div>
       <table class="bo slim"><thead><tr><th>${esc(tr('Torneo'))}</th><th>${esc(tr('Iscritti'))}</th><th>${esc(tr('Paganti'))}</th><th>${esc(tr('Incasso'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div id="metaBox"></div>`;
+    <div id="metaBox" style="margin-top:16px"></div>`;
   $('#repCsv').addEventListener('click', () => downloadReportCsv(reports));
   $('#panel').querySelectorAll('[data-meta]').forEach(btn =>
-    btn.addEventListener('click', () => loadMetaStats(btn.dataset.meta)));
+    btn.addEventListener('click', async () => {
+      const report = reports.find((r) => String(r.tournament_id) === btn.dataset.meta);
+      await loadMetaStats(btn.dataset.meta, $('#metaBox'), ` · ${report.tournament_name}`);
+      $('#metaBox')?.scrollIntoView({ block: 'nearest' });   // sta sotto la tabella, spesso fuori dallo schermo
+    }));
   return true;
 }
 
 /* #41 Statistiche meta: archetipi più giocati + win rate per archetipo. */
-async function loadMetaStats(tid) {
-  const box = $('#metaBox');
+async function loadMetaStats(tid, box, name = '') {
   box.innerHTML = '<div class="panel">Carico statistiche meta…</div>';
   let stats = [];
   try { stats = (await apiFetch(`/tournaments/${tid}/meta-stats`)) || []; }
-  catch (err) { showFailure(box.firstElementChild, err, () => loadMetaStats(tid)); return; }
+  catch (err) { showFailure(box.firstElementChild, err, () => loadMetaStats(tid, box, name)); return; }
   if (!stats.length) { box.innerHTML = '<div class="panel muted">Nessun dato meta per questo torneo.</div>'; return; }
   const rows = stats.map(s => `
     <tr>
@@ -216,8 +221,8 @@ async function loadMetaStats(tid) {
       <td data-label="${esc(tr('V/S/P'))}">${s.wins}/${s.losses}/${s.draws}</td>
       <td data-label="${esc(tr('% vittorie'))}">${fmtPercent(s.win_rate)}</td>
     </tr>`).join('');
-  box.innerHTML = `<div class="panel"><h3>${esc(tr('Statistiche meta'))}</h3>
-    <table class="bo slim"><thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th>${esc(tr('% vittorie'))}</th></tr></thead>
+  box.innerHTML = `<div class="panel"><h3>${esc(tr('Statistiche meta') + name)}</h3>
+    <table class="bo slim"><thead><tr><th>${esc(tr('Archetipo'))}</th><th>${esc(tr('Giocatori'))}</th><th>${esc(tr('V/S/P'))}</th><th style="white-space:nowrap">${esc(tr('% vittorie'))}</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 

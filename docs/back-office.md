@@ -154,7 +154,8 @@ staging punta allo staging.
 - **Impostazioni** — tutto il resto: struttura, turni previsti, timer, scadenza
   liste, visibilità di abbinamenti e classifica, domande all'iscrizione, quota
   e i **codici sconto**.
-- **Risultati** — classifica, premi consegnati, report ufficiale ed esportazioni.
+- **Risultati** — classifica, premi consegnati, mazzi giocati (subito sotto la classifica),
+  report ufficiale ed esportazioni.
 
 **Le domande all'iscrizione** si salvano tutte insieme (`js/organizer-fields.js`).
 Togliere una domanda cancella le risposte già date, e la pagina lo chiede prima. Se

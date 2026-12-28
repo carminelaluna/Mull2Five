@@ -289,6 +289,21 @@ test('la testata è quella definitiva dal primo disegno', async ({ page }) => {
   }
 });
 
+test('la campanella si apre dentro lo schermo, dal telefono al computer', async ({ page }) => {
+  await loginAsOrganizer(page, 'Campanella');
+  await expect(page).toHaveURL(/organizer\.html/);
+  for (const [width, height] of [[390, 800], [870, 800], [1280, 720], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/circuits.html');
+    await page.click('.inbox-bell');
+    // Vuota o piena, la lista è l'ultima cosa che si legge: si deve vedere tutta.
+    await expect(page.locator('.inbox-panel [data-list] > *').first()).toBeInViewport({ ratio: 1 });
+    const box = await page.locator('.inbox-panel').boundingBox();
+    expect(box.y + box.height, `a ${width}x${height}`).toBeLessThanOrEqual(height);
+    expect(box.x + box.width, `a ${width}x${height}`).toBeLessThanOrEqual(width);
+  }
+});
+
 test('accesso: il modulo è già al suo posto, e "Registrati" apre quello giusto', async ({ page }) => {
   await page.route('**/api/auth/rules', (route) => route.fulfill({ json: { min_account_age: 14, google_login: true } }));
   const places = () => page.evaluate(() => ['.auth-tabs', '#googleBox', '#formLogin', '#formRegister'].map((id) => {
