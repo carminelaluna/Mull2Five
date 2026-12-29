@@ -171,7 +171,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.7** (`versionCode` 12), nel test chiuso di Google Play. Test: 1292 backend
+chiusa. L'app è alla **2.2.8** (`versionCode` 13), da caricare: nel test chiuso di Google Play c'è la 2.2.7. Test: 1292 backend
 (5 solo su PostgreSQL), 293 frontend, 53 dell'app, 23 end-to-end.
 
 ## Cosa resta — in ordine

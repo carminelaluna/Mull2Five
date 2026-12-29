@@ -178,6 +178,31 @@ Tutte **no**.
 Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
 massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 
+### 2.2.8 (versionCode 13)
+
+```
+<it-IT>
+• Le liste già viste si riaprono molto più in fretta: le immagini delle carte restano sul telefono.
+• Per chi organizza: un avviso più chiaro quando un torneo mai avviato sta per essere cancellato.
+</it-IT>
+<en-US>
+• Decklists you have already seen reopen much faster: card images stay on your phone.
+• For organizers: a clearer notice when a tournament that was never started is about to be deleted.
+</en-US>
+<es-ES>
+• Las listas que ya has visto se abren mucho más rápido: las imágenes de las cartas se quedan en el teléfono.
+• Para quien organiza: un aviso más claro cuando un torneo que nunca se inició está a punto de eliminarse.
+</es-ES>
+<fr-FR>
+• Les listes déjà vues se rouvrent bien plus vite : les images des cartes restent sur le téléphone.
+• Pour les organisateurs : un avis plus clair quand un tournoi jamais lancé va être supprimé.
+</fr-FR>
+<de-DE>
+• Bereits angesehene Decklisten öffnen sich viel schneller: Die Kartenbilder bleiben auf dem Handy.
+• Für Veranstalter: ein klarerer Hinweis, wenn ein nie gestartetes Turnier bald gelöscht wird.
+</de-DE>
+```
+
 ### 2.2.7 (versionCode 12)
 
 ```
