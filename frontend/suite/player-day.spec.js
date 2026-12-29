@@ -8,7 +8,7 @@ import { account, api, DECK, linkToken, organizer, PASSWORD, tournament, unique,
 test.use({ viewport: { width: 390, height: 844 } });
 const today = () => new Date().toISOString().slice(0, 10);
 let org;
-test.beforeAll(async () => { org = await organizer('Day Owner', 'Day Shop'); });
+test.beforeAll(async () => { org = await organizer('Day Owner', `Day Shop ${unique()}`); });
 
 test('si registra, conferma con il link e resta dentro', async ({ page }) => {
   const email = `new-${unique()}@example.com`;

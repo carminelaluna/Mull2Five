@@ -35,6 +35,8 @@ stato e almeno uno di ogni cosa.
 | File | Che domanda fa |
 |---|---|
 | `pages.spec.js` | Ogni pagina, a sei larghezze: si apre senza errori, sta nello schermo, si legge? |
+| `opened.spec.js` | Premuto ogni tipo di pulsante, quello che si apre sta nello schermo? Scritte e comandi stanno al loro posto in tedesco, su otto schermi, anche bassi? |
+| `notifications.spec.js` | Ogni notifica si legge tutta, in ogni lingua? Porta a una pagina che esiste? Gli avvisi che compaiono in basso coprono qualcosa? |
 | `languages.spec.js` | Nelle altre quattro lingue è rimasto dell'italiano? |
 | `broken-network.spec.js` | Se la rete cade o il server si rompe, la pagina lo dice? |
 | `hostile-names.spec.js` | Un nome con dentro del codice resta un nome? |
@@ -43,6 +45,8 @@ stato e almeno uno di ogni cosa.
 | `monkey.spec.js` | Clic a caso, con un seme fisso: lo stesso giro si può rifare |
 
 L'elenco delle pagine è in `suite/pages.js`: una pagina nuova che non c'è fa fallire una prova.
+Le misure stanno in `suite/sizes.js`. Mentre `opened.spec.js` preme, niente si salva: il server
+risponde di no, quindi le finestre che si aprono solo dopo un salvataggio non le vede.
 
 ## Quando qualcosa fallisce
 

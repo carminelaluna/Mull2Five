@@ -43,8 +43,8 @@ const press = (page, button, path) => Promise.all([
 async function firstPlayersWin(page, tables) {
   const open = page.locator('#panel .ctl-table.is-open');
   // Il risultato è un tocco: una scheda che si sposta è un tavolo sbagliato.
-  const last = page.locator('#panel .ctl-table').last();
-  const place = () => last.evaluate((card) => Math.round(card.getBoundingClientRect().top + window.scrollY));
+  // In un colpo solo: fra il trovare la scheda e il misurarla la regia può averla ridisegnata.
+  const place = () => page.evaluate(() => Math.round([...document.querySelectorAll('#panel .ctl-table')].at(-1).getBoundingClientRect().top + window.scrollY));
   await expect(open).toHaveCount(tables, SLOW);
   const before = await place();
   for (let left = tables; left > 0; left -= 1) {

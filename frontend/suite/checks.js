@@ -39,7 +39,8 @@ export function watch(page, { quiet = [] } = {}) {
 export async function settled(page) {
   await page.waitForLoadState('load');
   await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});   // il timer non tace mai
-  await page.waitForFunction(() => ![...document.querySelectorAll('main *')].some((e) => !e.children.length
+  // Nel back-office la scheda di prima resta finché arriva la nuova (panelWaits).
+  await page.waitForFunction(() => !document.querySelector('[aria-busy=true]') && ![...document.querySelectorAll('main *')].some((e) => !e.children.length
     && /^(Caricamento|Loading|Cargando|Chargement|Lädt|Laden)/.test(e.textContent.trim()) && e.checkVisibility() && e.tagName !== 'OPTION'),
   null, { timeout: 6000 }).catch(() => {});
 }

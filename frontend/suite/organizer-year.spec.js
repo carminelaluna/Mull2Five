@@ -109,6 +109,8 @@ test('il negozio: dati, una sede, un collaboratore, una chiave API', async ({ pa
   await page.fill('#sDesc', 'Cards and coffee.');
   await page.click('#storeForm button[type="submit"]');
   await expect.poll(async () => (await api('GET', `/organizations/${org.slug}/profile`)).organization.description).toBe('Cards and coffee.');
+  await expect(page.locator('#toast')).toContainText('Profilo salvato');   // poi la scheda si ridisegna
+  await settled(page);
   await page.fill('#lName', 'Back Room');
   await page.click('#lSave');
   await expect(page.locator('[data-drop-loc]')).toHaveCount(1);

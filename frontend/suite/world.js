@@ -164,6 +164,8 @@ export default async function build() {
   await walkIns(org, t.full.id, NAMES.slice(1, 3));
   await join(rival, t.full, false);
   t.draft = await make('Secret Plans', { status: 'draft' });
+  t.lists = await make('Deck Check Cup', { decklist_required: true, entry_fee_cents: 0 });
+  await join(player, t.lists, false);
   t.free = await make('Learn to Play', { entry_fee_cents: 0, starts_on: day(1) });
   t.teams = await make('Two Headed Teams', { team_size: 2, entry_fee_cents: 0 });
   await api('POST', `/tournaments/${t.teams.id}/teams`, org.token, { name: 'Night Owls' });

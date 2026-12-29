@@ -38,12 +38,12 @@ for (const [how, act] of [
       if (/Caricamento/.test(await text_(page))) problems.push('resta scritto "Caricamento…"');
       expect(problems).toEqual([]);
 
-      // La rete torna: "Riprova", se c'è, basta.
-      const retry = page.locator('[data-retry]').first();
-      if (await retry.count()) {
-        await page.unroute('**/api/**');
-        await retry.click();
-        await expect(retry).toHaveCount(0);
+      // La rete torna: ogni "Riprova" rimette a posto il suo riquadro.
+      const retry = page.locator('[data-retry]');
+      await page.unroute('**/api/**');
+      for (let left = await retry.count(); left > 0; left = await retry.count()) {
+        await retry.first().click();
+        await expect.poll(() => retry.count()).toBeLessThan(left);
       }
     });
   }

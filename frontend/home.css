@@ -13,7 +13,8 @@
 .say select:focus { box-shadow: none; }
 .say select:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; border-radius: 4px; }
 .say option { letter-spacing: 0; word-spacing: 0; }
-@supports (appearance: base-select) { .say select { appearance: base-select; overflow: visible; } }
+/* In tedesco una scelta è più lunga della colonna: va a capo, non si taglia. */
+@supports (appearance: base-select) { .say select { appearance: base-select; overflow: visible; white-space: normal; text-align: start; } }
 
 /* Le superfici della home. */
 .hand-card { --suit: var(--white); --ink: var(--black); --muted: rgba(13, 13, 15, .76); --soft: rgba(13, 13, 15, .5); --line: rgba(13, 13, 15, .22); --panel-2: rgba(13, 13, 15, .13);

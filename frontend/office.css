@@ -92,7 +92,7 @@
 /* Tabelle. Le celle dei giocatori hanno due piani: lo stato sopra, le azioni sotto. */
 table.bo :is(th, td) { padding: 11px 10px; }
 table.bo :is(.mini-button, select, .pill) { white-space: nowrap; }
-@media (min-width: 861px) { table.bo.people td:first-child { min-width: 170px; } }
+@media (min-width: 861px) { table.bo.people td:first-child { min-width: 170px; } table.bo.people td.full { overflow-wrap: anywhere; } }
 td.row-actions { display: table-cell; white-space: nowrap; }
 td.row-actions > * + * { margin-left: 6px; }
 table.bo.players td { vertical-align: top; }
@@ -147,6 +147,7 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
 }
 @media (max-width: 640px) {
   table.bo.players tr[data-reg] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  table.bo.players .mini-button { white-space: normal; }
   table.bo.players tbody tr[data-reg] > td:nth-child(2) { grid-column: 1 / -1; }
   table.bo.players tr[data-reg] > td:last-child { grid-area: auto / 1 / auto / -1; }
   table.bo.players tr[data-reg]:not(:has([data-act="drop"])) > td:last-child { position: absolute; top: 12px; right: 0; }
