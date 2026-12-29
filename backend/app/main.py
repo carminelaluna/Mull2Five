@@ -101,7 +101,7 @@ def _ping_db() -> None:
 async def _waitlist_sweeper(interval: int) -> None:
     """Riaccoda periodicamente i promossi dalla waitlist che non hanno pagato (#32)."""
     from backend.app.db import SessionLocal
-    from backend.app.services.never_started import close_never_started, warn_never_started
+    from backend.app.services.never_started import remove_never_started, warn_never_started
     from backend.app.services.tournament_closing import (
         cancel_closed_store_tournaments,
         closed_store_tournaments,
@@ -123,9 +123,9 @@ async def _waitlist_sweeper(interval: int) -> None:
                     n = await asyncio.to_thread(cancel_closed_store_tournaments, db, orphans)
                     logger.info("Negozi chiusi: annullati %d tornei in calendario", n)
                 # E quelli pubblicati che nessuno ha mai avviato, giorni dopo la data.
-                n = await asyncio.to_thread(close_never_started, db)
+                n = await asyncio.to_thread(remove_never_started, db)
                 if n:
-                    logger.info("Tornei mai avviati: chiusi %d", n)
+                    logger.info("Tornei mai avviati: tolti %d", n)
                 n = await asyncio.to_thread(warn_never_started, db)
                 if n:
                     logger.info("Tornei mai avviati: avvisato chi ne gestisce %d", n)

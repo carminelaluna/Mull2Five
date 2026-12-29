@@ -117,7 +117,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   riordinano. Correggere un risultato segna il turno dopo (`rounds.outdated`), non lo rifà.
 - Una copia porta la struttura, mai i giocatori (`_add_copies`): un'impostazione in un'altra
   tabella va aggiunta lì. Una domanda con risposte si cancella solo se è in `removed`.
-- Un torneo mai avviato con iscritti non si annulla e non muove soldi (`never_started.py`).
+- Un torneo mai avviato si cancella tre giorni dopo la data, mai senza l'avviso del giorno prima; con dei soldi dentro si annulla, e non li muove (`never_started.py`).
 - Nei link va il codice, mai l'`id`: `Tournament.ref`, `tournamentRef`, `publicId`; si legge con
   `tournament_by_ref` e `tournamentFromUrl`. L'API e gli `url` della campanella restano a numero.
 - Un torneo sta in un circuito solo. Chi crea un torneo ha il suo negozio (`working_store`).
@@ -171,8 +171,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.7** (`versionCode` 12), nel test chiuso di Google Play. Test: 1289 backend
-(5 solo su PostgreSQL), 289 frontend, 53 dell'app, 22 end-to-end.
+chiusa. L'app è alla **2.2.7** (`versionCode` 12), nel test chiuso di Google Play. Test: 1292 backend
+(5 solo su PostgreSQL), 293 frontend, 53 dell'app, 23 end-to-end.
 
 ## Cosa resta — in ordine
 

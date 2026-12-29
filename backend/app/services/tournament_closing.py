@@ -7,14 +7,23 @@ Lo chiamano le rotte dei tornei, quelle dell'account e il giro periodico di main
 """
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.core.cache import cache_invalidate
 from backend.app.models import (
+    Announcement,
+    Decklist,
+    DecklistRevision,
+    InviteCode,
     Organization,
+    Pairing,
+    PairingResultReport,
+    Payment,
     PaymentStatus,
+    Penalty,
     Registration,
+    Round,
     Tournament,
     TournamentStatus,
 )
@@ -29,6 +38,39 @@ from backend.app.services.registrations import (
     must_pay_online,
     promote_from_waitlist,
 )
+
+MONEY_MOVED = (PaymentStatus.PAID, PaymentStatus.REFUND_REQUESTED, PaymentStatus.REFUNDED)
+
+
+def money_moved(tournament: Tournament, db: Session) -> bool:
+    """Ci sono passati dei soldi: si annulla e non si cancella, le ricevute si tengono."""
+    return db.scalar(
+        select(Payment.id)
+        .join(Registration, Registration.id == Payment.registration_id)
+        .where(Registration.tournament_id == tournament.id, Payment.status.in_(MONEY_MOVED))
+        .limit(1)
+    ) is not None
+
+
+def erase_tournament(tournament: Tournament, db: Session) -> None:
+    """Toglie il torneo e tutto quello che ha dentro. Il commit è di chi chiama."""
+    round_ids = db.scalars(select(Round.id).where(Round.tournament_id == tournament.id)).all()
+    if round_ids:
+        db.execute(delete(PairingResultReport).where(PairingResultReport.pairing_id.in_(select(Pairing.id).where(Pairing.round_id.in_(round_ids)))))
+        db.execute(delete(Pairing).where(Pairing.round_id.in_(round_ids)))
+    registration_ids = db.scalars(
+        select(Registration.id).where(Registration.tournament_id == tournament.id)
+    ).all()
+    if registration_ids:
+        db.execute(delete(Penalty).where(Penalty.registration_id.in_(registration_ids)))
+        db.execute(delete(DecklistRevision).where(DecklistRevision.registration_id.in_(registration_ids)))
+        db.execute(delete(Decklist).where(Decklist.registration_id.in_(registration_ids)))
+        db.execute(delete(Payment).where(Payment.registration_id.in_(registration_ids)))
+        db.execute(delete(Registration).where(Registration.id.in_(registration_ids)))
+    db.execute(delete(Announcement).where(Announcement.tournament_id == tournament.id))
+    db.execute(delete(InviteCode).where(InviteCode.tournament_id == tournament.id))
+    db.execute(delete(Round).where(Round.tournament_id == tournament.id))
+    db.delete(tournament)
 
 
 def cancel_with_refunds(tournament: Tournament, db: Session) -> dict:

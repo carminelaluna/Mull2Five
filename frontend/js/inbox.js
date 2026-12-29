@@ -52,7 +52,7 @@ export function phrase(n) {
     case 'removed': return tr('Non sei più iscritto: ti ha tolto chi organizza');
     case 'withdrawn': return tr('Chi organizza ti ha ritirato dal torneo');
     case 'not_started': return d === 'closed' ? tr('Mai avviato: ora è fra i conclusi')
-      : tr('Mai avviato: domani il sito lo chiude');
+      : tr('Mai avviato: domani il sito lo cancella');
     case 'ticket_new': return tr('Nuova segnalazione');
     case 'ticket_reply': return tr('Nuova risposta a una segnalazione');
     case 'confirm_email': return tr('Conferma la tua email: apri il link che ti abbiamo mandato');

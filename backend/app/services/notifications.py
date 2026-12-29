@@ -268,7 +268,7 @@ def _tell_left_out(tournament: "Tournament", registrations: list["Registration"]
 
 
 def notify_never_started(tournament: "Tournament", managers: list["User"]) -> None:
-    """Domani il sito chiude un torneo che nessuno ha avviato (never_started.py). Parte
+    """Domani il sito cancella un torneo che nessuno ha avviato (never_started.py). Parte
     anche con le email del torneo spente: quelle sono per i giocatori."""
     notify(object_session(tournament), [user.id for user in managers], "not_started",
            context=tournament.name, url=event_url(tournament.id))
@@ -280,11 +280,12 @@ def notify_never_started(tournament: "Tournament", managers: list["User"]) -> No
             say, user,
             say("{torneo} era in programma il {data}, e su Mull2Five non è mai stato avviato.",
                 torneo=tournament.name, data=f"{tournament.starts_on:%d/%m/%Y}"),
-            say("Si è giocato altrove? Non devi fare niente: domani il sito lo mette fra i conclusi. Le quote "
-                "restano dove sono, e ai giocatori non arriva niente. Se non ha iscritti, lo annulla."),
+            say("Si è giocato altrove? Chiudilo dal back-office: resta fra i conclusi, con iscritti e quote."),
             say("Non si è giocato? Eliminalo dal back-office: gli iscritti ricevono l'avviso, e chi ha pagato "
                 "riceve il rimborso."),
             say("Si gioca un altro giorno? Cambia la data."),
+            say("Se non fai niente, domani il sito lo cancella, con iscritti e liste, e ai giocatori non arriva "
+                "niente. Se qualcuno ha pagato resta fra gli annullati, e i rimborsi li decidi tu."),
             site_page("organizer.html"),
         )
         send_email(user.email, say("Mai avviato — {torneo}", torneo=tournament.name), body,

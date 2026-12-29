@@ -41,7 +41,7 @@ KINDS = (
     "changed",        # cambiati data, ora o luogo; body = quelli nuovi
     "removed",        # tolto dall'iscrizione da chi organizza
     "withdrawn",      # ritirato da chi organizza a torneo iniziato: resta in classifica
-    "not_started",    # a chi gestisce un torneo mai avviato: domani si chiude, o detail = "closed"
+    "not_started",    # a chi gestisce un torneo mai avviato: domani si cancella ("closed": avvisi vecchi)
     "ticket_new",     # una segnalazione da leggere: title è l'oggetto
     "ticket_reply",   # una risposta a una segnalazione
     "confirm_email",  # l'email della registrazione da confermare; context è l'indirizzo

@@ -1700,7 +1700,7 @@
   "Questa iscrizione è già pagata": "Esta inscripción ya está pagada",
   "Su questa iscrizione c'è un rimborso: per pagare di nuovo chiedi all'organizzatore": "Esta inscripción tiene un reembolso: para volver a pagar, pregunta al organizador",
   "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "La página de pago de Stripe abierta antes no se cierra: quizá el jugador acaba de pagar. Vuelve a intentarlo en un minuto",
-  "Mai avviato: domani il sito lo chiude": "Nunca se inició: mañana el sitio lo cierra",
+  "Mai avviato: domani il sito lo cancella": "Nunca se inició: mañana el sitio lo elimina",
   "Mai avviato: ora è fra i conclusi": "Nunca se inició: ahora está entre los finalizados",
   "Le domande non si sono caricate: {errore}": "Las preguntas no se han cargado: {errore}",
   "Le domande sono state cambiate da un'altra parte, e salvando così si perderebbero delle risposte già date: ricarica la pagina": "Las preguntas se han cambiado desde otro sitio, y guardando así se perderían respuestas ya dadas: recarga la página",

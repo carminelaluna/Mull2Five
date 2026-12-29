@@ -89,7 +89,7 @@ def headline(kind: str, detail: str = "") -> tuple[str, dict[str, str]]:
     if kind == "cancelled":
         return _CANCELLED.get(detail, "Torneo annullato"), {}
     if kind == "not_started":
-        return _NOT_STARTED.get(detail, "Mai avviato: domani il sito lo chiude"), {}
+        return _NOT_STARTED.get(detail, "Mai avviato: domani il sito lo cancella"), {}
     return _FIXED.get(kind, "Notifica"), {}
 
 

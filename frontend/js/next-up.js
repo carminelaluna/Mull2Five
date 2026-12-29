@@ -22,7 +22,7 @@ function startsAt(t) {
 
 /** I tornei da mostrare: prima quello in corso, poi il calendario.
     Uno in calendario con la data passata non è "il prossimo": è un torneo mai
-    avviato, che fra tre giorni finisce fra i conclusi (never_started.py). */
+    avviato, che dopo tre giorni si cancella (never_started.py). */
 export function upcoming(rows, now = new Date()) {
   const day = today(now);
   const open = rows.filter(({ tournament: t, registration: r }) => OPEN.includes(t.status) && !r.dropped

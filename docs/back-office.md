@@ -327,22 +327,24 @@ il negozio è stato chiuso dalla migrazione, ci pensa il giro dei dieci minuti
 account" lo dice prima. Test in `tests/test_store_closure.py` e
 `tests/test_closed_store_tournaments.py`.
 
-**I tornei mai avviati si chiudono da soli** (regola cambiata il 17/12/2026): un
-torneo **pubblicato** che nessuno ha avviato, passati tre giorni dalla data, lo
-chiude il giro dei dieci minuti (`services/never_started.py`).
-- **Con almeno un iscritto va fra i conclusi.** Forse i turni si sono fatti altrove,
-  su EventLink per esempio: le quote restano dove sono e ai giocatori non arriva
-  niente. La classifica resta vuota. Prima si annullava, scriveva "annullato" a
-  tutti e chiedeva i rimborsi di una serata che c'era stata.
-- **Senza nessun iscritto si annulla.** Non c'è niente da restituire.
+**I tornei mai avviati si cancellano da soli** (regola cambiata il 29/12/2026): un
+torneo **pubblicato** che nessuno ha avviato, tre giorni dopo la data, lo toglie il
+giro dei dieci minuti (`services/never_started.py`). Uno del 23 sparisce il 26.
+- **Se non ci sono passati dei soldi si cancella**, con iscritti e liste. Non si
+  recupera.
+- **Se qualcuno ha pagato resta fra gli annullati**, perché le ricevute si tengono.
+  Le quote restano dove sono: i rimborsi li decide chi gestisce il torneo.
 
-Il giorno prima chi gestisce il torneo lo sa, dalla campanella e per email: se non
-si è giocato lo **elimina**, e allora le quote tornano indietro; se si gioca un altro
-giorno cambia la data. Chiuso per sbaglio, **↩ Riapri torneo** lo rimette in corso.
-Le bozze e i tornei avviati non si toccano. I tre giorni contano anche dalla
-creazione: un torneo già giocato si può inserire con la sua data vera, e ci sono tre
-giorni per iscrivere i giocatori e avviarlo. Un evento **solo iscrizioni** si chiude
-allo stesso modo, senza avvisi: turni non ne ha, ed è così che finisce.
+In tutti e due i casi ai giocatori non arriva niente, e chi gestisce lo legge nella
+campanella. Il giorno prima lo sa anche per email: se si è giocato altrove, su
+EventLink per esempio, lo **chiude** e resta fra i conclusi; se non si è giocato lo
+**elimina**, e allora gli iscritti ricevono l'avviso e le quote tornano indietro; se si
+gioca un altro giorno cambia la data. **Senza quell'avviso, arrivato almeno un giorno
+prima, non si cancella niente**: chi sbaglia l'anno di una data ha un giorno per accorgersene.
+Le bozze, i tornei avviati e quelli chiusi a mano non si toccano. I tre giorni contano
+anche dalla creazione: un torneo già giocato si può inserire con la sua data vera, e ci
+sono tre giorni per iscrivere i giocatori e avviarlo. Un evento **solo iscrizioni** va
+fra i conclusi, senza avvisi: turni non ne ha, ed è così che finisce.
 Test in `tests/test_never_started.py`.
 
 Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:

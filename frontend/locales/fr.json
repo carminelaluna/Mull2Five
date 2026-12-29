@@ -1703,7 +1703,7 @@
   "Questa iscrizione è già pagata": "Cette inscription est déjà payée",
   "Su questa iscrizione c'è un rimborso: per pagare di nuovo chiedi all'organizzatore": "Cette inscription a un remboursement : pour payer à nouveau, demande à l'organisateur",
   "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "La page de paiement Stripe ouverte avant ne se ferme pas : le joueur vient peut-être de payer. Réessaie dans une minute",
-  "Mai avviato: domani il sito lo chiude": "Jamais lancé : le site le clôture demain",
+  "Mai avviato: domani il sito lo cancella": "Jamais lancé : le site le supprime demain",
   "Mai avviato: ora è fra i conclusi": "Jamais lancé : il est maintenant parmi les terminés",
   "Le domande non si sono caricate: {errore}": "Les questions ne se sont pas chargées : {errore}",
   "Le domande sono state cambiate da un'altra parte, e salvando così si perderebbero delle risposte già date: ricarica la pagina": "Les questions ont été modifiées ailleurs, et enregistrer ainsi ferait perdre des réponses déjà données : rechargez la page",

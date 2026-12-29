@@ -1,11 +1,10 @@
 """
 test_never_started.py — I tornei pubblicati che nessuno ha mai avviato.
 
-Un negozio può raccogliere qui le iscrizioni e fare i turni altrove. Tre giorni
-dopo la data il giro dei dieci minuti lo mette fra i conclusi, senza toccare le
-quote e senza scrivere ai giocatori; si annulla solo se non c'è nessun iscritto.
-Le bozze e i tornei avviati no, e nemmeno quelli inseriti a cose fatte: i tre
-giorni partono da quando nascono.
+Tre giorni dopo la data il giro dei dieci minuti lo cancella, senza scrivere ai
+giocatori. Con dei soldi dentro resta fra gli annullati, e nessuno li muove. Le
+bozze, i tornei avviati e quelli chiusi a mano no, e nemmeno quelli inseriti a
+cose fatte: i tre giorni partono da quando nascono.
 """
 from datetime import UTC, date, datetime, timedelta
 
@@ -23,9 +22,11 @@ from backend.app.models import (
     User,
 )
 from backend.app.services import notifications
+from backend.app.services.audit import write_audit
 from backend.app.services.never_started import (
-    CLOSE_AFTER_DAYS,
-    close_never_started,
+    CLOSED_BY_SITE,
+    REMOVE_AFTER_DAYS,
+    remove_never_started,
     warn_never_started,
 )
 
@@ -62,6 +63,14 @@ def _age(db, tournament_id, days):
     db.commit()
 
 
+def _warned_yesterday(db):
+    """L'avviso parte, e passa un giorno."""
+    warn_never_started(db)
+    for note in db.scalars(select(Notification).where(Notification.kind == "not_started")):
+        note.created_at = datetime.now(UTC) - timedelta(days=1)
+    db.commit()
+
+
 def _bell(db, email, kind):
     user = db.scalar(select(User).where(User.email == email))
     return [(n.context, n.detail) for n in db.scalars(
@@ -76,99 +85,151 @@ def mail(monkeypatch):
     return sent
 
 
-def test_played_elsewhere_it_goes_among_the_finished_and_no_money_moves(client, db_session, mail):
-    """Le iscrizioni qui, i turni altrove: si annullava, scriveva a tutti e
-    rimborsava una serata che c'era stata."""
+def _walk_in(client, headers, tid, name, paid=False):
+    made = client.post(f"/api/tournaments/{tid}/walk-in", headers=headers, json={
+        "email": f"{name.lower()}@example.com", "display_name": name, "mark_paid": paid})
+    assert made.status_code in (200, 201), made.text
+    return made.json()["id"]
+
+
+def test_three_days_after_its_date_it_is_deleted_with_its_players(client, db_session, mail):
+    """Restava fra i conclusi con zero risultati, e la home lo mostrava come giocato."""
     org = _organizer(client)
-    played = _tournament(client, org, "Turni altrove", 0)
-    paid = client.post(f"/api/tournaments/{played}/walk-in", headers=org, json={
-        "email": "stale-player@example.com", "display_name": "Ha pagato", "mark_paid": True,
-    })
-    client.post(f"/api/tournaments/{played}/walk-in", headers=org, json={
-        "email": "stale-desk@example.com", "display_name": "Paga al banco"})
+    tid = _tournament(client, org, "Mai partito", 0)
+    reg = _walk_in(client, org, tid, "Iscritto")
+    _age(db_session, tid, REMOVE_AFTER_DAYS - 1)
+    assert remove_never_started(db_session) == 0       # c'è ancora un giorno
+    _age(db_session, tid, REMOVE_AFTER_DAYS)
+    _warned_yesterday(db_session)
     mail.clear()
-    _age(db_session, played, CLOSE_AFTER_DAYS + 1)
 
-    assert close_never_started(db_session) == 1
+    assert remove_never_started(db_session) == 1
     db_session.expire_all()
-    assert db_session.get(Tournament, played).status == TournamentStatus.COMPLETED
-    payment = db_session.scalar(select(Payment).where(Payment.registration_id == paid.json()["id"]))
-    assert (payment.status, payment.refund_requested_at) == (PaymentStatus.PAID, None)
-    assert mail == [] and _bell(db_session, "stale-player@example.com", "cancelled") == []
-    assert _bell(db_session, "stale-org@example.com", "not_started") == [("Turni altrove", "closed")]
-    # Nessuno ha vinto: il primo iscritto risultava primo in classifica.
-    results = client.get(f"/api/tournaments/{played}/public-results").json()
-    assert (results["status"], results["standings"]) == ("completed", [])
-    assert close_never_started(db_session) == 0     # una volta sola
+    assert db_session.get(Tournament, tid) is None and db_session.get(Registration, reg) is None
+    assert client.get(f"/api/tournaments/{tid}").status_code == 404
+    # Lo sa chi lo gestisce, ai giocatori non arriva niente. La pagina non c'è più: nessun link.
+    [note] = db_session.scalars(select(Notification).where(Notification.kind == "cancelled")).all()
+    assert (note.context, note.url) == ("Mai partito", "")
+    assert mail == [] and _bell(db_session, "iscritto@example.com", "cancelled") == []
+    assert remove_never_started(db_session) == 0       # una volta sola
 
 
-def test_only_an_empty_one_is_cancelled(client, db_session):
+@pytest.mark.parametrize("withdrawn", [False, True])
+def test_with_money_inside_it_is_cancelled_and_no_money_moves(client, db_session, mail, withdrawn):
+    """Le ricevute si tengono, e una serata giocata altrove non si rimborsa da sola:
+    anche se chi ha pagato si è ritirato lasciando la quota."""
     org = _organizer(client)
-    empty = _tournament(client, org, "Senza nessuno", 0)
+    tid = _tournament(client, org, "Con una quota", 0)
+    reg = _walk_in(client, org, tid, "Pagante", paid=True)
+    db_session.get(Registration, reg).dropped = withdrawn
+    db_session.commit()
+    _age(db_session, tid, REMOVE_AFTER_DAYS)
+    _warned_yesterday(db_session)
+    mail.clear()
+
+    assert remove_never_started(db_session) == 1
+    db_session.expire_all()
+    assert db_session.get(Tournament, tid).status == TournamentStatus.CANCELLED
+    payment = db_session.scalar(select(Payment).where(Payment.registration_id == reg))
+    assert (payment.status, payment.refund_requested_at) == (PaymentStatus.PAID, None)
+    assert mail == [] and _bell(db_session, "pagante@example.com", "cancelled") == []
+    assert _bell(db_session, "stale-org@example.com", "cancelled") == [("Con una quota", "")]
+    assert "Con una quota" not in {t["name"] for t in client.get("/api/tournaments").json()}
+    # Il rimborso resta una scelta di chi gestisce.
+    done = client.post(f"/api/tournaments/{tid}/payments/{payment.id}/refund", headers=org, json={"approve": True})
+    assert (done.status_code, done.json()["status"]) == (200, "refunded")
+    assert remove_never_started(db_session) == 0
+
+
+def test_the_others_are_left_alone(client, db_session):
+    org = _organizer(client)
     recent = _tournament(client, org, "Di ieri", 1)                        # c'è ancora tempo per avviarlo
-    draft = _tournament(client, org, "Bozza vecchia", 0, status="draft")  # non è pubblica
+    draft = _tournament(client, org, "Bozza vecchia", 0, status="draft")   # non è pubblica
     running = _tournament(client, org, "Avviato", 0)
-    for tid in (empty, draft, running):
+    closed = _tournament(client, org, "Giocato altrove", 0)                # chiuso a mano da chi gestisce
+    _walk_in(client, org, closed, "Altrove")
+    assert client.post(f"/api/tournaments/{closed}/close", headers=org).status_code == 200
+    for tid in (draft, running, closed):
         _age(db_session, tid, 30)
     db_session.get(Tournament, running).status = TournamentStatus.RUNNING
     db_session.commit()
 
-    assert close_never_started(db_session) == 1
+    assert remove_never_started(db_session) == 0
     db_session.expire_all()
-    assert {tid: db_session.get(Tournament, tid).status for tid in (empty, recent, draft, running)} == {
-        empty: TournamentStatus.CANCELLED, recent: TournamentStatus.PUBLISHED, draft: TournamentStatus.DRAFT,
-        running: TournamentStatus.RUNNING,
+    assert {tid: db_session.get(Tournament, tid).status for tid in (recent, draft, running, closed)} == {
+        recent: TournamentStatus.PUBLISHED, draft: TournamentStatus.DRAFT,
+        running: TournamentStatus.RUNNING, closed: TournamentStatus.COMPLETED,
     }
-    assert _bell(db_session, "stale-org@example.com", "cancelled") == [("Senza nessuno", "")]
-    names = {t["name"] for t in client.get("/api/tournaments").json()}
-    assert "Senza nessuno" not in names and "Di ieri" in names
 
 
-def test_who_withdrew_leaving_the_fee_still_counts(client, db_session):
-    """L'unico iscritto si è ritirato e la quota è rimasta al negozio: annullare
-    vorrebbe dire restituirla."""
+def test_those_the_site_had_put_among_the_finished_go_too(client, db_session):
+    """Fino al 29/12/2026 il sito li chiudeva: quelli riaperti da chi gestisce restano."""
     org = _organizer(client)
-    tid = _tournament(client, org, "Quota rimasta", 0)
-    reg = client.post(f"/api/tournaments/{tid}/walk-in", headers=org, json={
-        "email": "stale-gone@example.com", "display_name": "Ritirato", "mark_paid": True}).json()["id"]
-    db_session.get(Registration, reg).dropped = True
-    db_session.commit()
-    _age(db_session, tid, CLOSE_AFTER_DAYS + 1)
-    close_never_started(db_session)
+    stuck, reopened = (_tournament(client, org, name, 0) for name in ("Rimasto lì", "Riaperto"))
+    for tid in (stuck, reopened):
+        tournament = db_session.get(Tournament, tid)
+        tournament.status = TournamentStatus.COMPLETED
+        write_audit(db_session, tid, tournament.organizer_id, "tournament_closed", CLOSED_BY_SITE)
+        _age(db_session, tid, 6)
+    assert client.post(f"/api/tournaments/{reopened}/reopen", headers=org).json()["status"] == "running"
+    assert client.post(f"/api/tournaments/{reopened}/close", headers=org).status_code == 200
+
+    assert remove_never_started(db_session) == 1
     db_session.expire_all()
-    assert db_session.get(Tournament, tid).status == TournamentStatus.COMPLETED
+    assert db_session.get(Tournament, stuck) is None
+    assert db_session.get(Tournament, reopened).status == TournamentStatus.COMPLETED
 
 
 def test_the_day_before_who_runs_it_is_told_once(client, db_session, mail):
     org = _organizer(client)
-    tid = _tournament(client, org, "Domani si chiude", 0)
+    tid = _tournament(client, org, "Domani sparisce", 0)
     later = _tournament(client, org, "C'è tempo", 1)
-    _age(db_session, tid, CLOSE_AFTER_DAYS)
-    assert close_never_started(db_session) == 0
+    _age(db_session, tid, REMOVE_AFTER_DAYS - 1)
+    assert remove_never_started(db_session) == 0
     assert warn_never_started(db_session) == 1
-    assert _bell(db_session, "stale-org@example.com", "not_started") == [("Domani si chiude", "")]
+    assert _bell(db_session, "stale-org@example.com", "not_started") == [("Domani sparisce", "")]
     [(address, subject, body)] = mail
-    assert address == "stale-org@example.com" and "Domani si chiude" in subject
-    assert "Eliminalo" in body and "Cambia la data" in body
+    assert address == "stale-org@example.com" and "Domani sparisce" in subject
+    assert "Chiudilo" in body and "Eliminalo" in body and "Cambia la data" in body and "lo cancella" in body
     assert warn_never_started(db_session) == 0      # il giro passa ogni dieci minuti
 
-    # Ventiquattr'ore dopo si chiude, e non lo si avvisa un'altra volta.
-    _age(db_session, tid, CLOSE_AFTER_DAYS + 1)
-    assert warn_never_started(db_session) == 0 and close_never_started(db_session) == 1
+    # Ventiquattr'ore dopo sparisce, e non lo si avvisa un'altra volta.
+    _age(db_session, tid, REMOVE_AFTER_DAYS)
+    _warned_yesterday(db_session)
+    assert warn_never_started(db_session) == 0 and remove_never_started(db_session) == 1
     assert db_session.get(Tournament, later).status == TournamentStatus.PUBLISHED
 
 
-def test_closed_by_mistake_it_can_be_reopened_and_played_or_deleted(client, db_session):
+def test_a_date_typed_wrong_does_not_delete_it_without_a_warning(client, db_session, mail):
+    """A gennaio si scrive ancora l'anno vecchio: spariva con gli iscritti entro dieci minuti."""
+    org = _organizer(client)
+    tid = _tournament(client, org, "Anno sbagliato", 0)
+    _walk_in(client, org, tid, "Iscritto")
+    _created_days_ago(db_session, tid, 20)
+    wrong = (local_today() - timedelta(days=300)).isoformat()
+    changed = client.patch(f"/api/tournaments/{tid}", headers=org, json={"starts_on": wrong})
+    assert changed.status_code == 200, changed.text
+    mail.clear()
+
+    assert remove_never_started(db_session) == 0
+    assert warn_never_started(db_session) == 1
+    assert "lo cancella" in mail[0][2]
+    assert remove_never_started(db_session) == 0       # ha un giorno per accorgersene
+    _warned_yesterday(db_session)
+    assert remove_never_started(db_session) == 1
+
+
+def test_closed_by_hand_it_can_be_reopened_and_played_or_deleted(client, db_session):
     """Prima non si poteva: "la data è passata, non c'è niente da riaprire"."""
     org = _organizer(client)
     tid = _tournament(client, org, "Chiuso per sbaglio", 0)
     for n in range(4):
         client.post(f"/api/tournaments/{tid}/walk-in", headers=org,
                     json={"display_name": f"Ospite {n}", "mark_paid": True})
-    _age(db_session, tid, CLOSE_AFTER_DAYS + 1)
-    close_never_started(db_session)
+    _age(db_session, tid, REMOVE_AFTER_DAYS)
+    client.post(f"/api/tournaments/{tid}/close", headers=org)
     assert client.post(f"/api/tournaments/{tid}/reopen", headers=org).json()["status"] == "running"
-    assert close_never_started(db_session) == 0      # non si richiude da solo
+    assert remove_never_started(db_session) == 0      # non sparisce appena riaperto
     made = client.post(f"/api/tournaments/{tid}/rounds", headers=org)
     assert made.status_code in (200, 201), made.text
     assert len(made.json()["pairings"]) == 2
@@ -188,7 +249,7 @@ def test_a_tournament_entered_after_its_date_can_be_played(client, db_session):
     tid = created["id"]
     assert (created["decklist_locks_at"], created["decklist_locked"]) == (None, False)
 
-    assert close_never_started(db_session) == 0
+    assert remove_never_started(db_session) == 0
     added = client.post(f"/api/tournaments/{tid}/import", headers=org, json={
         "csv_text": "nome;email\nPrimo;primo@example.com\nSecondo;secondo@example.com", "mark_paid": True,
     })
@@ -207,9 +268,10 @@ def test_a_tournament_entered_after_its_date_can_be_played(client, db_session):
                            headers=org, json=deck).status_code == 200
 
     # Lasciato lì, dopo tre giorni è un torneo mai avviato come gli altri.
-    _created_days_ago(db_session, tid, CLOSE_AFTER_DAYS + 1)
+    _created_days_ago(db_session, tid, REMOVE_AFTER_DAYS + 1)
     assert client.get(f"/api/tournaments/{tid}").json()["decklist_locked"] is False
-    assert close_never_started(db_session) == 1
+    _warned_yesterday(db_session)
+    assert remove_never_started(db_session) == 1
 
 
 def test_a_tournament_entered_after_its_date_starts_and_closes_the_lists(client):

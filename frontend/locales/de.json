@@ -1706,7 +1706,7 @@
   "Questa iscrizione è già pagata": "Diese Anmeldung ist bereits bezahlt",
   "Su questa iscrizione c'è un rimborso: per pagare di nuovo chiedi all'organizzatore": "Für diese Anmeldung gibt es eine Rückerstattung: Um erneut zu zahlen, frag den Veranstalter",
   "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "Die zuvor geöffnete Stripe-Zahlungsseite lässt sich nicht schließen: Vielleicht hat der Spieler gerade bezahlt. Versuch es in einer Minute noch einmal",
-  "Mai avviato: domani il sito lo chiude": "Nie gestartet: Morgen schließt die Seite es ab",
+  "Mai avviato: domani il sito lo cancella": "Nie gestartet: Morgen löscht die Seite es",
   "Mai avviato: ora è fra i conclusi": "Nie gestartet: Es steht jetzt bei den abgeschlossenen",
   "Le domande non si sono caricate: {errore}": "Die Fragen wurden nicht geladen: {errore}",
   "Le domande sono state cambiate da un'altra parte, e salvando così si perderebbero delle risposte già date: ricarica la pagina": "Die Fragen wurden an anderer Stelle geändert, und so gespeichert gingen bereits gegebene Antworten verloren: Lade die Seite neu",

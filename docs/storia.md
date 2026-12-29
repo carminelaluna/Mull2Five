@@ -748,3 +748,14 @@ non trovandola, lasciava passare tutto. I limiti col decoratore funzionavano, e 
 - **Per account in tutto, per rete e per modello di rotta**: solo per rete avrebbe fermato una sala da 300 telefoni. Il
   modello (`/tournaments/{id}`) e non l'indirizzo, sennò chi prova tutti i numeri avrebbe un conto nuovo ogni volta.
 - Chi usa tante reti insieme passa lo stesso: lì serve Cloudflare, non questo.
+
+Il 29 dicembre, i tornei mai avviati:
+- **Tre giorni dopo la data si cancellano** (`services/never_started.py`), come ha
+  chiesto chi gestisce il sito. Dal 17 dicembre quelli con iscritti andavano fra i
+  conclusi, e un torneo di prova con un iscritto e nessun turno è finito in home fra
+  gli ultimi giocati; da concluso non si poteva più eliminare. Resta la regola di
+  allora sui soldi: con una quota pagata si annulla, senza rimborsi automatici e senza
+  scrivere ai giocatori. Chi ha giocato altrove lo chiude a mano. La cancellazione è
+  una sola, `erase_tournament`, usata anche da "Elimina".
+- **Mai senza l'avviso del giorno prima**: la data si può cambiare in una passata, e con l'anno
+  sbagliato il torneo spariva con gli iscritti entro dieci minuti.

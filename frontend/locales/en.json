@@ -1697,7 +1697,7 @@
   "Questa iscrizione è già pagata": "This registration is already paid",
   "Su questa iscrizione c'è un rimborso: per pagare di nuovo chiedi all'organizzatore": "This registration has a refund: to pay again, ask the organizer",
   "La pagina di pagamento Stripe aperta prima non si chiude: forse il giocatore ha appena pagato. Riprova fra un minuto": "The Stripe payment page opened earlier won't close: the player may have just paid. Try again in a minute",
-  "Mai avviato: domani il sito lo chiude": "Never started: the site will close it tomorrow",
+  "Mai avviato: domani il sito lo cancella": "Never started: the site will delete it tomorrow",
   "Mai avviato: ora è fra i conclusi": "Never started: it's now among the finished ones",
   "Le domande non si sono caricate: {errore}": "The questions didn't load: {errore}",
   "Le domande sono state cambiate da un'altra parte, e salvando così si perderebbero delle risposte già date: ricarica la pagina": "The questions were changed somewhere else, and saving like this would lose answers already given: reload the page",

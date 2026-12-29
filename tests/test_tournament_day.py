@@ -24,7 +24,7 @@ from backend.app.models import (
     TournamentStatus,
     User,
 )
-from backend.app.services.never_started import close_never_started
+from backend.app.services.never_started import remove_never_started
 from backend.app.services.registrations import registered_count
 from backend.app.services.reminders import reminder_body
 
@@ -132,7 +132,7 @@ def test_a_closed_tournament_can_be_reopened_by_who_runs_it(client, org, players
 
 def test_reopening_without_rounds(client, org, db_session):
     """Prima della data torna in programma; dopo torna in corso, o il giro dei
-    tornei mai avviati lo richiuderebbe entro dieci minuti."""
+    tornei mai avviati lo cancellerebbe entro dieci minuti."""
     tid = _tournament(client, org)
     client.post(f"/api/tournaments/{tid}/close", headers=org)
     assert client.post(f"/api/tournaments/{tid}/reopen", headers=org).json()["status"] == "published"
@@ -227,14 +227,14 @@ def test_deleting_a_tournament_tells_who_was_registered(client, org, players):
     assert (note["kind"], note["context"], note["url"]) == ("cancelled", "Serata di prova", "")
 
 
-def test_a_registration_only_event_is_closed_not_cancelled(client, org, players, db_session):
+def test_a_registration_only_event_is_closed_not_deleted(client, org, players, db_session):
     tid = _tournament(client, org, structure="registration_only")
     _join(client, tid, players[0])
     tournament = db_session.get(Tournament, tid)
     tournament.starts_on = local_today() - timedelta(days=10)
     tournament.created_at = datetime.now(UTC) - timedelta(days=20)
     db_session.commit()
-    close_never_started(db_session)
+    remove_never_started(db_session)
     db_session.refresh(tournament)
     assert tournament.status == TournamentStatus.COMPLETED
     assert "cancelled" not in _kinds(client, players[0])

@@ -15,7 +15,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_invalidate
@@ -26,17 +26,10 @@ from backend.app.core.validation import LABELS
 from backend.app.db import get_db
 from backend.app.games import is_enabled, online_platform
 from backend.app.models import (
-    Announcement,
-    Decklist,
-    DecklistRevision,
-    InviteCode,
     Location,
     Organization,
-    Pairing,
-    PairingResultReport,
     Payment,
     PaymentStatus,
-    Penalty,
     Registration,
     Round,
     Tournament,
@@ -97,7 +90,11 @@ from backend.app.services.tournament_access import (
     tournament_by_ref,
     visible_tournament,
 )
-from backend.app.services.tournament_closing import cancel_with_refunds
+from backend.app.services.tournament_closing import (
+    cancel_with_refunds,
+    erase_tournament,
+    money_moved,
+)
 from backend.app.services.tournament_views import (
     bounding_box,
     filter_by_distance,
@@ -339,7 +336,7 @@ def reopen_tournament(
     com'erano, e le liste tornano private finché non si richiude. Se non si è
     giocato nemmeno un turno torna in programma; a data passata torna in corso
     anche lui, o il giro dei tornei mai avviati (services/never_started.py) lo
-    richiuderebbe subito. Da lì si gioca, oppure si elimina e le quote tornano."""
+    cancellerebbe subito. Da lì si gioca, oppure si elimina e le quote tornano."""
     tournament = load_owned_tournament(tournament_id, organizer, db)
     if tournament.status != TournamentStatus.COMPLETED:
         raise HTTPException(status_code=409, detail="Si riapre solo un torneo chiuso")
@@ -525,9 +522,6 @@ def update_tournament(
     )
 
 
-MONEY_MOVED = (PaymentStatus.PAID, PaymentStatus.REFUND_REQUESTED, PaymentStatus.REFUNDED)
-
-
 @router.delete("/{tournament_id}", status_code=204)
 def delete_tournament(
     tournament_id: int,
@@ -557,35 +551,13 @@ def delete_tournament(
     # Un torneo concluso è parte dello storico: non può essere eliminato.
     if tournament.status == TournamentStatus.COMPLETED:
         raise HTTPException(status_code=409, detail="I tornei conclusi non possono essere eliminati (storico)")
-    money_moved = db.scalar(
-        select(Payment.id)
-        .join(Registration, Registration.id == Payment.registration_id)
-        .where(Registration.tournament_id == tournament.id, Payment.status.in_(MONEY_MOVED))
-        .limit(1)
-    )
-    if money_moved:
+    if money_moved(tournament, db):
         return JSONResponse(cancel_with_refunds(tournament, db))
     # Sparisce, ma chi ci contava deve saperlo: i testi si preparano adesso, perché
     # dopo il torneo non c'è più, e partono solo a cancellazione riuscita.
     awaited = tournament.status in {TournamentStatus.PUBLISHED, TournamentStatus.RUNNING}
     tell_players = deletion_notice(tournament, _expecting_players(tournament, db) if awaited else [])
-    round_ids = db.scalars(select(Round.id).where(Round.tournament_id == tournament.id)).all()
-    if round_ids:
-        db.execute(delete(PairingResultReport).where(PairingResultReport.pairing_id.in_(select(Pairing.id).where(Pairing.round_id.in_(round_ids)))))
-        db.execute(delete(Pairing).where(Pairing.round_id.in_(round_ids)))
-    registration_ids = db.scalars(
-        select(Registration.id).where(Registration.tournament_id == tournament.id)
-    ).all()
-    if registration_ids:
-        db.execute(delete(Penalty).where(Penalty.registration_id.in_(registration_ids)))
-        db.execute(delete(DecklistRevision).where(DecklistRevision.registration_id.in_(registration_ids)))
-        db.execute(delete(Decklist).where(Decklist.registration_id.in_(registration_ids)))
-        db.execute(delete(Payment).where(Payment.registration_id.in_(registration_ids)))
-        db.execute(delete(Registration).where(Registration.id.in_(registration_ids)))
-    db.execute(delete(Announcement).where(Announcement.tournament_id == tournament.id))
-    db.execute(delete(InviteCode).where(InviteCode.tournament_id == tournament.id))
-    db.execute(delete(Round).where(Round.tournament_id == tournament.id))
-    db.delete(tournament)
+    erase_tournament(tournament, db)
     db.commit()
     cache_invalidate("tournaments:")
     tell_players(db)
