@@ -40,7 +40,9 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   Sealed e Draft), piazzamento, periodo, archetipo e carta, il metagame del
   periodo con le carte più giocate da **toccare per vederle**
   (`ui/DeckView.kt`; l'immagine la scarica l'app da Scryfall con
-  un User-Agent suo, perché quello di OkHttp Scryfall lo rifiuta con un 400),
+  un User-Agent suo, perché quello di OkHttp Scryfall lo rifiuta con un 400,
+  e resta sul telefono, fino a 50 MB, così una lista già vista non si riscarica
+  nemmeno dopo un riavvio),
   la **matrice dei matchup**, e la lista aperta, con le immagini delle carte o
   in testo (toccandone una la si vede grande, con "Apri su Scryfall"), da copiare, salvare fra le
   proprie o seguire fino ai risultati. Il **nome del giocatore**, in verde se ha

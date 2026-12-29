@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Cache
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -34,12 +35,16 @@ class Api(
     private val texts: ServerText,
     /** Falso per chi lavora a un torneo: lo fa a nome suo, anche con il profilo di un figlio aperto. */
     private val actsForProfiles: Boolean = true,
+    imageCache: Cache? = null,
 ) {
     private val base = "$siteUrl/api"
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(40, TimeUnit.SECONDS)
         .build()
+
+    /** Solo le immagini restano sul telefono: le risposte del sito hanno dentro dati personali. */
+    private val imageClient = client.newBuilder().cache(imageCache).build()
 
     val json = Json {
         ignoreUnknownKeys = true
@@ -291,7 +296,8 @@ class Api(
     /**
      * Un'immagine da Scryfall (cards.scryfall.io). Fuori dal sito: niente token.
      * Scryfall vuole un User-Agent che dica chi chiede: quello di OkHttp
-     * ("okhttp/4.x") lo rifiuta con un 400.
+     * ("okhttp/4.x") lo rifiuta con un 400. Quelle già viste arrivano dal telefono,
+     * anche dopo un riavvio: Scryfall le dà buone per un anno.
      */
     suspend fun image(url: String): ByteArray = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url)
@@ -299,7 +305,7 @@ class Api(
             .header("Accept", "image/*")
             .build()
         val response = try {
-            client.newCall(request).execute()
+            imageClient.newCall(request).execute()
         } catch (e: IOException) {
             throw ApiException(0, texts.offline)
         }

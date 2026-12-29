@@ -12,6 +12,8 @@ import it.mull2five.app.notify.InboxWorker
 import it.mull2five.app.ui.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import okhttp3.Cache
+import java.io.File
 
 class Mull2FiveApp : Application() {
     lateinit var container: AppContainer
@@ -36,7 +38,8 @@ class AppContainer(context: Context) {
     val siteUrl: String = BuildConfig.API_OVERRIDE.ifEmpty { BuildConfig.SITE_URL }
     val session = Session(context)
     val texts = ServerText(context)
-    val api = Api(siteUrl, session, texts)
+    // 50 MB sono un centinaio di liste. Se manca spazio Android la svuota da sé.
+    val api = Api(siteUrl, session, texts, imageCache = Cache(File(context.cacheDir, "carte"), 50L * 1024 * 1024))
 
     /** Per chi gestisce un torneo: le stesse chiamate, sempre a nome dell'account. */
     val staffApi = Api(siteUrl, session, texts, actsForProfiles = false)
