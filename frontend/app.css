@@ -559,6 +559,12 @@ summary { cursor: pointer; }
 .deck-segment { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .deck-segment:has(strong) { padding: 5px 9px; border-radius: 9px; background: var(--panel-2); }
 .tester-report { color: var(--accent); }
+/* «Per chi organizza»: quattro riquadri alti uguale, e il pulsante che chiude la pagina. */
+.org-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.org-parts > .panel { margin: 0; }
+.org-parts h3 { margin: 0 0 6px; }
+.org-parts p { margin: 0; }
+.org-end { margin: 28px 0 0; }
 .tbl-clock { font-weight: 700; font-variant-numeric: tabular-nums; }
 .tbl-clock.over { color: var(--danger); }
 .data-table tr.mine > td, .bo tr.mine > td { background: var(--accent-dim); font-weight: 700; }

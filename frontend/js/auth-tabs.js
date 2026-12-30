@@ -26,5 +26,13 @@ export function openTab(registering, tr) {
   sayWhy(tr);
 }
 
-/** "Registrati" porta a login.html#registrati: si apre già la scheda giusta. */
-export const openAskedTab = (tr) => openTab(location.hash === '#registrati', tr);
+/** "Registrati" porta a login.html#registrati: si apre già la scheda giusta. Da «Per chi
+    organizza» si arriva con #organizza, e la scelta è già fatta. */
+export function openAskedTab(tr) {
+  const organizes = location.hash === '#organizza';
+  if (organizes) {
+    document.querySelectorAll('#regRole, #googleRole').forEach((select) => { select.value = 'organizer'; });
+    document.querySelectorAll('.reg-store-note').forEach((note) => { note.hidden = false; });
+  }
+  openTab(organizes || location.hash === '#registrati', tr);
+}

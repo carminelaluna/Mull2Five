@@ -148,6 +148,7 @@ export default defineConfig({
         'not-found':       '404.html',
         maintenance:       'maintenance.html',    // la manda il server quando il sito è chiuso
         iphone:            'iphone.html',         // il sito sulla schermata Home dell'iPhone
+        organizers:        'organizers.html',     // cosa offre il sito a chi organizza, e quanto costa
         tester:            'tester.html',         // l'invito a provare l'app Android
         grazie:            'grazie.html',          // dopo l'iscrizione e il pagamento
         privacy:           'privacy.html',

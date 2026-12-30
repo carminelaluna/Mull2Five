@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Per chi organizza — Mull2Five</title>
+    <meta name="description" content="Organizza tornei di Magic con Mull2Five: iscrizioni, abbinamenti, risultati e classifiche in un posto solo. Nessun abbonamento." />
+    <link rel="canonical" href="__SITE_URL__/organizers.html" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0d0d0f" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mull2Five" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:title" content="Per chi organizza — Mull2Five" />
+    <meta property="og:description" content="Organizza tornei di Magic con Mull2Five: iscrizioni, abbinamenti, risultati e classifiche in un posto solo. Nessun abbonamento." />
+    <meta property="og:url" content="__SITE_URL__/organizers.html" />
+    <meta property="og:image" content="__SITE_URL__/og-image-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Mull2Five — tornei di Magic vicino a te" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="__SITE_URL__/og-image-1200x630.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header class="public-header">
+      <a class="brand" href="/">
+        <img src="/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" class="brand-logo" />
+      </a>
+      <nav class="public-nav" aria-label="Navigazione">
+        <a href="events.html">Eventi</a>
+        <a href="my-registrations.html">Iscrizioni</a>
+        <a href="decklists.html">Metagame</a>
+        <a href="circuits.html">Circuiti</a>
+        <a href="stores.html">Negozi</a>
+        <a href="organizer.html">Organizza</a>
+      </nav>
+      <div class="public-auth" id="publicAuth"></div>
+    </header>
+
+    <main class="public-main">
+      <section class="section-heading">
+        <div>
+          <span class="eyebrow">Per chi organizza</span>
+          <h1>Il tuo torneo, dall'iscrizione alla classifica</h1>
+          <p class="plate-lead">Per negozi e gruppi che giocano a Magic. Non c'è un abbonamento: crei i tornei che vuoi e li gestisci dal telefono o dal computer.</p>
+          <p class="org-end"><a class="primary" data-start href="login.html#organizza">Crea un account</a></p>
+        </div>
+      </section>
+      <section class="thanks-card">
+        <h2 class="tester-help-title">Cosa fai da qui</h2>
+        <div class="org-parts">
+          <div class="panel">
+            <h3>Prima del torneo</h3>
+            <p class="muted">I giocatori si iscrivono da un link o da un QR da stampare. Posti, lista d'attesa e liste dei mazzi si tengono in ordine da soli.</p>
+          </div>
+          <div class="panel">
+            <h3>Il giorno del torneo</h3>
+            <p class="muted">Check-in, abbinamenti, timer e risultati. I tavoli si vedono anche su uno schermo nel locale.</p>
+          </div>
+          <div class="panel">
+            <h3>A torneo finito</h3>
+            <p class="muted">Classifica, mazzi giocati e incassi. I dati si scaricano in un foglio di calcolo.</p>
+          </div>
+          <div class="panel">
+            <h3>Più tornei insieme</h3>
+            <p class="muted">Un circuito con la sua classifica, o una manifestazione di più giorni con il programma pubblico.</p>
+          </div>
+        </div>
+        <div id="costo">
+          <h2 class="tester-help-title">Quanto costa</h2>
+          <p>Per ora usare Mull2Five è gratis: niente abbonamento e nessun costo per torneo.</p>
+          <p>Quando un giocatore paga al banco, non tratteniamo niente. Quando paga online, tratteniamo una percentuale della quota: è così che il sito si mantiene.</p>
+          <p id="feeNow" hidden></p>
+        </div>
+        <h2 class="tester-help-title">Come si comincia</h2>
+        <ol class="thanks-steps">
+          <li>
+            <span class="step-mark" aria-hidden="true">1</span>
+            <div class="step-text">
+              <strong>Crea il tuo account</strong>
+              <p class="muted">Scegli «organizzare tornei». Se hai già un account da giocatore, chiedilo dal tuo profilo: leggiamo la richiesta e ti rispondiamo.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-mark" aria-hidden="true">2</span>
+            <div class="step-text">
+              <strong>Prepara il primo torneo</strong>
+              <p class="muted">Bastano nome, formato, data, luogo, posti e quota. Il resto si può cambiare dopo.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-mark" aria-hidden="true">3</span>
+            <div class="step-text">
+              <strong>Fai girare il link</strong>
+              <p class="muted">Mandalo nel tuo gruppo o stampa il QR per il banco. Chi non vuole un account lo iscrivi tu.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-mark" aria-hidden="true">4</span>
+            <div class="step-text">
+              <strong>Avvia e gioca</strong>
+              <p class="muted">Il giorno del torneo premi «Avvia»: gli abbinamenti del primo turno sono pronti.</p>
+            </div>
+          </li>
+        </ol>
+        <h2 class="tester-help-title">Domande frequenti</h2>
+        <details class="tester-help">
+          <summary>Sostituisce EventLink?</summary>
+          <p class="muted">No. Mull2Five non è collegato a EventLink: i tornei ufficiali di Magic vanno riportati anche lì. Qui puoi segnare l'ID dell'evento e scaricare la classifica con gli ID dei giocatori.</p>
+        </details>
+        <details class="tester-help">
+          <summary>Non ho un negozio: posso organizzare lo stesso?</summary>
+          <p class="muted">Sì. Al posto del negozio metti il nome del tuo gruppo, e puoi cambiarlo quando vuoi.</p>
+        </details>
+        <details class="tester-help">
+          <summary>I giocatori devono registrarsi?</summary>
+          <p class="muted">Per iscriversi da soli sì. Al banco li iscrivi tu, anche senza email.</p>
+        </details>
+        <details class="tester-help">
+          <summary>Posso farmi aiutare?</summary>
+          <p class="muted">Sì. Puoi aggiungere i judge a un torneo, che segnano i risultati dal loro telefono, o uno staff che gestisce tutti i tornei del negozio.</p>
+        </details>
+        <details class="tester-help">
+          <summary>Quali giochi ci sono?</summary>
+          <p class="muted">Per ora solo Magic.</p>
+        </details>
+        <p class="muted">Hai un'altra domanda? <a class="tester-report" href="/tickets.html">Scrivila da Segnalazioni</a></p>
+        <p class="org-end"><a class="primary" data-start href="login.html#organizza">Crea un account</a></p>
+      </section>
+    </main>
+
+    <footer class="public-footer">
+      <nav aria-label="Informazioni legali">
+        <a href="/privacy.html">Privacy</a>
+        <a href="/termini.html">Termini</a>
+        <a href="/cookie.html">Cookie</a>
+        <a href="/docs">API</a>
+      </nav>
+      <p>© 2026 Mull2Five · Non affiliato a Wizards of the Coast</p>
+    </footer>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="js/info-page.js"></script>
+    <script type="module" src="js/site.js"></script>
+  </body>
+</html>

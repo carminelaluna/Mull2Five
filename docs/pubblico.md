@@ -569,6 +569,19 @@ tiene l'evento che lo contiene e lo staff del negozio (`recipients` in
 `tickets.html`, dove si risponde dalla scheda **Ricevute** (compare solo a chi ne
 ha). Le risposte successive non mandano email.
 
+### Per chi organizza
+
+`organizers.html` spiega cosa offre il sito a un negozio o a un gruppo, quanto costa e come si
+comincia. Ci si arriva dalla home (chi non è entrato), da Negozi e da Google. Il pulsante cambia
+con chi guarda: «Crea un account» apre la registrazione già su «organizzare tornei»
+(`login.html#organizza`), un giocatore va al modulo qui sotto, chi organizza al back-office.
+
+**I soldi.** Usare il sito è gratis; Mull2Five guadagna da una percentuale sulle quote pagate
+online, niente al banco. La pagina lo dice sempre. La riga sotto la scrive il server
+(`GET /api/payments/options`): che i pagamenti online sono spenti, oppure la percentuale vera
+(`PLATFORM_FEE_PERCENT`). Con la percentuale a 0, o se il server non risponde, non c'è.
+**Se cambia il modo di guadagnare, si cambia anche questa pagina.**
+
 ### Chiedere di organizzare
 
 Dal 16/12/2026 chi è giocatore diventa organizzatore con un modulo: **Profilo →

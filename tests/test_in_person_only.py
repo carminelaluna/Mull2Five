@@ -40,9 +40,10 @@ def at_the_desk(monkeypatch):
 
 
 def test_the_site_says_whether_it_takes_online_payments(client, monkeypatch):
-    assert client.get("/api/payments/options").json() == {"online": True}
+    monkeypatch.setattr(get_settings(), "platform_fee_percent", 4.5)   # la legge «Per chi organizza»
+    assert client.get("/api/payments/options").json() == {"online": True, "platform_fee_percent": 4.5}
     monkeypatch.setattr(get_settings(), "online_payments_enabled", False)
-    assert client.get("/api/payments/options").json() == {"online": False}
+    assert client.get("/api/payments/options").json()["online"] is False
 
 
 def test_a_tournament_asking_for_card_only_is_paid_at_the_desk(client, db_session, at_the_desk):

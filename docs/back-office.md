@@ -358,7 +358,10 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
   pulsante "Trova coordinate dall'indirizzo" le cerca per te.
 - **Sedi** — i posti dove si gioca. Un torneo sceglie una sede ed eredita
   indirizzo, città e coordinate.
-- **Incassi online** — Stripe e PayPal, con la quota della piattaforma. Sui siti
+- **Incassi online** — Stripe e PayPal, con la quota della piattaforma
+  (`PLATFORM_FEE_PERCENT`, di suo 0): si trattiene solo dai pagamenti con carta di un
+  negozio che ha collegato Stripe, non da PayPal né al banco. Le commissioni di Stripe
+  escono dal conto della piattaforma, non da quello del negozio. Sui siti
   dove si paga solo al banco (`ONLINE_PAYMENTS_ENABLED=false`, oggi la
   produzione) le caselle "Online Stripe" e "Online PayPal" del torneo non ci sono.
 - **Staff del negozio** — gestisce *tutti* i tornei del negozio. Crearli spetta

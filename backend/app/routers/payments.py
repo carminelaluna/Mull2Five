@@ -79,10 +79,12 @@ def _on_payment_paid(db: Session, payment: Payment) -> None:
 
 
 @router.get("/options")
-def payment_options() -> dict[str, bool]:
+def payment_options() -> dict[str, bool | float]:
     """Se su questo sito si paga anche online o solo al banco: il back-office
-    nasconde Stripe e PayPal quando sono spenti (ONLINE_PAYMENTS_ENABLED)."""
-    return {"online": get_settings().online_payments_enabled}
+    nasconde Stripe e PayPal quando sono spenti (ONLINE_PAYMENTS_ENABLED). La
+    percentuale che tiene la piattaforma la dice «Per chi organizza»."""
+    settings = get_settings()
+    return {"online": settings.online_payments_enabled, "platform_fee_percent": settings.platform_fee_percent}
 
 
 @router.post("/sandbox/{payment_id}/complete", response_model=SandboxPaymentOut)

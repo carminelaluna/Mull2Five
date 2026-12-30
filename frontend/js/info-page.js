@@ -1,11 +1,13 @@
 /**
- * info-page.js — Le pagine di servizio (404, privacy, termini, cookie): il menu
+ * info-page.js — Le pagine di servizio (404, privacy, termini, cookie, per chi organizza): il menu
  * dell'account e, nei testi legali, i dati di chi gestisce il sito (LEGAL_* sul
  * server) e l'età minima per aprire un account.
  */
 import { onReady } from './lang.js';
-import { apiGet, esc, updateAuthNav } from './catalog.js';
+import { apiGet, esc, fmtPercent, updateAuthNav } from './catalog.js';
+import { t as tr } from './i18n.js';
 import { serverKey } from './push.js';
+import { getSession } from './session.js';
 
 async function fillLegal() {
   const slots = document.querySelectorAll('[data-legal]');
@@ -37,8 +39,29 @@ async function showPushSteps() {
   if (steps.length && await serverKey()) steps.forEach((el) => { el.hidden = false; });
 }
 
+/* «Per chi organizza»: il pulsante porta al passo giusto per chi guarda. */
+function startOrganizing() {
+  const role = getSession()?.role;
+  if (!role) return;
+  const [href, text] = role === 'player' ? ['account.html?organizza=1', tr('Chiedi di organizzare')] : ['organizer.html', tr('Apri il back-office')];
+  document.querySelectorAll('[data-start]').forEach((a) => { a.href = href; a.textContent = text; });
+}
+
+/* Quanto si trattiene lo dice il server. Se non risponde resta la regola, che è scritta nella pagina. */
+async function fillFee() {
+  const line = document.querySelector('#feeNow');
+  if (!line) return;
+  const options = await apiGet('/payments/options').catch(() => null);
+  if (options?.online === false) line.textContent = tr('I pagamenti online non sono ancora attivi: per ora si paga solo al banco, e tutta la quota resta a te.');
+  else if (options?.platform_fee_percent) line.textContent = tr('Oggi la percentuale è del {n} su ogni quota pagata online.', { n: fmtPercent(options.platform_fee_percent) });
+  else return;
+  line.hidden = false;
+}
+
 onReady(() => {
   updateAuthNav();
+  startOrganizing();
+  fillFee();
   fillLegal();
   showPushSteps();
   // In un'altra lingua, la nota che il testo legale che fa fede è quello italiano.

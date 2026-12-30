@@ -12,7 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (name) => fs.readFileSync(path.join(ROOT, name), 'utf8');
 const parse = (name) => new DOMParser().parseFromString(read(name), 'text/html');
 
-describe.each([['tester.html', 15], ['iphone.html', 15], ['maintenance.html', 3]])('%s', (name, atLeast) => {
+describe.each([['tester.html', 15], ['iphone.html', 15], ['organizers.html', 30], ['maintenance.html', 3]])('%s', (name, atLeast) => {
   it('ha ogni testo nei quattro dizionari', () => {
     const page = parse(name);
     const texts = [page.title];
