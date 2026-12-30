@@ -105,6 +105,19 @@ def test_a_private_event_is_named_only_to_who_runs_it(client):
     assert [t["event_slug"] for t in mine] == ["segreta"]
 
 
+def test_the_programme_follows_the_clock(client):
+    """Una fiera carica i tornei come capita: il programma va per giorno e ora, senza orario in fondo."""
+    org = _register_user(client, "ev-clock@example.com", role="organizer")
+    event = _make_event(client, org, "Fiera a orari")
+    later = str(date.today() + timedelta(days=4))
+    for name, extra in (("sera", {"start_time": "20:30"}), ("senza orario", {}), ("domani mattina", {"starts_on": later, "start_time": "09:00"}),
+                        ("mattina", {"start_time": "09:30"})):
+        stage = _make_tournament(client, org, f"Torneo {name}", **extra)
+        client.post(f"/api/events/{event['id']}/tournaments/{stage}", headers=org)
+    programme = client.get(f"/api/events/by-slug/{event['slug']}").json()["tournaments"]
+    assert [t["name"].removeprefix("Torneo ") for t in programme] == ["mattina", "sera", "senza orario", "domani mattina"]
+
+
 def test_the_city_typed_for_a_new_event_is_kept(client):
     org = _register_user(client, "ev-city@example.com", role="organizer")
     created = client.post("/api/events", headers=org, json={

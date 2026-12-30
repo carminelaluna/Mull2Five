@@ -18,6 +18,12 @@ I colori sono quelli del marchio; cambia come si usano. Tre regole:
   al posto della figura, la riga del tipo, gli iscritti sui posti nel riquadro in basso a
   destra. Il colore dice il tipo di evento. La pagina del torneo è la stessa carta, grande.
   Negozi e circuiti usano la stessa carta con un conto al posto del giorno.
+  Fa eccezione il **programma di una manifestazione** (`event-page.js`): lì il giorno è il
+  titolo, e ogni torneo è una riga con ora, nome, posti e prezzo, perché a una fiera si
+  scorre per ora. Oltre otto tornei su più giorni si vede un giorno alla volta, con un
+  pulsante per giornata: si parte da oggi, o dal primo, e il giorno scelto resta
+  nell'indirizzo (`giorno=2027-01-30`). Il luogo si scrive solo se i tornei non si giocano
+  tutti nello stesso posto.
 - **Si separa col fondo, non coi bordi.** I campi da riempire fanno eccezione (`--edge`).
 
 **I difetti da cercare** prima di dire che una schermata è a posto. L'elenco è adattato e ridotto da

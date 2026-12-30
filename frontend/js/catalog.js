@@ -206,11 +206,14 @@ function seatsBox(t) {
   return `<span class="tc-pt" title="${esc(`${tr('Iscritti')}: ${tr('{n} su {m}', { n, m: t.capacity })}`)}">${n}/${t.capacity}</span>`;
 }
 
+/** Gli ultimi cinque posti: si scrivono in un altro colore. */
+export const fewSeats = (t) => t.status === 'published' && t.source !== 'wizards' && t.capacity - (t.registered_players || 0) <= 5;
+
 /** Un torneo, uguale in home, ricerca, negozi, circuiti e storico. `note` prende il
     posto di "8 posti liberi", `action` è un pulsante in fondo (la home). */
 export function eventTile(t, { note = '', action = '' } = {}) {
   const ref = tournamentRef(t);
-  const few = !note && t.status === 'published' && t.source !== 'wizards' && t.capacity - (t.registered_players || 0) <= 5;
+  const few = !note && fewSeats(t);
   const where = t.is_online ? tr('Online') : placeLabel(t) || t.organization_name || '';
   const km = t.distance_km != null ? `, ${t.distance_km} km` : '';
   return `<article class="tile type-${esc(t.event_type || 'other')}" data-vt="t-${esc(ref)}" data-dot="${esc(t.name)}">

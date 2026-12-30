@@ -177,7 +177,8 @@ def public_event(slug: str, db: Session = Depends(get_db)) -> EventPublicOut:
     tournaments = tournament_with_counts(
         select(Tournament)
         .where(Tournament.event_id == event.id, Tournament.status.not_in(HIDDEN_STAGES))
-        .order_by(Tournament.starts_on.asc()),
+        # Per giorno e ora; chi non ha ancora l'orario va in fondo alla sua giornata.
+        .order_by(Tournament.starts_on, Tournament.start_time.is_(None), Tournament.start_time, Tournament.id),
         db,
     )
     return EventPublicOut(event=_event_out(event, db), tournaments=tournaments)

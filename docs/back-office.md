@@ -187,7 +187,7 @@ pulsante **Riprova**: una lista vuota vuol dire che è vuota davvero.
 ## Manifestazioni
 
 Un contenitore di tornei che si svolgono insieme (un weekend, una convention).
-Ha una pagina pubblica con il programma raggruppato per giornata, e uno staff
+Ha una pagina pubblica con il programma, giorno per giorno e in ordine d'ora, e uno staff
 che vale su tutte le tappe. Se la pagina è pubblica e c'è almeno una tappa, compare in
 **Eventi** fra le prossime manifestazioni, e ogni tappa ci porta. Togliendo la spunta a
 "Pagina pubblica" sparisce da lì, e le tappe non ne dicono più il nome.
