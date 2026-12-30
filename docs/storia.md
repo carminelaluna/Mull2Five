@@ -714,6 +714,8 @@ diceva «Nessuna lista salvata» a chi ne aveva. Da qui la riga in `AGENTS.md`.
   insieme il loro server non si accendeva in tempo. Si guarda quanti test sono girati.
 - **La prova della testata cadeva a caso**: misurava prima del primo disegno, quando `early.js` non aveva ancora
   misurato. Ora aspetta un `requestAnimationFrame`. Il sito era giusto.
+- **Lo stesso per il salto della testata** (30/12/2026): guardava quanto si muove tutta la pagina, e su Negozi i
+  filtri spingono giù il resto mentre è ancora nascosta. Ora conta solo se è la testata a cambiare riga.
 
 ## Il sito chiuso per lavori (25/12/2026)
 

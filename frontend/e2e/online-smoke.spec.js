@@ -367,8 +367,10 @@ test('passando a un\'altra pagina "Caricamento…" non si vede: arriva già coi 
     window.seen = [];
     window.jumps = 0;   // la testata su una riga e poi su due: succede solo arrivando da un link
     new PerformanceObserver((list) => list.getEntries().forEach((e) => {
-      // Sotto 0.01 è il logo che si assesta di un paio di pixel col font: la riga in più vale 0.16.
-      if (e.value > 0.01 && e.sources.some((s) => s.node?.closest?.('.public-header'))) window.jumps += 1;
+      // Di lato si assesta di qualche pixel col font: conta chi cambia riga. `value` no, è di tutta
+      // la pagina, e ci finiva dentro il resto che si muove nello stesso istante.
+      if (e.sources.some((s) => s.node?.closest?.('.public-header')
+        && Math.abs(s.currentRect.y - s.previousRect.y) > 4)) window.jumps += 1;
     })).observe({ type: 'layout-shift', buffered: true });
     const look = () => {
       const main = document.querySelector('main');
