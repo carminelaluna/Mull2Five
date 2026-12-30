@@ -392,27 +392,38 @@ def store_payments(slug: str, user: User = Depends(require_organizer), db: Sessi
     return _payments_out(_payments_owner_store(slug, user, db))
 
 
+def _stripe_v2():
+    """I conti nuovi Stripe li fa aprire solo da qui (Accounts v2). Il resto, notifiche
+    comprese, li legge come prima."""
+    return stripe.StripeClient(get_settings().stripe_secret_key, http_client=stripe.default_http_client,
+                               max_network_retries=stripe.max_network_retries).v2.core
+
+
 @router.post("/{slug}/stripe/connect", response_model=StripeLinkOut)
 def connect_stripe(slug: str, user: User = Depends(require_organizer), db: Session = Depends(get_db)) -> StripeLinkOut:
     """Il link per collegare (o finire di configurare) l'account Stripe del negozio."""
     org = _payments_owner_store(slug, user, db)
     if not org.stripe_account_id:
         with stripe_call(STRIPE_REFUSES_ACCOUNT):
-            account = stripe.Account.create(
+            account = _stripe_v2().accounts.create({
+                "display_name": org.name, "contact_email": user.email, "identity": {"country": "IT"},
                 # Un conto Stripe completo, del negozio: commissioni, contestazioni e
                 # saldo negativo restano fra lui e Stripe.
-                controller={"fees": {"payer": "account"}, "losses": {"payments": "stripe"},
-                            "stripe_dashboard": {"type": "full"}},
-                country="IT", email=user.email, business_profile={"name": org.name},
-                metadata={"organization_id": str(org.id)},
-            )
+                "dashboard": "full",
+                "defaults": {"responsibilities": {"fees_collector": "stripe", "losses_collector": "stripe"}},
+                "configuration": {"merchant": {"capabilities": {"card_payments": {"requested": True}}}},
+                "metadata": {"organization_id": str(org.id)},
+            })
         org.stripe_account_id = account.id
         org.stripe_charges_enabled = False
         db.commit()
     back = f"{str(get_settings().frontend_url).rstrip('/')}/organizer.html?sezione=negozio"
     with stripe_call(STRIPE_REFUSES_ACCOUNT):
-        link = stripe.AccountLink.create(account=org.stripe_account_id, refresh_url=f"{back}&stripe=refresh",
-                                         return_url=f"{back}&stripe=return", type="account_onboarding")
+        link = _stripe_v2().account_links.create({
+            "account": org.stripe_account_id,
+            "use_case": {"type": "account_onboarding", "account_onboarding": {
+                "refresh_url": f"{back}&stripe=refresh", "return_url": f"{back}&stripe=return"}},
+        })
     return StripeLinkOut(url=link.url)
 
 

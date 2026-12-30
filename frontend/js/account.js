@@ -259,6 +259,8 @@ async function setupCredentials() {
 onReady(() => {
   updateAuthNav();
   renderProfileTabs(session.pid, 'account');
+  // X e "Annulla" non sono pulsanti d'invio: mandavano il modulo, password nuova compresa.
+  document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', () => btn.closest('dialog').close()));
   if (actingAs()) {
     document.querySelector('#actingBar').innerHTML = actingBanner();
     bindActingBanner(document.querySelector('#actingBar'));

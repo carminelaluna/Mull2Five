@@ -113,7 +113,7 @@
       <form method="dialog" class="modal" id="organizeForm">
         <header>
           <div><span class="eyebrow">Account</span><h2>Chiedi di organizzare</h2></div>
-          <button class="icon-button" value="cancel" formnovalidate>×</button>
+          <button class="icon-button" type="button" data-close>×</button>
         </header>
         <p class="muted" style="margin-top:0">Leggiamo la richiesta e ti rispondiamo. Se va bene, il tuo account potrà creare e gestire tornei, e resta tutto quello che hai già.</p>
         <label>Nome del negozio o del gruppo
@@ -127,7 +127,7 @@
         </label>
         <p class="field-error" id="organizeError"></p>
         <menu>
-          <button class="secondary" value="cancel" formnovalidate>Annulla</button>
+          <button class="secondary" type="button" data-close>Annulla</button>
           <button class="primary" id="organizeSubmit" type="submit" value="default">Invia la richiesta</button>
         </menu>
       </form>
@@ -137,7 +137,7 @@
       <form method="dialog" class="modal" id="passwordForm">
         <header>
           <div><span class="eyebrow">Account</span><h2>Cambia password</h2></div>
-          <button class="icon-button" value="cancel" formnovalidate>×</button>
+          <button class="icon-button" type="button" data-close>×</button>
         </header>
         <label>Password attuale
           <input id="pwCurrent" type="password" required autocomplete="current-password" />
@@ -150,7 +150,7 @@
         </label>
         <p class="field-error" id="pwError"></p>
         <menu>
-          <button class="secondary" value="cancel" formnovalidate>Annulla</button>
+          <button class="secondary" type="button" data-close>Annulla</button>
           <button class="primary" id="pwSubmit" type="submit" value="default">Aggiorna password</button>
         </menu>
       </form>
@@ -160,7 +160,7 @@
       <form method="dialog" class="modal" id="emailForm">
         <header>
           <div><span class="eyebrow">Account</span><h2>Cambia email</h2></div>
-          <button class="icon-button" value="cancel" formnovalidate>×</button>
+          <button class="icon-button" type="button" data-close>×</button>
         </header>
         <p class="muted" style="margin-top:0">Ti mandiamo un link alla nuova email: il cambio vale quando lo apri. Fino ad allora resta quella di adesso.</p>
         <label>Nuova email
@@ -171,7 +171,7 @@
         </label>
         <p class="field-error" id="emailError"></p>
         <menu>
-          <button class="secondary" value="cancel" formnovalidate>Annulla</button>
+          <button class="secondary" type="button" data-close>Annulla</button>
           <button class="primary" id="emailSubmit" type="submit" value="default">Invia il link</button>
         </menu>
       </form>

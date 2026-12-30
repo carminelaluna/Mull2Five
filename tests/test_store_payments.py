@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 import stripe
+from stripe.v2.core import AccountLinkService, AccountService
 
 from backend.app.core.config import get_settings
 from backend.app.models import Organization, Registration
@@ -52,12 +53,12 @@ def fake_stripe(monkeypatch):
     monkeypatch.setattr(settings, "stripe_webhook_secret", "whsec_test")
     calls: dict = {"charges_enabled": True}
 
-    def account_create(**kwargs):
-        calls["account"] = kwargs
+    def account_create(_service, params):
+        calls["account"] = params
         return SimpleNamespace(id="acct_store1")
 
-    def account_link_create(**kwargs):
-        calls["link"] = kwargs
+    def account_link_create(_service, params):
+        calls["link"] = params
         return SimpleNamespace(url="https://connect.stripe.test/onboarding")
 
     def session_create(**kwargs):
@@ -71,8 +72,8 @@ def fake_stripe(monkeypatch):
         calls["refund"] = kwargs
         return SimpleNamespace(id="re_1")
 
-    monkeypatch.setattr(stripe.Account, "create", account_create)
-    monkeypatch.setattr(stripe.AccountLink, "create", account_link_create)
+    monkeypatch.setattr(AccountService, "create", account_create)
+    monkeypatch.setattr(AccountLinkService, "create", account_link_create)
     monkeypatch.setattr(stripe.Account, "retrieve",
                         lambda account_id: SimpleNamespace(id=account_id, charges_enabled=calls["charges_enabled"]))
     monkeypatch.setattr(stripe.checkout.Session, "create", session_create)
@@ -97,8 +98,10 @@ def test_the_owner_connects_the_store_stripe_account(client, fake_stripe):
     link = client.post(f"/api/organizations/{slug}/stripe/connect", headers=owner).json()
     assert link["url"] == "https://connect.stripe.test/onboarding"
     # Commissioni, contestazioni e saldo negativo restano fra il negozio e Stripe.
-    assert fake_stripe["account"]["controller"] == {
-        "fees": {"payer": "account"}, "losses": {"payments": "stripe"}, "stripe_dashboard": {"type": "full"}}
+    account = fake_stripe["account"]
+    assert account["defaults"]["responsibilities"] == {"fees_collector": "stripe", "losses_collector": "stripe"}
+    assert account["dashboard"] == "full"
+    assert account["configuration"]["merchant"]["capabilities"]["card_payments"] == {"requested": True}
     assert fake_stripe["link"]["account"] == "acct_store1"
     assert client.get(f"/api/organizations/{slug}/payments", headers=owner).json()["stripe_status"] == "pending"
 

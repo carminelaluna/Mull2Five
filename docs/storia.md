@@ -358,6 +358,9 @@ Sempre il 15 dicembre, una passata sul giorno del torneo:
   manca, Stripe può rifiutare tutto il rimborso. Senza conto collegato si paga al banco: la
   piattaforma non incassa per altri. I modi chiusi li dice `closed_methods`. PayPal è
   spento, perché trattiene una quota solo per i partner approvati.
+  Il conto si apre con **Accounts v2** (`_stripe_v2`): con `stripe.Account.create` lo Stripe vero
+  rispondeva di no, e quello finto dei test diceva sì. Un conto v2 si legge e si paga con le
+  chiamate di prima, e manda lo stesso `account.updated`.
 - **Gli oggetti di Stripe non sono dizionari**: niente `.get`, si legge con `_field`
   (`routers/payments.py`). I test con un dizionario al loro posto non lo vedono.
 Test in `tests/test_tournament_day.py`.
@@ -716,6 +719,9 @@ diceva «Nessuna lista salvata» a chi ne aveva. Da qui la riga in `AGENTS.md`.
   misurato. Ora aspetta un `requestAnimationFrame`. Il sito era giusto.
 - **Lo stesso per il salto della testata** (30/12/2026): guardava quanto si muove tutta la pagina, e su Negozi i
   filtri spingono giù il resto mentre è ancora nascosta. Ora conta solo se è la testata a cambiare riga.
+- **X e "Annulla" inviavano** (30/12/2026): nelle tre finestre dell'account erano pulsanti d'invio, e il modulo
+  ascolta `submit`. Coi campi pieni "Annulla" cambiava la password. Dove si ascolta `submit`, chi chiude è
+  `type="button"` con `data-close`; così Invio preme il pulsante giusto.
 
 ## Il sito chiuso per lavori (25/12/2026)
 

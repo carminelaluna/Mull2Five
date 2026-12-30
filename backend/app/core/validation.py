@@ -23,7 +23,7 @@ LABELS = {
     "team_size": "Giocatori per squadra", "is_online": "Online",
     "valid_until": "Scadenza", "max_uses": "Utilizzi", "archetype": "Archetipo", "raw_text": "Lista",
     "subject": "Oggetto", "title": "Titolo", "body": "Testo", "label": "Domanda", "color": "Colore",
-    "reason": "Motivo",
+    "reason": "Motivo", "store_name": "Nome del negozio",
 }
 
 
