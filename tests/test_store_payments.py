@@ -1,10 +1,9 @@
 """
 test_store_payments.py — Gli incassi online vanno al negozio.
 
-Stripe Connect: il negozio collega il suo account (Express) e i pagamenti con
-carta diventano destination charge verso di lui, con la quota della
-piattaforma se c'è. PayPal: l'email PayPal del negozio è il beneficiario
-dell'ordine. Stripe qui è finto: nessuna chiamata esce dal test.
+Stripe Connect: il negozio collega il suo conto e i pagamenti con carta si fanno
+lì sopra (direct charge), con la quota della piattaforma se c'è. Senza conto si
+paga al banco. PayPal: l'email PayPal del negozio è il beneficiario dell'ordine. Stripe qui è finto: nessuna chiamata esce dal test.
 """
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -65,6 +64,9 @@ def fake_stripe(monkeypatch):
         calls["session"] = kwargs
         return SimpleNamespace(id="cs_1", url="https://checkout.stripe.test/cs_1")
 
+    def session_expire(session_id, stripe_account=None):
+        calls["expired"] = (session_id, stripe_account)
+
     def refund_create(**kwargs):
         calls["refund"] = kwargs
         return SimpleNamespace(id="re_1")
@@ -73,9 +75,10 @@ def fake_stripe(monkeypatch):
     monkeypatch.setattr(stripe.AccountLink, "create", account_link_create)
     monkeypatch.setattr(stripe.Account, "retrieve",
                         lambda account_id: SimpleNamespace(id=account_id, charges_enabled=calls["charges_enabled"]))
-    monkeypatch.setattr(stripe.Account, "create_login_link",
-                        lambda account_id: SimpleNamespace(url=f"https://dashboard.stripe.test/{account_id}"))
     monkeypatch.setattr(stripe.checkout.Session, "create", session_create)
+    monkeypatch.setattr(stripe.checkout.Session, "expire", session_expire)
+    monkeypatch.setattr(stripe.PaymentIntent, "retrieve",
+                        lambda intent, stripe_account=None: SimpleNamespace(application_fee_amount=calls.get("fee")))
     monkeypatch.setattr(stripe.Refund, "create", refund_create)
     monkeypatch.setattr(stripe.Webhook, "construct_event", lambda payload, signature, secret: calls["event"])
     return calls
@@ -93,17 +96,16 @@ def test_the_owner_connects_the_store_stripe_account(client, fake_stripe):
 
     link = client.post(f"/api/organizations/{slug}/stripe/connect", headers=owner).json()
     assert link["url"] == "https://connect.stripe.test/onboarding"
-    assert fake_stripe["account"]["type"] == "express"
+    # Commissioni, contestazioni e saldo negativo restano fra il negozio e Stripe.
+    assert fake_stripe["account"]["controller"] == {
+        "fees": {"payer": "account"}, "losses": {"payments": "stripe"}, "stripe_dashboard": {"type": "full"}}
     assert fake_stripe["link"]["account"] == "acct_store1"
     assert client.get(f"/api/organizations/{slug}/payments", headers=owner).json()["stripe_status"] == "pending"
 
     assert client.post(f"/api/organizations/{slug}/stripe/refresh", headers=owner).json()["stripe_status"] == "active"
-    dashboard = client.post(f"/api/organizations/{slug}/stripe/dashboard", headers=owner).json()
-    assert dashboard["url"].endswith("/acct_store1")
 
     # Stripe avvisa se l'account non può più incassare.
-    fake_stripe["event"] = {"type": "account.updated", "data": {"object": {"id": "acct_store1", "charges_enabled": False}}}
-    client.post("/api/payments/stripe/webhook", content=b"{}", headers={"stripe-signature": "t=1"})
+    _stripe_says(client, fake_stripe, "account.updated", {"id": "acct_store1", "charges_enabled": False})
     assert client.get(f"/api/organizations/{slug}/payments", headers=owner).json()["stripe_status"] == "pending"
 
     staff = _register_user(client, "pay-staff@example.com", role="organizer")
@@ -111,37 +113,145 @@ def test_the_owner_connects_the_store_stripe_account(client, fake_stripe):
     assert client.post(f"/api/organizations/{slug}/stripe/connect", headers=staff).status_code == 403
 
 
-def test_card_payments_go_to_the_store_and_refunds_reverse_the_transfer(client, fake_stripe, monkeypatch):
-    monkeypatch.setattr(get_settings(), "platform_fee_percent", 5.0)
-    owner, slug = _store(client, "pay-owner2@example.com", "Tana del Drago")
+def _stripe_says(client, fake_stripe, kind, obj, account="acct_store1", **event):
+    fake_stripe["event"] = {"type": kind, "account": account, "data": {"object": obj}, **event}
+    return client.post("/api/payments/stripe/webhook", content=b"{}", headers={"stripe-signature": "t=1"})
+
+
+def _paying_by_card(client, name):
+    """Un negozio col conto collegato, e un giocatore con la pagina Stripe aperta."""
+    owner, slug = _store(client, f"{name}-owner@example.com", f"Negozio {name}")
     assert _connect(client, owner, slug)["stripe_status"] == "active"
     tid = _tournament(client, owner)
-
-    player = _register_user(client, "pay-player@example.com")
+    player = _register_user(client, f"{name}-player@example.com")
     client.post(f"/api/tournaments/{tid}/registrations", headers=player, json={})
     payment = client.post(f"/api/tournaments/{tid}/checkout", headers=player, json={"provider": "stripe"}).json()
-    assert payment["checkout_url"] == "https://checkout.stripe.test/cs_1"
-    assert fake_stripe["session"]["payment_intent_data"] == {
-        "transfer_data": {"destination": "acct_store1"}, "application_fee_amount": 100,   # il 5% di 20 €
-    }
+    return owner, slug, tid, player, payment
 
-    fake_stripe["event"] = {"type": "checkout.session.completed", "data": {"object": {"id": "cs_1", "payment_intent": "pi_1"}}}
-    client.post("/api/payments/stripe/webhook", content=b"{}", headers={"stripe-signature": "t=1"})
+
+PAGATA = {"id": "cs_1", "payment_intent": "pi_1"}
+
+
+def test_card_payments_are_made_on_the_store_account(client, fake_stripe, monkeypatch):
+    """Incassa il negozio, che paga le commissioni di Stripe; a noi va la percentuale intera."""
+    monkeypatch.setattr(get_settings(), "platform_fee_percent", 5.0)
+    owner, _, tid, _, payment = _paying_by_card(client, "diretto")
+    assert payment["checkout_url"] == "https://checkout.stripe.test/cs_1"
+    assert fake_stripe["session"]["stripe_account"] == "acct_store1"
+    assert fake_stripe["session"]["payment_intent_data"] == {"application_fee_amount": 100}   # il 5% di 20 €
+
+    fake_stripe["fee"] = 100
+    _stripe_says(client, fake_stripe, "checkout.session.completed", PAGATA)
     refunded = client.post(f"/api/tournaments/{tid}/payments/{payment['id']}/refund", headers=owner, json={"approve": True})
     assert refunded.status_code == 200 and refunded.json()["status"] == "refunded"
-    assert fake_stripe["refund"] == {"payment_intent": "pi_1", "reverse_transfer": True, "refund_application_fee": True}
+    assert fake_stripe["refund"] == {"payment_intent": "pi_1", "stripe_account": "acct_store1", "refund_application_fee": True}
 
 
-def test_without_a_connected_account_the_platform_collects_and_warns(client, fake_stripe):
+def test_without_a_fee_the_refund_does_not_ask_for_it_back(client, fake_stripe, monkeypatch):
+    """Chiedere indietro una percentuale che non c'è può far rifiutare tutto il rimborso."""
+    monkeypatch.setattr(get_settings(), "platform_fee_percent", 0.0)
+    owner, _, tid, _, payment = _paying_by_card(client, "zero")
+    assert "payment_intent_data" not in fake_stripe["session"]
+
+    _stripe_says(client, fake_stripe, "checkout.session.completed", PAGATA)
+    monkeypatch.setattr(get_settings(), "platform_fee_percent", 5.0)   # cambiata dopo: conta quella di allora
+    client.post(f"/api/tournaments/{tid}/payments/{payment['id']}/refund", headers=owner, json={"approve": True})
+    assert fake_stripe["refund"] == {"payment_intent": "pi_1", "stripe_account": "acct_store1"}
+
+
+def test_only_the_account_that_was_paid_can_say_so(client, fake_stripe, db_session):
+    """Le notifiche arrivano dai conti di tutti i negozi: quella di un altro non vale."""
+    *_, payment = _paying_by_card(client, "altrui")
+
+    _stripe_says(client, fake_stripe, "checkout.session.completed", PAGATA, account="acct_altro")
+    assert _pagamento(db_session, payment["id"]).status != "paid"
+
+    _stripe_says(client, fake_stripe, "checkout.session.completed", PAGATA)
+    assert _pagamento(db_session, payment["id"]).status == "paid"
+
+
+def test_a_test_notification_changes_nothing_on_the_live_site(client, fake_stripe, monkeypatch):
+    """Stripe manda le prove dei conti collegati anche all'indirizzo vero."""
+    owner, slug = _store(client, "prova-owner@example.com", "Negozio di prova")
+    _connect(client, owner, slug)
+    monkeypatch.setattr(get_settings(), "stripe_secret_key", "finta_live_")
+    off = {"id": "acct_store1", "charges_enabled": False}
+
+    _stripe_says(client, fake_stripe, "account.updated", off, livemode=False)
+    assert client.get(f"/api/organizations/{slug}/payments", headers=owner).json()["stripe_status"] == "active"
+    _stripe_says(client, fake_stripe, "account.updated", off, livemode=True)
+    assert client.get(f"/api/organizations/{slug}/payments", headers=owner).json()["stripe_status"] == "pending"
+
+
+def test_a_store_that_leaves_from_stripe_is_disconnected_here_too(client, fake_stripe):
+    owner, slug, tid, *_ = _paying_by_card(client, "uscito")
+    assert client.get(f"/api/tournaments/{tid}").json()["pay_stripe"] is True
+
+    _stripe_says(client, fake_stripe, "account.application.deauthorized", {"id": "ca_piattaforma"})
+
+    assert client.get(f"/api/organizations/{slug}/payments", headers=owner).json()["stripe_status"] == "none"
+    assert client.get(f"/api/tournaments/{tid}").json()["pay_stripe"] is False
+
+
+def test_a_payment_already_open_stays_on_its_account_after_disconnecting(client, fake_stripe, db_session):
+    """Il conto si legge dal pagamento: il negozio intanto può averlo scollegato."""
+    owner, slug, tid, player, payment = _paying_by_card(client, "scollegato")
+    assert client.delete(f"/api/organizations/{slug}/stripe", headers=owner).status_code == 204
+
+    client.post(f"/api/tournaments/{tid}/my-registration/cancel", headers=player)
+    assert fake_stripe["expired"] == ("cs_1", "acct_store1")
+
+    *_, payment = _paying_by_card(client, "scollegato2")
+    _stripe_says(client, fake_stripe, "checkout.session.completed", PAGATA)
+    assert _pagamento(db_session, payment["id"]).status == "paid"
+
+
+def test_a_store_without_stripe_is_paid_at_the_desk(client, fake_stripe):
+    """Non incassa nessuno al posto suo: la carta non si offre finché non collega il conto."""
     owner, slug = _store(client, "pay-owner3@example.com", "Dadi e Mana")
-    tid = _tournament(client, owner)
+    assert client.get("/api/organizations/mine", headers=owner).json()["takes_cards"] is False
+    tid = _tournament(client, owner, pay_at_event=False, pay_paypal=False)
+    saved = client.get(f"/api/tournaments/{tid}").json()
+    assert (saved["pay_at_event"], saved["pay_stripe"]) == (True, False)
+
+    _connect(client, owner, slug)
+    assert client.get("/api/organizations/mine", headers=owner).json()["takes_cards"] is True
+    assert client.patch(f"/api/tournaments/{tid}", headers=owner, json={"pay_stripe": True}).json()["pay_stripe"] is True
+
+
+def test_a_tournament_whose_store_disconnects_stops_offering_the_card(client, fake_stripe):
+    owner, slug = _store(client, "stacca-owner@example.com", "Stacca e Gioca")
+    _connect(client, owner, slug)
+    tid = _tournament(client, owner, pay_paypal=False)
+    player = _register_user(client, "stacca-player@example.com")
+    client.delete(f"/api/organizations/{slug}/stripe", headers=owner)
+
+    join = client.post(f"/api/tournaments/{tid}/registrations", headers=player, json={"payment_method": "stripe"})
+    assert join.status_code == 422
+    client.post(f"/api/tournaments/{tid}/registrations", headers=player, json={})
+    refused = client.post(f"/api/tournaments/{tid}/checkout", headers=player, json={"provider": "stripe"})
+    assert refused.status_code == 409 and "session" not in fake_stripe
     warnings = {w["code"] for w in client.get(f"/api/tournaments/{tid}/warnings", headers=owner).json()}
     assert "store_stripe_not_connected" in warnings
+    # Il modulo manda la casella spenta perché la vede spenta: ricollegando, la carta torna.
+    client.patch(f"/api/tournaments/{tid}", headers=owner, json={"pay_at_event": True, "pay_stripe": False})
+    _connect(client, owner, slug)
+    assert client.get(f"/api/tournaments/{tid}").json()["pay_stripe"] is True
 
-    player = _register_user(client, "pay-player3@example.com")
+
+def test_paypal_is_not_offered_until_it_is_switched_on(client, monkeypatch):
+    """Dal PayPal del negozio la percentuale non si può trattenere: parte spento."""
+    monkeypatch.setattr(get_settings(), "paypal_payments_enabled", False)
+    owner, slug = _store(client, "nopaypal@example.com", "Senza PayPal")
+    tid = _tournament(client, owner)
+    assert client.get(f"/api/tournaments/{tid}").json()["pay_paypal"] is False
+    assert client.get("/api/payments/options").json()["paypal"] is False
+    assert client.get(f"/api/organizations/{slug}/payments", headers=owner).json()["paypal_available"] is False
+
+    player = _register_user(client, "nopaypal-player@example.com")
     client.post(f"/api/tournaments/{tid}/registrations", headers=player, json={})
-    client.post(f"/api/tournaments/{tid}/checkout", headers=player, json={"provider": "stripe"})
-    assert "payment_intent_data" not in fake_stripe["session"]
+    refused = client.post(f"/api/tournaments/{tid}/checkout", headers=player, json={"provider": "paypal"})
+    assert refused.status_code == 409
 
 
 def test_paypal_orders_pay_the_store_account(client, db_session):

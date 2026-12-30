@@ -84,7 +84,8 @@ def payment_options() -> dict[str, bool | float]:
     nasconde Stripe e PayPal quando sono spenti (ONLINE_PAYMENTS_ENABLED). La
     percentuale che tiene la piattaforma la dice «Per chi organizza»."""
     settings = get_settings()
-    return {"online": settings.online_payments_enabled, "platform_fee_percent": settings.platform_fee_percent}
+    return {"online": settings.online_payments_enabled, "paypal": settings.paypal_payments_enabled,
+            "platform_fee_percent": settings.platform_fee_percent}
 
 
 @router.post("/sandbox/{payment_id}/complete", response_model=SandboxPaymentOut)
@@ -109,6 +110,7 @@ def _field(obj, key: str):
         return None
 
 
+STORE_ACCOUNT_EVENTS = ("account.updated", "account.application.deauthorized")
 STRIPE_PAID_EVENTS = ("checkout.session.completed", "checkout.session.async_payment_succeeded")
 
 
@@ -126,13 +128,23 @@ def stripe_webhook(
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Notifica Stripe non valida") from exc
 
-    if event["type"] == "account.updated":
-        # L'account di un negozio: può incassare o no (verifiche Stripe in sospeso).
-        account = event["data"]["object"]
-        store = db.scalar(select(Organization).where(Organization.stripe_account_id == account["id"]))
+    # Le prove fatte sui conti collegati arrivano anche all'indirizzo vero.
+    if _field(event, "livemode") is False and "_live_" in (settings.stripe_secret_key or ""):
+        return {"status": "ok"}
+    # Il conto collegato da cui arriva: i pagamenti si fanno lì, non sul nostro.
+    account_id = _field(event, "account") or ""
+
+    if event["type"] in STORE_ACCOUNT_EVENTS and account_id:
+        store = db.scalar(select(Organization).where(Organization.stripe_account_id == account_id))
         if store:
-            store.stripe_charges_enabled = bool(_field(account, "charges_enabled"))
+            if event["type"] == "account.updated":
+                # Può incassare o no (verifiche Stripe in sospeso).
+                store.stripe_charges_enabled = bool(_field(event["data"]["object"], "charges_enabled"))
+            else:
+                # Ci ha scollegati dal suo pannello Stripe: qui non si può più incassare.
+                store.stripe_account_id, store.stripe_charges_enabled = "", False
             db.commit()
+            cache_invalidate("tournaments:")
 
     if event["type"] in STRIPE_PAID_EVENTS:
         session = event["data"]["object"]
@@ -141,7 +153,9 @@ def stripe_webhook(
         if _field(session, "payment_status") == "unpaid":
             return {"status": "ok"}
         payment = db.scalar(
-            select(Payment).where(Payment.provider_checkout_id == session["id"], Payment.provider == "stripe")
+            select(Payment).where(Payment.provider_checkout_id == session["id"], Payment.provider == "stripe",
+                                  # Un negozio non può dire pagato quello che non è passato dal suo conto.
+                                  Payment.payee == (f"stripe:{account_id}" if account_id else ""))
         )
         if payment:
             _mark_paid(db, payment, _field(session, "payment_intent") or "")

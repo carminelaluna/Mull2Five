@@ -24,7 +24,10 @@ export function setStoreReload(fn) { _reload = fn; }
    sede e ne eredita indirizzo e coordinate; "Altro luogo" lascia scrivere a mano. */
 let _myStore = null;
 export function myStore() {
-  _myStore ??= apiFetch('/organizations/mine').catch((err) => { _myStore = null; throw err; });
+  _myStore ??= apiFetch('/organizations/mine').then((org) => {
+    document.documentElement.dataset.cards = org.takes_cards ? 'on' : 'off';   // payment-options.js
+    return org;
+  }).catch((err) => { _myStore = null; throw err; });
   return _myStore;
 }
 
@@ -255,7 +258,8 @@ function staffPanel(org, members) {
 
 /* ── Incassi online ──────────────────────────────────────
    Dove arrivano le quote pagate online: il conto Stripe del negozio (carta,
-   con Stripe Connect) e la sua email PayPal. Li gestisce il titolare. */
+   con Stripe Connect) e, dove PayPal è acceso, la sua email PayPal. Li gestisce
+   il titolare. Stripe risponde a lui dal suo pannello, non dal nostro. */
 function paymentsPanel(org, pay) {
   if (org.my_role !== 'owner' || !pay) return '';
   if (pay.failed) return '<div class="panel" id="paymentsFailed"></div>';
@@ -269,13 +273,13 @@ function paymentsPanel(org, pay) {
     stripeActions = `<button class="primary" id="stripeConnect" type="button">${esc(tr('Collega Stripe'))}</button>`;
   } else {
     stripeActions = `${pay.stripe_status === 'pending' ? `<button class="primary" id="stripeConnect" type="button">${esc(tr('Completa la configurazione'))}</button>` : ''}
-      <button class="secondary" id="stripeDashboard" type="button">${esc(tr('Dashboard Stripe ↗'))}</button>
+      <a class="secondary-link" href="https://dashboard.stripe.com/" target="_blank" rel="noopener">${esc(tr('Dashboard Stripe ↗'))}</a>
       <button class="secondary danger-outline" id="stripeDisconnect" type="button">${esc(tr('Scollega'))}</button>`;
   }
   const fee = pay.platform_fee_percent ? ` ${tr('Commissione della piattaforma: {n}%.', { n: pay.platform_fee_percent })}` : '';
   return `<div class="panel" style="margin-top:16px">
     <h3>${esc(tr('Incassi online'))}</h3>
-    <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Collega i conti del negozio e le quote pagate online arrivano a te. Senza, arrivano al conto della piattaforma.') + fee)}</p>
+    <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Collega Stripe e le quote pagate con carta arrivano sul conto del negozio, meno le commissioni di Stripe. Senza, si paga solo al banco.') + fee)}</p>
     <div class="pay-rows">
       <div class="pay-row">
         <span class="pay-label">Stripe</span>
@@ -283,13 +287,14 @@ function paymentsPanel(org, pay) {
           ? `<span><span class="pill ${stateClass}">${esc(stateLabel)}</span></span><span class="pay-actions">${stripeActions}</span>`
           : `<span style="grid-column:2/-1">${stripeActions}</span>`}
       </div>
-      <form class="pay-row pay-row-form" id="paypalForm">
+      ${pay.paypal_available ? `<form class="pay-row pay-row-form" id="paypalForm">
         <span class="pay-label">PayPal</span>
         <input id="paypalEmail" aria-label="${esc(tr('email del conto PayPal del negozio'))}" type="email" maxlength="254" placeholder="${esc(tr('email del conto PayPal del negozio'))}" value="${esc(pay.paypal_email || '')}" />
         <button class="secondary" type="submit">${esc(tr('Salva'))}</button>
-      </form>
+      </form>` : ''}
     </div>
-    <p class="muted" style="margin:10px 0 0;font-size:.82rem">${esc(tr('I rimborsi con carta partono da qui e riprendono il bonifico al negozio; quelli PayPal li fai dal conto PayPal del negozio.'))}</p>
+    <p class="muted" style="margin:10px 0 0;font-size:.82rem">${esc(tr('I rimborsi con carta partono da qui, dal conto Stripe del negozio.')
+      + (pay.paypal_available ? ' ' + tr('Quelli PayPal li fai dal conto PayPal del negozio.') : ''))}</p>
   </div>`;
 }
 
@@ -301,17 +306,12 @@ function bindPaymentsPanel(org) {
       location.href = url;
     } catch (err) { toast('Errore: ' + err.message); }
   });
-  $('#stripeDashboard')?.addEventListener('click', async () => {
-    try {
-      const { url } = await apiFetch(`${base}/stripe/dashboard`, { method: 'POST' });
-      window.open(url, '_blank', 'noopener');
-    } catch (err) { toast('Errore: ' + err.message); }
-  });
   $('#stripeDisconnect')?.addEventListener('click', async () => {
-    if (!confirm(tr('Scollegare Stripe? I nuovi pagamenti con carta andranno al conto della piattaforma.'))) return;
+    if (!confirm(tr('Scollegare Stripe? Nei tornei del negozio si pagherà solo al banco.'))) return;
     try {
       await apiFetch(`${base}/stripe`, { method: 'DELETE' });
       toast(tr('Stripe scollegato.'));
+      _myStore = null;
       renderNegozio();
     } catch (err) { toast('Errore: ' + err.message); }
   });
@@ -330,6 +330,7 @@ function bindPaymentsPanel(org) {
       .then((pay) => {
         toast(pay.stripe_status === 'active' ? tr('Stripe collegato: i pagamenti con carta arrivano al negozio.')
           : tr('Stripe non ha ancora finito le verifiche: riprova tra poco.'));
+        _myStore = null;
         renderNegozio();
       })
       .catch((err) => toast('Errore: ' + err.message));

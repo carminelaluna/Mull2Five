@@ -1051,6 +1051,8 @@ class OrganizationOut(BaseModel):
     distance_km: float | None = None
     # Solo in /organizations/mine: il ruolo di chi chiama nello staff.
     my_role: str | None = None
+    # Idem: se i suoi tornei possono farsi pagare con carta.
+    takes_cards: bool = False
     # "wizards" per i negozi importati dal Wizards Store Locator, con il loro id lì.
     source: str = ""
     external_id: str = ""
@@ -1561,6 +1563,7 @@ class StorePaymentsOut(BaseModel):
     stripe_available: bool          # la piattaforma ha Stripe configurato
     stripe_status: str              # none | pending | active
     stripe_account_id: str = ""
+    paypal_available: bool = False  # PAYPAL_PAYMENTS_ENABLED
     paypal_email: str = ""
     platform_fee_percent: float = 0.0
 

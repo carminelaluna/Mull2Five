@@ -347,6 +347,17 @@ Sempre il 15 dicembre, una passata sul giorno del torneo:
 - Avvisi nuovi nella campanella: `changed` (data, ora o luogo) e `removed`.
 - Una richiesta sopra i 2 MB è un 413 (`core/body_limit.py`); un errore senza testo lo
   scrive `statusMessage` in `session.js`, perché su HTTP/2 `statusText` è vuoto.
+- **Con carta incassa il negozio, sul suo conto Stripe** (30/12/2026). Prima il
+  pagamento passava dal conto della piattaforma (*destination charge*, conti Express) e
+  le commissioni di Stripe le pagava lei: col 5% su una quota da 5 € ci rimetteva 8
+  centesimi. Ora è un *direct charge*: ogni chiamata porta `stripe_account`, letto da
+  `payment.payee` e non dal negozio, che intanto può averlo scollegato. Le notifiche
+  arrivano dai conti di tutti i negozi: il pagamento si cerca anche per conto, o uno
+  potrebbe dire pagata l'iscrizione di un altro, e all'indirizzo vero arrivano pure
+  quelle di prova (`livemode`). La percentuale si chiede indietro solo se c'era: dove
+  manca, Stripe può rifiutare tutto il rimborso. Senza conto collegato si paga al banco: la
+  piattaforma non incassa per altri. I modi chiusi li dice `closed_methods`. PayPal è
+  spento, perché trattiene una quota solo per i partner approvati.
 - **Gli oggetti di Stripe non sono dizionari**: niente `.get`, si legge con `_field`
   (`routers/payments.py`). I test con un dizionario al loro posto non lo vedono.
 Test in `tests/test_tournament_day.py`.

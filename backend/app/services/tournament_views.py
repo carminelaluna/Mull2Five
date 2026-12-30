@@ -28,9 +28,8 @@ from backend.app.schemas import (
     TournamentOut,
 )
 from backend.app.services.payments import (
-    ONLINE_METHODS,
     amount_due,
-    online_payments_enabled,
+    closed_methods,
 )
 from backend.app.services.registrations import counts_as_registered
 
@@ -159,9 +158,9 @@ def tournament_out(
         "event_slug": event.slug if event else None,
         "event_name": event.name if event else None,
         "decklist_formats": [""] + sorted(f for f in segments if f),
-        # Pagamenti online spenti: nessuna pagina offre un bottone che il
-        # checkout rifiuterebbe, anche per un torneo salvato quando c'erano.
-        **({} if online_payments_enabled() else dict.fromkeys(ONLINE_METHODS, False)),
+        # Nessuna pagina offre un bottone che il checkout rifiuterebbe, anche per
+        # un torneo salvato quando quel modo di pagare c'era.
+        **dict.fromkeys(closed_methods(org), False),
     })
 
 

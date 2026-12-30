@@ -339,8 +339,9 @@ decisioni tue.
       - [ ] Dopo il deposito, se il legale è d'accordo: un messaggio cordiale alla
             squadra di Amburgo.
 - [ ] Stripe Connect sull'account vero: il codice c'è (passo 23), ma vanno attivati
-      Connect e il webhook `account.updated` nel cruscotto Stripe, e provato un
-      pagamento a un negozio collegato.
+      Connect e il webhook sull'ambito "Account collegati" nel cruscotto Stripe
+      (`docs/hosting.md`), e provato un pagamento a un negozio collegato. Dal
+      30/12/2026 incassa il negozio sul suo conto, e noi tratteniamo il 5%.
 - [x] `.env` di sviluppo rimesso a posto: puntava a un PostgreSQL su `localhost:5432`
       che ora è di un altro progetto. Ora punta al file SQLite di sviluppo, quindi l'API
       parte senza dover ricordare una variabile d'ambiente.

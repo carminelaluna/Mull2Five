@@ -67,9 +67,10 @@ from backend.app.services.pairings import (
     why_not_eligible,
 )
 from backend.app.services.payments import (
-    ONLINE_METHODS,
+    closed_methods,
     in_person_only,
     online_payments_enabled,
+    payment_methods,
     refund_at_provider,
     start_checkout,
 )
@@ -237,7 +238,7 @@ def create_tournament(
     store_id = working_store(organizer, db)
     check_location(payload.location_id, organizer, db)
     tournament = Tournament(
-        **in_person_only(payload.model_dump()),
+        **in_person_only(payload.model_dump(), db.get(Organization, store_id) if store_id else None),
         organizer_id=organizer.id,
         organization_id=store_id,
     )
@@ -504,12 +505,11 @@ def update_tournament(
     (capienza sotto gli iscritti, quota già pagata) resta com'era e viene elencato."""
 
     tournament = load_owned_tournament(tournament_id, organizer, db)
-    requested = in_person_only(payload.model_dump(exclude_unset=True))
-    if not online_payments_enabled():
-        # Spenti, non si toccano: il modulo li manda falsi perché le pagine li
-        # mostrano falsi, e a torneo avviato sembrerebbe un cambio vietato.
-        for key in ONLINE_METHODS:
-            requested.pop(key, None)
+    requested = in_person_only(payload.model_dump(exclude_unset=True), tournament.store)
+    # Chiusi, non si toccano: il modulo li manda falsi perché le pagine li
+    # mostrano falsi, e a torneo avviato sembrerebbe un cambio vietato.
+    for key in closed_methods(tournament.store):
+        requested.pop(key, None)
     changes = _apply_settings(tournament, requested, organizer, db)
     touched = [tournament] if changes else []
     updated: int | None = None
@@ -628,11 +628,11 @@ def checkout(
         raise HTTPException(status_code=409, detail="Il torneo è stato annullato: non c'è niente da pagare")
     if not online_payments_enabled():
         raise HTTPException(status_code=409, detail="Su questo sito si paga al banco, il giorno del torneo")
-    # Il provider richiesto deve essere abilitato dall'organizzatore per questo torneo
-    if payload.provider == "stripe" and not tournament.pay_stripe:
-        raise HTTPException(status_code=409, detail="Pagamento con Stripe non disponibile per questo torneo")
-    if payload.provider == "paypal" and not tournament.pay_paypal:
-        raise HTTPException(status_code=409, detail="Pagamento con PayPal non disponibile per questo torneo")
+    # Lo deve aver scelto l'organizzatore, e il negozio deve poterlo incassare.
+    if payload.provider not in payment_methods(tournament):
+        raise HTTPException(status_code=409, detail="Pagamento con Stripe non disponibile per questo torneo"
+                            if payload.provider == "stripe" else
+                            "Pagamento con PayPal non disponibile per questo torneo")
     payment = start_checkout(registration, payload.provider, db)
     db.refresh(payment)
     return payment

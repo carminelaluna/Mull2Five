@@ -354,13 +354,21 @@ bastano le modalità di prova, che non chiedono dati dell'azienda: Stripe in
 *Test mode* (chiave `sk_test_…`), PayPal su developer.paypal.com → *Apps &
 Credentials* → **Sandbox**. Le chiavi le inserisce chi ha l'account, solo nel
 servizio di staging. Per accendere l'online in produzione, dopo il legale:
-chiavi vere, webhook su `mull2five.it` (punto 6 del Passo 8) e
-`ONLINE_PAYMENTS_ENABLED=true`.
+chiavi vere, Connect attivato sul conto Stripe, webhook su `mull2five.it` (punto 6
+del Passo 8) e `ONLINE_PAYMENTS_ENABLED=true`. La quota trattenuta è il 5%:
+`PLATFORM_FEE_PERCENT` la cambia. PayPal resta fuori finché non si mette
+`PAYPAL_PAYMENTS_ENABLED=true`.
 
-I webhook dello staging (23/11/2026): Stripe con una *destinazione eventi*
-sull'ambito **Il tuo account**, payload **Snapshot** (il codice legge
-`data.object`: con *Thin* non c'è), solo `checkout.session.completed`; il
-segreto `whsec_…` va in `STRIPE_WEBHOOK_SECRET`. PayPal sull'app sandbox, con
+Il webhook di Stripe (dal 30/12/2026): i pagamenti si fanno sul conto del negozio,
+quindi la *destinazione eventi* va creata con l'ambito **Account collegati**, non
+"Il tuo account", o nessun pagamento risulta arrivato. Payload **Snapshot** (il codice
+legge `data.object`: con *Thin* non c'è) ed eventi `checkout.session.completed`,
+`checkout.session.async_payment_succeeded`, `account.updated` e
+`account.application.deauthorized`; il segreto `whsec_…` va in
+`STRIPE_WEBHOOK_SECRET`. Un negozio di prova collegato prima di quella data va
+scollegato e ricollegato, e i suoi vecchi pagamenti non si rimborsano dal sito.
+
+I webhook PayPal dello staging (23/11/2026): PayPal sull'app sandbox, con
 `CHECKOUT.ORDER.APPROVED` e `PAYMENT.CAPTURE.COMPLETED`, e il suo ID in
 `PAYPAL_WEBHOOK_ID`. Un ordine PayPal si incassa quando il giocatore torna su
 `grazie.html` (`POST /api/payments/paypal/capture`): la notifica è solo una

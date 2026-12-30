@@ -16,6 +16,7 @@ from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.games import get_game
 from backend.app.models import (
+    Organization,
     RegistrationField,
     Season,
     Tournament,
@@ -110,7 +111,7 @@ def _copy_tournament(src: Tournament, organizer: User, starts_on: date, series_i
         online_link=src.online_link,
         **in_person_only({
             "pay_at_event": src.pay_at_event, "pay_stripe": src.pay_stripe, "pay_paypal": src.pay_paypal,
-        }),
+        }, src.store),
     )
 
 
@@ -397,7 +398,8 @@ def import_schedule(
     if not payload.dry_run and planned:
         # Chi non ha ancora un negozio lo riceve qui, non con una prova.
         store_id = working_store(organizer, db)
-        db.add_all([Tournament(**in_person_only(data.model_dump()), organizer_id=organizer.id,
+        store = db.get(Organization, store_id) if store_id else None
+        db.add_all([Tournament(**in_person_only(data.model_dump(), store), organizer_id=organizer.id,
                                organization_id=store_id) for data in planned])
         db.commit()
         cache_invalidate("tournaments:")

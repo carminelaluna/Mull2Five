@@ -89,7 +89,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   account, con le costanti di `core/limiter.py`. Il limite generale è `within_general_limit`, su tutta l'app.
 - Chi chiama Stripe, PayPal o Scryfall è `def`, mai `async def`, e prima fa `db.commit()`. I
   pagamenti passano da `stripe_call` e `paypal_client`; "pagato" online lo scrive solo
-  `_mark_paid`. Gli oggetti di Stripe non sono dizionari: `_field`, mai `.get`.
+  `_mark_paid`. Oggetti di Stripe: `_field`, mai `.get`. Con carta incassa il negozio (`payee`, `closed_methods`).
 - Le rotte sotto `/tournaments` stanno in `routers/tournament_*.py`, `my_tournaments.py` e
   `my_registration.py`, un file per argomento. Quelle fisse (`/mine`, `/templates`) si includono in
   `main.py` prima di `tournaments.py`, sennò finiscono in `/{tournament_id}`.
@@ -171,8 +171,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.8** (`versionCode` 13), da caricare: nel test chiuso di Google Play c'è la 2.2.7. Test: 1297 backend
-(5 solo su PostgreSQL), 307 frontend, 53 dell'app, 23 end-to-end.
+chiusa. L'app è alla **2.2.8** (`versionCode` 13), da caricare: nel test chiuso di Google Play c'è la 2.2.7. Test: 1304 backend
+(5 solo su PostgreSQL), 310 frontend, 53 dell'app, 23 end-to-end.
 
 ## Cosa resta — in ordine
 
@@ -181,7 +181,7 @@ Dettaglio in `TODO.md`. Quelle che contano:
 **Bloccano l'apertura ai negozi** — nessuna è codice: sono decisioni o cruscotti.
 1. Far verificare a un legale privacy, termini e cookie (sono bozze) e riempire i `LEGAL_*`;
    con lui anche il marchio "Mull2Five". Le domande sono in `docs/legale.md`.
-2. Attivare Stripe Connect sull'account vero e il webhook `account.updated`.
+2. Attivare Stripe Connect sull'account vero, col webhook sull'ambito "Account collegati" (`docs/hosting.md`).
 3. Creare il webhook PayPal, iscriverlo a `CHECKOUT.ORDER.APPROVED` e
    `PAYMENT.CAPTURE.COMPLETED`, e mettere il suo identificativo in
    `PAYPAL_WEBHOOK_ID`. Il codice è pronto; senza quell'identificativo le

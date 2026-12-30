@@ -358,12 +358,16 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
   pulsante "Trova coordinate dall'indirizzo" le cerca per te.
 - **Sedi** — i posti dove si gioca. Un torneo sceglie una sede ed eredita
   indirizzo, città e coordinate.
-- **Incassi online** — Stripe e PayPal, con la quota della piattaforma
-  (`PLATFORM_FEE_PERCENT`, di suo 0): si trattiene solo dai pagamenti con carta di un
-  negozio che ha collegato Stripe, non da PayPal né al banco. Le commissioni di Stripe
-  escono dal conto della piattaforma, non da quello del negozio. Sui siti
-  dove si paga solo al banco (`ONLINE_PAYMENTS_ENABLED=false`, oggi la
-  produzione) le caselle "Online Stripe" e "Online PayPal" del torneo non ci sono.
+- **Incassi online** — il titolare collega Stripe, e le quote pagate con carta
+  arrivano sul conto del negozio, che paga le commissioni di Stripe e gestisce da
+  dashboard.stripe.com incassi, bonifici e contestazioni. La piattaforma trattiene la
+  sua quota (`PLATFORM_FEE_PERCENT`, di suo 5), e la restituisce se si rimborsa; al
+  banco niente. Finché Stripe non è collegato e attivo il torneo si paga al banco: la
+  casella "Online Stripe" non c'è, e al suo posto c'è scritto di collegarlo. Un torneo
+  che l'aveva accesa lo dice negli Avvisi. PayPal è spento
+  (`PAYPAL_PAYMENTS_ENABLED`), perché da lì la quota non si può trattenere. Sui siti
+  dove si paga solo al banco (`ONLINE_PAYMENTS_ENABLED=false`, oggi la produzione) le
+  caselle "Online Stripe" e "Online PayPal" non ci sono.
 - **Staff del negozio** — gestisce *tutti* i tornei del negozio. Crearli spetta
   al **titolare** (dal 03/12/2026): a chi è solo nello staff non compaiono "Nuovo
   evento", "Importa calendario", "Duplica", "Ripeti" e "★ Modello", e il server

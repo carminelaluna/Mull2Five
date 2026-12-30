@@ -49,9 +49,12 @@ class Settings(BaseSettings):
     # Il sito chiuso per lavori: pagine e API rispondono 503 (main.py, `closed_for_maintenance`).
     # Si accende dal cruscotto di Render: docs/comandi.md, "Chiudere il sito per lavori".
     maintenance: bool = False
-    # Quota della piattaforma sui pagamenti con carta che vanno a un negozio con
-    # Stripe collegato (0 = tutto al negozio, meno le commissioni di Stripe).
-    platform_fee_percent: float = 0.0
+    # PayPal fra i modi di pagare. Spento: dal PayPal del negozio la percentuale qui
+    # sotto non si può trattenere, finché PayPal non ci approva come partner.
+    paypal_payments_enabled: bool = False
+    # Quota della piattaforma sui pagamenti con carta, che si fanno sul conto Stripe
+    # del negozio (0 = tutto al negozio, meno le commissioni di Stripe).
+    platform_fee_percent: float = 5.0
     # Importazione dei tornei dal Wizards Event Locator (services/wizards_locator.py):
     # spenta, perché le condizioni d'uso di Wizards vietano la raccolta automatica.
     wizards_locator_enabled: bool = False

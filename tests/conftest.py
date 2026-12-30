@@ -30,6 +30,8 @@ os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("PASSWORD_HASH_ROUNDS", "1000")
 # Le email nei test partono subito: così si verifica l'invio, non la coda.
 os.environ.setdefault("EMAIL_ASYNC", "false")
+# Sul sito PayPal è spento: i test provano anche il suo giro.
+os.environ.setdefault("PAYPAL_PAYMENTS_ENABLED", "true")
 
 from backend.app.core.limiter import limiter  # noqa: E402
 from backend.app.db import Base, get_db  # noqa: E402

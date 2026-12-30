@@ -734,6 +734,7 @@ class Tournament(Base):
 
     organizer: Mapped[User] = relationship(back_populates="tournaments")
     event: Mapped[Event | None] = relationship(back_populates="tournaments")
+    store: Mapped[Organization | None] = relationship()
     registrations: Mapped[list["Registration"]] = relationship(back_populates="tournament")
     rounds: Mapped[list["Round"]] = relationship(back_populates="tournament")
     announcements: Mapped[list["Announcement"]] = relationship(back_populates="tournament")

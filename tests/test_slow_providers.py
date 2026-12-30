@@ -59,7 +59,7 @@ def stripe_keys(monkeypatch):
         calls.pages.append(f"cs_{len(calls.pages) + 1}")
         return SimpleNamespace(id=calls.pages[-1], url=f"https://checkout.stripe.test/{calls.pages[-1]}")
 
-    def expire(session_id):
+    def expire(session_id, stripe_account=None):
         if session_id in calls.complete:
             raise stripe.InvalidRequestError("Session is not open", None)
         calls.closed.append(session_id)
@@ -72,7 +72,11 @@ def stripe_keys(monkeypatch):
     monkeypatch.setattr(stripe.checkout.Session, "create", create)
     monkeypatch.setattr(stripe.checkout.Session, "expire", expire)
     monkeypatch.setattr(stripe.checkout.Session, "retrieve",
-                        lambda session_id: SimpleNamespace(status="complete" if session_id in calls.complete else "open"))
+                        lambda session_id, stripe_account=None: SimpleNamespace(
+                            status="complete" if session_id in calls.complete else "open"))
+    monkeypatch.setattr(service, "store_stripe_account", lambda store: "acct_negozio")
+    monkeypatch.setattr(stripe.PaymentIntent, "retrieve",
+                        lambda intent, stripe_account=None: SimpleNamespace(application_fee_amount=None))
     monkeypatch.setattr(stripe.Refund, "create", refund)
     monkeypatch.setattr(stripe.Webhook, "construct_event", lambda payload, signature, secret: calls.event)
     return calls
@@ -227,7 +231,7 @@ def test_an_old_stripe_notification_does_not_undo_a_refund(client, db_session, s
     tid = _tournament(client, _user(client, "st-org@example.com", role="organizer"))
     client.post(f"/api/tournaments/{tid}/registrations", headers=_user(client, "st@example.com"),
                 json={"payment_method": "stripe"})
-    stripe_keys.event = {"type": "checkout.session.completed", "data": {"object": {
+    stripe_keys.event = {"type": "checkout.session.completed", "account": "acct_negozio", "data": {"object": {
         "id": "cs_1", "payment_status": "paid", "payment_intent": "pi_1"}}}
     client.post("/api/payments/stripe/webhook", content=b"{}")
     payment = _payment(db_session, tid)

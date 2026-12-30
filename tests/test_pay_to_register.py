@@ -17,6 +17,7 @@ from fastapi import HTTPException
 from backend.app.core.clock import local_today
 from backend.app.core.config import get_settings
 from backend.app.models import DiscountCode, Registration
+from backend.app.services import payments
 from backend.app.services.registrations import release_unpaid_holds
 
 
@@ -242,7 +243,9 @@ def stripe_vero(monkeypatch):
         chiamate["sessione"] = kwargs
         return SimpleNamespace(id="cs_test_1", url="https://checkout.stripe.test/cs_test_1")
 
-    def scade(session_id):
+    monkeypatch.setattr(payments, "store_stripe_account", lambda store: "acct_negozio")
+
+    def scade(session_id, stripe_account=None):
         if chiamate.get("stato"):
             raise stripe.InvalidRequestError("Session is not open", None)
         chiamate["scadute"].append(session_id)
@@ -250,7 +253,7 @@ def stripe_vero(monkeypatch):
     monkeypatch.setattr(stripe.checkout.Session, "create", crea)
     monkeypatch.setattr(stripe.checkout.Session, "expire", scade)
     monkeypatch.setattr(stripe.checkout.Session, "retrieve",
-                        lambda session_id: SimpleNamespace(id=session_id, status=chiamate["stato"]))
+                        lambda session_id, stripe_account=None: SimpleNamespace(id=session_id, status=chiamate["stato"]))
     return chiamate
 
 

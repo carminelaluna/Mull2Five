@@ -167,9 +167,10 @@ il suo vecchio indirizzo con `?t=` porta alla pagina del torneo.
 ## Iscriversi
 
 Dalla pagina del torneo. Serve un account; se il torneo lo chiede, si risponde
-anche alle domande dell'organizzatore. Il pagamento è online (Stripe o PayPal)
-o al banco, secondo com'è configurato il torneo; dove i pagamenti online sono
-spenti (oggi la produzione) si paga solo al banco.
+anche alle domande dell'organizzatore. Il pagamento è online (Stripe; PayPal
+c'è, ma è spento) o al banco, secondo com'è configurato il torneo; dove i pagamenti
+online sono spenti (oggi la produzione), o il negozio non ha collegato Stripe, si
+paga solo al banco.
 
 **Non si è iscritti senza pagare o senza scegliere il banco.** Il modulo mostra
 solo i modi che il torneo accetta su questo sito:
@@ -275,8 +276,8 @@ corso, poi dal più vicino; i conclusi stanno sotto, in "Tornei giocati":
   quelle salvate o si carica da file;
 - il **ritiro**, a torneo iniziato, e **Annulla iscrizione**, prima: mai i due
   pulsanti insieme, perché ritirarsi prima dell'inizio non chiedeva il rimborso; se avevi pagato e mancano più di 24 ore, il rimborso parte da
-  solo quando si può: pagato online sul conto della piattaforma, Stripe o
-  PayPal lo restituiscono subito. Pagato al banco, sul PayPal del negozio o con
+  solo quando si può: pagato con carta, Stripe lo
+  restituisce subito dal conto del negozio. Pagato al banco, sul PayPal del negozio o con
   un rimborso che il fornitore rifiuta, resta **rimborso richiesto** e lo
   decide l'organizzatore; il messaggio dopo l'annullamento dice quale dei due.
   Se è il negozio ad annullare un torneo in cui c'erano pagamenti, chi era

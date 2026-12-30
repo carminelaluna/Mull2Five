@@ -37,6 +37,7 @@ from backend.app.models import (
     User,
 )
 from backend.app.schemas import WarningOut
+from backend.app.services.payments import takes_cards
 
 # Quando le liste mancanti diventano un problema: una settimana prima e normale
 # che manchino, due giorni prima bisogna sollecitare.
@@ -226,10 +227,13 @@ def tournament_warnings(
 
     store = ctx.stores.get(tournament.organization_id)
     if (not_started and tournament.entry_fee_cents > 0 and tournament.pay_stripe and settings.stripe_secret_key
-            and store and not store.is_default and not (store.stripe_account_id and store.stripe_charges_enabled)):
-        add("store_stripe_not_connected", "info",
-            "I pagamenti con carta arrivano al conto della piattaforma: collega Stripe "
-            "dalla sezione Negozio perché arrivino al tuo.")
+            and not takes_cards(store)):
+        add("store_stripe_not_connected", "warn",
+            "Il pagamento con carta non è disponibile: collega Stripe dalla sezione Negozio. "
+            "Per ora si paga solo al banco."
+            if tournament.pay_at_event else
+            "Il pagamento con carta non è disponibile: collega Stripe dalla sezione Negozio, "
+            "o accendi il pagamento al banco. Nessuno può pagare l'iscrizione.")
 
     total, missing = ctx.decklists.get(tournament.id, (0, 0))
     if not_started and tournament.decklist_required and missing:

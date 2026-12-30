@@ -15,6 +15,7 @@ faceva:
    eliminare un torneo cancellava anche i pagamenti incassati.
 """
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 import stripe
@@ -99,6 +100,8 @@ def stripe_rimborsi(monkeypatch):
         return {"id": "re_test_1", "status": "succeeded"}
 
     monkeypatch.setattr(stripe.Refund, "create", crea)
+    monkeypatch.setattr(stripe.PaymentIntent, "retrieve",
+                        lambda intent, stripe_account=None: SimpleNamespace(application_fee_amount=50))
     return chiesti
 
 
@@ -116,7 +119,7 @@ def test_cancelling_a_stripe_payment_in_time_refunds_it_at_stripe(client, db_ses
     assert _stato_pagamento(db_session, rid) == PaymentStatus.REFUNDED
 
 
-def test_a_store_stripe_payment_takes_back_the_transfer_too(client, db_session, stripe_rimborsi):
+def test_a_store_payment_is_refunded_from_its_account(client, db_session, stripe_rimborsi):
     org = _utente(client, "rimb2-org@example.com", role="organizer")
     tid = _torneo(client, org, pay_stripe=True)
     player = _utente(client, "rimb2-a@example.com")
@@ -125,7 +128,7 @@ def test_a_store_stripe_payment_takes_back_the_transfer_too(client, db_session, 
 
     _annulla(client, tid, player)
 
-    assert stripe_rimborsi == [{"payment_intent": "pi_test_2", "reverse_transfer": True,
+    assert stripe_rimborsi == [{"payment_intent": "pi_test_2", "stripe_account": "acct_negozio",
                                 "refund_application_fee": True}]
 
 

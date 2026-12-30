@@ -32,9 +32,13 @@ Le pagine pubblicate (`frontend/privacy.html`, `termini.html`, `cookie.html`, e
 
 Oggi in produzione si paga solo al banco; l'online (Stripe e PayPal, con
 Stripe Connect verso i negozi) è pronto ma spento, e si accende **dopo** il
-legale (`docs/hosting.md`, "Pagamenti"). Chiedere:
+legale (`docs/hosting.md`, "Pagamenti"). Dal 30/12/2026 con carta incassa il negozio,
+sul suo conto Stripe: noi non teniamo soldi di altri, tratteniamo una percentuale. Così
+è scritto nei termini, da rileggere. Chiedere:
 
-- chi incassa e chi rimborsa davanti al giocatore: il negozio o Mull2Five;
+- se basta dire nei termini che la quota è un contratto fra negozio e giocatore, e che
+  rimborsi e contestazioni sono del negozio;
+- come va detta la percentuale che tratteniamo (oggi 5%), e che accordo serve col negozio;
 - cosa scrivere nei termini su annullamenti, rimborsi e lista d'attesa.
 
 ## 3. Il nome e il marchio "Mull2Five"

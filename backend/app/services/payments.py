@@ -96,17 +96,35 @@ def online_payments_enabled() -> bool:
     return get_settings().online_payments_enabled
 
 
-def in_person_only(values: dict) -> dict:
-    """I metodi di pagamento di un torneo come li vuole il sito.
+def _sandbox(provider: str) -> bool:
+    """Il pagamento finto dello sviluppo: acceso, e senza le chiavi del fornitore."""
+    settings = get_settings()
+    keys = ((settings.stripe_secret_key,) if provider == "stripe"
+            else (settings.paypal_client_id, settings.paypal_client_secret))
+    return settings.payment_sandbox_mock and not all(keys)
 
-    Con ONLINE_PAYMENTS_ENABLED spento Stripe e PayPal non si accendono, e chi
-    aveva scelto solo quelli paga al banco, l'unico modo che resta. Lo usano
+
+def takes_cards(store: Organization | None) -> bool:
+    """Il negozio può incassare con carta? Solo sul suo conto: nessuno incassa per lui."""
+    return bool(store_stripe_account(store)) or _sandbox("stripe")
+
+
+def closed_methods(store: Organization | None) -> list[str]:
+    """I modi online che i tornei di questo negozio adesso non possono offrire."""
+    if not online_payments_enabled():
+        return list(ONLINE_METHODS)
+    usable = {"pay_stripe": takes_cards(store), "pay_paypal": get_settings().paypal_payments_enabled}
+    return [method for method in ONLINE_METHODS if not usable[method]]
+
+
+def in_person_only(values: dict, store: Organization | None) -> dict:
+    """I metodi di pagamento di un torneo, senza quelli che non si possono offrire.
+
+    Chi aveva scelto solo quelli paga al banco, l'unico modo che resta. Lo usano
     tutte le strade che salvano un torneo: modulo e modelli, duplica e ripeti,
     import del calendario.
     """
-    if online_payments_enabled():
-        return values
-    removed = [key for key in ONLINE_METHODS if values.get(key)]
+    removed = [key for key in closed_methods(store) if values.get(key)]
     if not removed:
         return values
     cleaned = {**values, **dict.fromkeys(removed, False)}
@@ -118,13 +136,12 @@ def in_person_only(values: dict) -> dict:
 def payment_methods(tournament) -> list[str]:
     """Come si può pagare questo torneo adesso, su questo sito.
 
-    Un torneo salvato prima che i pagamenti online si spegnessero può avere
-    ancora Stripe o PayPal segnati: con ONLINE_PAYMENTS_ENABLED spento non contano.
+    Un torneo può avere ancora segnato un modo che nel frattempo si è chiuso
+    (pagamenti online spenti, Stripe scollegato): non conta.
     """
-    methods = ["at_event"] if tournament.pay_at_event else []
-    if online_payments_enabled():
-        methods += [name for name, on in (("stripe", tournament.pay_stripe), ("paypal", tournament.pay_paypal)) if on]
-    return methods
+    closed = closed_methods(tournament.store)
+    return [key.removeprefix("pay_") for key in ("pay_at_event", *ONLINE_METHODS)
+            if getattr(tournament, key) and key not in closed]
 
 
 def amount_due(registration, tournament=None) -> int:
@@ -166,6 +183,12 @@ def store_stripe_account(store: Organization | None) -> str:
     return store.stripe_account_id if store and store.stripe_account_id and store.stripe_charges_enabled else ""
 
 
+def _payee_account(payee: str) -> str | None:
+    """Il conto Stripe su cui è stato fatto un pagamento. Si legge da lui e non dal
+    negozio, che intanto può averlo scollegato."""
+    return payee.removeprefix("stripe:") if payee.startswith("stripe:") else None
+
+
 def cancel_url(tournament: Tournament) -> str:
     """Dove torna chi annulla il pagamento: la pagina del torneo, che toglie
     l'iscrizione tenuta per lui e gli dice che non è iscritto."""
@@ -195,14 +218,10 @@ def start_checkout(registration: Registration, provider: str, db: Session) -> Pa
     tournament = registration.tournament
     amount, currency = amount_due(registration, tournament), tournament.currency
 
-    settings = get_settings()
-    keys_missing = (not settings.stripe_secret_key) if provider == "stripe" else (
-        not settings.paypal_client_id or not settings.paypal_client_secret)
-    sandbox = settings.payment_sandbox_mock and keys_missing
+    sandbox = _sandbox(provider)
     session = None
     if not sandbox:
-        # L'incasso va al negozio del torneo, se ha collegato i suoi conti.
-        store = db.get(Organization, tournament.organization_id) if tournament.organization_id else None
+        store = tournament.store
         order = stripe_order(registration, store) if provider == "stripe" else paypal_order(registration, store)
         db.commit()
         session = create_stripe_checkout(order) if provider == "stripe" else create_paypal_checkout(order)
@@ -212,7 +231,7 @@ def start_checkout(registration: Registration, provider: str, db: Session) -> Pa
         if not registration or (registration.payment and registration.payment.status not in UNPAID):
             db.commit()
             if provider == "stripe":
-                close_stripe_checkout(session.provider_checkout_id)
+                close_stripe_checkout(session.provider_checkout_id, session.payee)
             raise HTTPException(status_code=409, detail="L'iscrizione è cambiata mentre si apriva il pagamento: ricarica la pagina")
 
     payment = registration.payment or Payment(registration_id=registration_id)
@@ -223,7 +242,7 @@ def start_checkout(registration: Registration, provider: str, db: Session) -> Pa
     db.flush()
     if sandbox:
         # Il checkout finto dello sviluppo: niente chiavi, niente soldi.
-        frontend_url = str(settings.frontend_url).rstrip("/")
+        frontend_url = str(get_settings().frontend_url).rstrip("/")
         payment.provider_checkout_id = f"sandbox-{provider}-{payment.id}"
         payment.checkout_url = f"{frontend_url}/sandbox-checkout.html?payment_id={payment.id}&provider={provider}"
         payment.payee = ""
@@ -255,47 +274,45 @@ def close_open_page(payment: Payment, db: Session) -> bool:
     pagasse lì dopo, pagherebbe a vuoto. PayPal non serve chiuderlo: l'incasso lo
     chiede il sito, e senza riferimento non lo chiede.
     """
-    session_id = payment.provider_checkout_id
+    session_id, payee = payment.provider_checkout_id, payment.payee
     if payment.provider != "stripe" or not session_id.startswith("cs_"):
         return True
     db.commit()
-    return close_stripe_checkout(session_id)
+    return close_stripe_checkout(session_id, payee)
 
 
-def close_stripe_checkout(session_id: str) -> bool:
+def close_stripe_checkout(session_id: str, payee: str) -> bool:
     """Vero se la pagina di pagamento Stripe non può più incassare: chiusa
     adesso, o già scaduta da sola. Falso se è stata pagata o se Stripe non
     risponde: allora l'iscrizione non va tolta.
     """
     stripe.api_key = get_settings().stripe_secret_key
+    account = _payee_account(payee)
     try:
-        stripe.checkout.Session.expire(session_id)
+        stripe.checkout.Session.expire(session_id, stripe_account=account)
         return True
     except stripe.APIConnectionError:
         return False
     except stripe.StripeError:
         try:
-            return stripe.checkout.Session.retrieve(session_id).status == "expired"
+            return stripe.checkout.Session.retrieve(session_id, stripe_account=account).status == "expired"
         except stripe.StripeError:
             return False
 
 
-def stripe_order(registration: Registration, store: Organization | None = None) -> CheckoutOrder:
+def stripe_order(registration: Registration, store: Organization | None) -> CheckoutOrder:
+    """Il pagamento si fa sul conto del negozio (direct charge): le commissioni di
+    Stripe le paga lui, e a noi arriva la percentuale intera. Prima passava dal nostro
+    conto, e col 5% sotto i 7 euro ci si rimetteva (30/12/2026)."""
+    account = store_stripe_account(store)
+    if not account:
+        raise HTTPException(status_code=409, detail="Il negozio non può ancora incassare con carta: si paga al banco")
     tournament = registration.tournament
     frontend_url = str(get_settings().frontend_url).rstrip("/")
     amount = amount_due(registration, tournament)
-    extra: dict = {}
-    payee = ""
-    account = store_stripe_account(store)
-    if account:
-        # Destination charge: l'incasso va al negozio; la piattaforma tiene la sua quota, se c'è.
-        intent: dict = {"transfer_data": {"destination": account}}
-        fee = platform_fee(amount)
-        if fee:
-            intent["application_fee_amount"] = fee
-        extra["payment_intent_data"] = intent
-        payee = f"stripe:{account}"
+    fee = platform_fee(amount)
     body = {
+        "stripe_account": account,
         "mode": "payment",
         "success_url": f"{frontend_url}/grazie.html?t={tournament.ref}&pagamento=ok",
         "cancel_url": cancel_url(tournament),
@@ -310,9 +327,9 @@ def stripe_order(registration: Registration, store: Organization | None = None) 
             }
         ],
         "metadata": {"registration_id": registration.id, "tournament_id": tournament.id},
-        **extra,
+        **({"payment_intent_data": {"application_fee_amount": fee}} if fee else {}),
     }
-    return CheckoutOrder(body, payee)
+    return CheckoutOrder(body, f"stripe:{account}")
 
 
 def create_stripe_checkout(order: CheckoutOrder) -> CheckoutSession:
@@ -481,7 +498,7 @@ def refund_at_provider(payment: Payment, db: Session) -> bool:
     if provider == "stripe":
         if not settings.stripe_secret_key or not reference:
             return settings.payment_sandbox_mock
-        refund_stripe_payment(reference, to_store=payee.startswith("stripe:"))
+        refund_stripe_payment(reference, _payee_account(payee))
         return True
     if provider == "paypal":
         if payee.startswith("paypal:"):
@@ -513,12 +530,15 @@ def refund_now(payment: Payment, db: Session) -> bool:
     return done
 
 
-def refund_stripe_payment(payment_intent: str, to_store: bool) -> None:
-    # Pagato al negozio: il rimborso riprende il bonifico e restituisce la quota della piattaforma.
-    store_paid = {"reverse_transfer": True, "refund_application_fee": True} if to_store else {}
+def refund_stripe_payment(payment_intent: str, account: str | None) -> None:
+    on_store = {"stripe_account": account} if account else {}
     with stripe_call("{chi} ha rifiutato il rimborso: {motivo}"):
+        # Restituiamo anche la nostra percentuale, se l'avevamo presa: chiederla
+        # indietro dove non c'è può far rifiutare tutto il rimborso.
+        if account and stripe.PaymentIntent.retrieve(payment_intent, stripe_account=account).application_fee_amount:
+            on_store["refund_application_fee"] = True
         try:
-            stripe.Refund.create(payment_intent=payment_intent, **store_paid)
+            stripe.Refund.create(payment_intent=payment_intent, **on_store)
         except stripe.InvalidRequestError as exc:
             # I soldi sono già tornati: un doppio clic, o una risposta persa per strada.
             if exc.code != "charge_already_refunded":

@@ -187,7 +187,9 @@ button[aria-busy="true"]::before { content: ""; width: 1em; height: 1em; border:
 .game-onepiece { --game-color: #ff7a6b; } .game-pokemon { --game-color: #f5d547; }
 /* Con un gioco solo acceso, dirlo a ogni riga non serve. */
 html:not([data-games="many"]) :is(.game-badge, .game-detail) { display: none; }
-html[data-online-payments="off"] .pay-online { display: none; }
+html[data-online-payments="off"] .pay-online, html[data-paypal="off"] .pay-paypal, html[data-cards="off"] .pay-stripe { display: none; }
+.pay-connect { grid-column: 1 / -1; margin: 0; }
+html:not([data-online-payments="on"][data-cards="off"]) .pay-connect { display: none; }
 /* Il tipo di evento è l'identità di colore della carta. */
 .type-locals { --type: var(--aqua); } .type-prerelease { --type: var(--leaf); } .type-rcq { --type: var(--lime); }
 .type-store_championship { --type: var(--amber); } .type-premier { --type: var(--coral); } .type-other { --type: var(--white); }

@@ -51,7 +51,7 @@ from backend.app.schemas import (
 )
 from backend.app.security import get_current_user, require_admin, require_organizer
 from backend.app.services.api_keys import SHOWN_CHARS, hash_key, new_key
-from backend.app.services.payments import stripe_call
+from backend.app.services.payments import stripe_call, takes_cards
 from backend.app.services.slugs import slugify
 from backend.app.services.stores import (
     active_suspension,
@@ -111,6 +111,11 @@ def _org_out(org: Organization, db: Session, counts: tuple[int, int] | None = No
         "upcoming_count": upcoming,
         "past_count": past,
     })
+
+
+def _my_org_out(org: Organization, role: str, db: Session) -> OrganizationOut:
+    """Il negozio per chi ci lavora."""
+    return _org_out(org, db).model_copy(update={"my_role": role, "takes_cards": takes_cards(org)})
 
 
 @router.get("", response_model=list[OrganizationOut])
@@ -197,7 +202,7 @@ def my_organization(user: User = Depends(require_organizer), db: Session = Depen
         role = StoreRole.OWNER
     if not org or not role:
         raise HTTPException(status_code=404, detail="Non fai ancora parte di un negozio")
-    return _org_out(org, db).model_copy(update={"my_role": role})
+    return _my_org_out(org, role, db)
 
 
 @router.post("/mine", response_model=OrganizationOut, status_code=201)
@@ -216,7 +221,7 @@ def create_my_store(
     org = open_store(user, payload.name, db, city=payload.city)
     db.commit()
     _forget_tournaments()
-    return _org_out(org, db).model_copy(update={"my_role": StoreRole.OWNER})
+    return _my_org_out(org, StoreRole.OWNER, db)
 
 
 @router.get("/memberships", response_model=list[StoreMembershipOut])
@@ -243,7 +248,7 @@ def use_store(slug: str, user: User = Depends(require_organizer), db: Session = 
         raise HTTPException(status_code=403, detail="Non fai parte dello staff di questo negozio")
     user.organization_id = org.id
     db.commit()
-    return _org_out(org, db).model_copy(update={"my_role": role})
+    return _my_org_out(org, role, db)
 
 
 @router.get("/current", response_model=OrganizationOut)
@@ -373,7 +378,8 @@ def _payments_out(org: Organization) -> StorePaymentsOut:
     status = "none" if not org.stripe_account_id else ("active" if org.stripe_charges_enabled else "pending")
     return StorePaymentsOut(
         stripe_available=bool(settings.stripe_secret_key), stripe_status=status,
-        stripe_account_id=org.stripe_account_id, paypal_email=org.paypal_email,
+        stripe_account_id=org.stripe_account_id,
+        paypal_available=settings.paypal_payments_enabled, paypal_email=org.paypal_email,
         platform_fee_percent=settings.platform_fee_percent,
     )
 
@@ -393,9 +399,11 @@ def connect_stripe(slug: str, user: User = Depends(require_organizer), db: Sessi
     if not org.stripe_account_id:
         with stripe_call(STRIPE_REFUSES_ACCOUNT):
             account = stripe.Account.create(
-                type="express", country="IT", email=user.email,
-                business_profile={"name": org.name},
-                capabilities={"card_payments": {"requested": True}, "transfers": {"requested": True}},
+                # Un conto Stripe completo, del negozio: commissioni, contestazioni e
+                # saldo negativo restano fra lui e Stripe.
+                controller={"fees": {"payer": "account"}, "losses": {"payments": "stripe"},
+                            "stripe_dashboard": {"type": "full"}},
+                country="IT", email=user.email, business_profile={"name": org.name},
                 metadata={"organization_id": str(org.id)},
             )
         org.stripe_account_id = account.id
@@ -416,26 +424,18 @@ def refresh_stripe(slug: str, user: User = Depends(require_organizer), db: Sessi
         with stripe_call(STRIPE_REFUSES_ACCOUNT):
             org.stripe_charges_enabled = bool(stripe.Account.retrieve(org.stripe_account_id).charges_enabled)
         db.commit()
+        _forget_tournaments()
     return _payments_out(org)
-
-
-@router.post("/{slug}/stripe/dashboard", response_model=StripeLinkOut)
-def stripe_dashboard(slug: str, user: User = Depends(require_organizer), db: Session = Depends(get_db)) -> StripeLinkOut:
-    """La dashboard Stripe del negozio: incassi, bonifici, rimborsi."""
-    org = _payments_owner_store(slug, user, db)
-    if not org.stripe_account_id:
-        raise HTTPException(status_code=409, detail="Stripe non è collegato")
-    with stripe_call(STRIPE_REFUSES_ACCOUNT):
-        return StripeLinkOut(url=stripe.Account.create_login_link(org.stripe_account_id).url)
 
 
 @router.delete("/{slug}/stripe", status_code=204)
 def disconnect_stripe(slug: str, user: User = Depends(require_organizer), db: Session = Depends(get_db)) -> None:
-    """Scollega l'account: i pagamenti tornano alla piattaforma. L'account su Stripe resta del negozio."""
+    """Scollega l'account: nei tornei del negozio si paga al banco. L'account su Stripe resta suo."""
     org = _payments_owner_store(slug, user, db)
     org.stripe_account_id = ""
     org.stripe_charges_enabled = False
     db.commit()
+    _forget_tournaments()
 
 
 @router.put("/{slug}/paypal", response_model=StorePaymentsOut)

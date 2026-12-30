@@ -68,8 +68,9 @@ export function openNewEventDialog() {
         <div class="bo-grid" style="margin-top:10px">
           <label class="bo-check"><input id="nDeck" type="checkbox" checked /> Lista obbligatoria</label>
           <label class="bo-check"><input id="nAtEvent" type="checkbox" checked /> Pagamento al banco</label>
-          <label class="bo-check pay-online"><input id="nStripe" type="checkbox" /> Online Stripe</label>
-          <label class="bo-check pay-online"><input id="nPaypal" type="checkbox" /> Online PayPal</label>
+          <label class="bo-check pay-online pay-stripe"><input id="nStripe" type="checkbox" /> Online Stripe</label>
+          <label class="bo-check pay-online pay-paypal"><input id="nPaypal" type="checkbox" /> Online PayPal</label>
+          <p class="muted pay-connect">${esc(tr('Per farti pagare con carta, collega Stripe nella sezione Negozio.'))}</p>
           <label class="bo-check"><input id="nPairPub" type="checkbox" checked /> Abbinamenti pubblici</label>
           <label class="bo-check"><input id="nStandPub" type="checkbox" checked /> Classifica pubblica</label>
           <label class="bo-check"><input id="nDeckPub" type="checkbox" checked /> Liste pubbliche a fine torneo</label>
