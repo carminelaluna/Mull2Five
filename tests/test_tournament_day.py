@@ -402,7 +402,7 @@ def test_stripe_notifications_pay_once_and_only_with_the_money(client, org, play
         db_session.refresh(payment)
         return payment.status
 
-    assert notify("checkout.session.completed", "unpaid") == PaymentStatus.PENDING
+    assert notify("checkout.session.completed", "unpaid") == PaymentStatus.PROCESSING
     assert notify("checkout.session.async_payment_succeeded", "paid") == PaymentStatus.PAID
     assert payment.provider_payment_id == "pi_prova"
     payment.status = PaymentStatus.REFUNDED

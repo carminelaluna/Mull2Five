@@ -1525,6 +1525,8 @@
   "Chiudere il torneo? La classifica diventa definitiva e non si generano altri turni. Dalla Regia si può riaprire.": "Close the tournament? The standings become final and no more rounds can be generated. You can reopen it from the control room.",
   "Sono cambiati data, ora o luogo": "Date, time or venue changed",
   "Non sei più iscritto: ti ha tolto chi organizza": "You're no longer registered: the organizer removed you",
+  "Pagamento non riuscito: non sei più iscritto": "Payment failed: you're no longer registered",
+  "Il posto è tuo: la conferma del pagamento può richiedere qualche giorno.": "The seat is yours: payment confirmation can take a few days.",
   "Richiesta troppo grande: al massimo 2 MB": "Request too large: 2 MB at most",
   "Dati non validi: un valore è troppo grande o troppo lungo": "Invalid data: a value is too large or too long",
   "Il torneo è chiuso: il risultato lo corregge chi organizza": "The tournament is closed: only the organizer can correct the result",

@@ -58,6 +58,7 @@ _FIXED = {
     "announcement": "Nuovo annuncio",
     "changed": "Sono cambiati data, ora o luogo",
     "removed": "Non sei più iscritto: ti ha tolto chi organizza",
+    "payment_failed": "Pagamento non riuscito: non sei più iscritto",
     "withdrawn": "Chi organizza ti ha ritirato dal torneo",
     "ticket_new": "Nuova segnalazione",
     "ticket_reply": "Nuova risposta a una segnalazione",

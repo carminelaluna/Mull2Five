@@ -45,6 +45,22 @@ it('ogni parte che non si carica si può riprovare', async () => {
   await vi.waitFor(() => expect($('#profilesBox').textContent).toContain('Chiedi un profilo'));
 });
 
+it('chi ha pagato con un metodo lento non trova un secondo «Paga»', async () => {
+  broken = [];
+  const row = { ...mine[0], tournament: { ...mine[0].tournament, entry_fee_cents: 1000, pay_stripe: true } };
+  const show = async (payment_status) => {
+    vi.resetModules();
+    mine.splice(0, 1, { ...row, registration: { ...row.registration, amount_due_cents: 1000, payment_status, payment_due_by: '2026-12-30T10:00:00Z' } });
+    await import('../js/my-registrations.js');
+    await vi.waitFor(() => expect($('#registrationsList').textContent).toContain(payment_status === 'pending' ? 'paga entro' : 'Il posto è tuo'));
+    return document.querySelectorAll('#registrationsList [data-action="pay"]').length;
+  };
+  expect(await show('processing')).toBe(0);
+  expect($('#registrationsList').textContent).not.toContain('Da pagare');
+  document.body.innerHTML = page;
+  expect(await show('pending')).toBe(1);
+});
+
 it('se le liste salvate non arrivano non dice che non ce ne sono', async () => {
   broken = ['/api/decks'];
   await import('../js/my-registrations.js');

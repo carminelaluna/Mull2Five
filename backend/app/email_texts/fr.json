@@ -46,6 +46,7 @@
   "Non sei più iscritto": "Vous n’êtes plus inscrit",
   "Non sei più iscritto — {torneo}": "Vous n’êtes plus inscrit — {torneo}",
   "chi organizza {torneo} ti ha tolto dal torneo: non risulti più iscritto.": "L’organisateur de {torneo} vous a retiré du tournoi : vous n’êtes plus inscrit.",
+  "il pagamento per {torneo} non è andato a buon fine, e il posto si è liberato. Puoi iscriverti di nuovo.": "le paiement pour {torneo} n'a pas abouti et la place a été libérée. Tu peux t'inscrire à nouveau.",
   "Se pensi che sia un errore, scrivi a chi organizza.": "Si vous pensez que c’est une erreur, écrivez à l’organisateur.",
   "{torneo} — Sei dentro!": "{torneo} — Vous avez une place !",
   "si è liberato un posto per «{torneo}» e sei stato promosso dalla lista d'attesa.": "Une place s’est libérée pour « {torneo} » et vous êtes sorti de la liste d’attente.",

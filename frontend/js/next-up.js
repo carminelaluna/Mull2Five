@@ -42,6 +42,7 @@ export function steps(t, r) {
   const due = r.amount_due_cents ?? feeNow(t);
   const paid = ['paid', 'confirmed'].includes(r.payment_status);
   if (paid) out.push({ state: 'done', text: tr('Quota pagata') });
+  else if (r.payment_status === 'processing') out.push({ state: 'done', text: tr('Pagamento in corso') });
   else if (due > 0 && !r.waitlisted) {
     const online = t.pay_stripe || t.pay_paypal;
     out.push({

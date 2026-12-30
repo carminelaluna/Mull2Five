@@ -691,6 +691,7 @@ def drop_unpaid(
             ).options(joinedload(Registration.player), joinedload(Registration.payment))
         ).unique().all()
         if not is_settled(registration, tournament)
+        and not (registration.payment and registration.payment.status == PaymentStatus.PROCESSING)
     ]
     names = sorted(r.player.display_name for r in unpaid)
     if dry_run or not unpaid:

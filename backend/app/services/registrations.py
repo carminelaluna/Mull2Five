@@ -240,7 +240,7 @@ def release_hold(registration: Registration, db: Session) -> None:
 
 
 def money_moved(payment: Payment | None) -> bool:
-    """Vero se su questo pagamento è passato denaro, anche se poi è tornato indietro.
+    """Vero se su questo pagamento è passato denaro, o sta arrivando, anche se poi è tornato indietro.
     Al banco di un torneo gratuito l'iscritto risulta pagato, ma per zero euro."""
     return bool(payment and payment.amount_cents
                 and payment.status not in (PaymentStatus.PENDING, PaymentStatus.FAILED))
@@ -366,6 +366,8 @@ def release_unpaid_holds(db: Session, tournament_id: int | None = None) -> int:
         if reg.payment and reg.payment.status == PaymentStatus.PAID:
             reg.payment_due_by = None   # ha pagato: l'orologio si ferma
             continue
+        if reg.payment and reg.payment.status == PaymentStatus.PROCESSING:
+            continue   # i soldi sono in viaggio: decide la notifica di Stripe
         due = reg.payment_due_by
         if due.tzinfo is None:
             due = due.replace(tzinfo=UTC)

@@ -363,8 +363,8 @@ Il webhook di Stripe (dal 30/12/2026): i pagamenti si fanno sul conto del negozi
 quindi la *destinazione eventi* va creata con l'ambito **Account collegati**, non
 "Il tuo account", o nessun pagamento risulta arrivato. Payload **Snapshot** (il codice
 legge `data.object`: con *Thin* non c'è) ed eventi `checkout.session.completed`,
-`checkout.session.async_payment_succeeded`, `account.updated` e
-`account.application.deauthorized`; il segreto `whsec_…` va in
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+`account.updated` e `account.application.deauthorized`; il segreto `whsec_…` va in
 `STRIPE_WEBHOOK_SECRET`. Un negozio di prova collegato prima di quella data va
 scollegato e ricollegato, e i suoi vecchi pagamenti non si rimborsano dal sito.
 

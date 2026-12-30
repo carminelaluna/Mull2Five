@@ -150,7 +150,8 @@ async function loadEvent() {
             // Ha scelto di pagare online e il pagamento non è ancora arrivato:
             // non è iscritto, ha solo il posto tenuto.
             ? `<span class="badge warn">${esc(tr('Pagamento in corso'))}</span>
-               <a class="secondary-link" href="my-registrations.html">${esc(tr('Completa il pagamento'))}</a>`
+               <a class="secondary-link" href="my-registrations.html">${esc(myReg.payment_status === 'processing'
+                 ? tr('Le mie iscrizioni') : tr('Completa il pagamento'))}</a>`
             : isReg
             ? `<span class="badge event-state ${myReg.waitlisted ? 'warn' : 'ok'}">${myReg.waitlisted
                 ? esc(tr("Sei in lista d'attesa")) : esc(tr('✓ Iscritto'))}</span>${deckButton(t, myReg)}

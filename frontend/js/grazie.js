@@ -51,6 +51,8 @@ function steps(t, reg) {
     out.push(['⏳', tr("Sei in lista d'attesa: se si libera un posto passi tra gli iscritti e te lo diciamo.")]);
   } else if (reg.payment_status === 'paid') {
     out.push(['✓', tr('Quota pagata.')]);
+  } else if (reg.payment_status === 'processing') {
+    out.push(['⏳', tr('Il posto è tuo: la conferma del pagamento può richiedere qualche giorno.')]);
   } else if (paymentError) {
     out.push(['!', paymentError, 'my-registrations.html', tr('Riprova')]);
   } else if (PAID_ONLINE) {
@@ -74,6 +76,7 @@ function render(t, reg) {
   box.removeAttribute('aria-busy');
   const missing = reg.payment_due_by && reg.payment_status !== 'paid' && !(PAID_ONLINE && !paymentError);
   const heading = reg.waitlisted ? tr("Sei in lista d'attesa")
+    : reg.payment_status === 'processing' ? tr('Pagamento in corso')
     : PAID_ONLINE && !paymentError ? tr('Pagamento ricevuto!')
     : missing ? tr('Non sei ancora iscritto')
     : tr('Sei iscritto!');
@@ -85,7 +88,7 @@ function render(t, reg) {
   // Lime a posto, ambra se manca qualcosa: si capisce prima di leggere.
   box.classList.toggle('warn', !!(reg.waitlisted || missing || paymentError));
   box.innerHTML = `
-    <div class="thanks-icon" aria-hidden="true">${reg.waitlisted ? '⏳' : missing || paymentError ? '!' : '✓'}</div>
+    <div class="thanks-icon" aria-hidden="true">${reg.waitlisted || reg.payment_status === 'processing' ? '⏳' : missing || paymentError ? '!' : '✓'}</div>
     <h1>${esc(heading)}</h1>
     <p class="muted" style="margin:0"><strong>${esc(t.name)}</strong> · ${esc(t.format)}</p>
     <p class="muted" style="margin:4px 0 0">${esc(when)}</p>
@@ -98,7 +101,7 @@ function render(t, reg) {
   $('#icsLink').href = URL.createObjectURL(new Blob([icsFile(t)], { type: 'text/calendar;charset=utf-8' }));
   document.title = `${heading} — Mull2Five`;
   // Si festeggia solo chi il posto ce l'ha davvero.
-  if (!reg.waitlisted && !missing && !paymentError) celebrate(box.querySelector('.thanks-icon'));
+  if (!reg.waitlisted && !missing && !paymentError && reg.payment_status !== 'processing') celebrate(box.querySelector('.thanks-icon'));
 }
 
 function renderMessage(title, text, href, label) {

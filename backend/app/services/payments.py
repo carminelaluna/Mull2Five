@@ -43,7 +43,7 @@ stripe.max_network_retries = 1
 
 # Un pagamento che può ancora diventare "pagato". Uno rimborsato no: una notifica
 # vecchia, ripetuta dal fornitore, non lo riporta indietro.
-UNPAID = (PaymentStatus.PENDING, PaymentStatus.FAILED)
+UNPAID = (PaymentStatus.PENDING, PaymentStatus.PROCESSING, PaymentStatus.FAILED)
 
 
 class ProviderError(Problem):

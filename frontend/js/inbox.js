@@ -50,6 +50,7 @@ export function phrase(n) {
       return tr('Torneo annullato');
     case 'changed': return tr('Sono cambiati data, ora o luogo');
     case 'removed': return tr('Non sei più iscritto: ti ha tolto chi organizza');
+    case 'payment_failed': return tr('Pagamento non riuscito: non sei più iscritto');
     case 'withdrawn': return tr('Chi organizza ti ha ritirato dal torneo');
     case 'not_started': return d === 'closed' ? tr('Mai avviato: ora è fra i conclusi')
       : tr('Mai avviato: domani il sito lo cancella');

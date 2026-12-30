@@ -361,6 +361,15 @@ Sempre il 15 dicembre, una passata sul giorno del torneo:
   Il conto si apre con **Accounts v2** (`_stripe_v2`): con `stripe.Account.create` lo Stripe vero
   rispondeva di no, e quello finto dei test diceva sì. Un conto v2 si legge e si paga con le
   chiamate di prima, e manda lo stesso `account.updated`.
+- **Un pagamento lento tiene il posto** (30/12/2026). Con SEPA o Multibanco Stripe chiude la
+  pagina (`checkout.session.completed`, `unpaid`) e i soldi arrivano giorni dopo; il giro dei
+  posti scaduti intanto cancellava iscrizione e pagamento, e l'incasso arrivava a vuoto, senza
+  una riga nei log. Ora il pagamento diventa `processing`: lo salta chi libera i posti, chi
+  rimette in lista d'attesa e "Togli chi non ha pagato", e il torneo si annulla invece di
+  cancellarsi. `async_payment_failed` libera il posto e avvisa (`payment_failed`). Se i soldi
+  arrivano per un'iscrizione annullata diventano un rimborso da decidere; se l'iscrizione non
+  c'è più resta un errore nei log col conto e la pagina. I metodi offerti li decide Stripe,
+  non il codice: l'utente li ha voluti tutti.
 - **Gli oggetti di Stripe non sono dizionari**: niente `.get`, si legge con `_field`
   (`routers/payments.py`). I test con un dizionario al loro posto non lo vedono.
 Test in `tests/test_tournament_day.py`.

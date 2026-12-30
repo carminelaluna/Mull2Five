@@ -5,7 +5,7 @@ Stripe Connect: il negozio collega il suo conto e i pagamenti con carta si fanno
 lì sopra (direct charge), con la quota della piattaforma se c'è. Senza conto si
 paga al banco. PayPal: l'email PayPal del negozio è il beneficiario dell'ordine. Stripe qui è finto: nessuna chiamata esce dal test.
 """
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -13,7 +13,8 @@ import stripe
 from stripe.v2.core import AccountLinkService, AccountService
 
 from backend.app.core.config import get_settings
-from backend.app.models import Organization, Registration
+from backend.app.models import Organization, Payment, Registration
+from backend.app.services.registrations import release_unpaid_holds
 
 
 def _register_user(client, email, role="player"):
@@ -173,6 +174,99 @@ def test_only_the_account_that_was_paid_can_say_so(client, fake_stripe, db_sessi
     assert _pagamento(db_session, payment["id"]).status == "paid"
 
 
+# ── I metodi lenti (addebito SEPA, Multibanco): i soldi arrivano dopo giorni ──
+
+IN_CORSO = {**PAGATA, "payment_status": "unpaid"}
+SOLDI_ARRIVATI = {**PAGATA, "payment_status": "paid"}
+
+
+def _posto_tenuto(client, name, **extra):
+    """Un iscritto che ha scelto un metodo lento, un'ora dopo aver chiuso la pagina."""
+    owner, slug = _store(client, f"{name}-owner@example.com", f"Negozio {name}")
+    assert _connect(client, owner, slug)["stripe_status"] == "active"
+    tid = _tournament(client, owner, **extra)
+    player = _register_user(client, f"{name}-player@example.com")
+    body = {"payment_method": "stripe"}
+    reg = client.post(f"/api/tournaments/{tid}/registrations", headers=player, json=body).json()
+    return owner, tid, player, reg["id"]
+
+
+def _scade(db_session, reg_id):
+    db_session.expire_all()
+    db_session.get(Registration, reg_id).payment_due_by = datetime.now(UTC) - timedelta(hours=1)
+    db_session.commit()
+
+
+def _mia(client, tid, player):
+    return client.get(f"/api/tournaments/{tid}/my-registration", headers=player)
+
+
+def test_a_slow_payment_keeps_the_seat_until_the_money_comes(client, fake_stripe, db_session):
+    """Dopo mezz'ora spariva l'iscrizione col suo pagamento: chi aveva pagato
+    restava fuori, e dei soldi non c'era traccia (30/12/2026)."""
+    _, tid, player, reg_id = _posto_tenuto(client, "lento")
+
+    _stripe_says(client, fake_stripe, "checkout.session.completed", IN_CORSO)
+    _scade(db_session, reg_id)
+
+    assert release_unpaid_holds(db_session) == 0
+    assert _mia(client, tid, player).json()["payment_status"] == "processing"
+    _stripe_says(client, fake_stripe, "checkout.session.async_payment_succeeded", SOLDI_ARRIVATI)
+    mia = _mia(client, tid, player).json()
+    assert (mia["payment_status"], mia["payment_due_by"]) == ("paid", None)
+    # Una notifica in ritardo non lo riporta indietro.
+    _stripe_says(client, fake_stripe, "checkout.session.completed", IN_CORSO)
+    assert _mia(client, tid, player).json()["payment_status"] == "paid"
+
+
+def test_a_slow_payment_that_fails_frees_the_seat_and_says_so(client, fake_stripe):
+    _, tid, player, _ = _posto_tenuto(client, "fallito", capacity=2)
+    client.post(f"/api/tournaments/{tid}/registrations", json={"payment_method": "at_event"},
+                headers=_register_user(client, "fallito-b@example.com"))
+    waiting = _register_user(client, "fallito-c@example.com")
+    client.post(f"/api/tournaments/{tid}/registrations", headers=waiting, json={"payment_method": "at_event"})
+    assert _mia(client, tid, waiting).json()["waitlisted"] is True
+    _stripe_says(client, fake_stripe, "checkout.session.completed", IN_CORSO)
+
+    _stripe_says(client, fake_stripe, "checkout.session.async_payment_failed", IN_CORSO)
+
+    assert _mia(client, tid, player).status_code == 404
+    assert _mia(client, tid, waiting).json()["waitlisted"] is False
+    inbox = client.get("/api/notifications", headers=player).json()
+    assert [n["kind"] for n in inbox["items"]][0] == "payment_failed"
+    again = client.post(f"/api/tournaments/{tid}/registrations", headers=player, json={"payment_method": "at_event"})
+    assert again.status_code == 201
+
+
+def test_money_for_a_cancelled_registration_asks_for_a_refund(client, fake_stripe, db_session):
+    _, tid, player, _ = _posto_tenuto(client, "ripensato")
+    _stripe_says(client, fake_stripe, "checkout.session.completed", IN_CORSO)
+    client.post(f"/api/tournaments/{tid}/my-registration/cancel", headers=player)
+
+    _stripe_says(client, fake_stripe, "checkout.session.async_payment_succeeded", SOLDI_ARRIVATI)
+
+    payment = db_session.query(Payment).one()
+    db_session.refresh(payment)
+    assert (payment.status, payment.provider_payment_id) == ("refund_requested", "pi_1")
+    assert payment.refund_requested_at is not None
+
+
+def test_removing_the_unpaid_leaves_who_is_paying(client, fake_stripe):
+    owner, tid, *_ = _posto_tenuto(client, "togli")
+    _stripe_says(client, fake_stripe, "checkout.session.completed", IN_CORSO)
+    assert client.post(f"/api/tournaments/{tid}/drop-unpaid", headers=owner).json()["dropped"] == []
+
+
+def test_money_without_a_registration_leaves_a_trace(client, fake_stripe, caplog):
+    ours = {**SOLDI_ARRIVATI, "id": "cs_sparita", "metadata": {"registration_id": "77"}}
+    _stripe_says(client, fake_stripe, "checkout.session.completed", ours)
+    assert any("cs_sparita" in m and "acct_store1" in m for m in caplog.messages)
+    # Il negozio vende anche altro, dallo stesso conto: quelle non ci riguardano.
+    caplog.clear()
+    _stripe_says(client, fake_stripe, "checkout.session.completed", {**SOLDI_ARRIVATI, "id": "cs_maglietta"})
+    assert not [m for m in caplog.messages if "cs_maglietta" in m]
+
+
 def test_a_test_notification_changes_nothing_on_the_live_site(client, fake_stripe, monkeypatch):
     """Stripe manda le prove dei conti collegati anche all'indirizzo vero."""
     owner, slug = _store(client, "prova-owner@example.com", "Negozio di prova")
@@ -330,7 +424,6 @@ INCASSATO = {
 
 def _pagamento(db_session, pid):
     """La riga vera, riletta dal database: è lo stato persistito che conta."""
-    from backend.app.models import Payment
     db_session.expire_all()
     return db_session.get(Payment, pid)
 

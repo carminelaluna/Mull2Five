@@ -182,6 +182,13 @@ cala passa da solo.
 - Se succede con poche persone, qualcosa è lento: guarda la CPU nelle *Metrics* di Render, poi il database, qui sotto.
 - Quante persone regge lo dice `.\m2f carico`, su una copia in questo computer.
 
+### Uno ha pagato con Stripe e non risulta iscritto
+
+Prima si guarda in Le mie iscrizioni: "Pagamento in corso" vuol dire un metodo lento (SEPA,
+Multibanco), e si aspetta. Altrimenti nei log si cerca `Stripe: incassata la pagina`: la riga
+porta la pagina di pagamento (`cs_…`) e il conto del negozio (`acct_…`). L'iscrizione non c'è
+più, quindi il rimborso lo fa il negozio dal suo pannello Stripe, cercando quel pagamento.
+
 ### Il database non risponde
 1. Supabase → progetto di produzione: c'è scritto *Paused*? → **Resume project**
    (circa sei minuti), poi su Render **Deploy latest commit**. In produzione non

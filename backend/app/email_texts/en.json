@@ -46,6 +46,7 @@
   "Non sei più iscritto": "You are no longer registered",
   "Non sei più iscritto — {torneo}": "You are no longer registered — {torneo}",
   "chi organizza {torneo} ti ha tolto dal torneo: non risulti più iscritto.": "The organizer of {torneo} has removed you from the tournament: you are no longer registered.",
+  "il pagamento per {torneo} non è andato a buon fine, e il posto si è liberato. Puoi iscriverti di nuovo.": "the payment for {torneo} did not go through, and the seat has been released. You can register again.",
   "Se pensi che sia un errore, scrivi a chi organizza.": "If you think this is a mistake, write to the organizer.",
   "{torneo} — Sei dentro!": "{torneo} — You’re in!",
   "si è liberato un posto per «{torneo}» e sei stato promosso dalla lista d'attesa.": "A seat has opened up for “{torneo}”, and you have moved up from the waiting list.",

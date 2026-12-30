@@ -71,7 +71,7 @@ function answersLine(r) {
 }
 
 const PAYMENT_LABELS = {
-  paid: 'Pagato', confirmed: 'Pagato', pending: 'Da pagare', failed: 'Non riuscito',
+  paid: 'Pagato', confirmed: 'Pagato', pending: 'Da pagare', processing: 'Pagamento in corso', failed: 'Non riuscito',
   refunded: 'Rimborsato', refund_requested: 'Rimborso richiesto',
 };
 const DECK_LABELS = { missing: 'Mancante', submitted: 'Consegnata', valid: 'Valida', invalid: 'Non valida' };

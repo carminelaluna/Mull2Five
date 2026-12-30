@@ -39,7 +39,7 @@ from backend.app.services.registrations import (
     promote_from_waitlist,
 )
 
-MONEY_MOVED = (PaymentStatus.PAID, PaymentStatus.REFUND_REQUESTED, PaymentStatus.REFUNDED)
+MONEY_MOVED = (PaymentStatus.PROCESSING, PaymentStatus.PAID, PaymentStatus.REFUND_REQUESTED, PaymentStatus.REFUNDED)
 
 
 def money_moved(tournament: Tournament, db: Session) -> bool:
@@ -170,7 +170,7 @@ def sweep_waitlist_deadlines(db: Session) -> int:
         if reg.tournament.status != TournamentStatus.PUBLISHED or not must_pay_online(reg, reg.tournament):
             reg.promoted_at = None   # pagato, niente da pagare online o torneo iniziato: l'orologio si ferma
             continue
-        if reg.promoted_at > cutoff:
+        if reg.promoted_at > cutoff or (reg.payment and reg.payment.status == PaymentStatus.PROCESSING):
             continue
         # Non ha pagato in tempo: torna in lista. `promoted_at` resta, e la coda
         # lo mette dietro a chi il posto non l'ha ancora avuto.

@@ -40,6 +40,7 @@ KINDS = (
     "cancelled",      # torneo annullato; detail = "refunded", "requested" o niente
     "changed",        # cambiati data, ora o luogo; body = quelli nuovi
     "removed",        # tolto dall'iscrizione da chi organizza
+    "payment_failed",  # il pagamento lento non è arrivato: il posto si è liberato
     "withdrawn",      # ritirato da chi organizza a torneo iniziato: resta in classifica
     "not_started",    # a chi gestisce un torneo mai avviato: domani si cancella ("closed": avvisi vecchi)
     "ticket_new",     # una segnalazione da leggere: title è l'oggetto

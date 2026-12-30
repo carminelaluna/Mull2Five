@@ -89,7 +89,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   account, con le costanti di `core/limiter.py`. Il limite generale è `within_general_limit`, su tutta l'app.
 - Chi chiama Stripe, PayPal o Scryfall è `def`, mai `async def`, e prima fa `db.commit()`. I
   pagamenti passano da `stripe_call` e `paypal_client`; "pagato" online lo scrive solo
-  `_mark_paid`. Oggetti di Stripe: `_field`, mai `.get`. Con carta incassa il negozio (`payee`, `closed_methods`).
+  `_mark_paid`; `processing` (metodi lenti) tiene il posto. Oggetti di Stripe: `_field`, mai `.get`. Con carta incassa il negozio (`payee`, `closed_methods`).
 - Le rotte sotto `/tournaments` stanno in `routers/tournament_*.py`, `my_tournaments.py` e
   `my_registration.py`, un file per argomento. Quelle fisse (`/mine`, `/templates`) si includono in
   `main.py` prima di `tournaments.py`, sennò finiscono in `/{tournament_id}`.
@@ -171,8 +171,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.8** (`versionCode` 13), da caricare: nel test chiuso di Google Play c'è la 2.2.7. Test: 1304 backend
-(5 solo su PostgreSQL), 312 frontend, 53 dell'app, 23 end-to-end.
+chiusa. L'app è alla **2.2.8** (`versionCode` 13), da caricare: nel test chiuso di Google Play c'è la 2.2.7. Test: 1309 backend
+(5 solo su PostgreSQL), 313 frontend, 53 dell'app, 23 end-to-end.
 
 ## Cosa resta — in ordine
 

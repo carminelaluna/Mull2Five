@@ -148,6 +148,7 @@ async function buildCard(t, reg) {
       ? '<span class="badge">Si paga al banco, il giorno del torneo</span>'
       : '<span class="badge warn">In attesa di pagamento</span>',
     confirmed: '<span class="badge ok">Confermato ✓</span>',
+    processing: `<span class="badge warn">${esc(tr('Pagamento in corso'))}</span>`,
   }[reg.payment_status] || '<span class="badge warn">Non pagato</span>';
 
   /* Pulsanti di pagamento: mostrati solo se non ha ancora pagato.
@@ -156,7 +157,10 @@ async function buildCard(t, reg) {
   // Ha scelto di pagare online all'iscrizione e il pagamento non è arrivato:
   // non è iscritto, ha il posto tenuto fino a quest'ora.
   const heldUntil = !isPaid && reg.payment_due_by ? new Date(reg.payment_due_by) : null;
-  if (!isPaid && !free) {
+  if (reg.payment_status === 'processing') {
+    // Un metodo lento: ha già pagato, e un secondo pagamento non si apre.
+    payActions = `<span class="muted">${esc(tr('Il posto è tuo: la conferma del pagamento può richiedere qualche giorno.'))}</span>`;
+  } else if (!isPaid && !free) {
     const buttons = [];
     if (heldUntil) buttons.push(`<span class="badge warn">${esc(tr('Non sei ancora iscritto: paga entro le {ora}', {
       ora: heldUntil.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -260,6 +264,7 @@ async function buildCard(t, reg) {
     : reg.dropped ? ['Ritirato', '']
     : reg.waitlisted ? ["In lista d'attesa", 'warn']
     : t.status === 'running' ? ['In corso', 'ok']
+    : reg.payment_status === 'processing' ? ['Pagamento in corso', 'warn']
     : heldUntil ? ['Da pagare', 'warn'] : ['✓ Iscritto', 'ok'];
 
   /* Ritirarsi è di chi sta giocando. Prima dell'inizio c'è solo "Annulla iscrizione",

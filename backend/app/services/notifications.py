@@ -238,6 +238,11 @@ def notify_removed(tournament: "Tournament", registrations: list["Registration"]
     _tell_left_out(tournament, removed, "removed")
 
 
+def notify_payment_failed(registration: "Registration") -> None:
+    """Aveva pagato con un metodo lento, e giorni dopo i soldi non sono arrivati."""
+    _tell_left_out(registration.tournament, [registration], "payment_failed")
+
+
 def _left_out(say: Say, tournament: "Tournament", kind: str) -> tuple[str, str, str]:
     if kind == "withdrawn":
         return (
@@ -245,8 +250,13 @@ def _left_out(say: Say, tournament: "Tournament", kind: str) -> tuple[str, str, 
             say("chi organizza {torneo} ti ha ritirato: dal prossimo turno non hai più un tavolo.",
                 torneo=tournament.name) + "\n" + say("I risultati già fatti restano in classifica."),
         )
+    title, subject = say("Non sei più iscritto"), say("Non sei più iscritto — {torneo}", torneo=tournament.name)
+    if kind == "payment_failed":
+        return title, subject, say(
+            "il pagamento per {torneo} non è andato a buon fine, e il posto si è liberato. Puoi iscriverti di nuovo.",
+            torneo=tournament.name)
     return (
-        say("Non sei più iscritto"), say("Non sei più iscritto — {torneo}", torneo=tournament.name),
+        title, subject,
         say("chi organizza {torneo} ti ha tolto dal torneo: non risulti più iscritto.", torneo=tournament.name),
     )
 

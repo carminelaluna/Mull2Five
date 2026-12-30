@@ -11,14 +11,23 @@ from sqlalchemy.orm import Session, joinedload
 from backend.app.core.cache import cache_invalidate
 from backend.app.core.config import get_settings
 from backend.app.db import get_db
-from backend.app.models import Organization, Payment, PaymentStatus, Registration, User
+from backend.app.models import (
+    Organization,
+    Payment,
+    PaymentStatus,
+    Registration,
+    TournamentStatus,
+    User,
+)
 from backend.app.schemas import PaypalCaptureIn, SandboxPaymentOut
 from backend.app.security import get_current_user
 from backend.app.services.notifications import (
     notify_payment_confirmed,
+    notify_payment_failed,
     notify_registration_confirmed,
 )
 from backend.app.services.payments import UNPAID, capture_paypal_order, paypal_webhook_is_authentic
+from backend.app.services.registrations import delete_unpaid
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +74,16 @@ def _on_payment_paid(db: Session, payment: Payment) -> None:
     )
     if not reg:
         return
+    if (reg.tournament.status == TournamentStatus.CANCELLED
+            or (reg.dropped and reg.tournament.status in (TournamentStatus.DRAFT, TournamentStatus.PUBLISHED))):
+        # Annullata mentre i soldi erano in viaggio: vanno restituiti, e lo decide chi organizza.
+        payment.status = PaymentStatus.REFUND_REQUESTED
+        payment.refund_reason = "Pagamento arrivato dopo l'annullamento"
+        payment.refund_requested_at = datetime.now(UTC)
+        db.commit()
+        cache_invalidate(f"my-reg:{reg.tournament_id}:{reg.player_id}")
+        cache_invalidate(f"registrations:{reg.tournament_id}")
+        return
     # Aveva scelto di pagare online all'iscrizione: è iscritto adesso.
     just_registered = reg.payment_due_by is not None
     reg.promoted_at = None
@@ -76,6 +95,43 @@ def _on_payment_paid(db: Session, payment: Payment) -> None:
     if just_registered:
         notify_registration_confirmed(reg)
     notify_payment_confirmed(reg, payment.amount_cents / 100)
+
+
+def _on_its_way(db: Session, payment: Payment) -> None:
+    """Pagato con un metodo lento (SEPA, Multibanco): il posto resta suo finché Stripe
+    non dice com'è finita. Prima spariva dopo mezz'ora, col pagamento (30/12/2026)."""
+    db.execute(update(Payment).where(Payment.id == payment.id, Payment.status == PaymentStatus.PENDING)
+               .values(status=PaymentStatus.PROCESSING).execution_options(synchronize_session=False))
+    db.commit()
+    _forget_cached(db, payment)
+
+
+def _payment_failed(db: Session, payment: Payment) -> None:
+    """Il pagamento lento non è arrivato. Chi si era iscritto pagando online perde il
+    posto e può riprovare; agli altri la quota resta da pagare."""
+    failed = db.execute(
+        update(Payment).where(Payment.id == payment.id, Payment.status.in_(UNPAID))
+        # Senza riferimento alla pagina: da lì non può arrivare altro, e ne può aprire una nuova.
+        .values(status=PaymentStatus.FAILED, provider_checkout_id="", checkout_url="")
+        .execution_options(synchronize_session=False)
+    ).rowcount
+    db.commit()
+    if not failed:
+        return
+    _forget_cached(db, payment)
+    registration = payment.registration
+    if registration.payment_due_by is None:
+        return
+    if not registration.dropped:
+        notify_payment_failed(registration)
+    delete_unpaid(registration, db)
+
+
+def _forget_cached(db: Session, payment: Payment) -> None:
+    db.refresh(payment)
+    reg = payment.registration
+    cache_invalidate(f"my-reg:{reg.tournament_id}:{reg.player_id}")
+    cache_invalidate(f"registrations:{reg.tournament_id}")
 
 
 @router.get("/options")
@@ -111,7 +167,8 @@ def _field(obj, key: str):
 
 
 STORE_ACCOUNT_EVENTS = ("account.updated", "account.application.deauthorized")
-STRIPE_PAID_EVENTS = ("checkout.session.completed", "checkout.session.async_payment_succeeded")
+STRIPE_FAILED_EVENT = "checkout.session.async_payment_failed"
+STRIPE_PAYMENT_EVENTS = ("checkout.session.completed", "checkout.session.async_payment_succeeded", STRIPE_FAILED_EVENT)
 
 
 @router.post("/stripe/webhook")
@@ -146,19 +203,28 @@ def stripe_webhook(
             db.commit()
             cache_invalidate("tournaments:")
 
-    if event["type"] in STRIPE_PAID_EVENTS:
+    if event["type"] in STRIPE_PAYMENT_EVENTS:
         session = event["data"]["object"]
-        # Con un metodo lento la sessione si chiude prima dei soldi: arrivano dopo,
-        # con l'altro evento.
-        if _field(session, "payment_status") == "unpaid":
-            return {"status": "ok"}
+        # Con un metodo lento la pagina si chiude prima dei soldi: com'è finita lo dice
+        # un altro evento, giorni dopo.
+        arrived = _field(session, "payment_status") != "unpaid"
         payment = db.scalar(
             select(Payment).where(Payment.provider_checkout_id == session["id"], Payment.provider == "stripe",
                                   # Un negozio non può dire pagato quello che non è passato dal suo conto.
                                   Payment.payee == (f"stripe:{account_id}" if account_id else ""))
         )
-        if payment:
+        if payment is None:
+            # Il negozio può vendere altro dallo stesso conto: le nostre hanno l'iscrizione nei metadati.
+            registration_id = _field(_field(session, "metadata") or {}, "registration_id")
+            if arrived and registration_id:
+                logger.error("Stripe: incassata la pagina %s sul conto %s, ma l'iscrizione %s non ha più il suo "
+                             "pagamento: da rimborsare a mano da Stripe", session["id"], account_id, registration_id)
+        elif event["type"] == STRIPE_FAILED_EVENT:
+            _payment_failed(db, payment)
+        elif arrived:
             _mark_paid(db, payment, _field(session, "payment_intent") or "")
+        else:
+            _on_its_way(db, payment)
     return {"status": "ok"}
 
 

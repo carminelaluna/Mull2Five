@@ -88,6 +88,7 @@ class RegistrationMode(StrEnum):
 
 class PaymentStatus(StrEnum):
     PENDING = "pending"
+    PROCESSING = "processing"   # pagato con un metodo lento: i soldi arrivano fra giorni, o non arrivano
     PAID = "paid"
     FAILED = "failed"
     REFUNDED = "refunded"

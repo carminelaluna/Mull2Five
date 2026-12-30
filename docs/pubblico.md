@@ -182,7 +182,10 @@ solo i modi che il torneo accetta su questo sito:
   pagina del torneo, non è iscritto e il posto si libera subito; chi chiude e
   basta lo perde allo scadere (un controllo ogni due minuti), e può iscriversi
   di nuovo. Il posto tenuto conta per la capienza: chi arriva dopo, a torneo
-  pieno, va in lista d'attesa e viene promosso se il posto si libera.
+  pieno, va in lista d'attesa e viene promosso se il posto si libera. Con un metodo
+  lento (addebito SEPA, Multibanco) i soldi arrivano dopo giorni: l'iscrizione dice
+  "Pagamento in corso" e il posto resta suo. Se alla fine non arrivano il posto si
+  libera, e lui riceve l'avviso.
 
 A torneo pieno il pulsante diventa **"Entra in lista d'attesa"**, e lì non si paga
 niente: la quota si chiede quando il posto arriva. Entrano tutti quelli che ci

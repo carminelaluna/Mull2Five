@@ -1528,6 +1528,8 @@
   "Chiudere il torneo? La classifica diventa definitiva e non si generano altri turni. Dalla Regia si può riaprire.": "¿Cerrar el torneo? La clasificación pasa a ser definitiva y no se generan más rondas. Se puede reabrir desde la sala de control.",
   "Sono cambiati data, ora o luogo": "Han cambiado la fecha, la hora o el lugar",
   "Non sei più iscritto: ti ha tolto chi organizza": "Ya no estás inscrito: te ha quitado quien organiza",
+  "Pagamento non riuscito: non sei più iscritto": "Pago no realizado: ya no estás inscrito",
+  "Il posto è tuo: la conferma del pagamento può richiedere qualche giorno.": "La plaza es tuya: la confirmación del pago puede tardar unos días.",
   "Richiesta troppo grande: al massimo 2 MB": "Solicitud demasiado grande: 2 MB como máximo",
   "Dati non validi: un valore è troppo grande o troppo lungo": "Datos no válidos: un valor es demasiado grande o demasiado largo",
   "Il torneo è chiuso: il risultato lo corregge chi organizza": "El torneo está cerrado: el resultado lo corrige quien organiza",
