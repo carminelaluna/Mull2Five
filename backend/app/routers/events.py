@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from backend.app.core.clock import local_today
 from backend.app.db import get_db
 from backend.app.models import (
     Event,
@@ -34,6 +35,7 @@ from backend.app.schemas import (
 )
 from backend.app.security import get_current_user, require_organizer
 from backend.app.services.periods import check_period
+from backend.app.services.search import each_word
 from backend.app.services.slugs import unique_slug
 from backend.app.services.stores import can_organize, store_ids, store_role, working_store
 from backend.app.services.tournament_access import (
@@ -116,6 +118,7 @@ def create_event(
         name=payload.name,
         description=payload.description,
         venue=payload.venue,
+        city=payload.city,
         starts_on=payload.starts_on,
         ends_on=payload.ends_on,
         is_public=payload.is_public,
@@ -143,15 +146,26 @@ def my_events(
 
 @router.get("/public", response_model=list[EventOut])
 def list_public_events(
+    name: str | None = None,
+    upcoming: bool = False,
     limit: int = Query(default=500, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ) -> list[EventOut]:
-    events = db.scalars(
-        select(Event).where(Event.is_public.is_(True)).order_by(Event.starts_on.desc())
-        .limit(limit).offset(offset)
-    ).all()
-    return _events_out(list(events), db)
+    """Le manifestazioni pubbliche, dalla più recente. Con `upcoming` quelle non ancora
+    finite e con almeno una tappa da vedere, dalla più vicina."""
+    stmt = select(Event).where(Event.is_public.is_(True))
+    if name:
+        stmt = stmt.where(*each_word(name, lambda word: or_(*(
+            column.icontains(word, autoescape=True) for column in (Event.name, Event.venue, Event.city)))))
+    if upcoming:
+        stmt = stmt.where(
+            func.coalesce(Event.ends_on, Event.starts_on) >= local_today(),
+            Event.tournaments.any(Tournament.status.not_in(HIDDEN_STAGES)),
+        ).order_by(Event.starts_on, Event.id)
+    else:
+        stmt = stmt.order_by(Event.starts_on.desc())
+    return _events_out(list(db.scalars(stmt.limit(limit).offset(offset)).all()), db)
 
 
 @router.get("/by-slug/{slug}", response_model=EventPublicOut)

@@ -26,7 +26,7 @@ document.documentElement.classList.add('waiting');
 setTimeout(() => document.documentElement.classList.remove('waiting'), Math.max(0, LIMIT_MS - (performance.now() - responseStart)));
 
 const fetchNow = (href, attrs) => { if (href) document.head.append(Object.assign(document.createElement('link'), attrs, { href })); };
-fetchNow(firstData(location), { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous' });
+for (const href of firstData(location)) fetchNow(href, { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous' });
 
 /* Il testo della pagina è in italiano: nelle altre lingue resta nascosto finché lang.js non l'ha
    tradotto. Intanto si chiedono subito il dizionario e il font, che da soli partirebbero per ultimi:

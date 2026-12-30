@@ -132,6 +132,8 @@ async function loadEvent() {
           ${bigName(t.name)}
           <p class="event-when">${esc(capital(whenText(t, { long: true })))}${where ? `<span>${esc(where)} ${map}</span>` : ''}</p>
           ${organizerLine}
+          ${t.event_slug ? `<p class="muted-text event-by event-part-of">${tr('Fa parte di {nome}', {
+            nome: `<a class="secondary-link" href="event-page.html?e=${encodeURIComponent(t.event_slug)}">${esc(t.event_name)}</a>` })}</p>` : ''}
           ${imported ? `<p class="muted-text locator-note">${esc(tr('Dal Wizards Event Locator: iscrizione e pagamento si fanno presso il negozio.'))}</p>` : ''}
         </div>
         <p class="event-cost">${feeNow(t) ? fmtMoney(feeNow(t)) : esc(tr('Gratis'))}</p>

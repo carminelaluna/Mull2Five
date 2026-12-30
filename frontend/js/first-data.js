@@ -13,8 +13,10 @@ const PAGES = {
 };
 
 export function firstData({ pathname, search }) {
-  if (pathname === '/events.html') return search ? null : '/api/tournaments?status=published%2Crunning&days=14';
+  if (pathname === '/events.html') {
+    return search ? [] : ['/api/tournaments?status=published%2Crunning&days=14', '/api/events/public?upcoming=true&limit=4'];
+  }
   const [param, path] = PAGES[pathname] || [];
   const value = param && new URLSearchParams(search).get(param);
-  return value ? `/api${path(encodeURIComponent(value))}` : null;
+  return value ? [`/api${path(encodeURIComponent(value))}`] : [];
 }

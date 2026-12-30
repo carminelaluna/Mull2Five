@@ -89,7 +89,8 @@ def my_tournaments(
     links = dict(db.execute(select(Tournament.id, Tournament.online_link).where(Tournament.id.in_(ids))).all())
     return [
         t.model_copy(update={"can_manage": t.id in managed, "online_link": links.get(t.id) or ""})
-        for t in tournament_with_counts(select(Tournament).where(Tournament.id.in_(ids)), db)
+        for t in tournament_with_counts(
+            select(Tournament).where(Tournament.id.in_(ids)), db, private_events=working)
     ]
 
 

@@ -20,8 +20,12 @@ async function loadHistory() {
 
 function draw() {
   if (!_all) return;
-  const q = (document.querySelector('#histSearch').value || '').toLowerCase();
-  const items = _all.filter(t => t.name.toLowerCase().includes(q));
+  // Come la ricerca degli eventi: ogni parola, nel nome o in dove si gioca.
+  const words = (document.querySelector('#histSearch').value || '').toLowerCase().split(/\s+/);
+  const items = _all.filter((t) => {
+    const said = [t.name, t.venue, t.city, t.organization_name].join(' ').toLowerCase();
+    return words.every((word) => said.includes(word));
+  });
   const list = document.querySelector('#histList');
   if (!items.length) { list.innerHTML = '<p class="empty">Nessun torneo concluso.</p>'; return; }
   list.innerHTML = items.map((t) => eventTile(t)).join('');

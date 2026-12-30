@@ -12,7 +12,7 @@ import { showFailure } from './load-failed.js';
 import { morph } from './motion.js';
 import {
   DATE_RANGES, DISTANCES, EVENT_TYPES, FORMATS, RELS,
-  askPosition, esc, eventTile, loadingTiles, publicGet, savedPosition, typeLabel, updateAuthNav } from './catalog.js';
+  askPosition, esc, eventTile, loadingTiles, manifestationTile, publicGet, savedPosition, typeLabel, updateAuthNav } from './catalog.js';
 
 const $ = (s) => document.querySelector(s);
 const SAVED_KEY = 'mull2five-saved-searches-v1';
@@ -121,8 +121,8 @@ function renderFacets(state) {
 
   $('#facets').innerHTML = `
     <div class="facet">
-      <h2>${esc(tr('Nome'))}</h2>
-      <input id="facetName" aria-label="${esc(tr('Nome'))}" placeholder="Cerca…" value="${esc(state.name)}" style="width:100%" />
+      <h2>${esc(tr('Cerca'))}</h2>
+      <input id="facetName" aria-label="${esc(tr('Torneo, città o negozio'))}" placeholder="${esc(tr('Torneo, città o negozio'))}" value="${esc(state.name)}" style="width:100%" />
     </div>
     ${radios('Stato', 'stato', STATI, state.stato)}
     ${radios('Dove si gioca', 'luogo', LUOGHI, state.luogo)}
@@ -201,6 +201,7 @@ function summarize(state, total) {
     state.event_types.length ? state.event_types.map((v) => tr(typeLabel(v))).join(', ') : tr('eventi di ogni tipo'),
     state.formats.length ? tr('in {formati}', { formati: state.formats.join(', ') }) : '',
     state.rel.length ? tr('a livello {livelli}', { livelli: state.rel.join('/') }) : '',
+    state.name ? tr('con «{testo}»', { testo: state.name }) : '',
   ].filter(Boolean).join(' ');
   const near = state.radius_km && _position
     ? tr('entro {km} da te', { km: `<b>${esc(state.radius_km)} km</b>` })
@@ -269,6 +270,23 @@ function renderRows(events, state) {
   $('#nextPage')?.addEventListener('click', () => { _page++; run(); });
 }
 
+/* Le prossime manifestazioni, qualunque sia il periodo: una fiera si cerca mesi prima. Formato,
+   livello e distanza sono dei tornei, quindi con quei filtri non compaiono.
+   scorciatoia: le prime quattro; quando ce ne saranno di più serve un elenco loro. */
+function askManifestations(state) {
+  const onlyTournaments = ['games', 'formats', 'event_types', 'rel'].some((key) => state[key].length)
+    || state.radius_km || state.luogo === 'online' || state.stato === 'conclusi';
+  if (onlyTournaments) return [];
+  const q = new URLSearchParams({ upcoming: 'true', limit: '4' });
+  if (state.name) q.set('name', state.name);
+  return publicGet(`/events/public?${q}`);
+}
+
+function drawManifestations(list) {
+  $('#manifestations').hidden = !list.length;
+  $('#manifestations .cards').innerHTML = list.map(manifestationTile).join('');
+}
+
 let _runs = 0;
 
 async function run({ keepFocus = false } = {}) {
@@ -311,10 +329,11 @@ async function run({ keepFocus = false } = {}) {
   // Carte finte finché arrivano i risultati: l'elenco non cambia altezza di colpo.
   else loadingTiles(body, 6);
   try {
-    const events = await publicGet('/tournaments?' + q.toString());
+    const [events, manifestations] = await Promise.all([
+      publicGet('/tournaments?' + q.toString()), askManifestations(state)]);
     if (mine !== _runs) return;
     summarize(state, events.length);
-    const draw = () => { body.removeAttribute('aria-busy'); renderRows(events, state); };
+    const draw = () => { body.removeAttribute('aria-busy'); drawManifestations(manifestations); renderRows(events, state); };
     if (settle) await morph(body, draw);
     else draw();
   } catch (err) {
@@ -336,6 +355,7 @@ function writeSaved(list) {
 
 function describe(state) {
   const parts = [];
+  if (state.name) parts.push(`«${state.name}»`);
   if (state.event_types.length) parts.push(state.event_types.map((v) => tr(typeLabel(v))).join('/'));
   if (state.formats.length) parts.push(state.formats.join('/'));
   if (state.radius_km) parts.push(`${state.radius_km} km`);

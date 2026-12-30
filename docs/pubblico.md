@@ -87,10 +87,20 @@ a tempo fermo mostra il turno, in grande.
   fogli che salgono dal basso e si chiudono anche trascinandoli giù dalla
   maniglia. Le carte di una lista si sollevano sotto il mouse, e a iscrizione
   riuscita partono cinque colori di scintille (`grazie.html`). Le regole sono in `styles.css`, sotto "Movimento"; "riduci movimento" spegne tutto.
-- **Eventi** (`events.html`) — la ricerca vera: nome, stato (in programma o
+- **Eventi** (`events.html`) — la ricerca vera: parole, stato (in programma o
   conclusi), dove si gioca (ovunque, nei negozi, online), tipo di evento,
   formato, REL, periodo, distanza. Lo stato della ricerca sta nell'indirizzo:
   ogni ricerca è un link da mandare a qualcuno.
+  Le **parole** si cercano nel nome del torneo, nel luogo, nella città e nel nome del
+  negozio, e ognuna deve esserci: "modern lucca" trova il Modern che si gioca a Lucca
+  (`name` di `GET /api/tournaments`, che usa anche l'app; `services/search.py`). La città
+  del negozio conta solo se il torneo non dice dove si gioca. Lo **Storico** cerca uguale.
+  Sopra i tornei ci sono le **prossime manifestazioni**, al massimo quattro, qualunque sia
+  il periodo scelto: quelle pubbliche, non finite e con almeno una tappa visibile
+  (`GET /api/events/public?upcoming=true`). Spariscono con i filtri che valgono solo per i
+  tornei (formato, tipo, livello, distanza, online, conclusi). Dalla pagina di una tappa,
+  **"Fa parte di …"** riporta alla manifestazione; se la sua pagina non è pubblica, il nome
+  lo vede solo chi ci lavora.
 - **Negozi** e **Circuiti** — gli elenchi, con le pagine pubbliche di ciascuno.
   Il negozio conta i tornei come la ricerca degli eventi: **in programma** quelli
   pubblicati o in corso da oggi in poi, **conclusi** quelli che l'organizzatore

@@ -15,8 +15,8 @@ from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import and_, func, or_, select
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy.orm import InstrumentedAttribute, Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_invalidate
 from backend.app.core.clock import local_today
@@ -78,6 +78,7 @@ from backend.app.services.registrations import (
     registered_count,
     taken_seats,
 )
+from backend.app.services.search import each_word
 from backend.app.services.stores import (
     own_store,
     working_store,
@@ -104,6 +105,31 @@ from backend.app.services.tournament_views import (
 from backend.app.services.warnings import build_context, tournament_warnings
 
 router = APIRouter(prefix="/tournaments", tags=["tournaments"])
+
+
+def _played_at(text: str) -> ColumnElement[bool]:
+    """Dove si gioca, scritto sul torneo o preso dalla sede."""
+    at_location = select(Location.id).where(or_(*(
+        column.icontains(text, autoescape=True) for column in (Location.name, Location.address, Location.city)
+    )))
+    return or_(Tournament.venue.icontains(text, autoescape=True), Tournament.location_id.in_(at_location))
+
+
+def _mentions(word: str) -> ColumnElement[bool]:
+    """La parola è nel nome, nel luogo, nella città o nel negozio. La città del negozio vale
+    solo per chi non dice dove si gioca: un torneo in trasferta non è nella città di casa."""
+    def store_with(column: InstrumentedAttribute[str]) -> ColumnElement[bool]:
+        return Tournament.organization_id.in_(
+            select(Organization.id).where(column.icontains(word, autoescape=True)))
+    nowhere = and_(Tournament.venue == "", Tournament.city == "",
+                   Tournament.location_id.is_(None), Tournament.is_online.is_(False))
+    return or_(
+        Tournament.name.icontains(word, autoescape=True),
+        Tournament.city.icontains(word, autoescape=True),
+        _played_at(word),
+        store_with(Organization.name),
+        and_(nowhere, store_with(Organization.city)),
+    )
 
 
 @router.get("", response_model=list[TournamentOut])
@@ -133,7 +159,8 @@ def list_tournaments(
     richiesta lo chiede (header del tenant o ?org=), con filtri di ricerca.
 
     I parametri a valori multipli (`status`, `formats`, `event_types`, `games`, `rel`,
-    `stores`) accettano una lista separata da virgola. `days` è una finestra
+    `stores`) accettano una lista separata da virgola. `name` cerca anche luogo, città
+    e negozio (`_mentions`). `days` è una finestra
     temporale a partire da oggi; `near_lat`/`near_lng`/`radius_km` filtrano per
     distanza usando le coordinate del torneo o, se assenti, quelle del negozio.
     """
@@ -148,7 +175,7 @@ def list_tournaments(
         if wanted:
             stmt = stmt.where(Tournament.status.in_(wanted))
     if name:
-        stmt = stmt.where(Tournament.name.icontains(name, autoescape=True))
+        stmt = stmt.where(*each_word(name, _mentions))
     if format:
         stmt = stmt.where(Tournament.format == format)
     if formats:
@@ -176,10 +203,7 @@ def list_tournaments(
         today = local_today()
         stmt = stmt.where(Tournament.starts_on >= today, Tournament.starts_on <= today + timedelta(days=days))
     if venue:
-        at_location = select(Location.id).where(or_(*(
-            column.icontains(venue, autoescape=True) for column in (Location.name, Location.address, Location.city)
-        )))
-        stmt = stmt.where(or_(Tournament.venue.icontains(venue, autoescape=True), Tournament.location_id.in_(at_location)))
+        stmt = stmt.where(_played_at(venue))
     if online is not None:
         stmt = stmt.where(Tournament.is_online.is_(online))
     if date_from:

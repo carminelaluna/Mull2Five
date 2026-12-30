@@ -7,7 +7,7 @@
  * interfaccia, perche "evento" da noi e gia il singolo torneo.
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
-import { publicGet, esc, eventTile, fmtDate, updateAuthNav } from './catalog.js';
+import { publicGet, esc, eventTile, fmtDate, placeLabel, updateAuthNav } from './catalog.js';
 import { bigName } from './escape.js';
 import { t as tr } from './i18n.js';
 import { showMissing, showPageFailure } from './load-failed.js';
@@ -61,7 +61,7 @@ async function load() {
         ${ev.description ? `<p style="color:var(--muted);margin:0">${esc(ev.description)}</p>` : ''}
         <div class="tile-meta" style="margin-top:8px">
           <span>${esc(periodo)}</span>
-          ${ev.venue ? `<span>${esc(ev.venue)}</span>` : ''}
+          ${placeLabel(ev) ? `<span>${esc(placeLabel(ev))}</span>` : ''}
           ${ev.organization_slug
             ? `<a class="secondary-link" href="store.html?s=${esc(ev.organization_slug)}">Il negozio ↗</a>`
             : ''}

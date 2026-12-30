@@ -99,7 +99,7 @@ class _Related:
     segments: dict[int, list[str]]
 
 
-def _related(tournaments: list[Tournament], db: Session) -> _Related:
+def _related(tournaments: list[Tournament], db: Session, *, private_events: bool = False) -> _Related:
     def by_id(model, ids):
         ids = {i for i in ids if i}
         return {row.id: row for row in db.scalars(select(model).where(model.id.in_(ids)))} if ids else {}
@@ -113,9 +113,11 @@ def _related(tournaments: list[Tournament], db: Session) -> _Related:
             .distinct()
         ):
             segments[tournament_id].append(fmt)
+    # Una manifestazione senza pagina pubblica la conosce solo chi ci lavora.
+    events = by_id(Event, (t.event_id for t in tournaments))
     return _Related(
         organizations=by_id(Organization, (t.organization_id for t in tournaments)),
-        events=by_id(Event, (t.event_id for t in tournaments)),
+        events={i: event for i, event in events.items() if private_events or event.is_public},
         organizers=by_id(User, (t.organizer_id for t in tournaments)),
         locations=by_id(Location, (t.location_id for t in tournaments)),
         segments=segments,
@@ -163,7 +165,9 @@ def tournament_out(
     })
 
 
-def tournament_with_counts(stmt: Select[tuple[Tournament]], db: Session) -> list[TournamentOut]:
+def tournament_with_counts(
+    stmt: Select[tuple[Tournament]], db: Session, *, private_events: bool = False
+) -> list[TournamentOut]:
     """
     Ottimizzazione: unica query con LEFT JOIN invece di 2 query separate.
     La versione precedente eseguiva COUNT su tutte le iscrizioni (N+1 sotto carico).
@@ -184,7 +188,7 @@ def tournament_with_counts(stmt: Select[tuple[Tournament]], db: Session) -> list
     )
 
     rows = db.execute(combined).all()
-    related = _related([tournament for tournament, _ in rows], db)
+    related = _related([tournament for tournament, _ in rows], db, private_events=private_events)
     return [
         tournament_out(tournament, int(reg_count), db, related)
         for tournament, reg_count in rows

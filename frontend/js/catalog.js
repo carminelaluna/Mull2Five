@@ -261,6 +261,15 @@ export function seriesTile(s) {
   });
 }
 
+export function manifestationTile(e) {
+  return countTile({
+    href: `event-page.html?e=${encodeURIComponent(e.slug)}`, vt: `m-${e.slug}`, name: e.name,
+    count: e.tournament_count, unit: unitOf(tournamentsText(e.tournament_count)),
+    type: e.ends_on && e.ends_on !== e.starts_on ? `${fmtDate(e.starts_on)} → ${fmtDate(e.ends_on)}` : fmtDate(e.starts_on),
+    text: placeLabel(e),
+  });
+}
+
 /** Messaggio di stato dentro un contenitore, con lo stesso tono ovunque. */
 export function placeholder(el, message) {
   el.innerHTML = `<p class="empty">${esc(message)}</p>`;

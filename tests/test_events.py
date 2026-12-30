@@ -92,6 +92,50 @@ def test_event_slugs_do_not_collide(client):
     assert _make_event(client, org, "Weekend")["slug"] == "weekend-2"
 
 
+def test_a_private_event_is_named_only_to_who_runs_it(client):
+    org = _register_user(client, "ev-hush@example.com", role="organizer")
+    event = _make_event(client, org, "Segreta")
+    stage = _make_tournament(client, org)
+    client.post(f"/api/events/{event['id']}/tournaments/{stage}", headers=org)
+    client.patch(f"/api/events/{event['id']}", headers=org, json={"is_public": False})
+
+    seen = client.get(f"/api/tournaments/{stage}").json()
+    assert (seen["event_slug"], seen["event_name"]) == (None, None)
+    mine = client.get("/api/tournaments/mine?working=true", headers=org).json()
+    assert [t["event_slug"] for t in mine] == ["segreta"]
+
+
+def test_the_city_typed_for_a_new_event_is_kept(client):
+    org = _register_user(client, "ev-city@example.com", role="organizer")
+    created = client.post("/api/events", headers=org, json={
+        "name": "Fiera", "city": "Lucca", "starts_on": str(date.today())})
+    assert created.json()["city"] == "Lucca"
+
+
+def test_upcoming_events_are_the_ones_with_something_to_play(client):
+    org = _register_user(client, "ev-next@example.com", role="organizer")
+
+    def event(name, start, end=None, stage=True, **extra):
+        day = lambda n: str(date.today() + timedelta(days=n))  # noqa: E731
+        made = client.post("/api/events", headers=org, json={
+            "name": name, "starts_on": day(start), "ends_on": day(end) if end is not None else None, **extra}).json()
+        if stage:
+            tid = _make_tournament(client, org, f"Tappa {name}")
+            client.post(f"/api/events/{made['id']}/tournaments/{tid}", headers=org)
+
+    event("Lontana", 60, city="Lucca")
+    event("Iniziata ieri", -1, 1, venue="Polo Fiere")
+    event("Finita", -9, -8)
+    event("Senza tappe", 5, stage=False)
+
+    def names(query):
+        return [e["name"] for e in client.get(f"/api/events/public?upcoming=true{query}").json()]
+    assert names("") == ["Iniziata ieri", "Lontana"]
+    assert names("&limit=1") == ["Iniziata ieri"]
+    assert names("&name=lucca") == ["Lontana"]
+    assert names("&name=fiere iniziata") == ["Iniziata ieri"]
+
+
 # ── Ereditarietà dei ruoli ────────────────────────────────────
 
 

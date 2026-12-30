@@ -16,20 +16,22 @@ describe('primi dati', () => {
     ['/series.html?c=lega', '/seasons/by-slug/lega', 'series.js', '`/seasons/by-slug/${encodeURIComponent(slug)}`'],
     ['/event-page.html?e=fiera%20uno', '/events/by-slug/fiera%20uno', 'event-page.js', '`/events/by-slug/${encodeURIComponent(slug)}`'],
   ])('%s chiede lo stesso indirizzo della pagina', (page, address, file, inScript) => {
-    expect(firstData(at(page))).toBe(`/api${address}`);
+    expect(firstData(at(page))).toEqual([`/api${address}`]);
     expect(read(`js/${file}`)).toContain(`publicGet(${inScript})`);
   });
 
   it('senza parametro, o su una pagina che non li ha, non chiede niente', () => {
-    for (const page of ['/store.html', '/series.html?c=', '/event.html?id=abc', '/login.html', '/']) expect(firstData(at(page))).toBeNull();
+    for (const page of ['/store.html', '/series.html?c=', '/event.html?id=abc', '/login.html', '/']) expect(firstData(at(page))).toEqual([]);
   });
 
   it('Eventi: solo la ricerca di partenza, i filtri ne fanno un altra', () => {
-    const address = firstData(at('/events.html'));
+    const [address, manifestations] = firstData(at('/events.html'));
     const [path, query] = address.split('?');
     expect(path).toBe('/api/tournaments');
     expect(new URLSearchParams({ status: 'published,running', days: '14' }).toString()).toBe(query);
-    expect(firstData(at('/events.html?formats=modern'))).toBeNull();
+    expect(manifestations).toBe('/api/events/public?upcoming=true&limit=4');
+    expect(read('js/events.js')).toContain('publicGet(`/events/public?${q}`)');
+    expect(firstData(at('/events.html?formats=modern'))).toEqual([]);
     expect(read('js/events.js')).toContain("publicGet('/tournaments?' + q.toString())");
   });
 });

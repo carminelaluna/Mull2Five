@@ -10,7 +10,9 @@ test_v2_features.py — Test delle funzionalità/fix introdotti nella V2:
 """
 from datetime import UTC, datetime
 
-from backend.app.models import Registration, Tournament
+from sqlalchemy import update
+
+from backend.app.models import Organization, Registration, Tournament
 
 
 def _register(client, email, role="player", name=None):
@@ -153,6 +155,29 @@ def test_opponent_sees_report_immediately(client):
 
 
 # ── Filtri di ricerca tornei ──────────────────────────────────
+
+
+def test_search_finds_the_city_and_the_store(client, db_session):
+    """Chi scrive "Lucca" cerca dove si gioca, non solo un titolo con Lucca dentro."""
+    org = _register(client, "v2-where-org@example.com", role="organizer")
+    typed = _make_tournament(client, org, name="Modern in fiera", venue="Polo Fiere", city="Lucca")
+    at_store = _make_tournament(client, org, name="Pauper del venerdì")
+    online = _make_tournament(client, org, name="Lega in rete", is_online=True, online_platform="arena",
+                              online_link="https://example.com/lega")
+    store = db_session.get(Tournament, at_store).organization_id
+    db_session.execute(update(Organization).where(Organization.id == store).values(name="La Tana", city="Bari"))
+    db_session.commit()
+
+    def found(text):
+        return {t["id"] for t in client.get("/api/tournaments", params={"name": text}).json()}
+    assert found("lucca") == {typed}
+    assert found("polo") == {typed}
+    assert found("tana") == {typed, at_store, online}
+    # La città del negozio vale solo per chi non dice dove si gioca.
+    assert found("bari") == {at_store}
+    # Ogni parola deve esserci, in qualunque campo: "modern lucca" non è un titolo.
+    assert found("modern lucca") == {typed}
+    assert found("pauper lucca") == set()
 
 
 def test_list_tournaments_filters(client):
