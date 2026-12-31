@@ -473,10 +473,14 @@ def tournament_has_scorekeeper(tournament_id: int, db: Session) -> bool:
 
 
 def _load_pairing_of_round(tournament_id: int, pairing_id: int, db: Session) -> Pairing:
+    """Il tavolo, per scriverci: lo tocca una richiesta alla volta, fino al commit. Due insieme
+    salvavano ognuna il numero che aveva cambiato, e da 2-0 e 0-2 usciva 2-2. Quello che ne
+    dipende (le proposte aperte) si legge dopo."""
     pairing = db.scalar(
         select(Pairing)
         .join(Round)
         .where(Pairing.id == pairing_id, Round.tournament_id == tournament_id)
+        .with_for_update(of=Pairing)
         .options(
             selectinload(Pairing.round)
             .selectinload(Round.pairings)
@@ -572,13 +576,13 @@ def confirm_staff_report(
     if not owns_tournament(tournament, user, db)             and ruolo not in {StaffRole.SCOREKEEPER, StaffRole.HEAD_JUDGE}:
         raise HTTPException(status_code=403, detail="Conferma chi tiene il tabellone")
 
+    pairing = _load_pairing_of_round(tournament_id, pairing_id, db)
     report = latest_open_report(pairing_id, db)
     if not report:
         raise HTTPException(status_code=404, detail="Non c'è nessun referto da confermare")
     if report.reported_by_user_id == user.id:
         raise HTTPException(status_code=409, detail="Il referto lo conferma qualcun altro")
 
-    pairing = _load_pairing_of_round(tournament_id, pairing_id, db)
     apply_pairing_result(
         tournament_id,
         pairing,
@@ -635,6 +639,7 @@ def correct_pairing_result(
     pairing = db.scalar(
         select(Pairing).join(Round)
         .where(Pairing.id == pairing_id, Round.tournament_id == tournament_id)
+        .with_for_update(of=Pairing)
         .options(
             selectinload(Pairing.round).selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
             selectinload(Pairing.round).selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
@@ -1438,6 +1443,7 @@ def penalize_tardiness(
     pairing = db.scalar(
         select(Pairing).join(Round)
         .where(Pairing.id == pairing_id, Round.tournament_id == tournament_id)
+        .with_for_update(of=Pairing)
         .options(selectinload(Pairing.round).selectinload(Round.pairings))
     )
     if not pairing:

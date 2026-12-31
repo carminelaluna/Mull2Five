@@ -62,7 +62,7 @@ def _close_match_against(tournament: Tournament, registration_id: int, round_id:
     )
     if round_id:
         stmt = stmt.where(Pairing.round_id == round_id)
-    pairing = db.scalars(stmt).first()
+    pairing = db.scalar(stmt.limit(1).with_for_update(of=Pairing))
     if not pairing or not pairing.player_b_registration_id or pairing.result:
         return
     perde_a = pairing.player_a_registration_id == registration_id

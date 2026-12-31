@@ -787,3 +787,11 @@ Il 29 dicembre, i tornei mai avviati:
   una sola, `erase_tournament`, usata anche da "Elimina".
 - **Mai senza l'avviso del giorno prima**: la data si può cambiare in una passata, e con l'anno
   sbagliato il torneo spariva con gli iscritti entro dieci minuti.
+
+Il 31 dicembre, due risultati scritti insieme:
+- **Il tavolo si blocca prima di leggerlo** (`with_for_update`). Una prova su PostgreSQL era caduta una volta
+  sola; cercando il perché è uscito di peggio: il banco scrive 2-0 mentre un giocatore conferma 0-2, ognuno
+  salva solo il numero che ha cambiato, e resta **2-2 vince A**, con due risposte 200. Ora il secondo aspetta
+  il commit del primo e rilegge. Vale anche per ritardi, sconfitte a tavolino e correzioni.
+- Le proposte aperte si leggono **dopo** il tavolo: `confirm-report` faceva il contrario, e poteva confermare
+  un referto già superato. SQLite non se ne accorge: lì le scritture vanno già in fila.

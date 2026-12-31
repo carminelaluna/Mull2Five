@@ -145,24 +145,30 @@ def test_a_shop_full_of_players_from_the_qr_to_the_second_round(shop):
             http.close()
 
 
+def _one_table(desk, phones):
+    """Un torneo avviato con due giocatori: il suo indirizzo e quello del tavolo."""
+    _account(desk, "banco", role="organizer")
+    created = desk.post("/tournaments", json={
+        "name": "Due insieme", "format": "Modern", "starts_on": "2027-06-01", "capacity": 8,
+        "entry_fee_cents": 0, "currency": "EUR", "status": "published", "pay_at_event": True,
+        "decklist_required": False})
+    event = f"/tournaments/{created.json()['id']}"
+    for i, phone in enumerate(phones):
+        _account(phone, f"rivale-{i}")
+        assert phone.post(f"{event}/registrations", json={}).status_code == 201
+    assert desk.post(f"{event}/start").status_code == 200
+    [table] = phones[0].get(f"{event}/my-pairings").json()[-1]["pairings"]
+    return event, f"{event}/pairings/{table['id']}"
+
+
 def test_two_opponents_writing_the_result_together_leave_one_answer(shop):
     """I due al tavolo scrivono nello stesso istante, e non la stessa cosa: uno
     conferma quello che vede, e in classifica ci va quello."""
     phones = [httpx.Client(base_url=shop, timeout=60) for _ in range(2)]
     desk = httpx.Client(base_url=shop, timeout=60)
     try:
-        _account(desk, "banco", role="organizer")
-        created = desk.post("/tournaments", json={
-            "name": "Due insieme", "format": "Modern", "starts_on": "2027-06-01", "capacity": 8,
-            "entry_fee_cents": 0, "currency": "EUR", "status": "published", "pay_at_event": True,
-            "decklist_required": False})
-        event = f"/tournaments/{created.json()['id']}"
-        for i, phone in enumerate(phones):
-            _account(phone, f"rivale-{i}")
-            assert phone.post(f"{event}/registrations", json={}).status_code == 201
-        assert desk.post(f"{event}/start").status_code == 200
-        [table] = phones[0].get(f"{event}/my-pairings").json()[-1]["pairings"]
-        result = f"{event}/pairings/{table['id']}/player-result"
+        event, table = _one_table(desk, phones)
+        result = f"{table}/player-result"
 
         said = _together([(phones[0], 2, 0), (phones[1], 0, 2)], lambda p: p[0].patch(
             result, json={"match_wins_a": p[1], "match_wins_b": p[2]}))
@@ -172,6 +178,28 @@ def test_two_opponents_writing_the_result_together_leave_one_answer(shop):
         closed = _together(phones, lambda http: http.post(f"{result}/confirm"))
         assert sorted(a.status_code for a in closed) == [200, 409], [a.text for a in closed]
         assert sorted(row["points"] for row in desk.get(f"{event}/standings").json()) == [0, 3]
+    finally:
+        for http in (*phones, desk):
+            http.close()
+
+
+def test_the_desk_and_a_player_writing_together_do_not_mix_the_score(shop):
+    """Il banco scrive 2-0 mentre un giocatore conferma 0-2: ognuno salvava solo il numero
+    che aveva cambiato, e il tavolo restava 2-2. Chiunque arrivi primo, vale quello del banco."""
+    phones = [httpx.Client(base_url=shop, timeout=60) for _ in range(2)]
+    desk = httpx.Client(base_url=shop, timeout=60)
+    try:
+        event, table = _one_table(desk, phones)
+        assert phones[0].patch(f"{table}/player-result", json={
+            "match_wins_a": 0, "match_wins_b": 2}).status_code == 200
+        confirmed, written = _together([
+            lambda: phones[1].post(f"{table}/player-result/confirm"),
+            lambda: desk.patch(f"{table}/result", json={"match_wins_a": 2, "match_wins_b": 0}),
+        ], lambda act: act())
+        assert written.status_code == 200, written.text
+        assert confirmed.status_code in {200, 409}, confirmed.text
+        [seen] = phones[0].get(f"{event}/my-pairings").json()[-1]["pairings"]
+        assert (seen["match_wins_a"], seen["match_wins_b"], seen["result"]) == (2, 0, "A")
     finally:
         for http in (*phones, desk):
             http.close()
