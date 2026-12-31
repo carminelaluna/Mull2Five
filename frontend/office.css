@@ -241,7 +241,7 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
 .ctl-name { flex: 1; min-width: 0; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
 .ctl-name small { color: var(--muted); font-weight: 450; white-space: nowrap; }
 .ctl-seat { min-width: 1em; color: var(--muted); font-weight: 750; text-align: center; font-variant-numeric: tabular-nums; }
-.ctl-side.lost .ctl-name { color: var(--muted); font-weight: 450; }
+.ctl-side.lost .ctl-name { color: var(--muted); }
 .ctl-scores { display: flex; justify-content: flex-end; gap: 6px; min-width: 122px; }
 .ctl-score { min-width: 58px; min-height: 46px; padding: 4px 10px; border-radius: 10px; background: var(--line); color: var(--ink); font-size: 1.05rem; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (hover: hover) { .ctl-score:hover:not(:disabled) { background: #3d3d47; } }
@@ -253,7 +253,8 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
 .ctl-table.is-done { background: rgba(255, 255, 255, .035); }
 .ctl-table.is-done footer { flex-wrap: nowrap; }
 .ctl-table.is-done footer button { flex: none; }
-.ctl-table.is-done .ctl-side:not(.won) .ctl-name { color: var(--muted); font-weight: 450; }
+/* Stesso spessore di prima: più sottile, un nome lungo perde una riga e la scheda si accorcia. */
+.ctl-table.is-done .ctl-side:not(.won) .ctl-name { color: var(--muted); }
 .ctl-table.is-done .won :is(.ctl-name, .ctl-games) { color: var(--accent); }
 .ctl-table.is-proposed .ctl-games { color: var(--warn); }
 .ctl-table.status-called { box-shadow: inset 0 0 0 2px var(--warn); }

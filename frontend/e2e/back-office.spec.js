@@ -8,7 +8,8 @@ import { test, expect } from '@playwright/test';
 import { TOKEN_KEY, clean, loginAsOrganizer, uniqueEmail } from './helpers.js';
 
 const SLOW = { timeout: 15_000 };
-const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+// Il giorno di qui, non quello di Greenwich: fra mezzanotte e l'una sono diversi.
+const tomorrow = () => new Date(Date.now() + 86_400_000).toLocaleDateString('sv');
 
 /* Un organizzatore già dentro, e un torneo suo fatto dall'API. */
 async function openTournament(page, { players = [], ...settings } = {}) {

@@ -195,7 +195,7 @@ test('un organizzatore crea un evento e se lo ritrova nella lista', async ({ pag
   await page.click('#boNew');
   await page.fill('#nName', nome);
   // Domani: un evento nel passato non comparirebbe fra quelli in programma.
-  const domani = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const domani = new Date(Date.now() + 86_400_000).toLocaleDateString('sv');
   await page.fill('#nDate', domani);
   await page.click('#nSubmit');
 
@@ -212,7 +212,7 @@ test('un torneo si avvia da dentro, dalla scheda Giocatori, e si apre la Regia',
   await loginAsOrganizer(page, 'E2E Avvia');
   await page.waitForURL('**/organizer.html', { timeout: 15_000 });
   const headers = { Authorization: `Bearer ${await page.evaluate((k) => localStorage.getItem(k), TOKEN_KEY)}` };
-  const domani = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const domani = new Date(Date.now() + 86_400_000).toLocaleDateString('sv');
   const created = await page.request.post('/api/tournaments', {
     headers,
     data: {
