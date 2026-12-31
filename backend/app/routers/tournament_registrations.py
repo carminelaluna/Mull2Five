@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_get, cache_invalidate, cache_set
@@ -62,6 +62,7 @@ from backend.app.security import (
 )
 from backend.app.services.audit import write_audit
 from backend.app.services.notifications import notify_registration_confirmed, notify_removed
+from backend.app.services.pairings import with_players
 from backend.app.services.payments import (
     PAYMENT_HOLD_MINUTES,
     amount_due,
@@ -476,13 +477,9 @@ def player_card(
         .join(Round)
         .where(
             Round.tournament_id == tournament.id,
-            (Pairing.player_a_registration_id == registration.id)
-            | (Pairing.player_b_registration_id == registration.id),
+            Pairing.has_seat(registration.id),
         )
-        .options(
-            selectinload(Pairing.player_a).selectinload(Registration.player),
-            selectinload(Pairing.player_b).selectinload(Registration.player),
-        )
+        .options(*with_players())
     ).all()
     penalties = db.scalars(
         select(Penalty).where(Penalty.tournament_id == tournament.id, Penalty.registration_id == registration.id)
@@ -572,8 +569,7 @@ def remove_registration(
     if money_moved(registration.payment):
         raise HTTPException(status_code=409, detail="Ha pagato: la sua iscrizione serve ai conti. Puoi solo usare «Ritira».")
     has_history = (
-        select(Pairing.id).where(or_(Pairing.player_a_registration_id == registration_id,
-                                     Pairing.player_b_registration_id == registration_id)),
+        select(Pairing.id).where(Pairing.has_seat(registration_id)),
         select(Penalty.id).where(Penalty.registration_id == registration_id),
         select(DeckCheck.id).where(DeckCheck.registration_id == registration_id),
     )

@@ -3,7 +3,7 @@ tournament_penalties.py — Le penalità: darle, rileggerle, e la partita che un
 """
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.core.cache import cache_invalidate
@@ -53,10 +53,7 @@ def _close_match_against(tournament: Tournament, registration_id: int, round_id:
         .join(Round, Round.id == Pairing.round_id)
         .where(
             Round.tournament_id == tournament.id,
-            or_(
-                Pairing.player_a_registration_id == registration_id,
-                Pairing.player_b_registration_id == registration_id,
-            ),
+            Pairing.has_seat(registration_id),
         )
         .order_by(Round.number.desc())
     )

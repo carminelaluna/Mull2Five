@@ -10,6 +10,7 @@ import math
 import random
 from collections import Counter
 from datetime import UTC, datetime
+from itertools import combinations
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -76,6 +77,12 @@ def draw(tournament: Tournament, *parts: int) -> random.Random:
     return random.Random(seme)
 
 
+def with_players(path=None) -> list:
+    """Le opzioni per caricare un tavolo, o i tavoli in fondo a `path`, con chi ci gioca."""
+    return [(path.selectinload(seat) if path else selectinload(seat)).selectinload(Registration.player)
+            for seat in (Pairing.player_a, Pairing.player_b, Pairing.player_c, Pairing.player_d)]
+
+
 def _has_valid_deck(registration: Registration) -> bool:
     return bool(registration.decklist and registration.decklist.status == DecklistStatus.VALID)
 
@@ -83,7 +90,7 @@ def _has_valid_deck(registration: Registration) -> bool:
 def _already_seated(tournament: Tournament, db: Session) -> set[int]:
     """Le iscrizioni che hanno già avuto un tavolo in questo torneo."""
     rows = db.execute(
-        select(Pairing.player_a_registration_id, Pairing.player_b_registration_id)
+        select(*Pairing.seat_columns())
         .join(Round).where(Round.tournament_id == tournament.id)
     ).all()
     return {rid for row in rows for rid in row if rid}
@@ -356,7 +363,7 @@ def bracket_round(
     else:
         if any(not p.result and p.player_b_registration_id for p in played[-1].pairings):
             raise HTTPException(status_code=409, detail="Prima completa i risultati del tabellone")
-        by_id = {r.id: r for p in played[0].pairings for r in (p.player_a, p.player_b) if r}
+        by_id = {r.id: r for p in played[0].pairings for r in p.seated}
         seeds = bracket_seeds(tournament, list(by_id.values()), phase, db)
         _, matches = bracket_rounds([round_obj.pairings for round_obj in played], seeds)
     return [[by_id[rid] for rid in match] for match in matches]
@@ -364,7 +371,7 @@ def bracket_round(
 
 def bracket_matches_results(tournament: Tournament, round_obj: Round, db: Session) -> bool:
     """Se questo turno del tabellone ha gli incontri che verrebbero dai risultati di adesso."""
-    seated = {r.id: r for p in round_obj.pairings for r in (p.player_a, p.player_b) if r}
+    seated = {r.id: r for p in round_obj.pairings for r in p.seated}
     # Chi è nel turno conta anche se poi si è ritirato: quando si è abbinato c'era.
     players = {r.id: r for r in eligible_registrations(tournament, db)} | seated
     expected = bracket_round(tournament, list(players.values()), round_obj.phase, db, before=round_obj.number)
@@ -378,8 +385,7 @@ def load_bracket(tournament_id: int, db: Session, *phases: str) -> list[Round]:
         select(Round)
         .where(Round.tournament_id == tournament_id, Round.phase.in_(phases or BRACKET_PHASES))
         .options(
-            selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
-            selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
+            *with_players(selectinload(Round.pairings)),
         )
         .order_by(Round.number)
     ))
@@ -390,7 +396,7 @@ def bracket_in_order(tournament: Tournament, db: Session) -> list[tuple[Round, l
     played = load_bracket(tournament.id, db)
     if not played:
         return []
-    players = [r for p in played[0].pairings for r in (p.player_a, p.player_b) if r]
+    players = [r for p in played[0].pairings for r in p.seated]
     seeds = bracket_seeds(tournament, players, played[0].phase, db)
     ordered, _ = bracket_rounds([round_obj.pairings for round_obj in played], seeds)
     return list(zip(played, ordered, strict=True))
@@ -510,11 +516,11 @@ def players_with_bye(tournament_id: int, db: Session) -> set[int]:
 
 def previous_opponents(tournament_id: int, db: Session) -> Counter[frozenset]:
     """Quante volte ogni coppia si è già incontrata."""
-    pairs = db.execute(
-        select(Pairing.player_a_registration_id, Pairing.player_b_registration_id).join(Round)
+    tables = db.execute(
+        select(*Pairing.seat_columns()).join(Round)
         .where(Round.tournament_id == tournament_id, Pairing.player_b_registration_id.is_not(None))
     )
-    return Counter(frozenset(pair) for pair in pairs)
+    return Counter(frozenset(pair) for table in tables for pair in combinations(filter(None, table), 2))
 
 
 def ensure_latest_round_has_results(tournament_id: int, db: Session) -> None:
@@ -606,7 +612,7 @@ def swiss_field_size(tournament: Tournament, eligible: list[Registration]) -> in
     un turno. Un ritirato conta ancora, o i turni previsti calerebbero a torneo
     iniziato (da 9 a 8 giocatori spariva il quarto)."""
     seated = {rid for round_obj in tournament.rounds for p in round_obj.pairings
-              for rid in (p.player_a_registration_id, p.player_b_registration_id) if rid}
+              for rid in p.seated_ids}
     return len(seated | {registration.id for registration in eligible})
 
 
@@ -647,7 +653,7 @@ def calculate_standings(tournament_id: int, db: Session, final: bool = True) -> 
     # aspetta in lista o ha annullato no. Finiva in fondo anche al report ufficiale.
     # Chiuso senza un turno (si è giocato altrove) la classifica è vuota: il "primo"
     # sarebbe chi si è iscritto per primo.
-    seated = {rid for p, _, _ in pairings for rid in (p.player_a_registration_id, p.player_b_registration_id)}
+    seated = {rid for p, _, _ in pairings for rid in p.seated_ids}
     finished = tournament is not None and tournament.status == TournamentStatus.COMPLETED
     players = [
         StandingPlayer(r.id, r.player.display_name, dropped=r.dropped) for r in registrations

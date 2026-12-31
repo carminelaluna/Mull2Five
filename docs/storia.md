@@ -795,3 +795,16 @@ Il 31 dicembre, due risultati scritti insieme:
   il commit del primo e rilegge. Vale anche per ritardi, sconfitte a tavolino e correzioni.
 - Le proposte aperte si leggono **dopo** il tavolo: `confirm-report` faceva il contrario, e poteva confermare
   un referto già superato. SQLite non se ne accorge: lì le scritture vanno già in fila.
+
+## Le fondamenta dei tavoli da quattro (31/12/2026)
+
+Commander si gioca in quattro, e tutto il codice dava per scontati due posti. Questa è la prima parte: chi usa il
+sito non vede niente di diverso, e nessuno può ancora creare un torneo a quattro.
+
+- **Lo schema** (`0027`): terzo e quarto posto e `winner_seat` sul tavolo, `table_size` e i punti sul torneo. I tornei
+  che c'erano restano a due posti e a 3 punti. `D` in `result` vuol dire patta, quindi chi vince non si scrive `C` o `D`.
+- **Un posto solo per chi siede al tavolo**: `Pairing.seated`, `seated_ids`, `has_seat` nelle query e `with_players` per
+  caricarli. Prima ogni file scriveva a mano le due colonne; `tests/test_tables_of_four.py` cerca chi lo rifà.
+- **I conti** stanno in `services/multiplayer.py`, e per ora li usano solo i test. Regole dal «Multiplayer Tournament
+  Addendum» di TopDeck: 5 punti la vittoria, 1 la patta, percentuali mai sotto il 20%, una finale patta la vince chi
+  è messo meglio. Più tavoli da tre invece di lasciare qualcuno fermo è una scelta nostra.

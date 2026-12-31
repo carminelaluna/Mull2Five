@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    or_,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -650,6 +651,11 @@ class Tournament(Base):
     )
     # Giocatori per pod di draft; 0 = niente pod.
     pod_size: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Quanti giocano allo stesso tavolo: 2, o 4 in Commander (services/multiplayer.py).
+    table_size: Mapped[int] = mapped_column(Integer, default=2, server_default="2")
+    points_win: Mapped[int] = mapped_column(Integer, default=3, server_default="3")
+    points_draw: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    points_loss: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # 1: individuale; 2 o 3: a squadre (Team Sealed, Team Constructed).
     team_size: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     # Torneo online: dove si gioca (games.py, online_platforms) e il link della
@@ -929,6 +935,15 @@ class Pairing(Base):
     player_b_registration_id: Mapped[int | None] = mapped_column(
         ForeignKey("registrations.id"), nullable=True, index=True
     )
+    # Terzo e quarto posto: solo ai tavoli da quattro.
+    player_c_registration_id: Mapped[int | None] = mapped_column(
+        ForeignKey("registrations.id"), nullable=True, index=True
+    )
+    player_d_registration_id: Mapped[int | None] = mapped_column(
+        ForeignKey("registrations.id"), nullable=True, index=True
+    )
+    # Da 1 a 4, solo ai tavoli da quattro: chi ha vinto.
+    winner_seat: Mapped[int | None] = mapped_column(Integer, nullable=True)
     result: Mapped[str] = mapped_column(String(20), default="")
     match_wins_a: Mapped[int] = mapped_column(Integer, default=0)
     match_wins_b: Mapped[int] = mapped_column(Integer, default=0)
@@ -949,6 +964,28 @@ class Pairing(Base):
     assigned_judge: Mapped["User | None"] = relationship(foreign_keys=[assigned_judge_id])
     player_a: Mapped[Registration] = relationship(foreign_keys=[player_a_registration_id])
     player_b: Mapped[Registration | None] = relationship(foreign_keys=[player_b_registration_id])
+    player_c: Mapped[Registration | None] = relationship(foreign_keys=[player_c_registration_id])
+    player_d: Mapped[Registration | None] = relationship(foreign_keys=[player_d_registration_id])
+
+    # Chi siede a un tavolo si chiede solo qui: a mano ci si scorda il terzo e il quarto.
+    @property
+    def seated(self) -> list[Registration]:
+        """Chi gioca a questo tavolo, in ordine di posto. Uno solo: è un bye."""
+        return [r for r in (self.player_a, self.player_b, self.player_c, self.player_d) if r]
+
+    @property
+    def seated_ids(self) -> list[int]:
+        return [rid for column in self.seat_columns() if (rid := getattr(self, column.key))]
+
+    @classmethod
+    def seat_columns(cls) -> tuple:
+        return (cls.player_a_registration_id, cls.player_b_registration_id,
+                cls.player_c_registration_id, cls.player_d_registration_id)
+
+    @classmethod
+    def has_seat(cls, registration_id):
+        """La condizione SQL: questa iscrizione gioca a questo tavolo."""
+        return or_(*(column == registration_id for column in cls.seat_columns()))
 
 
 class PairingResultReport(Base):
@@ -967,6 +1004,7 @@ class PairingResultReport(Base):
     match_wins_a: Mapped[int] = mapped_column(Integer, default=0)
     match_wins_b: Mapped[int] = mapped_column(Integer, default=0)
     draws: Mapped[int] = mapped_column(Integer, default=0)
+    winner_seat: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default=ResultReportStatus.PENDING)
     note: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)

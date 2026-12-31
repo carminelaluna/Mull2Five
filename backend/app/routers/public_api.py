@@ -27,7 +27,7 @@ from backend.app.models import (
 )
 from backend.app.schemas import ApiPairingsOut, ApiPlayerOut, ApiTournamentOut, StandingOut
 from backend.app.services.api_keys import hash_key
-from backend.app.services.pairings import calculate_standings
+from backend.app.services.pairings import calculate_standings, with_players
 from backend.app.services.registrations import counts_as_registered
 
 router = APIRouter(prefix="/v1", tags=["public-api"])
@@ -167,8 +167,7 @@ def api_pairings(
         raise HTTPException(status_code=404, detail="Nessun turno")
     pairings = db.scalars(
         select(Pairing).where(Pairing.round_id == rnd.id).order_by(Pairing.table_number)
-        .options(selectinload(Pairing.player_a).selectinload(Registration.player),
-                 selectinload(Pairing.player_b).selectinload(Registration.player))
+        .options(*with_players())
     ).all()
     return ApiPairingsOut(
         round=rnd.number, phase=rnd.phase, ends_at=rnd.ends_at,

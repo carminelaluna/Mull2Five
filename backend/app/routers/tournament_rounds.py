@@ -94,6 +94,7 @@ from backend.app.services.pairings import (
     save_round,
     seats_by_hand,
     swiss_field_size,
+    with_players,
 )
 from backend.app.services.stores import store_role
 from backend.app.services.tournament_access import (
@@ -143,8 +144,7 @@ def list_rounds(
         select(Round)
         .where(Round.tournament_id == tournament_id)
         .options(
-            selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
-            selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
+            *with_players(selectinload(Round.pairings)),
             selectinload(Round.pairings).selectinload(Pairing.assigned_judge),
         )
         .order_by(Round.number)
@@ -180,13 +180,11 @@ def my_pairings(
         .join(Round)
         .where(
             Round.tournament_id == tournament_id,
-            (Pairing.player_a_registration_id == registration.id)
-            | (Pairing.player_b_registration_id == registration.id),
+            Pairing.has_seat(registration.id),
         )
         .options(
             selectinload(Pairing.round),
-            selectinload(Pairing.player_a).selectinload(Registration.player),
-            selectinload(Pairing.player_b).selectinload(Registration.player),
+            *with_players(),
         )
         .order_by(Round.number)
     ).all()
@@ -278,8 +276,7 @@ def _open_round(tournament_id: int, round_id: int, db: Session) -> Round:
     latest = db.scalar(
         select(Round).where(Round.tournament_id == tournament_id)
         .options(
-            selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
-            selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
+            *with_players(selectinload(Round.pairings)),
         )
         .order_by(Round.number.desc())
     )
@@ -302,17 +299,12 @@ def _round_players(tournament: Tournament, round_obj: Round, db: Session) -> lis
     """Chi gioca il turno: in svizzera chi oggi è idoneo, nel tabellone chi c'era già."""
     if round_obj.phase == "swiss":
         return eligible_registrations(tournament, db)
-    return [player for p in round_obj.pairings for player in (p.player_a, p.player_b) if player]
+    return [player for p in round_obj.pairings for player in p.seated]
 
 
-def _seats_of(pairings: list[Pairing]) -> dict[int, tuple[int, int | None]]:
-    """Per ogni iscrizione: il tavolo e l'avversario."""
-    seats: dict[int, tuple[int, int | None]] = {}
-    for p in pairings:
-        seats[p.player_a_registration_id] = (p.table_number, p.player_b_registration_id)
-        if p.player_b_registration_id:
-            seats[p.player_b_registration_id] = (p.table_number, p.player_a_registration_id)
-    return seats
+def _seats_of(pairings: list[Pairing]) -> dict[int, tuple[int, set[int]]]:
+    """Per ogni iscrizione: il tavolo e chi ci gioca."""
+    return {rid: (p.table_number, set(p.seated_ids)) for p in pairings for rid in p.seated_ids}
 
 
 @router.get("/{tournament_id}/rounds/board", response_model=RoundBoardOut)
@@ -333,7 +325,7 @@ def round_board(
         # Chi nel frattempo si è ritirato sparisce dal tavolo; l'avversario resta.
         pairings = []
         for p in sorted(round_obj.pairings, key=lambda item: item.table_number):
-            left = [rid for rid in (p.player_a_registration_id, p.player_b_registration_id) if rid in known]
+            left = [rid for rid in p.seated_ids if rid in known]
             if left:
                 pairings.append(ManualPairingIn(
                     table_number=p.table_number, player_a_registration_id=left[0],
@@ -401,9 +393,9 @@ def replace_round_pairings(
     players = _round_players(tournament, round_obj, db)
     seats = seats_by_hand(payload.pairings, players)
     before = _seats_of(round_obj.pairings)
-    kept = {frozenset((p.player_a_registration_id, p.player_b_registration_id)): p for p in round_obj.pairings}
+    kept = {frozenset(p.seated_ids): p for p in round_obj.pairings}
     for table, a, b in seats:
-        pairing = kept.pop(frozenset((a.id, b.id if b else None)), None)
+        pairing = kept.pop(frozenset(r.id for r in (a, b) if r), None)
         if pairing:
             pairing.table_number = table
         else:
@@ -482,14 +474,7 @@ def _load_pairing_of_round(tournament_id: int, pairing_id: int, db: Session) -> 
         .where(Pairing.id == pairing_id, Round.tournament_id == tournament_id)
         .with_for_update(of=Pairing)
         .options(
-            selectinload(Pairing.round)
-            .selectinload(Round.pairings)
-            .selectinload(Pairing.player_a)
-            .selectinload(Registration.player),
-            selectinload(Pairing.round)
-            .selectinload(Round.pairings)
-            .selectinload(Pairing.player_b)
-            .selectinload(Registration.player),
+            *with_players(selectinload(Pairing.round).selectinload(Round.pairings)),
         )
     )
     if not pairing:
@@ -641,8 +626,7 @@ def correct_pairing_result(
         .where(Pairing.id == pairing_id, Round.tournament_id == tournament_id)
         .with_for_update(of=Pairing)
         .options(
-            selectinload(Pairing.round).selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
-            selectinload(Pairing.round).selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
+            *with_players(selectinload(Pairing.round).selectinload(Round.pairings)),
         )
     )
     if not pairing:
@@ -733,7 +717,7 @@ def regenerate_round(
         db.commit()
     _invalidate_round_caches(tournament_id)
     cache_invalidate(f"public-display:{tournament_id}")
-    after = _seats_of(result.pairings)
+    after = _seats_of(db.get(Round, result.id).pairings)
     notify_pairings_ready(tournament, result.number,
                           [r for r in eligible_registrations(tournament, db)
                            if r.id in after and before.get(r.id) != after[r.id]])
@@ -1031,8 +1015,7 @@ def public_display(
         select(Round)
         .where(Round.tournament_id == tournament_id, Round.is_published == True)  # noqa: E712
         .options(
-            selectinload(Round.pairings).selectinload(Pairing.player_a).selectinload(Registration.player),
-            selectinload(Round.pairings).selectinload(Pairing.player_b).selectinload(Registration.player),
+            *with_players(selectinload(Round.pairings)),
         )
         .order_by(Round.number.desc())
     )
@@ -1155,11 +1138,7 @@ def extend_table_timer(
 
 def load_player_pairing(tournament_id: int, pairing_id: int, user: User, db: Session) -> Pairing:
     pairing = _load_pairing_of_round(tournament_id, pairing_id, db)
-    participant_ids = {
-        pairing.player_a.player_id,
-        pairing.player_b.player_id if pairing.player_b else None,
-    }
-    if user.id not in participant_ids:
+    if user.id not in {registration.player_id for registration in pairing.seated}:
         raise HTTPException(status_code=403, detail="Non sei seduto a questo tavolo")
     if not pairing.round.is_published:
         raise HTTPException(status_code=409, detail="Gli abbinamenti non sono ancora pubblicati")
@@ -1171,10 +1150,9 @@ def load_player_pairing(tournament_id: int, pairing_id: int, user: User, db: Ses
 
 
 def player_registration_id_for_pairing(pairing: Pairing, user: User) -> int:
-    if pairing.player_a.player_id == user.id:
-        return pairing.player_a_registration_id
-    if pairing.player_b and pairing.player_b.player_id == user.id:
-        return pairing.player_b_registration_id
+    for registration in pairing.seated:
+        if registration.player_id == user.id:
+            return registration.id
     raise HTTPException(status_code=403, detail="Non sei seduto a questo tavolo")
 
 
@@ -1450,7 +1428,7 @@ def penalize_tardiness(
         raise HTTPException(status_code=404, detail="Tavolo non trovato")
     if not pairing.player_b_registration_id:
         raise HTTPException(status_code=409, detail="Un bye non ha avversario")
-    if payload.registration_id not in {pairing.player_a_registration_id, pairing.player_b_registration_id}:
+    if payload.registration_id not in pairing.seated_ids:
         raise HTTPException(status_code=422, detail="Il giocatore non è a questo tavolo")
     if payload.penalty == "match_loss" and pairing.result:
         raise HTTPException(status_code=409, detail="Il tavolo ha già un risultato: correggi quello")

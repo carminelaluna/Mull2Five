@@ -105,10 +105,7 @@ def counts_as_registered():
     """La condizione SQL di «iscritti» in ogni pagina: chi ha un posto, più chi si è
     ritirato dopo aver giocato. Chi aspetta in lista o ha annullato no: contandoli,
     un torneo con un posto libero risultava pieno e la pagina non faceva iscrivere."""
-    played = exists().where(or_(
-        Pairing.player_a_registration_id == Registration.id,
-        Pairing.player_b_registration_id == Registration.id,
-    ))
+    played = exists().where(Pairing.has_seat(Registration.id))
     return and_(Registration.waitlisted.is_(False), or_(Registration.dropped.is_(False), played))
 
 
@@ -225,10 +222,7 @@ def release_hold(registration: Registration, db: Session) -> None:
             .values(uses=DiscountCode.uses - 1)
         )
     paired = db.scalar(
-        select(Pairing.id).where(or_(
-            Pairing.player_a_registration_id == registration.id,
-            Pairing.player_b_registration_id == registration.id,
-        )).limit(1)
+        select(Pairing.id).where(Pairing.has_seat(registration.id)).limit(1)
     )
     if paired:
         # Iscritto tardi a un torneo in corso e già abbinato: la riga serve agli

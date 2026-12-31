@@ -166,8 +166,7 @@ def self_drop(
                 .where(Round.tournament_id == tournament_id)
                 .scalar_subquery(),
             Pairing.result == "",
-            (Pairing.player_a_registration_id == registration.id)
-            | (Pairing.player_b_registration_id == registration.id),
+            Pairing.has_seat(registration.id),
         )
     )
     if open_pairing:

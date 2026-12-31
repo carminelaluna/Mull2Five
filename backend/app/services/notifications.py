@@ -143,13 +143,11 @@ def notify_pairings_ready(tournament: "Tournament", round_number: int, registrat
 
 
 def notify_result_to_confirm(pairing, reporter_registration_id: int) -> None:
-    """Un giocatore ha segnato il risultato: l'avversario lo conferma o lo rifiuta.
+    """Un giocatore ha segnato il risultato: chi gioca con lui lo conferma o lo rifiuta.
     Solo campanella (e telefono): un'email per ogni match sarebbe troppo."""
-    opponent = pairing.player_b if reporter_registration_id == pairing.player_a_registration_id else pairing.player_a
-    if not opponent:
-        return
+    others = [r.player_id for r in pairing.seated if r.id != reporter_registration_id]
     round_ = pairing.round
-    notify(object_session(pairing), [opponent.player_id], "result_to_confirm",
+    notify(object_session(pairing), others, "result_to_confirm",
            context=round_.tournament.name, detail=str(round_.number), url=live_url(round_.tournament_id))
 
 
