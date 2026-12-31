@@ -1889,6 +1889,8 @@ class PairingOut(BaseModel):
     # I nomi in gioco dei due giocatori: solo nei propri abbinamenti di un torneo online.
     player_a_handle: str = ""
     player_b_handle: str = ""
+    # Solo nei propri abbinamenti: la chiamata al judge la annulla chi l'ha fatta.
+    judge_called_by_me: bool = False
 
 
 class RoundFormatIn(BaseModel):

@@ -201,6 +201,10 @@ class MyTournamentViewModel(private val c: AppContainer, private val id: Int) : 
 
     fun reject(pairing: Pairing, note: String) = act(R.string.result_rejected_now) { c.api.rejectResult(id, pairing.id, note) }
 
+    fun callJudge(pairing: Pairing) = act(R.string.judge_called) { c.api.callJudge(id, pairing.id) }
+
+    fun cancelJudgeCall(pairing: Pairing) = act(R.string.judge_call_cancelled) { c.api.cancelJudgeCall(id, pairing.id) }
+
     /** Se il pagamento online non si fa più: il posto torna libero subito, non fra mezz'ora. */
     fun abandonPayment() = act {
         c.api.abandonPayment(id)
@@ -460,6 +464,17 @@ private fun PairingPanel(t: Tournament, round: Round, p: Pairing, r: Registratio
                     MainButton(onClick = { choosing = true }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.result_send))
                     }
+            }
+            // La chiamata resta finché chi arbitra non la toglie dalla Regia; la annulla solo chi l'ha fatta.
+            if (t.status == "running" && opponent != null && p.result.isBlank()) {
+                if (p.tableStatus == "attention") {
+                    Badge(stringResource(R.string.judge_called), Tone.Warn)
+                    if (p.judgeCalledByMe) {
+                        SoftButton(onClick = { vm.cancelJudgeCall(p) }, enabled = !vm.busy) { Text(stringResource(R.string.judge_call_cancel)) }
+                    }
+                } else {
+                    SoftButton(onClick = { vm.callJudge(p) }, enabled = !vm.busy) { Text(stringResource(R.string.judge_call)) }
+                }
             }
         }
     }

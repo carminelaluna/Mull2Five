@@ -70,6 +70,7 @@ sito (Regia) e dall'app ("Tornei da gestire"), con gli stessi permessi.
 | Modificare un torneo (solo dal sito) | organizzatore del torneo |
 | Avviare il torneo | organizzatore del torneo |
 | Generare il turno successivo | organizzatore **o capojudge** |
+| Chiamare il judge a un tavolo | chi ci gioca; la annulla solo chi l'ha fatta |
 | Inserire un risultato | organizzatore, capojudge, judge |
 | Confermare un referto | organizzatore, capojudge, scorekeeper (non chi l'ha proposto) |
 | Dare una penalità | organizzatore, capojudge, judge |

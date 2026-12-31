@@ -200,7 +200,8 @@ def test_the_usual_browsers_are_accepted(host):
 
 DETAILS = {"waitlist_in": ("", "24"), "reminder": ("", "10:00"), "cancelled": ("", "refunded", "requested"),
            "not_started": ("", "closed"),
-           "paid": ("10.00 EUR",), "pairings": ("3",), "result_to_confirm": ("3",)}
+           "paid": ("10.00 EUR",), "pairings": ("3",), "result_to_confirm": ("3",),
+           "judge_call": ("12",)}
 
 
 def _phrases():

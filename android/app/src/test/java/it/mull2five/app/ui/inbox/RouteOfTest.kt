@@ -16,6 +16,7 @@ class RouteOfTest {
         assertEquals(Routes.myTournament(7), routeOf("/my-registrations.html?t=7"))
         assertEquals(Routes.MINE, routeOf("/my-registrations.html"))
         assertEquals(Routes.TICKETS, routeOf("/tickets.html"))
+        assertEquals(Routes.manage(7), routeOf("/control.html?t=7"))
     }
 
     @Test

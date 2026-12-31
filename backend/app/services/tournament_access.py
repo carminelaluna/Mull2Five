@@ -76,12 +76,17 @@ def staff_role(tournament_id: int, user_id: int, db: Session) -> str | None:
 
 
 def judges_among(user_ids: list[int], tournament: Tournament, db: Session) -> set[int]:
-    """Chi fra questi arbitra il torneo, con la stessa regola di `staff_role`."""
+    """Chi fra questi arbitra il torneo."""
+    return tournament_judges(tournament, db) & set(user_ids)
+
+
+def tournament_judges(tournament: Tournament, db: Session) -> set[int]:
+    """Chi arbitra il torneo, con la stessa regola di `staff_role`."""
     rows = list(db.execute(select(TournamentStaff.user_id, TournamentStaff.role).where(
-        TournamentStaff.tournament_id == tournament.id, TournamentStaff.user_id.in_(user_ids))))
+        TournamentStaff.tournament_id == tournament.id)))
     if tournament.event_id:
         rows += db.execute(select(EventStaff.user_id, EventStaff.role).where(
-            EventStaff.event_id == tournament.event_id, EventStaff.user_id.in_(user_ids)))
+            EventStaff.event_id == tournament.event_id))
     highest: dict[int, StaffRole] = {}
     for user_id, role in rows:
         highest[user_id] = max(highest.get(user_id, role), role, key=lambda r: _STAFF_RANK.get(r, 0))

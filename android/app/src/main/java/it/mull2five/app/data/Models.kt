@@ -158,6 +158,7 @@ data class Pairing(
     @SerialName("report_reporter_registration_id") val reportReporterRegistrationId: Int? = null,
     @SerialName("player_a_handle") val playerAHandle: String = "",
     @SerialName("player_b_handle") val playerBHandle: String = "",
+    @SerialName("judge_called_by_me") val judgeCalledByMe: Boolean = false,
 )
 
 /** RoundOut. */

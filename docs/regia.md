@@ -67,6 +67,10 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
 - Il **cronometro del tavolo**. Il tempo supplementare, +2′ / +5′, sta sotto ⚑.
 - **Prendo io** — un judge si assegna il tavolo, così due judge non ci vanno
   insieme.
+- **serve judge**, col tavolo in rosso — lo segna chi arbitra, o un giocatore con «Chiama il
+  judge» dal telefono (anche nell'app). Si chiude da ⚑, toccando «Stato: serve judge»: finché
+  resta così, un'altra chiamata dallo stesso tavolo non manda un secondo avviso. Chi ha chiamato
+  e quando sta nel registro del torneo (`judge_call`).
 - **⚑** — apre gli strumenti del judge per quel tavolo: warning, game loss,
   deck check, non presentato, tempo supplementare e lo stato del tavolo. La vede solo chi arbitra;
   a un giocatore non compare.

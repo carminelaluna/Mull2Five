@@ -168,6 +168,10 @@
     <string name="result_waiting">Hai inviato %1$s: in attesa dell\'avversario</string>
     <string name="result_opponent_sent">L\'avversario ha inserito %1$s.</string>
     <string name="result_confirm">Conferma</string>
+    <string name="judge_call">Chiama il judge</string>
+    <string name="judge_called">Judge chiamato</string>
+    <string name="judge_call_cancel">Annulla la chiamata</string>
+    <string name="judge_call_cancelled">Chiamata annullata</string>
     <string name="result_reject">Contesta</string>
     <string name="result_reject_text">Il risultato non torna? Contestalo e chiama un judge al tavolo.</string>
     <string name="result_reject_note">Nota (opzionale)</string>
@@ -524,6 +528,7 @@
     <string name="inbox_started">Il torneo è iniziato</string>
     <string name="inbox_pairings">Turno %1$s: abbinamenti pronti</string>
     <string name="inbox_result_to_confirm">Turno %1$s: c\'è un risultato da confermare</string>
+    <string name="inbox_judge_call">Tavolo %1$s: serve un judge</string>
     <string name="inbox_announcement">Nuovo annuncio</string>
     <string name="inbox_cancelled">Torneo annullato</string>
     <string name="inbox_cancelled_refunded">Torneo annullato: il rimborso è partito</string>

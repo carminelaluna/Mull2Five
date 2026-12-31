@@ -155,6 +155,10 @@
     <string name="result_waiting">Du hast %1$s gesendet: warte auf deinen Gegner</string>
     <string name="result_opponent_sent">Dein Gegner hat %1$s eingetragen.</string>
     <string name="result_confirm">Bestätigen</string>
+    <string name="judge_call">Judge rufen</string>
+    <string name="judge_called">Judge gerufen</string>
+    <string name="judge_call_cancel">Ruf zurücknehmen</string>
+    <string name="judge_call_cancelled">Ruf zurückgenommen</string>
     <string name="result_reject">Anfechten</string>
     <string name="result_reject_text">Stimmt das Ergebnis nicht? Fechte es an und rufe einen Judge an den Tisch.</string>
     <string name="result_reject_note">Notiz (optional)</string>
@@ -508,6 +512,7 @@
     <string name="inbox_started">Das Turnier hat begonnen</string>
     <string name="inbox_pairings">Runde %1$s: Paarungen stehen</string>
     <string name="inbox_result_to_confirm">Runde %1$s: Ein Ergebnis wartet auf Bestätigung</string>
+    <string name="inbox_judge_call">Tisch %1$s: Ein Judge wird gebraucht</string>
     <string name="inbox_announcement">Neue Ankündigung</string>
     <string name="inbox_cancelled">Turnier abgesagt</string>
     <string name="inbox_cancelled_refunded">Turnier abgesagt: die Erstattung ist unterwegs</string>

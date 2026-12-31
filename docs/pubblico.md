@@ -272,6 +272,12 @@ corso, poi dal più vicino; i conclusi stanno sotto, in "Tornei giocati":
   del turno e, richiudibili, **tutti gli
   abbinamenti** e la **classifica completa**, con la tua riga evidenziata
   (se il torneo non li nasconde);
+- **Chiama il judge**, sul proprio tavolo finché non c'è un risultato: in Regia il
+  tavolo diventa «serve judge» e chi arbitra riceve l'avviso (se nello staff non c'è
+  nessun judge, chi gestisce il torneo). Due tocchi, o tutti e due i giocatori, fanno
+  un avviso solo. «Annulla la chiamata» ce l'ha solo chi l'ha fatta: l'avversario vede
+  «Judge chiamato» e non può zittirla. Quando il judge la chiude, la pagina se ne
+  accorge entro mezzo minuto;
 - il **check-in**: il pulsante "Fai il check-in" se l'organizzatore ha acceso
   "I giocatori fanno il check-in da soli" (Impostazioni del torneo), altrimenti
   la riga dice che si fa al banco. La home ricorda di farlo;
@@ -419,7 +425,8 @@ delle notifiche**, in un menu a tendina. Ci finisce tutto quello che il sito
 dice da solo — iscrizione confermata o lista d'attesa, posto liberato,
 pagamento ricevuto, promemoria del giorno prima, torneo iniziato, abbinamenti
 di ogni turno, il **risultato da confermare** (l'avversario l'ha segnato: va
-confermato o rifiutato, dal 02/12/2026), annunci dell'organizzatore, torneo
+confermato o rifiutato, dal 02/12/2026), la **chiamata al judge** (a chi arbitra: porta
+in Regia), annunci dell'organizzatore, torneo
 annullato, data, ora o luogo cambiati, iscrizione tolta dallo staff (o ritiro, a
 torneo iniziato), segnalazioni
 nuove e risposte — **anche con le email del torneo

@@ -62,6 +62,8 @@ PLAYERS_THINGS = {
     "PATCH /api/tournaments/{tournament_id}/pairings/{pairing_id}/player-result",
     "POST /api/tournaments/{tournament_id}/pairings/{pairing_id}/player-result/confirm",
     "POST /api/tournaments/{tournament_id}/pairings/{pairing_id}/player-result/reject",
+    "POST /api/tournaments/{tournament_id}/pairings/{pairing_id}/judge-call",
+    "DELETE /api/tournaments/{tournament_id}/pairings/{pairing_id}/judge-call",
     "GET /api/tickets/{ticket_id}", "POST /api/tickets/{ticket_id}/messages", "POST /api/tickets/{ticket_id}/close",
     "POST /api/tickets/{ticket_id}/reopen", "PUT /api/decks/{deck_id}", "DELETE /api/decks/{deck_id}",
 }

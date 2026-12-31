@@ -155,6 +155,10 @@
     <string name="result_waiting">Has enviado %1$s: esperando a tu rival</string>
     <string name="result_opponent_sent">Tu rival ha introducido %1$s.</string>
     <string name="result_confirm">Confirmar</string>
+    <string name="judge_call">Llamar al juez</string>
+    <string name="judge_called">Juez llamado</string>
+    <string name="judge_call_cancel">Anular la llamada</string>
+    <string name="judge_call_cancelled">Llamada anulada</string>
     <string name="result_reject">Impugnar</string>
     <string name="result_reject_text">¿El resultado no cuadra? Impúgnalo y llama a un juez a la mesa.</string>
     <string name="result_reject_note">Nota (opcional)</string>
@@ -508,6 +512,7 @@
     <string name="inbox_started">El torneo ha comenzado</string>
     <string name="inbox_pairings">Ronda %1$s: emparejamientos listos</string>
     <string name="inbox_result_to_confirm">Ronda %1$s: hay un resultado por confirmar</string>
+    <string name="inbox_judge_call">Mesa %1$s: hace falta un juez</string>
     <string name="inbox_announcement">Nuevo anuncio</string>
     <string name="inbox_cancelled">Torneo cancelado</string>
     <string name="inbox_cancelled_refunded">Torneo cancelado: el reembolso está en camino</string>

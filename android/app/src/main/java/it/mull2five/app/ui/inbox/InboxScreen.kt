@@ -69,6 +69,7 @@ fun routeOf(url: String): String? {
     return when (url.substringBefore('?')) {
         "/event.html" -> id("id")?.let { Routes.event(it) }
         "/my-registrations.html" -> id("t")?.let { Routes.myTournament(it) } ?: Routes.MINE
+        "/control.html" -> id("t")?.let { Routes.manage(it) }
         "/tickets.html" -> Routes.TICKETS
         else -> null
     }

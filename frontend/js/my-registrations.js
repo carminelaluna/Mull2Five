@@ -72,6 +72,7 @@ async function loadRegistrations() {
     container.querySelectorAll('[data-action="reject-result"]').forEach(btn => {
       btn.addEventListener('click', () => rejectResult(btn.dataset.tournamentId, btn.dataset.pairingId));
     });
+    container.querySelectorAll('[data-action="judge-call"]').forEach((btn) => btn.addEventListener('click', () => callJudge(btn)));
     container.querySelectorAll('[data-action="edit-publisher-id"]').forEach((btn) => btn.addEventListener('click', async () => {
       const value = prompt(btn.dataset.label, btn.dataset.value);
       if (value === null || value.trim() === btn.dataset.value) return;
@@ -426,6 +427,19 @@ function renderMyPairing(t, round, reg) {
       <span><strong>${esc(myName)}</strong> ${esc(tr('contro'))} <strong>${esc(opponent)}</strong>${handleChip}</span>
       ${resultCell}
     </div>
+    ${t.status === 'running' && opponent !== 'BYE' && !confirmed ? judgeCall(t, mine) : ''}
+  </div>`;
+}
+
+/** Chiamare il judge al tavolo. Lo stato è lo stesso della Regia: finché chi arbitra non lo
+    toglie, la chiamata resta. La annulla chi l'ha fatta, non l'avversario. */
+function judgeCall(t, mine) {
+  const called = mine.table_status === 'attention';
+  const button = (method, label) => `<button class="mini-button" data-action="judge-call" data-method="${method}"
+      data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button">${esc(label)}</button>`;
+  return `<div class="reg-row-body">
+    ${called ? `<span class="badge warn">${esc(tr('Judge chiamato'))}</span>` : button('POST', tr('Chiama il judge'))}
+    ${called && mine.judge_called_by_me ? button('DELETE', tr('Annulla la chiamata')) : ''}
   </div>`;
 }
 
@@ -614,6 +628,18 @@ async function rejectResult(tournamentId, pairingId) {
   }
 }
 
+async function callJudge(btn) {
+  btn.disabled = true;
+  try {
+    await apiFetch(`/tournaments/${btn.dataset.tournamentId}/pairings/${btn.dataset.pairingId}/judge-call`,
+      { method: btn.dataset.method });
+    toast(btn.dataset.method === 'POST' ? tr('Judge chiamato') : tr('Chiamata annullata'));
+  } catch (err) {
+    toast(err.message);
+  }
+  await loadRegistrations();   // anche dopo un errore: il tavolo può essere finito intanto
+}
+
 /* ── Pagamento ───────────────────────────────────────── */
 async function payNow(btn, tournamentId, provider) {
   btn.disabled = true;
@@ -689,11 +715,12 @@ function startRoundWatcher(tournamentIds) {
         const last = Array.isArray(rounds) ? rounds.at(-1) : null;
         if (!last) continue;
         const prev = _lastRoundSeen[tid];
-        _lastRoundSeen[tid] = last.number;
-        if (prev !== undefined && last.number > prev) {
-          notifyNewRound(last);
-          await loadRegistrations();   // aggiorna le card con il nuovo pairing
-        }
+        _lastRoundSeen[tid] = { number: last.number, status: last.pairings?.[0]?.table_status };
+        if (!prev) continue;
+        const newRound = last.number > prev.number;
+        if (newRound) notifyNewRound(last);
+        // Il turno nuovo, o la chiamata al judge fatta dall'avversario o chiusa da chi arbitra.
+        if (newRound || _lastRoundSeen[tid].status !== prev.status) await loadRegistrations();
       } catch { /* pezzo in piu: senza, la pagina resta quella che e */ }
     }
   }, 30_000);

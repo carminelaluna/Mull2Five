@@ -145,6 +145,12 @@ class Api(
     suspend fun rejectResult(id: Int, pairingId: Int, note: String) {
         send("POST", "/tournaments/$id/pairings/$pairingId/player-result/reject", json.encodeToString(RejectIn(note)))
     }
+    suspend fun callJudge(id: Int, pairingId: Int) {
+        send("POST", "/tournaments/$id/pairings/$pairingId/judge-call", null)
+    }
+    suspend fun cancelJudgeCall(id: Int, pairingId: Int) {
+        send("DELETE", "/tournaments/$id/pairings/$pairingId/judge-call", null)
+    }
 
     suspend fun rounds(id: Int): List<Round> = get("/tournaments/$id/rounds")
     suspend fun abandonPayment(id: Int) { send("POST", "/tournaments/$id/my-registration/abandon-payment", null) }

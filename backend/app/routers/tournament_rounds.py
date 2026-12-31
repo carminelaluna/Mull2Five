@@ -9,11 +9,12 @@ perché tournaments.py era diventato illeggibile.
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import delete, func, select
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.cache import cache_get, cache_invalidate, cache_set
+from backend.app.core.limiter import limiter
 from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.models import (
@@ -26,6 +27,7 @@ from backend.app.models import (
     ResultReportStatus,
     Round,
     StaffRole,
+    TableStatus,
     Tournament,
     TournamentStaff,
     TournamentStatus,
@@ -61,9 +63,18 @@ from backend.app.schemas import (
     TimerExtendIn,
     TimerRestartIn,
 )
-from backend.app.security import get_current_user, get_optional_user, require_organizer
+from backend.app.security import (
+    account_or_ip,
+    get_current_user,
+    get_optional_user,
+    require_organizer,
+)
 from backend.app.services.audit import write_audit
-from backend.app.services.notifications import notify_pairings_ready, notify_result_to_confirm
+from backend.app.services.notifications import (
+    notify_judge_call,
+    notify_pairings_ready,
+    notify_result_to_confirm,
+)
 from backend.app.services.pairings import (
     BRACKET_PHASES,
     apply_pairing_result,
@@ -94,6 +105,8 @@ from backend.app.services.tournament_access import (
     load_tournament_for_staff,
     owns_tournament,
     staff_role,
+    tournament_judges,
+    tournament_managers,
     visible_tournament,
 )
 
@@ -192,6 +205,12 @@ def my_pairings(
         # NON mutare rnd.pairings: assegnare la relazione ORM dissocia gli altri
         # pairing dal round (UPDATE round_id=NULL al commit successivo)
         result.append(round_out(rnd, report_map, pairings=player_pairings))
+
+    for rnd_out in result:
+        for item in rnd_out.pairings:
+            if item.table_status == TableStatus.ATTENTION and not item.result:
+                item.judge_called_by_me = _judge_caller(
+                    tournament_id, rnd_out.number, item.table_number, db) == user.id
 
     if registration.tournament.is_online:
         # Online l'avversario si cerca col suo nome in gioco: lo vede solo chi ci gioca.
@@ -888,6 +907,64 @@ def reject_player_result(
     cache_invalidate(f"result-reports:{tournament_id}")
     cache_invalidate(f"my-pairings:{tournament_id}")
     return round_out(pairing.round, latest_result_reports(tournament_id, db))
+
+
+def _call_label(round_number: int, table_number: int) -> str:
+    return f"Turno {round_number}, tavolo {table_number}"
+
+
+def _judge_caller(tournament_id: int, round_number: int, table_number: int, db: Session) -> int | None:
+    """Chi ha chiamato il judge per ultimo da questo tavolo: lo dice il registro."""
+    return db.scalar(
+        select(AuditLog.editor_id).where(
+            AuditLog.tournament_id == tournament_id, AuditLog.action == "judge_call",
+            AuditLog.detail == _call_label(round_number, table_number),
+        ).order_by(AuditLog.id.desc()).limit(1)
+    )
+
+
+@router.post("/{tournament_id}/pairings/{pairing_id}/judge-call", status_code=204)
+@limiter.limit("6/minute", key_func=account_or_ip)
+def call_judge(
+    request: Request,
+    tournament_id: int,
+    pairing_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Un giocatore chiama il judge al suo tavolo: in Regia il tavolo passa a «serve judge»."""
+    pairing = load_player_pairing(tournament_id, pairing_id, user, db)
+    tournament = pairing.round.tournament
+    ensure_tournament_live(tournament)
+    # Lo stato lo cambia una chiamata sola: due tocchi insieme fanno un avviso, non due.
+    changed = db.execute(
+        update(Pairing).where(Pairing.id == pairing_id, Pairing.table_status != TableStatus.ATTENTION)
+        .values(table_status=TableStatus.ATTENTION)
+    ).rowcount
+    if not changed:
+        return
+    write_audit(db, tournament_id, user.id, "judge_call",
+                _call_label(pairing.round.number, pairing.table_number))
+    db.commit()
+    notify_judge_call(pairing, tournament_judges(tournament, db)
+                      or [manager.id for manager in tournament_managers(tournament, db)])
+
+
+@router.delete("/{tournament_id}/pairings/{pairing_id}/judge-call", status_code=204)
+def cancel_judge_call(
+    tournament_id: int,
+    pairing_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Il giocatore ritira la sua chiamata. Quella dell'avversario no: la chiude chi arbitra."""
+    pairing = load_player_pairing(tournament_id, pairing_id, user, db)
+    if pairing.table_status != TableStatus.ATTENTION:
+        return
+    if _judge_caller(tournament_id, pairing.round.number, pairing.table_number, db) != user.id:
+        raise HTTPException(status_code=403, detail="La chiamata la annulla chi l'ha fatta")
+    pairing.table_status = TableStatus.PLAYING
+    db.commit()
 
 
 @router.get("/{tournament_id}/public-results", response_model=PublicResultsOut)

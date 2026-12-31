@@ -18,7 +18,7 @@ account (recipients.py), la campanella per tutti.
 """
 import logging
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import object_session
@@ -32,7 +32,7 @@ from backend.app.core.config import get_settings
 from backend.app.models import TournamentStatus
 from backend.app.services.email import Sender, event_announcement_html, send_email
 from backend.app.services.email_texts import Say, speak_to
-from backend.app.services.inbox import TICKETS_URL, event_url, live_url, notify
+from backend.app.services.inbox import TICKETS_URL, console_url, event_url, live_url, notify
 from backend.app.services.recipients import reachable
 
 logger = logging.getLogger(__name__)
@@ -151,6 +151,13 @@ def notify_result_to_confirm(pairing, reporter_registration_id: int) -> None:
     round_ = pairing.round
     notify(object_session(pairing), [opponent.player_id], "result_to_confirm",
            context=round_.tournament.name, detail=str(round_.number), url=live_url(round_.tournament_id))
+
+
+def notify_judge_call(pairing, user_ids: Iterable[int]) -> None:
+    """Un giocatore chiama il judge dal tavolo. Solo campanella (e telefono): serve adesso."""
+    tournament = pairing.round.tournament
+    notify(object_session(pairing), user_ids, "judge_call",
+           context=tournament.name, detail=str(pairing.table_number), url=console_url(tournament.id))
 
 
 def notify_tournament_started(tournament: "Tournament", registrations: list) -> None:

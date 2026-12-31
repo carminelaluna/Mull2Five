@@ -54,7 +54,7 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   incollata o da file; quella consegnata si rilegge per ogni segmento),
   Wizards Account negli eventi ufficiali e nome in gioco online, il turno con
   tavolo e avversario, quante partite mancano e tutti gli abbinamenti del turno, il risultato da
-  mandare, confermare o contestare, la classifica, i risultati pubblici, e
+  mandare, confermare o contestare, «Chiama il judge» (dalla 2.2.9), la classifica, i risultati pubblici, e
   "Ritirati" o "Annulla l'iscrizione". Mentre il torneo è in corso la
   schermata si aggiorna ogni 30 secondi. Chi è nello staff di un torneo trova in
   cima **Tornei da gestire**: vedi "Gestire un torneo".

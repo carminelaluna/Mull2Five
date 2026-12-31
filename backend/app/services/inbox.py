@@ -36,6 +36,7 @@ KINDS = (
     "started",        # il torneo è iniziato
     "pairings",       # abbinamenti pronti; detail = il turno
     "result_to_confirm",  # l'avversario ha segnato il risultato; detail = il turno
+    "judge_call",     # a chi arbitra: un giocatore chiama dal tavolo; detail = il tavolo
     "announcement",   # un annuncio dell'organizzatore: title e body sono suoi
     "cancelled",      # torneo annullato; detail = "refunded", "requested" o niente
     "changed",        # cambiati data, ora o luogo; body = quelli nuovi
@@ -63,6 +64,10 @@ def live_url(tournament_id: int) -> str:
     """Il torneo in corso: sul sito sta in Le mie iscrizioni, che `t` lo ignora;
     l'app lo usa per aprire direttamente quel torneo."""
     return f"/my-registrations.html?t={tournament_id}"
+
+
+def console_url(tournament_id: int) -> str:
+    return f"/control.html?t={tournament_id}"
 
 
 def notify(
