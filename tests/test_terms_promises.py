@@ -26,7 +26,7 @@ from backend.app.core.config import get_settings
 from backend.app.models import Payment, PaymentStatus, Registration, Tournament, TournamentStatus
 from backend.app.services import payments as payments_service
 from backend.app.services import registrations as registrations_service
-from backend.app.services.tournament_closing import sweep_waitlist_deadlines
+from backend.app.services.tournament_closing import cancel_with_refunds, sweep_waitlist_deadlines
 
 
 def _utente(client, email, role="player"):
@@ -299,6 +299,39 @@ def test_a_tournament_where_no_money_moved_is_still_deleted(client, db_session):
 
     db_session.expire_all()
     assert db_session.get(Tournament, tid) is None
+
+
+def _gratis_al_banco(client, org, prefisso):
+    """Un torneo gratuito dove al banco risultano tutti "pagati": per zero euro."""
+    tid = _torneo(client, org, entry_fee_cents=0)
+    _utente(client, f"{prefisso}-a@example.com")
+    walkin = client.post(f"/api/tournaments/{tid}/walk-in", headers=org, json={
+        "email": f"{prefisso}-a@example.com", "display_name": "Entrato al banco", "mark_paid": True,
+    })
+    assert walkin.status_code == 201, walkin.text
+    return tid, walkin.json()["id"]
+
+
+def test_a_free_tournament_is_deleted_even_if_the_desk_marked_it_paid(client, db_session):
+    org = _utente(client, "gratis-org@example.com", role="organizer")
+    tid, rid = _gratis_al_banco(client, org, "gratis")
+    assert _stato_pagamento(db_session, rid) == PaymentStatus.PAID
+
+    assert client.delete(f"/api/tournaments/{tid}", headers=org).status_code == 204
+
+    db_session.expire_all()
+    assert db_session.get(Tournament, tid) is None
+
+
+def test_cancelling_a_free_tournament_asks_no_refund_of_zero(client, db_session, avvisi):
+    org = _utente(client, "zero-org@example.com", role="organizer")
+    tid, rid = _gratis_al_banco(client, org, "zero")
+
+    esito = cancel_with_refunds(db_session.get(Tournament, tid), db_session)
+
+    assert esito == {"status": "cancelled", "refunded": 0, "refund_requested": 0}
+    assert _stato_pagamento(db_session, rid) == PaymentStatus.PAID
+    assert "rimborso" not in _per(avvisi, "zero-a@example.com")[1]
 
 
 def test_a_cancelled_tournament_shows_only_to_who_was_still_registered(client, db_session):

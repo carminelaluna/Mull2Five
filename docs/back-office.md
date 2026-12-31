@@ -19,7 +19,8 @@ decidere un rimborso.
 passati dei soldi: con un pagamento incassato, rimborsato o da rimborsare il
 torneo diventa **Annullato**, esce dal calendario pubblico, e iscrizioni e
 pagamenti restano, perché le ricevute si tengono per il tempo che chiede la
-legge fiscale. Il messaggio dopo "Elimina" dice quale delle due è successa. Chi
+legge fiscale. Un torneo gratuito sparisce sempre, anche con iscritti segnati "pagati" al
+banco: zero euro non sono soldi. Il messaggio dopo "Elimina" dice quale delle due è successa. Chi
 era iscritto riceve l'avviso in tutti e due i casi (dal 15/12/2026).
 
 **Cambiare data, ora o luogo** di un torneo in calendario avvisa chi è iscritto o

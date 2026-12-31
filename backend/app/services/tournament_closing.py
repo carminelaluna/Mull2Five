@@ -43,11 +43,13 @@ MONEY_MOVED = (PaymentStatus.PROCESSING, PaymentStatus.PAID, PaymentStatus.REFUN
 
 
 def money_moved(tournament: Tournament, db: Session) -> bool:
-    """Ci sono passati dei soldi: si annulla e non si cancella, le ricevute si tengono."""
+    """Ci sono passati dei soldi: si annulla e non si cancella, le ricevute si tengono.
+    Al banco di un torneo gratuito l'iscritto risulta pagato, ma per zero euro."""
     return db.scalar(
         select(Payment.id)
         .join(Registration, Registration.id == Payment.registration_id)
-        .where(Registration.tournament_id == tournament.id, Payment.status.in_(MONEY_MOVED))
+        .where(Registration.tournament_id == tournament.id, Payment.status.in_(MONEY_MOVED),
+               Payment.amount_cents > 0)
         .limit(1)
     ) is not None
 
@@ -84,7 +86,8 @@ def cancel_with_refunds(tournament: Tournament, db: Session) -> dict:
         .options(joinedload(Registration.payment), joinedload(Registration.player))
     ).unique().all()
     started = tournament.status == TournamentStatus.RUNNING
-    to_refund = [r.payment for r in registrations if r.payment and r.payment.status == PaymentStatus.PAID]
+    to_refund = [r.payment for r in registrations
+                 if r.payment and r.payment.status == PaymentStatus.PAID and r.payment.amount_cents]
     now = datetime.now(UTC)
     tournament.status = TournamentStatus.CANCELLED
     for payment in to_refund:
