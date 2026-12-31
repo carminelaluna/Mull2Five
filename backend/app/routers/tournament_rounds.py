@@ -87,6 +87,8 @@ from backend.app.services.pairings import (
     eligible_registrations,
     ensure_allowed_score,
     ensure_latest_round_has_results,
+    lose_seat,
+    names_out,
     new_pairing,
     plan_round,
     planned_swiss_rounds,
@@ -95,6 +97,7 @@ from backend.app.services.pairings import (
     seats_by_hand,
     swiss_field_size,
     with_players,
+    write_result,
 )
 from backend.app.services.stores import store_role
 from backend.app.services.tournament_access import (
@@ -218,6 +221,8 @@ def my_pairings(
                 pairing = by_id[item.id]
                 item.player_a_handle = pairing.player_a.game_handle
                 item.player_b_handle = pairing.player_b.game_handle if pairing.player_b else ""
+                for seat, registration in zip(item.seats, pairing.seated, strict=False):
+                    seat.handle = registration.game_handle
     return result
 
 
@@ -282,7 +287,7 @@ def _open_round(tournament_id: int, round_id: int, db: Session) -> Round:
     )
     if not latest or latest.id != round_id:
         raise HTTPException(status_code=409, detail="Turno bloccato: c'è già un turno successivo")
-    if any(p.result and p.player_b_registration_id for p in latest.pairings):
+    if any(p.is_decided for p in latest.pairings):
         raise HTTPException(status_code=409, detail="Il turno ha già dei risultati: gli abbinamenti non si cambiano più")
     reported = db.scalar(
         select(func.count(PairingResultReport.id)).where(
@@ -322,24 +327,18 @@ def round_board(
         number, phase = round_obj.number, round_obj.phase
         players = _round_players(tournament, round_obj, db)
         known = {r.id for r in players}
-        # Chi nel frattempo si è ritirato sparisce dal tavolo; l'avversario resta.
-        pairings = []
-        for p in sorted(round_obj.pairings, key=lambda item: item.table_number):
-            left = [rid for rid in p.seated_ids if rid in known]
-            if left:
-                pairings.append(ManualPairingIn(
-                    table_number=p.table_number, player_a_registration_id=left[0],
-                    player_b_registration_id=left[1] if len(left) > 1 else None))
+        # Chi nel frattempo si è ritirato sparisce dal tavolo; gli altri restano.
+        pairings = [ManualPairingIn.of(p.table_number, left)
+                    for p in sorted(round_obj.pairings, key=lambda item: item.table_number)
+                    if (left := [rid for rid in p.seated_ids if rid in known])]
     else:
         ensure_latest_round_has_results(tournament_id, db)
         number = len(tournament.rounds) + 1
         phase, seats = plan_round(tournament, db)
         if bracket_is_over(phase, seats):
             raise HTTPException(status_code=409, detail="Il tabellone è completo")
-        players = [player for _, a, b in seats for player in (a, b) if player]
-        pairings = [ManualPairingIn(table_number=table, player_a_registration_id=a.id,
-                                    player_b_registration_id=b.id if b else None)
-                    for table, a, b in seats]
+        players = [player for _, group in seats for player in group]
+        pairings = [ManualPairingIn.of(table, [r.id for r in group]) for table, group in seats]
     return RoundBoardOut(
         round_id=round_id, number=number, phase=phase, pairings=pairings,
         players=[BoardPlayerOut(registration_id=r.id, name=r.player.display_name) for r in players],
@@ -364,8 +363,8 @@ def create_round_by_hand(
     phase, planned = plan_round(tournament, db)
     if bracket_is_over(phase, planned):
         raise HTTPException(status_code=409, detail="Il tabellone è completo")
-    players = [player for _, a, b in planned for player in (a, b) if player]
-    seats = seats_by_hand(payload.pairings, players)
+    players = [player for _, group in planned for player in group]
+    seats = seats_by_hand(payload.pairings, players, tournament.table_size)
     write_audit(db, tournament_id, user.id, "manual_pairings",
                 f"Turno {payload.number}: abbinamenti scritti a mano")
     result = save_round(tournament, phase, seats, db)
@@ -384,22 +383,24 @@ def replace_round_pairings(
     db: Session = Depends(get_db),
 ) -> RoundOut:
     """Riscrive gli abbinamenti del turno in corso, tutti insieme. Un tavolo con
-    gli stessi due giocatori resta com'è (judge, tempo extra); gli altri si rifanno.
+    gli stessi giocatori resta com'è (judge, tempo extra); gli altri si rifanno.
     L'avviso arriva solo a chi cambia tavolo o avversario."""
     tournament = _load_for_hand_pairings(tournament_id, user, db)
     round_obj = _open_round(tournament_id, round_id, db)
     if payload.number != round_obj.number:
         raise HTTPException(status_code=409, detail="Il turno è cambiato: riapri gli abbinamenti")
     players = _round_players(tournament, round_obj, db)
-    seats = seats_by_hand(payload.pairings, players)
+    seats = seats_by_hand(payload.pairings, players, tournament.table_size)
     before = _seats_of(round_obj.pairings)
-    kept = {frozenset(p.seated_ids): p for p in round_obj.pairings}
-    for table, a, b in seats:
-        pairing = kept.pop(frozenset(r.id for r in (a, b) if r), None)
+    # In quattro conta anche il posto: lì chi comincia l'ha deciso il sorteggio.
+    same = tuple if tournament.table_size > 2 else frozenset
+    kept = {same(p.seated_ids): p for p in round_obj.pairings}
+    for table, group in seats:
+        pairing = kept.pop(same(r.id for r in group), None)
         if pairing:
             pairing.table_number = table
         else:
-            db.add(new_pairing(round_obj.id, table, a, b))
+            db.add(new_pairing(round_obj.id, table, group))
     db.execute(delete(PairingResultReport).where(
         PairingResultReport.pairing_id.in_([p.id for p in kept.values()])))
     for pairing in kept.values():
@@ -434,11 +435,7 @@ def _build_bracket(tournament: Tournament, db: Session) -> list[BracketMatchOut]
     matches: list[BracketMatchOut] = []
     for round_obj, pairings in bracket_in_order(tournament, db):
         for pairing in pairings:
-            winner = None
-            if pairing.result == "A":
-                winner = pairing.player_a.player.display_name
-            elif pairing.result == "B" and pairing.player_b:
-                winner = pairing.player_b.player.display_name
+            names = {r.id: r.player.display_name for r in pairing.seated}
             matches.append(
                 BracketMatchOut(
                     pairing_id=pairing.id,
@@ -448,7 +445,8 @@ def _build_bracket(tournament: Tournament, db: Session) -> list[BracketMatchOut]
                     player_b=pairing.player_b.player.display_name if pairing.player_b else None,
                     match_wins_a=pairing.match_wins_a,
                     match_wins_b=pairing.match_wins_b,
-                    winner=winner,
+                    winner=names.get(pairing.winner_id),
+                    players=list(names.values()) if pairing.is_multiplayer else [],
                 )
             )
     return matches
@@ -480,6 +478,15 @@ def _load_pairing_of_round(tournament_id: int, pairing_id: int, db: Session) -> 
     if not pairing:
         raise HTTPException(status_code=404, detail="Partita non trovata")
     return pairing
+
+
+def _score(pairing: Pairing) -> str:
+    """Il risultato com'è adesso, per il registro."""
+    if not pairing.result:
+        return "nessuno"
+    if not pairing.is_multiplayer:
+        return f"{pairing.match_wins_a}-{pairing.match_wins_b}"
+    return next((f"vince {r.player.display_name}" for r in pairing.seated if r.id == pairing.winner_id), "patta")
 
 
 def _ensure_open_or_owned(tournament: Tournament, user: User, db: Session) -> None:
@@ -522,21 +529,19 @@ def report_result(
         db.add(PairingResultReport(
             pairing_id=pairing.id,
             reported_by_user_id=user.id,
-            match_wins_a=payload.match_wins_a,
-            match_wins_b=payload.match_wins_b,
-            draws=payload.draws,
+            **payload.model_dump(),
         ))
         db.commit()
         db.refresh(pairing.round)
         _invalidate_round_caches(tournament_id)
         return round_out(pairing.round, latest_result_reports(tournament_id, db))
 
-    before = f"{pairing.match_wins_a}-{pairing.match_wins_b}" if pairing.result else "nessuno"
+    before = _score(pairing)
     apply_pairing_result(tournament_id, pairing, payload, db)
     if tournament.status != TournamentStatus.RUNNING:
         write_audit(db, tournament_id, user.id, "correct_result",
                     f"Tavolo {pairing.table_number} round {pairing.round.number}, a torneo chiuso: "
-                    f"{before} → {payload.match_wins_a}-{payload.match_wins_b}")
+                    f"{before} → {_score(pairing)}")
         db.commit()
     db.refresh(pairing.round)
     _invalidate_round_caches(tournament_id)
@@ -571,8 +576,7 @@ def confirm_staff_report(
     apply_pairing_result(
         tournament_id,
         pairing,
-        PairingResultIn(match_wins_a=report.match_wins_a, match_wins_b=report.match_wins_b,
-                        draws=report.draws),
+        PairingResultIn.model_validate(report, from_attributes=True),
         db, confirmed=report,
     )
     db.refresh(pairing.round)
@@ -580,7 +584,7 @@ def confirm_staff_report(
     return round_out(pairing.round, latest_result_reports(tournament_id, db))
 
 
-def _mark_outdated_round(corrected: Pairing, old_result: str, old_score: str, db: Session) -> None:
+def _mark_outdated_round(corrected: Pairing, before: dict[int, str], old_score: str, db: Session) -> None:
     """Segna il turno che era già abbinato coi risultati di prima della correzione.
 
     In svizzera contano i punti di tutti i turni: è l'ultimo, se cambia chi ha
@@ -596,13 +600,13 @@ def _mark_outdated_round(corrected: Pairing, old_result: str, old_score: str, db
     ).all()
     if not later:
         return
-    new_winner = corrected.result != old_result
+    new_winner = corrected.outcomes != before
     paired = next((r for r in later if r.phase in BRACKET_PHASES), None)
     if not paired:
         later[-1].outdated = later[-1].outdated or new_winner
     # Nella Top cut si entra per spareggi: dalla svizzera basta un punteggio diverso.
     elif new_winner or (played.phase not in BRACKET_PHASES
-                        and f"{corrected.match_wins_a}-{corrected.match_wins_b}" != old_score):
+                        and _score(corrected) != old_score):
         db.flush()   # gli incontri si ricalcolano col risultato nuovo
         paired.outdated = not bracket_matches_results(played.tournament, paired, db)
 
@@ -633,17 +637,11 @@ def correct_pairing_result(
         raise HTTPException(status_code=404, detail="Partita non trovata")
     if not pairing.player_b_registration_id:
         raise HTTPException(status_code=409, detail="I BYE non si correggono")
-    ensure_allowed_score(payload, pairing, db)
-    old_result, old = pairing.result, f"{pairing.match_wins_a}-{pairing.match_wins_b}"
-    pairing.match_wins_a = payload.match_wins_a
-    pairing.match_wins_b = payload.match_wins_b
-    pairing.draws = payload.draws
-    pairing.result = "A" if payload.match_wins_a > payload.match_wins_b else ("B" if payload.match_wins_b > payload.match_wins_a else "D")
-    new = f"{payload.match_wins_a}-{payload.match_wins_b}"
-    close_open_reports(pairing.id, db)
-    _mark_outdated_round(pairing, old_result, old, db)
+    before, old = pairing.outcomes, _score(pairing)
+    write_result(pairing, payload, db)
+    _mark_outdated_round(pairing, before, old, db)
     write_audit(db, tournament_id, organizer.id, "correct_result",
-                 f"Tavolo {pairing.table_number} round {pairing.round.number}: {old} → {new}")
+                 f"Tavolo {pairing.table_number} round {pairing.round.number}: {old} → {_score(pairing)}")
     db.commit()
     db.refresh(pairing.round)
     _invalidate_round_caches(tournament_id)
@@ -690,7 +688,7 @@ def regenerate_round(
         raise HTTPException(status_code=409, detail="Nessun turno da rifare")
     if payload.round_id is not None and payload.round_id != latest.id:
         raise HTTPException(status_code=409, detail="Turno bloccato: c'è già un turno successivo")
-    if any(p.result and p.player_b_registration_id for p in latest.pairings):
+    if any(p.is_decided for p in latest.pairings):
         raise HTTPException(status_code=409, detail="Il turno ha già dei risultati: non si può più rifare")
     # Marca assenti come ritirati
     for rid in set(payload.drop_registration_ids):
@@ -809,14 +807,15 @@ def report_player_result(
 ) -> RoundOut:
     pairing = load_player_pairing(tournament_id, pairing_id, user, db)
     ensure_allowed_score(payload, pairing, db)
+    if str(payload.winner_seat) in pairing.lost_seats:
+        raise HTTPException(status_code=422, detail="Chi ha perso a tavolino non può vincere")
     reporter_id = player_registration_id_for_pairing(pairing, user)
     existing = latest_open_report(pairing.id, db)
     if existing and existing.reporter_registration_id != reporter_id:
         raise HTTPException(status_code=409, detail="C'è un risultato dell'avversario da confermare o rifiutare")
     if existing and existing.reporter_registration_id == reporter_id:
-        existing.match_wins_a = payload.match_wins_a
-        existing.match_wins_b = payload.match_wins_b
-        existing.draws = payload.draws
+        for name, value in payload.model_dump().items():
+            setattr(existing, name, value)
         # Dopo un rifiuto la proposta corretta torna da confermare.
         existing.status = ResultReportStatus.PENDING
         existing.note, existing.resolved_at = "", None
@@ -827,10 +826,8 @@ def report_player_result(
             PairingResultReport(
                 pairing_id=pairing.id,
                 reporter_registration_id=reporter_id,
-                match_wins_a=payload.match_wins_a,
-                match_wins_b=payload.match_wins_b,
-                draws=payload.draws,
                 status=ResultReportStatus.PENDING,
+                **payload.model_dump(),
             )
         )
     db.commit()
@@ -860,11 +857,7 @@ def confirm_player_result(
     apply_pairing_result(
         tournament_id,
         pairing,
-        PairingResultIn(
-            match_wins_a=report.match_wins_a,
-            match_wins_b=report.match_wins_b,
-            draws=report.draws,
-        ),
+        PairingResultIn.model_validate(report, from_attributes=True),
         db, confirmed=report,
     )
     db.refresh(pairing.round)
@@ -1032,6 +1025,7 @@ def public_display(
                 extra_seconds=p.extra_seconds,
                 # Fine effettiva del tavolo = fine round + minuti extra concessi
                 ends_at=(base_end + timedelta(seconds=p.extra_seconds)) if base_end else None,
+                **names_out(p),
             )
             for p in sorted(latest_round.pairings, key=lambda x: x.table_number)
         ]
@@ -1197,6 +1191,7 @@ def latest_result_reports(tournament_id: int, db: Session) -> dict[int, dict]:
             "status": report.status,
             "match_wins_a": report.match_wins_a,
             "match_wins_b": report.match_wins_b,
+            "winner_seat": report.winner_seat,
             "reporter_registration_id": report.reporter_registration_id,
             "reporter_name": reporter_name,
         }
@@ -1414,7 +1409,8 @@ def penalize_tardiness(
 ) -> RoundOut:
     """Chi non si presenta al tavolo, o arriva tardi. Con la sconfitta a
     tavolino l'avversario vince con il punteggio pieno del formato; con il game
-    loss la partita si gioca e la penalità resta scritta. Chi non si è
+    loss la partita si gioca e la penalità resta scritta. In tre o in quattro esce
+    solo lui, e gli altri giocano. Chi non si è
     presentato si può anche ritirare dal torneo, così non viene più abbinato."""
 
     tournament = load_tournament_for_staff(tournament_id, user, db)
@@ -1442,7 +1438,7 @@ def penalize_tardiness(
         registration.dropped = True
     write_audit(db, tournament.id, user.id, f"tardiness_{payload.penalty}",
                  f"{registration.player.display_name}, turno {number}: {note}" + (" (ritirato)" if payload.drop else ""))
-    if payload.penalty == "match_loss":
+    if payload.penalty == "match_loss" and not pairing.is_multiplayer:
         # Il punteggio pieno: 1-0 al meglio di 1 in svizzera, altrimenti 2-0.
         full = 1 if pairing.round.phase == "swiss" and tournament.best_of == 1 else 2
         late_is_a = registration.id == pairing.player_a_registration_id
@@ -1450,6 +1446,8 @@ def penalize_tardiness(
             match_wins_a=0 if late_is_a else full, match_wins_b=full if late_is_a else 0,
         ), db)
     else:
+        if payload.penalty == "match_loss":
+            lose_seat(pairing, registration.id, db)
         db.commit()
     db.refresh(pairing.round)
     for key in ("standings", "result-reports", "my-pairings", "registrations", "public-display"):

@@ -2222,5 +2222,18 @@
   "Stiamo sistemando il sito": "Estamos arreglando el sitio",
   "È chiuso per manutenzione. Iscrizioni, liste e risultati già salvati restano al loro posto: non devi rifare niente.": "Está cerrado por mantenimiento. Las inscripciones, las listas y los resultados ya guardados siguen en su sitio: no tienes que rehacer nada.",
   "Riprova fra qualche minuto: si apre la pagina che volevi.": "Vuelve a intentarlo en unos minutos: se abrirá la página que querías.",
-  "Il sito è in manutenzione: riprova fra poco.": "El sitio está en mantenimiento: vuelve a intentarlo en un rato."
+  "Il sito è in manutenzione: riprova fra poco.": "El sitio está en mantenimiento: vuelve a intentarlo en un rato.",
+  "Servono almeno tre giocatori idonei": "Se necesitan al menos tres jugadores aptos",
+  "I tavoli da quattro non sono ancora disponibili": "Las mesas de cuatro aún no están disponibles",
+  "A squadre si gioca in due per tavolo": "Por equipos se juega de dos en dos por mesa",
+  "A tavoli da quattro si gioca in svizzera, con o senza finale": "Las mesas de cuatro se juegan en suizo, con o sin final",
+  "A tavoli da quattro la finale è per i primi 4 o per i primi 16": "Con mesas de cuatro, la final es para los 4 o los 16 primeros",
+  "La vittoria deve valere più della patta, e la patta almeno quanto la sconfitta": "La victoria debe valer más que el empate, y el empate al menos lo mismo que la derrota",
+  "In questo torneo si gioca in tre o in quattro per tavolo": "En este torneo se juega de tres o cuatro por mesa",
+  "In questo torneo si gioca in due per tavolo": "En este torneo se juega de dos en dos por mesa",
+  "A questo tavolo si gioca in più di due: aggiorna l'app o la pagina per segnare chi ha vinto": "En esta mesa juegan más de dos: actualiza la app o la página para indicar quién ha ganado",
+  "Chi ha perso a tavolino non può vincere": "Quien ha perdido por sanción no puede ganar",
+  "Giocatori per tavolo": "Jugadores por mesa",
+  "Punti a patta": "Puntos por empate",
+  "Punti a sconfitta": "Puntos por derrota"
 }

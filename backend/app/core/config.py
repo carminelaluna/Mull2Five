@@ -159,6 +159,9 @@ class Settings(BaseSettings):
     # Gli altri ci sono, con formati e spareggi, ma restano spenti finché non
     # si accendono qui.
     enabled_games: str = "mtg"
+    # I tornei a tavoli da quattro (Commander). In produzione restano spenti finché
+    # l'app che li sa mostrare non è in mano ai giocatori.
+    commander_tables_enabled: bool = False
 
     # Sotto quest'età non si apre un account da soli: un genitore aggiunge il
     # ragazzo come profilo gestito dal suo (14 anni è il consenso digitale in Italia).

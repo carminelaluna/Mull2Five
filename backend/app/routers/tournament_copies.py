@@ -68,6 +68,10 @@ def _copy_tournament(src: Tournament, organizer: User, starts_on: date, series_i
         organization_id=src.organization_id,
         event_type=src.event_type,
         team_size=src.team_size,
+        table_size=src.table_size,
+        points_win=src.points_win,
+        points_draw=src.points_draw,
+        points_loss=src.points_loss,
         pod_size=src.pod_size,
         latitude=src.latitude,
         longitude=src.longitude,
@@ -246,7 +250,8 @@ def duplicate_tournament(
 # iscritti, serie, identificativi esterni.
 TEMPLATE_FIELDS = (
     "name", "format", "game", "event_type", "rules_enforcement_level", "best_of",
-    "allow_intentional_draws", "team_size", "pod_size", "structure", "swiss_rounds",
+    "allow_intentional_draws", "team_size", "pod_size", "table_size", "points_win",
+    "points_draw", "points_loss", "structure", "swiss_rounds",
     "top_cut_size", "start_time", "capacity", "entry_fee_cents", "currency",
     "location_id", "venue", "city", "is_online", "online_platform", "online_link",
     "decklist_required", "check_in_required", "self_check_in_enabled",

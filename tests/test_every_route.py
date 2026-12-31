@@ -101,6 +101,9 @@ def body_for(name, world):
     }
     ready["PUT /api/tournaments/{tournament_id}/rounds/{round_id}/pairings"] = ready[
         "POST /api/tournaments/{tournament_id}/rounds/by-hand"]
+    # Punteggio o posto di chi ha vinto: nessuno dei due è obbligatorio da solo, ma uno serve.
+    if name.startswith("PATCH ") and name.endswith(("/result", "/correct", "/player-result")):
+        return {"match_wins_a": 2, "match_wins_b": 0}
     return ready.get(name) or valid_body(app, DETAILS[name])
 
 

@@ -136,6 +136,28 @@ def online_platform(game_code: str | None, code: str) -> OnlinePlatform | None:
     return next((p for p in get_game(game_code).online_platforms if p.code == code), None)
 
 
+# I punti di vittoria, patta e sconfitta secondo quanti si siedono a un tavolo.
+TABLE_POINTS = {2: (3, 1, 0), 4: (5, 1, 0)}
+POINT_FIELDS = ("points_win", "points_draw", "points_loss")
+
+
+def tables_problem(settings) -> str | None:
+    """Perché un torneo a tavoli da quattro non si può fare con queste impostazioni."""
+    from backend.app.core.config import get_settings
+
+    if not get_settings().commander_tables_enabled:
+        return "I tavoli da quattro non sono ancora disponibili"
+    if settings.team_size > 1:
+        return "A squadre si gioca in due per tavolo"
+    if settings.structure == "single_elimination":
+        return "A tavoli da quattro si gioca in svizzera, con o senza finale"
+    if settings.structure == "swiss_topcut" and settings.top_cut_size not in (4, 16):
+        return "A tavoli da quattro la finale è per i primi 4 o per i primi 16"
+    if not settings.points_win > settings.points_draw >= settings.points_loss:
+        return "La vittoria deve valere più della patta, e la patta almeno quanto la sconfitta"
+    return None
+
+
 def enabled_games() -> list[Game]:
     """I giochi che si possono scegliere per un torneo nuovo (ENABLED_GAMES).
     Quelli spenti restano nel codice e nei tornei che li usano già."""

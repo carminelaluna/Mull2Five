@@ -808,3 +808,17 @@ sito non vede niente di diverso, e nessuno può ancora creare un torneo a quattr
 - **I conti** stanno in `services/multiplayer.py`, e per ora li usano solo i test. Regole dal «Multiplayer Tournament
   Addendum» di TopDeck: 5 punti la vittoria, 1 la patta, percentuali mai sotto il 20%, una finale patta la vince chi
   è messo meglio. Più tavoli da tre invece di lasciare qualcuno fermo è una scelta nostra.
+
+**La seconda parte, il server** (31/12/2026): un torneo a quattro si crea, si gioca e si chiude dall'API. Regia, pagine e
+app non lo mostrano ancora, quindi `COMMANDER_TABLES_ENABLED` è acceso solo sullo staging.
+
+- **Il risultato** è `winner_seat`: il posto di chi ha vinto, 0 se è patta. Sul tavolo diventa `W` (o `D`). L'app di
+  oggi manderebbe un 2-0 fra i primi due: si rifiuta con un 409 che dice di aggiornarla.
+- **Chi legge un risultato** usa `Pairing.winner_id` e `outcomes`. I circuiti contavano come pareggio tutto quello che
+  non era `A` o `B`: una vittoria a quattro sarebbe stata una patta per tutti.
+- **Sconfitta a tavolino**: esce uno solo e gli altri continuano, quindi non è un risultato. Sta in `lost_seats`
+  (`0028`): in caso di patta a lui va la sconfitta, e se resta uno solo ha vinto. Si annulla solo facendolo vincere.
+- **Una finale patta** si scrive subito come vittoria del meglio classificato, così piazzamento, tabellone e circuiti
+  non devono ricalcolare chi era.
+- **Il tabellone** è la finale a quattro, o i primi 16 in quattro tavoli: non passa da `bracket.py`, che è a due.
+- La matrice dei matchup salta questi tavoli: non è un mazzo contro un altro.

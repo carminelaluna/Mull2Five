@@ -2225,5 +2225,18 @@
   "Stiamo sistemando il sito": "Nous travaillons sur le site",
   "È chiuso per manutenzione. Iscrizioni, liste e risultati già salvati restano al loro posto: non devi rifare niente.": "Il est fermé pour maintenance. Les inscriptions, les listes et les résultats déjà enregistrés restent en place : tu n'as rien à refaire.",
   "Riprova fra qualche minuto: si apre la pagina che volevi.": "Réessaie dans quelques minutes : la page que tu voulais s'ouvrira.",
-  "Il sito è in manutenzione: riprova fra poco.": "Le site est en maintenance : réessaie dans un moment."
+  "Il sito è in manutenzione: riprova fra poco.": "Le site est en maintenance : réessaie dans un moment.",
+  "Servono almeno tre giocatori idonei": "Il faut au moins trois joueurs éligibles",
+  "I tavoli da quattro non sono ancora disponibili": "Les tables de quatre ne sont pas encore disponibles",
+  "A squadre si gioca in due per tavolo": "Par équipes, on joue à deux par table",
+  "A tavoli da quattro si gioca in svizzera, con o senza finale": "Les tables de quatre se jouent en suisse, avec ou sans finale",
+  "A tavoli da quattro la finale è per i primi 4 o per i primi 16": "Avec des tables de quatre, la finale est pour les 4 ou les 16 premiers",
+  "La vittoria deve valere più della patta, e la patta almeno quanto la sconfitta": "Une victoire doit valoir plus qu'un match nul, et un match nul au moins autant qu'une défaite",
+  "In questo torneo si gioca in tre o in quattro per tavolo": "Dans ce tournoi, on joue à trois ou à quatre par table",
+  "In questo torneo si gioca in due per tavolo": "Dans ce tournoi, on joue à deux par table",
+  "A questo tavolo si gioca in più di due: aggiorna l'app o la pagina per segnare chi ha vinto": "À cette table, on joue à plus de deux : mettez à jour l'app ou la page pour indiquer qui a gagné",
+  "Chi ha perso a tavolino non può vincere": "Un joueur ayant reçu une défaite par pénalité ne peut pas gagner",
+  "Giocatori per tavolo": "Joueurs par table",
+  "Punti a patta": "Points par match nul",
+  "Punti a sconfitta": "Points par défaite"
 }

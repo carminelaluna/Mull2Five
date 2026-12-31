@@ -14,7 +14,6 @@ from sqlalchemy.orm import Session, joinedload
 
 from backend.app.core.cache import cache_get, cache_invalidate, cache_set
 from backend.app.db import get_db
-from backend.app.games import get_game
 from backend.app.models import (
     Organization,
     Pairing,
@@ -35,11 +34,10 @@ from backend.app.schemas import (
     SeriesPublicOut,
 )
 from backend.app.security import get_current_user, get_optional_user, require_organizer
+from backend.app.services.pairings import standings_rows
 from backend.app.services.periods import check_period
 from backend.app.services.slugs import unique_slug
-from backend.app.services.standings import Match as StandingMatch
 from backend.app.services.standings import Player as StandingPlayer
-from backend.app.services.standings import compute_standings
 from backend.app.services.stores import (
     can_manage_store,
     managed_tournaments,
@@ -248,17 +246,13 @@ def _champion(
     if finals:
         last = max(number for _, _, number in finals)
         final = [p for p, _, number in finals if number == last]
-        if len(final) != 1 or final[0].result not in {"A", "B"}:
-            return None
-        p = final[0]
-        return p.player_a_registration_id if p.result == "A" else p.player_b_registration_id
+        return final[0].winner_id if len(final) == 1 else None
     if not pairings:
         return None
-    rows = compute_standings(
+    rows = standings_rows(
+        tournament,
         [StandingPlayer(r.id, r.player.display_name, dropped=r.dropped) for r in registrations],
-        [StandingMatch(p.player_a_registration_id, p.player_b_registration_id, p.result,
-                       p.match_wins_a, p.match_wins_b, p.draws) for p, _, _ in pairings],
-        system=get_game(tournament.game).tiebreakers,
+        [p for p, _, _ in pairings],
         total_rounds=len({p.round_id for p, phase, _ in pairings if phase == "swiss"}),
     )
     return rows[0]["registration_id"] if rows else None
@@ -320,34 +314,12 @@ def _leaderboard(season: Season, db: Session) -> tuple[list[LeaderboardRowOut], 
     # Il record di ogni iscrizione nel suo torneo: [vittorie, pareggi, sconfitte].
     # Nasce al primo abbinamento, anche senza risultato: quella tappa è giocata.
     records: dict[int, list[int]] = {}
-
-    def record(registration_id: int | None) -> list[int] | None:
-        if registration_id is None or registration_id not in reg_by_id:
-            return None
-        return records.setdefault(registration_id, [0, 0, 0])
-
     for rows in pairings_by_tournament.values():
         for pairing, _, _ in rows:
-            a = record(pairing.player_a_registration_id)
-            b = record(pairing.player_b_registration_id)
-            if a is None:
-                continue
-            if pairing.player_b_registration_id is None:       # BYE = vittoria
-                a[0] += 1
-            elif not pairing.result:
-                continue
-            elif pairing.result == "A":
-                a[0] += 1
-                if b is not None:
-                    b[2] += 1
-            elif pairing.result == "B":
-                if b is not None:
-                    b[0] += 1
-                a[2] += 1
-            else:                                           # pareggio
-                a[1] += 1
-                if b is not None:
-                    b[1] += 1
+            for registration_id in pairing.seated_ids:
+                records.setdefault(registration_id, [0, 0, 0])
+            for registration_id, outcome in pairing.outcomes.items():
+                records[registration_id][("win", "draw", "loss").index(outcome)] += 1
 
     # Vincitore e imbattuti si sanno solo a torneo concluso.
     completed = {t.id for t in tournaments if t.status == TournamentStatus.COMPLETED}

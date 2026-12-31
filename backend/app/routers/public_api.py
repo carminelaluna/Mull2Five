@@ -27,7 +27,7 @@ from backend.app.models import (
 )
 from backend.app.schemas import ApiPairingsOut, ApiPlayerOut, ApiTournamentOut, StandingOut
 from backend.app.services.api_keys import hash_key
-from backend.app.services.pairings import calculate_standings, with_players
+from backend.app.services.pairings import calculate_standings, names_out, with_players
 from backend.app.services.registrations import counts_as_registered
 
 router = APIRouter(prefix="/v1", tags=["public-api"])
@@ -176,7 +176,7 @@ def api_pairings(
             "player_a": p.player_a.player.display_name,
             "player_b": p.player_b.player.display_name if p.player_b else None,
             "result": p.result or "", "match_wins_a": p.match_wins_a, "match_wins_b": p.match_wins_b,
-            "draws": p.draws,
+            "draws": p.draws, **names_out(p),
         } for p in pairings],
     )
 

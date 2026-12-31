@@ -113,6 +113,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   cambia un torneo passa da `ensure_tournament_live` (chiuso è un 409).
 - Chi arbitra non gioca: `ensure_not_judge`, `ensure_not_player`. Un risultato si scrive a tavolo bloccato (`with_for_update`).
 - Chi siede a un tavolo lo dicono `Pairing.seated` e `has_seat`, e lo carica `with_players`: mai i due posti a mano, in Commander sono quattro.
+  Chi ha vinto lo dicono `winner_id` e `outcomes`, e un risultato lo scrive `write_result`. A quattro è spento in produzione (`COMMANDER_TABLES_ENABLED`).
 - Il sorteggio parte da `draw(tournament, …)` col seme segreto, su query con `order_by`. Il
   tabellone lo ordina `services/bracket.py`, mai il numero del tavolo; pagine e app non lo
   riordinano. Correggere un risultato segna il turno dopo (`rounds.outdated`), non lo rifà.
@@ -172,7 +173,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.8** (`versionCode` 13), caricata nel test chiuso di Google Play il 30/12/2026. Test: 1349 backend
+chiusa. L'app è alla **2.2.8** (`versionCode` 13), caricata nel test chiuso di Google Play il 30/12/2026. Test: 1379 backend
 (6 solo su PostgreSQL), 319 frontend, 53 dell'app, 23 end-to-end.
 
 ## Cosa resta — in ordine

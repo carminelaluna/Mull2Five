@@ -122,6 +122,8 @@ pannello) e **non fa backup**: per quello c'è il passo 6.
    segna pagata un'iscrizione con un clic, senza incassare. Qui c'era scritto
    `true`, ed è rimasto acceso sul sito vero fino al 23/11/2026. Si paga al banco
    (`ONLINE_PAYMENTS_ENABLED=false`, vedi "Pagamenti" più sotto).
+   `COMMANDER_TABLES_ENABLED` resta `false`: i tornei a tavoli da quattro si accendono
+   quando l'app che li mostra è in mano ai giocatori. Sullo staging è `true`.
    Facoltative: `SMTP_*` (senza, il reset password non manda l'email) e `VAPID_*`
    (senza, niente notifiche del browser: vedi sotto).
    Con `SECRET_KEY` mancante o rimasta quella d'esempio il sito non parte: fuori

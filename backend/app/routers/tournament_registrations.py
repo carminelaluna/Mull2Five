@@ -62,7 +62,7 @@ from backend.app.security import (
 )
 from backend.app.services.audit import write_audit
 from backend.app.services.notifications import notify_registration_confirmed, notify_removed
-from backend.app.services.pairings import with_players
+from backend.app.services.pairings import seats_out, with_players
 from backend.app.services.payments import (
     PAYMENT_HOLD_MINUTES,
     amount_due,
@@ -500,6 +500,7 @@ def player_card(
                 match_wins_a=pairing.match_wins_a,
                 match_wins_b=pairing.match_wins_b,
                 draws=pairing.draws,
+                **seats_out(pairing),
             )
             for pairing in pairings
         ],

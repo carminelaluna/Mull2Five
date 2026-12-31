@@ -179,6 +179,8 @@ def create_pods(
     tournament = load_owned_tournament(tournament_id, organizer, db)
     if tournament.status not in {TournamentStatus.DRAFT, TournamentStatus.PUBLISHED}:
         raise HTTPException(status_code=409, detail="I pod si fanno prima dell'inizio del torneo")
+    if tournament.table_size > 2:
+        raise HTTPException(status_code=409, detail="In questo torneo si gioca in tre o in quattro per tavolo")
     players = eligible_registrations(tournament, db)
     if len(players) < 2:
         raise HTTPException(status_code=409, detail="Servono almeno due giocatori pronti a giocare")

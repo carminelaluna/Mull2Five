@@ -942,8 +942,10 @@ class Pairing(Base):
     player_d_registration_id: Mapped[int | None] = mapped_column(
         ForeignKey("registrations.id"), nullable=True, index=True
     )
-    # Da 1 a 4, solo ai tavoli da quattro: chi ha vinto.
+    # Da 1 a 4, solo ai tavoli da quattro: chi ha vinto. Lì `result` è "W", o "D" se è patta.
     winner_seat: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # I posti di chi ha perso a tavolino mentre gli altri continuano: "13" sono il primo e il terzo.
+    lost_seats: Mapped[str] = mapped_column(String(4), default="", server_default="")
     result: Mapped[str] = mapped_column(String(20), default="")
     match_wins_a: Mapped[int] = mapped_column(Integer, default=0)
     match_wins_b: Mapped[int] = mapped_column(Integer, default=0)
@@ -977,6 +979,38 @@ class Pairing(Base):
     def seated_ids(self) -> list[int]:
         return [rid for column in self.seat_columns() if (rid := getattr(self, column.key))]
 
+    @property
+    def is_multiplayer(self) -> bool:
+        """Un tavolo da tre o da quattro: si segna chi ha vinto, non un punteggio."""
+        return self.player_c_registration_id is not None
+
+    @property
+    def lost_ids(self) -> list[int]:
+        """Chi ha perso a tavolino a un tavolo che continua."""
+        return [self.seated_ids[int(seat) - 1] for seat in self.lost_seats or ""]
+
+    @property
+    def is_decided(self) -> bool:
+        """C'è già un risultato, o qualcuno ha perso a tavolino: gli abbinamenti non si toccano più."""
+        return bool(self.player_b_registration_id and (self.result or self.lost_seats))
+
+    @property
+    def winner_id(self) -> int | None:
+        """L'iscrizione che ha vinto. Nessuno se è patta, o se si gioca ancora."""
+        if self.result == "W":
+            return self.seated_ids[self.winner_seat - 1]
+        return {"A": self.player_a_registration_id, "B": self.player_b_registration_id}.get(self.result)
+
+    @property
+    def outcomes(self) -> dict[int, str]:
+        """Com'è andata a ognuno: "win", "loss" o "draw". Vuoto finché si gioca; un bye è vinto."""
+        if self.player_b_registration_id is None:
+            return {self.player_a_registration_id: "win"}
+        if not self.result:
+            return {}
+        won, lost = self.winner_id, self.lost_ids
+        return {rid: "win" if rid == won else "loss" if won or rid in lost else "draw" for rid in self.seated_ids}
+
     @classmethod
     def seat_columns(cls) -> tuple:
         return (cls.player_a_registration_id, cls.player_b_registration_id,
@@ -1004,6 +1038,7 @@ class PairingResultReport(Base):
     match_wins_a: Mapped[int] = mapped_column(Integer, default=0)
     match_wins_b: Mapped[int] = mapped_column(Integer, default=0)
     draws: Mapped[int] = mapped_column(Integer, default=0)
+    # Ai tavoli da quattro: il posto di chi ha vinto, 0 se è patta.
     winner_seat: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default=ResultReportStatus.PENDING)
     note: Mapped[str] = mapped_column(Text, default="")

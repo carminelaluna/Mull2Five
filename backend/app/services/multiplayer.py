@@ -15,7 +15,7 @@ Le regole di un turno, dalla più importante:
 """
 import random
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 SEATS = 4
 REMATCH = 10**12       # più di qualunque differenza di punti
@@ -145,6 +145,7 @@ class Table:
     players: list[int]           # uno solo: il bye
     winner: int | None = None
     drawn: bool = False          # senza vincitore e senza patta non è ancora finito
+    lost: list[int] = field(default_factory=list)   # chi ha perso a tavolino: anche se è patta
 
 
 def compute_standings(players: list[int], tables: list[Table], win: int = 5, draw: int = 1, loss: int = 0) -> list[dict]:
@@ -163,7 +164,7 @@ def compute_standings(players: list[int], tables: list[Table], win: int = 5, dra
             continue
         for p in table.players:
             opponents[p] += [other for other in table.players if other != p]
-            outcome = 2 if table.drawn else 0 if p == table.winner else 1
+            outcome = 0 if p == table.winner else 2 if table.drawn and p not in table.lost else 1
             record[p][outcome] += 1
             points[p] += (win, loss, draw)[outcome]
 

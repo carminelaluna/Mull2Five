@@ -173,6 +173,8 @@ services:
         sync: false
       - key: ENABLED_GAMES
         value: mtg
+      - key: COMMANDER_TABLES_ENABLED
+        value: "false"
       - key: ANALYTICS_ENABLED
         value: "true"
 
@@ -271,6 +273,8 @@ services:
         sync: false
       - key: ENABLED_GAMES
         value: mtg
+      - key: COMMANDER_TABLES_ENABLED
+        value: "true"
       - key: WIZARDS_LOCATOR_ENABLED
         value: "false"
       - key: ANALYTICS_ENABLED

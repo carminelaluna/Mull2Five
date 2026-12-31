@@ -12,6 +12,7 @@ tournament_rounds.py, e quello che si calcola senza rispondere a una richiesta
 sotto backend/app/services/.
 """
 from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
@@ -64,6 +65,7 @@ from backend.app.services.pairings import (
     create_round_for_tournament,
     eligible_registrations,
     missing_to_play,
+    players_needed,
     why_not_eligible,
 )
 from backend.app.services.payments import (
@@ -312,7 +314,7 @@ def start_tournament(
         raise HTTPException(status_code=409, detail=NO_ROUNDS)
     if tournament.status not in {TournamentStatus.PUBLISHED, TournamentStatus.DRAFT}:
         raise HTTPException(status_code=409, detail="Il torneo è già iniziato o chiuso")
-    if len(eligible_registrations(tournament, db)) < 2:
+    if len(eligible_registrations(tournament, db)) < players_needed(tournament):
         raise HTTPException(status_code=409, detail=why_not_eligible(tournament, db))
     if by_hand and (tournament.team_size or 1) > 1:
         raise HTTPException(status_code=409, detail="A squadre gli abbinamenti li fa il sito")
@@ -384,6 +386,7 @@ LOCKED_AFTER_START = frozenset({
     "game", "format", "best_of", "starts_on", "start_time", "capacity", "entry_fee_cents",
     "pay_at_event", "pay_stripe", "pay_paypal", "structure", "swiss_rounds", "top_cut_size",
     "decklist_required", "check_in_required", "team_size", "is_online",
+    "table_size", "points_win", "points_draw", "points_loss",
 })
 
 
@@ -394,7 +397,7 @@ def _apply_settings(tournament: Tournament, requested: dict, organizer: User, db
     """Valida e applica le modifiche; ritorna quelle vere, già scritte nel
     registro. Ogni controllo viene prima di toccare il torneo: se uno fallisce,
     il torneo resta com'era."""
-    from backend.app.games import GAMES
+    from backend.app.games import GAMES, POINT_FIELDS, TABLE_POINTS, tables_problem
 
     changes = {
         key: value for key, value in requested.items()
@@ -435,6 +438,22 @@ def _apply_settings(tournament: Tournament, requested: dict, organizer: User, db
 
     if changes.get("team_size", tournament.team_size) > 1 and changes.get("structure", tournament.structure) != "swiss":
         raise HTTPException(status_code=422, detail="I tornei a squadre si giocano in svizzera")
+
+    table_size = changes.get("table_size", tournament.table_size)
+    if "table_size" in changes:
+        # Cambia il modo di giocare: punti e partite ripartono dai suoi, se non se ne scelgono altri.
+        for key, points in zip(POINT_FIELDS, TABLE_POINTS[table_size], strict=True):
+            changes[key] = points if requested.get(key) is None else requested[key]
+        changes.setdefault("best_of", GAMES[changes.get("game", tournament.game)].default_best_of)
+    if table_size == 4:
+        changes["best_of"] = 1
+        fields = ("team_size", "structure", "top_cut_size", *POINT_FIELDS)
+        problem = tables_problem(SimpleNamespace(**{key: changes.get(key, getattr(tournament, key)) for key in fields}))
+        if problem:
+            raise HTTPException(status_code=422, detail=problem)
+    else:
+        changes.update(zip(POINT_FIELDS, TABLE_POINTS[2], strict=True))
+    changes = {key: value for key, value in changes.items() if getattr(tournament, key) != value}
 
     payments = {key: changes.get(key, getattr(tournament, key)) for key in ("pay_at_event", "pay_stripe", "pay_paypal")}
     if not any(payments.values()):

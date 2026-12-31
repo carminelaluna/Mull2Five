@@ -27,6 +27,7 @@ from backend.app.security import (
 from backend.app.services.audit import write_audit
 from backend.app.services.pairings import (
     close_open_reports,
+    lose_seat,
 )
 from backend.app.services.registrations import (
     prior_penalties,
@@ -45,6 +46,7 @@ def _close_match_against(tournament: Tournament, registration_id: int, round_id:
     """Un match loss (o una squalifica) chiude il match 2-0 per l'avversario.
 
     Un game loss no: quello è una partita, e il match si gioca lo stesso.
+    In tre o in quattro esce solo lui, e gli altri continuano.
     Si tocca solo un tavolo ancora senza risultato: se il referto c'è già, lo
     si corregge dal tavolo, dove resta scritto chi l'ha cambiato.
     """
@@ -61,6 +63,9 @@ def _close_match_against(tournament: Tournament, registration_id: int, round_id:
         stmt = stmt.where(Pairing.round_id == round_id)
     pairing = db.scalar(stmt.limit(1).with_for_update(of=Pairing))
     if not pairing or not pairing.player_b_registration_id or pairing.result:
+        return
+    if pairing.is_multiplayer:
+        lose_seat(pairing, registration_id, db)
         return
     perde_a = pairing.player_a_registration_id == registration_id
     pairing.match_wins_a = 0 if perde_a else 2

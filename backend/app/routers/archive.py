@@ -268,6 +268,8 @@ def archive_matchups(
         .where(
             Round.tournament_id.in_(tournament_ids),
             Pairing.player_b_registration_id.is_not(None),
+            # In tre o in quattro non è un mazzo contro un altro.
+            Pairing.player_c_registration_id.is_(None),
             Pairing.result.in_(("A", "B", "D")),
             func.lower(func.coalesce(Round.format, "")).not_in(limited),
         )

@@ -211,6 +211,11 @@ class TournamentCreate(BaseModel):
     game: str = "mtg"
     # 1: individuale; 2 o 3: a squadre.
     team_size: int = Field(default=1, ge=1, le=3)
+    # Quanti si siedono a un tavolo: 4 per Commander. I punti si scelgono solo lì.
+    table_size: Literal[2, 4] = 2
+    points_win: int | None = Field(default=None, ge=1, le=20)
+    points_draw: int | None = Field(default=None, ge=0, le=20)
+    points_loss: int | None = Field(default=None, ge=0, le=20)
     # Una delle sedi del negozio: il torneo ne eredita indirizzo e coordinate.
     location_id: int | None = None
     # Vuoto: quello del regolamento del gioco (One Piece al meglio di 1, gli altri di 3).
@@ -289,6 +294,20 @@ class TournamentCreate(BaseModel):
         return self
 
     @model_validator(mode="after")
+    def _tables(self):
+        from backend.app.games import POINT_FIELDS, TABLE_POINTS, tables_problem
+
+        four = self.table_size == 4
+        for name, points in zip(POINT_FIELDS, TABLE_POINTS[self.table_size], strict=True):
+            if not four or getattr(self, name) is None:
+                setattr(self, name, points)
+        if four:
+            self.best_of = 1
+            if problem := tables_problem(self):
+                raise ValueError(problem)
+        return self
+
+    @model_validator(mode="after")
     def _require_payment_method(self):
         # Almeno un metodo di pagamento deve essere abilitato alla creazione
         if not (self.pay_at_event or self.pay_stripe or self.pay_paypal):
@@ -321,6 +340,10 @@ class TournamentUpdate(BaseModel):
     # 0 toglie la sede; null la lascia com'è.
     location_id: int | None = Field(default=None, ge=0)
     team_size: int | None = Field(default=None, ge=1, le=3)
+    table_size: Literal[2, 4] | None = None
+    points_win: int | None = Field(default=None, ge=1, le=20)
+    points_draw: int | None = Field(default=None, ge=0, le=20)
+    points_loss: int | None = Field(default=None, ge=0, le=20)
     format: OneLine | None = Field(default=None, min_length=1, max_length=80)
     game: str | None = None
     best_of: int | None = Field(default=None, ge=1, le=3)
@@ -392,6 +415,10 @@ class TournamentOut(BaseModel):
     series_id: int | None = None
     pod_size: int = 0
     team_size: int = 1
+    table_size: int = 2
+    points_win: int = 3
+    points_draw: int = 1
+    points_loss: int = 0
     # Solo nella risposta di una modifica estesa alla serie.
     series_updated: int | None = None
     series_skipped: list[str] = []
@@ -1271,6 +1298,9 @@ class PublicPairingOut(BaseModel):
     result: str
     extra_seconds: int = 0
     ends_at: datetime | None = None   # fine effettiva del tavolo (round + extra)
+    # Solo ai tavoli da tre o quattro: tutti i nomi in ordine di posto, e il posto di chi ha vinto.
+    players: list[str] = []
+    winner_seat: int | None = None
 
 
 class PublicDisplayOut(BaseModel):
@@ -1430,6 +1460,20 @@ class ManualPairingIn(BaseModel):
     table_number: int = Field(gt=0)
     player_a_registration_id: int
     player_b_registration_id: int | None = None
+    # Solo ai tavoli da quattro.
+    player_c_registration_id: int | None = None
+    player_d_registration_id: int | None = None
+
+    @property
+    def seated_ids(self) -> list[int]:
+        return [rid for rid in (self.player_a_registration_id, self.player_b_registration_id,
+                                self.player_c_registration_id, self.player_d_registration_id) if rid is not None]
+
+    @classmethod
+    def of(cls, table_number: int, seated_ids: list[int]) -> ManualPairingIn:
+        names = ("player_a_registration_id", "player_b_registration_id",
+                 "player_c_registration_id", "player_d_registration_id")
+        return cls(table_number=table_number, **dict(zip(names, seated_ids, strict=False)))
 
 
 class ManualRoundIn(BaseModel):
@@ -1547,6 +1591,8 @@ class BracketMatchOut(BaseModel):
     match_wins_a: int = 0
     match_wins_b: int = 0
     winner: str | None
+    # Solo ai tavoli da tre o quattro: tutti i nomi in ordine di posto.
+    players: list[str] = []
 
 
 class DecklistCreate(BaseModel):
@@ -1650,6 +1696,9 @@ class ApiPairingOut(BaseModel):
     match_wins_a: int
     match_wins_b: int
     draws: int
+    # Solo ai tavoli da tre o quattro: tutti i nomi in ordine di posto, e il posto di chi ha vinto.
+    players: list[str] = []
+    winner_seat: int | None = None
 
 
 class ApiPairingsOut(BaseModel):
@@ -1866,6 +1915,12 @@ class PaypalCaptureIn(BaseModel):
     order_id: str = Field(min_length=1, max_length=64)
 
 
+class SeatOut(BaseModel):
+    registration_id: int
+    name: str
+    handle: str = ""      # il nome in gioco: solo nei propri abbinamenti di un torneo online
+
+
 class PairingOut(BaseModel):
     id: int
     table_number: int
@@ -1891,6 +1946,12 @@ class PairingOut(BaseModel):
     player_b_handle: str = ""
     # Solo nei propri abbinamenti: la chiamata al judge la annulla chi l'ha fatta.
     judge_called_by_me: bool = False
+    # Solo ai tavoli da tre o quattro: chi ci gioca in ordine di posto, il posto di chi ha
+    # vinto (nessuno se è patta), quelli di chi ha perso a tavolino, e quello proposto (0 è patta).
+    seats: list[SeatOut] = []
+    winner_seat: int | None = None
+    lost_seats: list[int] = []
+    report_winner_seat: int | None = None
 
 
 class RoundFormatIn(BaseModel):
@@ -1913,9 +1974,17 @@ class RoundOut(BaseModel):
 
 
 class PairingResultIn(BaseModel):
-    match_wins_a: int = Field(ge=0, le=2)
-    match_wins_b: int = Field(ge=0, le=2)
+    match_wins_a: int = Field(default=0, ge=0, le=2)
+    match_wins_b: int = Field(default=0, ge=0, le=2)
     draws: int = Field(default=0, ge=0, le=0)
+    # Ai tavoli da tre o quattro basta questo: il posto di chi ha vinto, 0 se è patta.
+    winner_seat: int | None = Field(default=None, ge=0, le=4)
+
+    @model_validator(mode="after")
+    def _a_whole_result(self):
+        if self.winner_seat is None and not {"match_wins_a", "match_wins_b"} <= self.model_fields_set:
+            raise ValueError("Risultato non ammesso")
+        return self
 
 
 class PairingResultRejectIn(BaseModel):

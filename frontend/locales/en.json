@@ -2219,5 +2219,18 @@
   "Stiamo sistemando il sito": "We're working on the site",
   "È chiuso per manutenzione. Iscrizioni, liste e risultati già salvati restano al loro posto: non devi rifare niente.": "It's closed for maintenance. Registrations, decklists and results already saved stay where they are: you don't have to redo anything.",
   "Riprova fra qualche minuto: si apre la pagina che volevi.": "Try again in a few minutes: the page you wanted will open.",
-  "Il sito è in manutenzione: riprova fra poco.": "The site is under maintenance: try again shortly."
+  "Il sito è in manutenzione: riprova fra poco.": "The site is under maintenance: try again shortly.",
+  "Servono almeno tre giocatori idonei": "At least three eligible players are required",
+  "I tavoli da quattro non sono ancora disponibili": "Four-player tables are not available yet",
+  "A squadre si gioca in due per tavolo": "Team events are played two to a table",
+  "A tavoli da quattro si gioca in svizzera, con o senza finale": "Four-player tables are played as Swiss, with or without a final",
+  "A tavoli da quattro la finale è per i primi 4 o per i primi 16": "With four-player tables the final is for the top 4 or the top 16",
+  "La vittoria deve valere più della patta, e la patta almeno quanto la sconfitta": "A win must be worth more than a draw, and a draw at least as much as a loss",
+  "In questo torneo si gioca in tre o in quattro per tavolo": "In this tournament each table seats three or four players",
+  "In questo torneo si gioca in due per tavolo": "In this tournament each table seats two players",
+  "A questo tavolo si gioca in più di due: aggiorna l'app o la pagina per segnare chi ha vinto": "This table has more than two players: update the app or reload the page to enter who won",
+  "Chi ha perso a tavolino non può vincere": "A player with a match loss cannot be the winner",
+  "Giocatori per tavolo": "Players per table",
+  "Punti a patta": "Points for a draw",
+  "Punti a sconfitta": "Points for a loss"
 }

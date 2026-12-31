@@ -189,7 +189,8 @@ def test_who_dropped_leaves_the_board(client):
     assert dropped.status_code == 200, dropped.text
     board = client.get(f"/api/tournaments/{tid}/rounds/board?round_id={round_['id']}", headers=org).json()
     assert {p["registration_id"] for p in board["players"]} == {a, b, c}
-    assert board["pairings"] == [_table(1, a, b), _table(2, c)]
+    empty = {"player_c_registration_id": None, "player_d_registration_id": None}
+    assert board["pairings"] == [_table(1, a, b) | empty, _table(2, c) | empty]
     saved = _replace(client, tid, org, round_, _table(1, a, b), _table(2, c))
     assert saved.status_code == 200 and _pairs(saved.json()) == {(1, a, b), (2, c, None)}
 

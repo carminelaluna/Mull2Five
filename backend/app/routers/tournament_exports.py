@@ -227,9 +227,17 @@ def export_results_csv(
         ])
     writer.writerow([])
     writer.writerow(["## Risultati"])
-    writer.writerow(["Round", "Tavolo", "Giocatore A", "Giocatore B", "Risultato", "Games A", "Games B", "Pareggi"])
+    four = tournament.table_size > 2
+    writer.writerow(["Round", "Tavolo", "Posto 1", "Posto 2", "Posto 3", "Posto 4", "Vincitore"] if four else
+                    ["Round", "Tavolo", "Giocatore A", "Giocatore B", "Risultato", "Games A", "Games B", "Pareggi"])
     for rnd in rounds:
         for p in sorted(rnd.pairings, key=lambda x: x.table_number):
+            if four:
+                names = [reg_names.get(rid, "?") for rid in p.seated_ids]
+                names += ["BYE"] * (len(names) == 1)
+                writer.writerow([rnd.number, p.table_number, *(names + ["", ""])[:4],
+                                 "Patta" if p.result == "D" else reg_names.get(p.winner_id, "")])
+                continue
             writer.writerow([
                 rnd.number, p.table_number,
                 reg_names.get(p.player_a_registration_id, "?"),

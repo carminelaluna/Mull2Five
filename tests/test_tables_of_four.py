@@ -87,11 +87,11 @@ def test_nobody_asks_for_the_first_two_seats_by_hand():
 
 # ── La migrazione ─────────────────────────────────────────────
 
-def _run(connection, step: str) -> None:
+def _run(connection, step: str, revision: str = "0027_four_player_tables") -> None:
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
 
-    spec = importlib.util.spec_from_file_location("revision_0027", ROOT / "migrations/versions/0027_four_player_tables.py")
+    spec = importlib.util.spec_from_file_location(revision, ROOT / f"migrations/versions/{revision}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     with Operations.context(MigrationContext.configure(connection)):
@@ -123,3 +123,16 @@ def test_the_migration_leaves_the_tables_of_two_alone():
         _run(connection, "downgrade")
         assert run("SELECT * FROM pairings").all() == [(1, 1, 2, "A"), (2, 3, None, "A")]
         assert len(run("SELECT * FROM tournaments").all()[0]) == 2
+
+
+def test_the_lost_seats_start_empty():
+    engine = sa.create_engine("sqlite://", poolclass=StaticPool)
+    with engine.begin() as connection:
+        connection.execute(sa.text("CREATE TABLE pairings (id INTEGER PRIMARY KEY, result TEXT)"))
+        connection.execute(sa.text("INSERT INTO pairings VALUES (1, 'A'), (2, '')"))
+        for _ in range(2):
+            _run(connection, "upgrade", "0028_lost_seats")
+        connection.execute(sa.text("INSERT INTO pairings (id, result) VALUES (3, '')"))   # dal sito vecchio
+        assert connection.execute(sa.text("SELECT lost_seats FROM pairings")).scalars().all() == ["", "", ""]
+        _run(connection, "downgrade", "0028_lost_seats")
+        assert connection.execute(sa.text("SELECT * FROM pairings")).all() == [(1, "A"), (2, ""), (3, "")]

@@ -5,6 +5,7 @@ partecipazioni e tornei vinti.
 """
 from types import SimpleNamespace
 
+from backend.app.models import Pairing
 from backend.app.routers.seasons import _champion
 from tests.test_query_counts import _counting
 
@@ -254,9 +255,9 @@ def test_existing_circuits_keep_their_leaderboard(client):
 
 
 def test_with_a_top_cut_the_final_decides_the_champion():
-    swiss = SimpleNamespace(player_a_registration_id=1, player_b_registration_id=2, result="A", round_id=1)
-    semi = SimpleNamespace(player_a_registration_id=1, player_b_registration_id=3, result="A", round_id=2)
-    final = SimpleNamespace(player_a_registration_id=1, player_b_registration_id=4, result="B", round_id=3)
+    swiss = Pairing(player_a_registration_id=1, player_b_registration_id=2, result="A", round_id=1)
+    semi = Pairing(player_a_registration_id=1, player_b_registration_id=3, result="A", round_id=2)
+    final = Pairing(player_a_registration_id=1, player_b_registration_id=4, result="B", round_id=3)
     rows = [(swiss, "swiss", 1), (semi, "topcut", 2), (final, "topcut", 3)]
     assert _champion(SimpleNamespace(game="mtg"), [], rows) == 4
     # Finale senza risultato: nessun vincitore, nessun bonus.
