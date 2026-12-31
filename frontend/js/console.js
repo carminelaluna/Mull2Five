@@ -18,17 +18,10 @@ import { t as tr } from './i18n.js';
 import { openPairingBoard, playedPairs } from './pairing-board.js';
 import { apiRequest, decodeToken, getToken } from './session.js';
 import { confirmStart } from './start-check.js';
+import { isDecided, reportOf, resultBody, resultOf, seatsOf } from './table-seats.js';
 import { matchesLeftText, tablesLeft } from './tables-left.js';
 import { tournamentRef } from './tournament-link.js';
 
-
-/* `draws` sono le partite finite pari dentro il match, e non ne tracciamo:
-   un 1-1 è un match pari con due partite giocate, non una patta di gioco.
-   Mandarne una faceva rifiutare il referto dal server. */
-function scoreToBody(score) {
-  const [a, b] = score.split('-').map(Number);
-  return { match_wins_a: a, match_wins_b: b, draws: 0 };
-}
 
 /** Il tempo di un round, come lo si legge a colpo d'occhio in sala.
 
@@ -46,26 +39,36 @@ export function fmt(sec) {
   return `${oltre ? '-' : ''}${ore ? `${ore}:` : ''}${minuti}:${secondi}`;
 }
 
-/** I turni di svizzera previsti: quelli scelti, o quanti ne bastano per chi ha giocato. */
+/** Chi si è seduto a un tavolo, bye compresi. */
+const everSeated = (rounds) => new Set(rounds.flatMap((r) => r.pairings).flatMap(seatsOf).map((s) => s.id));
+
+const atFour = (tournament) => (tournament?.table_size || 2) > 2;
+
+/** I turni di svizzera previsti: quelli scelti, o quanti ne bastano per chi ha giocato.
+    A quattro sono meno: gli stessi numeri di `default_rounds` (services/multiplayer.py). */
 export function plannedSwissRounds(tournament, rounds) {
   if (tournament?.swiss_rounds) return tournament.swiss_rounds;
-  const seated = new Set(rounds.flatMap((r) => r.pairings)
-    .flatMap((p) => [p.player_a_registration_id, p.player_b_registration_id]).filter(Boolean));
-  return Math.ceil(Math.log2(Math.max(2, seated.size)));
+  const players = everSeated(rounds).size;
+  if (atFour(tournament)) return 3 + [16, 34, 128, 208, 304, 540, 960].filter((most) => players > most).length;
+  return Math.ceil(Math.log2(Math.max(2, players)));
 }
+
+/** Il nome di un turno del tabellone dal numero dei suoi tavoli. A quattro, quattro tavoli
+    portano dritti alla finale: sono le semifinali. */
+const bracketStep = (tournament, matches) => (atFour(tournament) && matches === 4 ? 2 : matches);
 
 /** Gli incontri del prossimo turno di tabellone, bye compresi: 2 sono le
     semifinali. `null` se si gioca ancora la svizzera, 0 se la finale c'è già. */
 export function nextBracketMatches(tournament, rounds, standings) {
   const last = rounds.at(-1);
-  if (last && (last.phase || 'swiss') !== 'swiss') return Math.floor(last.pairings.length / 2);
+  const four = atFour(tournament);
+  if (last && (last.phase || 'swiss') !== 'swiss') return Math.floor(last.pairings.length / (four ? 4 : 2));
   if (!last || tournament?.structure !== 'swiss_topcut') return null;
-  const seated = new Set(rounds.flatMap((r) => r.pairings)
-    .flatMap((p) => [p.player_a_registration_id, p.player_b_registration_id]).filter(Boolean));
   const bracketSize = (players) => 2 ** Math.ceil(Math.log2(Math.max(2, players)));
   if (rounds.length < plannedSwissRounds(tournament, rounds)) return null;
   const dropped = new Set(standings.filter((s) => s.dropped).map((s) => s.registration_id));
-  const playing = [...seated].filter((id) => !dropped.has(id)).length;
+  const playing = [...everSeated(rounds)].filter((id) => !dropped.has(id)).length;
+  if (four) return tournament.top_cut_size >= 16 && playing >= 12 ? 4 : 1;
   return bracketSize(Math.min(tournament.top_cut_size, playing)) / 2;
 }
 
@@ -292,7 +295,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     el('genRound').style.display = canGenerate ? '' : 'none';
     el('genRound').textContent = {
       1: tr('Genera finale'), 2: tr('Genera semifinali'), 4: tr('Genera quarti'), 8: tr('Genera ottavi'),
-    }[matches] || tr('Genera il turno successivo');
+    }[bracketStep(tournament, matches)] || tr('Genera il turno successivo');
     el('handRound').style.display = canGenerate && canPairByHand() ? '' : 'none';
     // Finiti i turni previsti il passo giusto è chiudere: il colore va lì.
     const finished = last.total > 0 && !last.left && (matches === 0
@@ -376,7 +379,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   function canEditPairings(round) {
     return canRunRounds() && canPairByHand()
       && String(round.id) === String(rounds.at(-1)?.id)
-      && !round.pairings.some((p) => p.player_b && (p.result || p.report_status === 'pending'));
+      && !round.pairings.some((p) => isDecided(p) || p.report_status === 'pending');
   }
 
   /* Si rifà solo l'ultimo turno, e prima che un tavolo abbia un risultato.
@@ -384,11 +387,11 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   function canRedo(round) {
     return canRunRounds() && !isClosed()
       && String(round.id) === String(rounds.at(-1)?.id)
-      && !round.pairings.some((p) => p.player_b && p.result);
+      && !round.pairings.some(isDecided);
   }
 
   function redoLabel(round) {
-    const matches = (round.phase || 'swiss') === 'swiss' ? 0 : round.pairings.length;
+    const matches = (round.phase || 'swiss') === 'swiss' ? 0 : bracketStep(tournament, round.pairings.length);
     return {
       1: tr('Rifai la finale'), 2: tr('Rifai le semifinali'), 4: tr('Rifai i quarti'), 8: tr('Rifai gli ottavi'),
     }[matches] || tr('Rifai il turno {n}', { n: round.number });
@@ -402,7 +405,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     if ((round.phase || 'swiss') !== 'swiss') lines.push(tr('Chi esce dal tabellone non riceve nessun avviso: diglielo tu.'));
     if (!window.confirm(lines.join('\n\n'))) return;
     const seats = (r) => r.pairings
-      .map((p) => `${p.table_number}:${[p.player_a_registration_id, p.player_b_registration_id].sort()}`).sort().join();
+      .map((p) => `${p.table_number}:${seatsOf(p).map((s) => s.id).sort()}`).sort().join();
     try {
       const redone = await apiFetch(`/tournaments/${tid}/rounds/regenerate`,
         { method: 'POST', body: JSON.stringify({ round_id: round.id }) });
@@ -427,7 +430,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const round = warnedRound();
     let html = '';
     if (round) {
-      const open = round === rounds.at(-1) && !round.pairings.some((p) => p.player_b && p.result);
+      const open = round === rounds.at(-1) && !round.pairings.some(isDecided);
       let advice;
       if (!open && (round.phase || 'swiss') === 'swiss') {
         advice = tr('Il turno ha già dei risultati e non si può più rifare. Vai avanti così: la classifica è già corretta e il prossimo turno ne tiene conto.');
@@ -487,6 +490,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     openPairingBoard(host, {
       title: tr('Turno {n}', { n: data.number }),
       data,
+      size: tournament?.table_size,
       played: playedPairs(rounds, data.number),
       onSave: (pairings) => save(pairings),
     });
@@ -507,11 +511,14 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       perTurno.get(m.round_number).push(m);
     }
     const colonne = [...perTurno.entries()].sort((a, b) => a[0] - b[0]).map(([numero, partite]) => {
-      const titolo = { 1: tr('Finale'), 2: tr('Semifinali'), 4: tr('Quarti'), 8: tr('Ottavi') }[partite.length]
+      const titolo = { 1: tr('Finale'), 2: tr('Semifinali'), 4: tr('Quarti'), 8: tr('Ottavi') }[bracketStep(tournament, partite.length)]
         || tr('Turno {n}', { n: numero });
       // Già in ordine di tabellone: il numero del tavolo (uno fisso, un bye) non c'entra.
       const righe = partite.map((m) => {
         const vinto = (nome) => (m.winner && m.winner === nome ? ' won' : '');
+        if (m.players?.length) {
+          return `<div class="br-match">${m.players.map((nome) => `<div class="br-side${vinto(nome)}">${esc(nome)}</div>`).join('')}</div>`;
+        }
         return `<div class="br-match">
           <div class="br-side${vinto(m.player_a)}">${esc(m.player_a || '—')}<span>${m.match_wins_a}</span></div>
           <div class="br-side${vinto(m.player_b)}">${esc(m.player_b || 'BYE')}<span>${m.match_wins_b}</span></div>
@@ -529,13 +536,13 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     if (fase === 'swiss') return tr('Turno {n}', { n: round.number });
     // Anche i bye: con 5 giocatori si gioca un match solo, ma sono i quarti.
     const partite = (round.pairings || []).length;
-    return { 1: tr('Finale'), 2: tr('Semifinali'), 4: tr('Quarti'), 8: tr('Ottavi') }[partite]
+    return { 1: tr('Finale'), 2: tr('Semifinali'), 4: tr('Quarti'), 8: tr('Ottavi') }[bracketStep(tournament, partite)]
       || tr('Top {n}', { n: partite * 2 });
   }
 
   /* Com'è messo un tavolo, e cosa può farci chi guarda. Il disegno è in console-tables.js. */
   function tableView(round, p, points) {
-    const final = p.result ? `${p.match_wins_a}-${p.match_wins_b}` : '';
+    const final = resultOf(p);
     const proposed = !final && p.report_status === 'pending';
     const isEditing = Boolean(final) && editing.has(String(p.id));
     const state = isEditing ? 'editing' : final ? 'done' : proposed ? 'proposed' : 'open';
@@ -553,7 +560,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       state,
       status,
       statusLabel: { called: tr('chiamato'), attention: tr('serve judge'), disputed: tr('contestato') }[status] || '',
-      score: final || (proposed ? p.report_score : '') || '',
+      score: final || (proposed ? reportOf(p) : ''),
       choices: canWrite ? resultChoices(scores) : null,
       points,
       endsAt: round.ends_at,
@@ -561,6 +568,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
       canConfirm: canConfirm(),
       canCorrect: canCorrect(),
       canJudge: canJudge(),
+      canWithdraw: !isClosed(),
       toolsOpen: canJudge() && (judgeView || String(p.id) === String(penaltiesFor)),
       // Il segno di spunta dice che quella lista è già stata controllata: senza,
       // due judge rifanno lo stesso deck check e si perde tempo di turno.
@@ -592,7 +600,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const path = isCorrection ? `/pairings/${pairingId}/correct` : `/pairings/${pairingId}/result`;
     try {
       const aggiornato = await apiFetch(`/tournaments/${tid}${path}`, {
-        method: 'PATCH', body: JSON.stringify(scoreToBody(score)),
+        method: 'PATCH', body: JSON.stringify(resultBody(score)),
       });
       // Solo questo tavolo: due risultati insieme possono rispondere in ordine inverso,
       // e il turno intero del primo cancellerebbe il secondo.
@@ -602,7 +610,10 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
         ? { ...r, pairings: r.pairings.map((p) => (same(p) && saved ? saved : p)) } : r));
       landed();
       render();
-      toast(isCorrection ? tr('Risultato corretto.') : tr('Risultato registrato.'));
+      // In finale una patta non esiste: il server l'ha già data al meglio classificato.
+      const seeded = score === 'w0' && saved?.winner_seat && seatsOf(saved)[saved.winner_seat - 1];
+      toast(seeded ? tr('Patta in finale: vince {nome}, il meglio classificato.', { nome: seeded.name })
+        : isCorrection ? tr('Risultato corretto.') : tr('Risultato registrato.'));
       if (!isCorrection) { refreshDerived(); return; }
       leftAsIs.clear();   // una correzione nuova merita un avviso nuovo
       await refresh();    // può aver toccato il turno dopo: lo dice il server
@@ -754,7 +765,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     // Correggere un risultato già bloccato passa da /correct (registro); scriverlo, da /result.
     const send = (pid, score) => {
       const now = activeRound()?.pairings.find((p) => String(p.id) === pid);
-      if (editing.has(pid) && score === `${now?.match_wins_a}-${now?.match_wins_b}`) { editing.delete(pid); render(); return; }
+      if (editing.has(pid) && now && score === resultOf(now)) { editing.delete(pid); render(); return; }
       submitResult(pid, score, editing.has(pid));
     };
     tables.querySelectorAll('[data-action="score"]').forEach((btn) =>
@@ -793,6 +804,12 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
           method: 'POST',
           body: JSON.stringify({ registration_id: +btn.dataset.rid, penalty: 'match_loss', drop }),
         }), drop ? tr('Sconfitta a tavolino, giocatore ritirato.') : tr('Sconfitta a tavolino assegnata.'));
+      }));
+    tables.querySelectorAll('[data-action="withdraw-loss"]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        if (!confirm(tr('Togliere la sconfitta a tavolino a {nome}? Torna in partita. Se risulta ritirato, si reintegra dai Giocatori.', { nome: btn.dataset.name }))) return;
+        call(() => apiFetch(`/tournaments/${tid}/pairings/${btn.dataset.pid}/lost-seats/${btn.dataset.rid}`, { method: 'DELETE' }),
+          tr('Sconfitta tolta.'));
       }));
     tables.querySelectorAll('[data-action="penalty"]').forEach((btn) =>
       btn.addEventListener('click', () => {

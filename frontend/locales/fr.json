@@ -2238,5 +2238,18 @@
   "Chi ha perso a tavolino non può vincere": "Un joueur ayant reçu une défaite par pénalité ne peut pas gagner",
   "Giocatori per tavolo": "Joueurs par table",
   "Punti a patta": "Points par match nul",
-  "Punti a sconfitta": "Points par défaite"
+  "Punti a sconfitta": "Points par défaite",
+  "Tavoli da quattro giocatori": "Tables de quatre joueurs",
+  "Due": "Deux",
+  "Quattro": "Quatre",
+  "Sconfitta": "Défaite",
+  "Togli la sconfitta": "Retirer la défaite",
+  "Il giocatore torna in partita": "Le joueur revient dans la partie",
+  "Togliere la sconfitta a tavolino a {nome}? Torna in partita. Se risulta ritirato, si reintegra dai Giocatori.": "Retirer la défaite par pénalité de {nome} ? Le joueur revient dans la partie. S'il est retiré, réintégrez-le depuis Joueurs.",
+  "Sconfitta tolta.": "Défaite retirée.",
+  "Patta in finale: vince {nome}, il meglio classificato.": "Finale nulle : {nome}, le mieux classé, l'emporte.",
+  "Tavolo {n}: vince {nome}": "Table {n} : {nome} gagne",
+  "Tavolo {n}: patta": "Table {n} : nul",
+  "servono tre giocatori": "il faut trois joueurs",
+  "A questo tavolo non ha una sconfitta a tavolino": "Ce joueur n'a pas de défaite par pénalité à cette table"
 }

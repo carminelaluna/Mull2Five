@@ -11,24 +11,31 @@
  */
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
+import { seatsOf } from './table-seats.js';
 
 /* ── La tavola, senza schermo ──────────────────────────── */
 
-/** @param {{players: {registration_id: number, name: string}[], pairings: object[]}} data */
-export function makeBoard(data) {
+const SIDES = ['a', 'b', 'c', 'd'];
+const field = (side) => `player_${side}_registration_id`;
+const seated = (board, row) => board.sides.map((side) => row[side]).filter((id) => id !== null);
+
+/** `size` è quanti si siedono a un tavolo: due, o quattro in Commander.
+    @param {{players: {registration_id: number, name: string}[], pairings: object[]}} data */
+export function makeBoard(data, size = 2) {
+  const sides = SIDES.slice(0, size);
   return {
+    sides,
     players: data.players.map((p) => ({ id: p.registration_id, name: p.name })),
     rows: data.pairings.map((p) => ({
       table: p.table_number,
-      a: p.player_a_registration_id,
-      b: p.player_b_registration_id ?? null,
+      ...Object.fromEntries(sides.map((side) => [side, p[field(side)] ?? null])),
     })),
   };
 }
 
 /** Chi non ha ancora un posto. */
 export function unplaced(board) {
-  const seduti = new Set(board.rows.flatMap((r) => [r.a, r.b]));
+  const seduti = new Set(board.rows.flatMap((r) => seated(board, r)));
   return board.players.filter((p) => !seduti.has(p.id));
 }
 
@@ -39,8 +46,8 @@ export function seat(board, index, side, id) {
   const prima = qui[side];
   if (id !== null) {
     for (const row of board.rows) {
-      if (row.a === id) row.a = prima;
-      else if (row.b === id) row.b = prima;
+      const era = board.sides.find((s) => row[s] === id);
+      if (era) row[era] = prima;
     }
   }
   qui[side] = id;
@@ -55,25 +62,30 @@ export function setTable(board, index, number) {
   row.table = number;
 }
 
+const empty = (board) => Object.fromEntries(board.sides.map((side) => [side, null]));
+
 export function addRow(board) {
-  board.rows.push({ table: Math.max(0, ...board.rows.map((r) => r.table)) + 1, a: null, b: null });
+  board.rows.push({ table: Math.max(0, ...board.rows.map((r) => r.table)) + 1, ...empty(board) });
 }
 
 /** Tutti in piedi: si riparte dai tavoli vuoti. */
 export function clearBoard(board) {
-  for (const row of board.rows) { row.a = null; row.b = null; }
+  for (const row of board.rows) Object.assign(row, empty(board));
 }
 
 /** I tavoli da mandare al server: quelli vuoti spariscono, chi è solo ha il bye. */
 export function toPairings(board) {
   return board.rows
-    .filter((r) => r.a !== null || r.b !== null)
+    .filter((r) => seated(board, r).length)
     .map((r) => ({
       table_number: r.table,
-      player_a_registration_id: r.a ?? r.b,
-      player_b_registration_id: r.a === null ? null : r.b,
+      // Un posto vuoto in mezzo si chiude: chi viene dopo avanza.
+      ...Object.fromEntries(board.sides.map((side, i) => [field(side), seated(board, r)[i] ?? null])),
     }));
 }
+
+/** In quattro un tavolo da due non si gioca: servono tre giocatori, o uno solo che riposa. */
+export const isShort = (board, row) => board.sides.length > 2 && seated(board, row).length === 2;
 
 const pairKey = (a, b) => [a, b].sort((x, y) => x - y).join('-');
 
@@ -82,24 +94,26 @@ export function playedPairs(rounds, beforeNumber) {
   return new Set(rounds
     .filter((r) => r.number < beforeNumber)
     .flatMap((r) => r.pairings)
-    .filter((p) => p.player_b_registration_id)
-    .map((p) => pairKey(p.player_a_registration_id, p.player_b_registration_id)));
+    .flatMap((p) => pairsOf(seatsOf(p).map((s) => s.id))));
 }
 
+/** Tutte le coppie di un tavolo: una in due, sei in quattro. */
+const pairsOf = (ids) => ids.flatMap((a, i) => ids.slice(i + 1).map((b) => pairKey(a, b)));
+
 export function isRematch(row, played) {
-  return row.a !== null && row.b !== null && played.has(pairKey(row.a, row.b));
+  return pairsOf(SIDES.map((side) => row[side]).filter(Boolean)).some((pair) => played.has(pair));
 }
 
 /* ── La finestra ───────────────────────────────────────── */
 
 /**
  * @param {HTMLElement} host dove appendere la finestra
- * @param {{title: string, data: object, played: Set<string>, onSave: (pairings: object[]) => Promise<boolean>}} options
+ * @param {{title: string, data: object, size?: number, played: Set<string>, onSave: (pairings: object[]) => Promise<boolean>}} options
  *   `onSave` salva e restituisce true se è andata; un errore resta scritto nella finestra.
  */
-export function openPairingBoard(host, { title, data, played, onSave }) {
+export function openPairingBoard(host, { title, data, size = 2, played, onSave }) {
   host.querySelector('.hand-dialog')?.remove();
-  const board = makeBoard(data);
+  const board = makeBoard(data, size);
   let changed = false;
   let saving = false;
 
@@ -137,7 +151,7 @@ export function openPairingBoard(host, { title, data, played, onSave }) {
     const perNome = (a, b) => a.name.localeCompare(b.name);
     const gruppo = (label, list) => (list.length
       ? `<optgroup label="${esc(label)}">${list.sort(perNome).map(voce).join('')}</optgroup>` : '');
-    return `<option value="">${esc(tr('— nessuno (bye)'))}</option>`
+    return `<option value="">${esc(board.sides.length > 2 ? tr('— nessuno —') : tr('— nessuno (bye)'))}</option>`
       + gruppo(tr('Da sistemare'), liberi)
       + gruppo(tr('Già a un tavolo'), board.players.filter((p) => !idLiberi.has(p.id)));
   }
@@ -148,18 +162,18 @@ export function openPairingBoard(host, { title, data, played, onSave }) {
       ? `<p class="badge warn hand-pool">${esc(tr('Da sistemare: {nomi}', { nomi: liberi.map((p) => p.name).join(', ') }))}</p>`
       : `<p class="badge ok hand-pool">${esc(tr('Ogni giocatore ha il suo posto.'))}</p>`;
     el('rows').innerHTML = board.rows.map((row, i) => {
-      const solo = (row.a === null) !== (row.b === null);
-      const nota = solo ? `<span class="badge ok">BYE</span>`
+      const nota = seated(board, row).length === 1 ? `<span class="badge ok">BYE</span>`
+        : isShort(board, row) ? `<span class="badge warn">${esc(tr('servono tre giocatori'))}</span>`
         : isRematch(row, played) ? `<span class="badge warn">${esc(tr('già giocato'))}</span>` : '';
-      return `<div class="hand-row">
+      const posto = (side) => `<select data-row="${i}" data-side="${side}" aria-label="${esc(tr('Tavolo'))} ${row.table}, ${side.toUpperCase()}">${options(row[side])}</select>`;
+      return `<div class="hand-row${board.sides.length > 2 ? ' four' : ''}">
         <input type="number" min="1" data-row="${i}" data-side="table" value="${row.table}" aria-label="${esc(tr('Tavolo'))}" />
-        <select data-row="${i}" data-side="a" aria-label="${esc(tr('Tavolo'))} ${row.table}, A">${options(row.a)}</select>
-        <span class="hand-vs">vs</span>
-        <select data-row="${i}" data-side="b" aria-label="${esc(tr('Tavolo'))} ${row.table}, B">${options(row.b)}</select>
+        ${board.sides.length > 2 ? `<div class="hand-seats">${board.sides.map(posto).join('')}</div>`
+          : `${posto('a')}<span class="hand-vs">vs</span>${posto('b')}`}
         <span class="hand-note">${nota}</span>
       </div>`;
     }).join('');
-    el('save').disabled = saving || liberi.length > 0;
+    el('save').disabled = saving || liberi.length > 0 || board.rows.some((row) => isShort(board, row));
   }
 
   function fail(message) {

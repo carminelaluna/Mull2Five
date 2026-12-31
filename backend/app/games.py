@@ -176,6 +176,8 @@ def is_enabled(code: str) -> bool:
 
 def games_catalog() -> list[dict]:
     """Quello che il frontend deve sapere dei giochi che si possono scegliere."""
+    from backend.app.core.config import get_settings
+
     return [
         {
             "code": game.code,
@@ -187,6 +189,7 @@ def games_catalog() -> list[dict]:
             "publisher_id_label": game.publisher_id_label,
             "sanction_label": game.sanction_label,
             "deck_tools": game.deck_tools,
+            "tables_of_four": game.code == "mtg" and get_settings().commander_tables_enabled,
             "online_platforms": [asdict(platform) for platform in game.online_platforms],
         }
         for game in enabled_games()

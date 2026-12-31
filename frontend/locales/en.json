@@ -2232,5 +2232,18 @@
   "Chi ha perso a tavolino non può vincere": "A player with a match loss cannot be the winner",
   "Giocatori per tavolo": "Players per table",
   "Punti a patta": "Points for a draw",
-  "Punti a sconfitta": "Points for a loss"
+  "Punti a sconfitta": "Points for a loss",
+  "Tavoli da quattro giocatori": "Four-player tables",
+  "Due": "Two",
+  "Quattro": "Four",
+  "Sconfitta": "Loss",
+  "Togli la sconfitta": "Take back the loss",
+  "Il giocatore torna in partita": "The player is back in the game",
+  "Togliere la sconfitta a tavolino a {nome}? Torna in partita. Se risulta ritirato, si reintegra dai Giocatori.": "Take back {nome}'s match loss? They return to the game. If they were dropped, reinstate them from Players.",
+  "Sconfitta tolta.": "Loss taken back.",
+  "Patta in finale: vince {nome}, il meglio classificato.": "Drawn final: {nome} wins as the highest-ranked player.",
+  "Tavolo {n}: vince {nome}": "Table {n}: {nome} wins",
+  "Tavolo {n}: patta": "Table {n}: draw",
+  "servono tre giocatori": "three players needed",
+  "A questo tavolo non ha una sconfitta a tavolino": "This player has no match loss at this table"
 }

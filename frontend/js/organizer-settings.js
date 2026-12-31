@@ -24,6 +24,7 @@ const LOCKED_AFTER_START = new Set([
   'game', 'format', 'best_of', 'starts_on', 'start_time', 'capacity', 'entry_fee',
   'pay_at_event', 'pay_stripe', 'pay_paypal', 'structure', 'swiss_rounds', 'top_cut_size',
   'decklist_required', 'check_in_required', 'team_size', 'is_online',
+  'table_size', 'points',
 ]);
 
 /** I tornei della serie dopo questo, non ancora iniziati: le modifiche possono andare anche a loro. */
@@ -116,6 +117,11 @@ export async function renderImpostazioni() {
           <label>${esc(tr('Turni svizzeri (0 = automatico)'))}<input id="sRounds" type="number" min="0" value="${t.swiss_rounds || 0}" ${lock('swiss_rounds')} /></label>
           <label>${esc(tr('Top cut'))}<select id="sCut" ${lock('top_cut_size')}>
             ${[2, 4, 8, 16].map((n) => option(n, `Top ${n}`, t.top_cut_size || 8)).join('')}</select></label>
+          ${games.find((g) => g.code === (t.game || 'mtg'))?.tables_of_four || t.table_size === 4 ? `
+          <label>${esc(tr('Giocatori per tavolo'))}<select id="sTable" ${lock('table_size')}>
+            ${option(2, tr('Due'), t.table_size)}${option(4, tr('Quattro'), t.table_size)}</select></label>
+          ${[['sWin', tr('Punti a vittoria'), t.points_win], ['sDraw', tr('Punti a patta'), t.points_draw], ['sLoss', tr('Punti a sconfitta'), t.points_loss]]
+    .map(([id, label, value]) => `<label data-four>${esc(label)}<input id="${id}" type="number" min="0" max="20" value="${value}" ${lock('points')} /></label>`).join('')}` : ''}
           <label>${esc(tr('Minuti per turno'))}<input id="sTimer" type="number" min="1" max="120" value="${t.round_timer_minutes || 50}" /></label>
           <label class="bo-check"><input id="sIds" type="checkbox" ${checked(t.allow_intentional_draws !== false)} /> ${esc(tr('Patte intenzionali'))}</label>
           <label class="bo-check"><input id="sDeck" type="checkbox" ${checked(t.decklist_required)} ${lock('decklist_required')} /> Lista obbligatoria</label>
@@ -145,6 +151,7 @@ export async function renderImpostazioni() {
   $('#sGame').addEventListener('change', syncFormats);
   syncFormats();
   bindFormatPicker('sFormat');
+  bindTables();
   cityInput($('#sTCity'));
   fillLocationChoices('#sLocation', '#sLocationWrap', '#sVenueWrap, #sCityWrap', t.location_id ?? undefined);
   bindOnline('s', t.game, t.online_platform);
@@ -181,6 +188,7 @@ export async function renderImpostazioni() {
       structure: $('#sStructure').value,
       swiss_rounds: +$('#sRounds').value || 0,
       top_cut_size: +$('#sCut').value,
+      ...tablesBody(),
       round_timer_minutes: +$('#sTimer').value,
       allow_intentional_draws: $('#sIds').checked,
       decklist_required: $('#sDeck').checked,
@@ -205,6 +213,34 @@ export async function renderImpostazioni() {
       save.disabled = false;
     }
   });
+}
+
+/* ── Tavoli da quattro ───────────────────────────────────────
+   Punti solo lì, e solo le strutture che a quattro si giocano: il server rifiuta le altre. */
+function bindTables() {
+  const table = $('#sTable');
+  if (!table) return;
+  const sync = () => {
+    const four = table.value === '4';
+    document.querySelectorAll('#setForm [data-four]').forEach((label) => { label.hidden = !four; });
+    const allow = (select, wrong, instead) => {
+      for (const o of select.options) o.disabled = four && wrong.includes(o.value);
+      if (select.selectedOptions[0]?.disabled) select.value = instead;
+    };
+    allow($('#sStructure'), ['single_elimination'], 'swiss');
+    allow($('#sCut'), ['2', '8'], '4');
+  };
+  table.addEventListener('change', () => {
+    if (table.value === '4') [['#sWin', 5], ['#sDraw', 1], ['#sLoss', 0]].forEach(([field, points]) => { $(field).value = points; });
+    sync();
+  });
+  sync();
+}
+
+function tablesBody() {
+  if (!$('#sTable')) return {};
+  if ($('#sTable').value !== '4') return { table_size: 2 };
+  return { table_size: 4, points_win: +$('#sWin').value, points_draw: +$('#sDraw').value, points_loss: +$('#sLoss').value };
 }
 
 /* ── Codici sconto ───────────────────────────────────────────

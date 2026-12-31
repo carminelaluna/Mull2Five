@@ -65,6 +65,11 @@ Impostazioni il 25/11. Il torneo nasce con il formato dei match del gioco (o
 quello del modello) e individuale; cambiando gioco dalle Impostazioni, il
 formato dei match torna quello del nuovo gioco (lo decide il backend).
 
+Con **Commander** compare **Tavoli da quattro giocatori**, già scelto (31/12/2026), dove
+`COMMANDER_TABLES_ENABLED` è acceso; per Duel Commander no. Giocatori per tavolo e punti (5 a
+vittoria, 1 a patta, 0 a sconfitta) si cambiano dalle Impostazioni, fino all'avvio. A quattro il
+taglio è Top 4 o Top 16, e l'eliminazione diretta non c'è.
+
 Il backend sa ancora fare tutt'e due le cose, e un torneo che le aveva prima
 le tiene: uno a squadre resta a squadre. Per
 riaccenderle basta rimettere i campi nel modulo e nelle Impostazioni

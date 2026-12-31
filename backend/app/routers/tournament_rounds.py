@@ -1453,3 +1453,40 @@ def penalize_tardiness(
     for key in ("standings", "result-reports", "my-pairings", "registrations", "public-display"):
         cache_invalidate(f"{key}:{tournament_id}")
     return round_out(pairing.round)
+
+
+@router.delete("/{tournament_id}/pairings/{pairing_id}/lost-seats/{registration_id}", response_model=RoundOut)
+def withdraw_match_loss(
+    tournament_id: int,
+    pairing_id: int,
+    registration_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RoundOut:
+    """Una sconfitta a tavolino data per sbaglio, a un tavolo da tre o da quattro: il
+    giocatore torna in partita. Se era stato anche ritirato, lo rimette in gara
+    «Reintegra» fra i Giocatori. La penalità resta fra le note, chi l'ha tolta nel registro."""
+    tournament = load_tournament_for_staff(tournament_id, user, db)
+    ensure_tournament_live(tournament)
+    pairing = db.scalar(
+        select(Pairing).join(Round)
+        .where(Pairing.id == pairing_id, Round.tournament_id == tournament_id)
+        .with_for_update(of=Pairing)
+        .options(*with_players(selectinload(Pairing.round).selectinload(Round.pairings)))
+    )
+    if not pairing:
+        raise HTTPException(status_code=404, detail="Tavolo non trovato")
+    if registration_id not in pairing.lost_ids:
+        raise HTTPException(status_code=409, detail="A questo tavolo non ha una sconfitta a tavolino")
+    before, old = pairing.outcomes, _score(pairing)
+    if len(pairing.seated_ids) - len(pairing.lost_seats) == 1:   # aveva vinto l'unico rimasto
+        pairing.result, pairing.winner_seat = "", None
+    pairing.lost_seats = pairing.lost_seats.replace(str(pairing.seated_ids.index(registration_id) + 1), "")
+    _mark_outdated_round(pairing, before, old, db)
+    registration = next(r for r in pairing.seated if r.id == registration_id)
+    write_audit(db, tournament.id, user.id, "match_loss_withdrawn",
+                f"{registration.player.display_name}, tavolo {pairing.table_number}, turno {pairing.round.number}")
+    db.commit()
+    db.refresh(pairing.round)
+    _invalidate_round_caches(tournament_id)
+    return round_out(pairing.round)

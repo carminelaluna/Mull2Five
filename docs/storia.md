@@ -817,8 +817,17 @@ app non lo mostrano ancora, quindi `COMMANDER_TABLES_ENABLED` è acceso solo sul
 - **Chi legge un risultato** usa `Pairing.winner_id` e `outcomes`. I circuiti contavano come pareggio tutto quello che
   non era `A` o `B`: una vittoria a quattro sarebbe stata una patta per tutti.
 - **Sconfitta a tavolino**: esce uno solo e gli altri continuano, quindi non è un risultato. Sta in `lost_seats`
-  (`0028`): in caso di patta a lui va la sconfitta, e se resta uno solo ha vinto. Si annulla solo facendolo vincere.
+  (`0028`): in caso di patta a lui va la sconfitta, e se resta uno solo ha vinto.
 - **Una finale patta** si scrive subito come vittoria del meglio classificato, così piazzamento, tabellone e circuiti
   non devono ricalcolare chi era.
 - **Il tabellone** è la finale a quattro, o i primi 16 in quattro tavoli: non passa da `bracket.py`, che è a due.
 - La matrice dei matchup salta questi tavoli: non è un mazzo contro un altro.
+
+**La terza parte, la Regia** (31/12/2026): il tavolo da quattro si vede e si segna in Regia, negli abbinamenti a mano,
+nel tabellone e sullo schermo in sala. Mancano le pagine del giocatore e l'app.
+
+- **Chi siede e chi ha vinto**, nel sito, lo dice `table-seats.js`. Il risultato è una parola sola, `2-1` in due e `w3` in
+  quattro: così conferma, correzione e secondo tocco passano dallo stesso codice.
+- **Annullare una sconfitta a tavolino** (`DELETE …/lost-seats/{id}`) non riammette chi era stato ritirato: in una
+  prima versione lo faceva, ma avrebbe rimesso in gara anche chi si era ritirato da solo. C'è già «Reintegra».
+- **L'opzione** nel modulo la accende `tables_of_four` di `/api/games`: dove l'interruttore è spento non compare.

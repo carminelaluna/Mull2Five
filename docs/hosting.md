@@ -124,6 +124,7 @@ pannello) e **non fa backup**: per quello c'è il passo 6.
    (`ONLINE_PAYMENTS_ENABLED=false`, vedi "Pagamenti" più sotto).
    `COMMANDER_TABLES_ENABLED` resta `false`: i tornei a tavoli da quattro si accendono
    quando l'app che li mostra è in mano ai giocatori. Sullo staging è `true`.
+   Una variabile scritta in `render.yaml` non arriva da sola: si aggiunge in *Environment*.
    Facoltative: `SMTP_*` (senza, il reset password non manda l'email) e `VAPID_*`
    (senza, niente notifiche del browser: vedi sotto).
    Con `SECRET_KEY` mancante o rimasta quella d'esempio il sito non parte: fuori

@@ -2235,5 +2235,18 @@
   "Chi ha perso a tavolino non può vincere": "Quien ha perdido por sanción no puede ganar",
   "Giocatori per tavolo": "Jugadores por mesa",
   "Punti a patta": "Puntos por empate",
-  "Punti a sconfitta": "Puntos por derrota"
+  "Punti a sconfitta": "Puntos por derrota",
+  "Tavoli da quattro giocatori": "Mesas de cuatro jugadores",
+  "Due": "Dos",
+  "Quattro": "Cuatro",
+  "Sconfitta": "Derrota",
+  "Togli la sconfitta": "Quitar la derrota",
+  "Il giocatore torna in partita": "El jugador vuelve a la partida",
+  "Togliere la sconfitta a tavolino a {nome}? Torna in partita. Se risulta ritirato, si reintegra dai Giocatori.": "¿Quitar la derrota por sanción a {nome}? Vuelve a la partida. Si está retirado, se readmite desde Jugadores.",
+  "Sconfitta tolta.": "Derrota quitada.",
+  "Patta in finale: vince {nome}, il meglio classificato.": "Final empatada: gana {nome}, mejor clasificado.",
+  "Tavolo {n}: vince {nome}": "Mesa {n}: gana {nome}",
+  "Tavolo {n}: patta": "Mesa {n}: empate",
+  "servono tre giocatori": "hacen falta tres jugadores",
+  "A questo tavolo non ha una sconfitta a tavolino": "No tiene ninguna derrota por sanción en esta mesa"
 }

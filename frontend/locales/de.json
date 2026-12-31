@@ -2241,5 +2241,18 @@
   "Chi ha perso a tavolino non può vincere": "Wer eine Matchniederlage als Strafe erhalten hat, kann nicht gewinnen",
   "Giocatori per tavolo": "Spieler pro Tisch",
   "Punti a patta": "Punkte pro Remis",
-  "Punti a sconfitta": "Punkte pro Niederlage"
+  "Punti a sconfitta": "Punkte pro Niederlage",
+  "Tavoli da quattro giocatori": "Tische mit vier Spielern",
+  "Due": "Zwei",
+  "Quattro": "Vier",
+  "Sconfitta": "Niederlage",
+  "Togli la sconfitta": "Niederlage zurücknehmen",
+  "Il giocatore torna in partita": "Der Spieler ist wieder im Spiel",
+  "Togliere la sconfitta a tavolino a {nome}? Torna in partita. Se risulta ritirato, si reintegra dai Giocatori.": "Matchniederlage von {nome} zurücknehmen? Es geht zurück ins Spiel. Wer ausgestiegen ist, wird unter Spieler wieder aufgenommen.",
+  "Sconfitta tolta.": "Niederlage zurückgenommen.",
+  "Patta in finale: vince {nome}, il meglio classificato.": "Finale unentschieden: {nome} gewinnt als Bestplatzierter.",
+  "Tavolo {n}: vince {nome}": "Tisch {n}: {nome} gewinnt",
+  "Tavolo {n}: patta": "Tisch {n}: Remis",
+  "servono tre giocatori": "drei Spieler nötig",
+  "A questo tavolo non ha una sconfitta a tavolino": "Dieser Spieler hat an diesem Tisch keine Matchniederlage"
 }

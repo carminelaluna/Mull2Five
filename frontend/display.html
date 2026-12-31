@@ -39,6 +39,8 @@
       .table-num, .pos { width:2.6em; color:#c6ff3d; font-weight:850; font-variant-numeric:tabular-nums; }
       .pts { text-align:right; font-weight:850; }
       .done { color:#8d8d99; }
+      .four { display:grid; grid-template-columns:1fr 1fr; gap:.1em .8em; }   /* Commander: quattro nomi per tavolo */
+      .four .won { color:#c6ff3d; }
       .done .table-num { color:inherit; }
       .extra { width:4.2em; text-align:right; white-space:nowrap; }   /* il posto del tempo extra, anche prima che scorra */
       .table-extra { color:#c6ff3d; font-weight:800; font-variant-numeric:tabular-nums; }
@@ -152,12 +154,16 @@
           }
           return `<tr class="${p.result ? 'done' : ''}">
             <td class="table-num">${p.table_number}</td>
-            <td>${esc(p.player_a)}</td>
-            <td>${p.player_b ? esc(p.player_b) : '— BYE —'}</td>
+            ${p.players?.length
+    ? `<td colspan="2"><div class="four">${p.players.map((name, i) => `<span${p.winner_seat === i + 1 ? ' class="won"' : ''}>${esc(name)}</span>`).join('')}</div></td>`
+    : `<td>${esc(p.player_a)}</td>
+            <td>${p.player_b ? esc(p.player_b) : '— BYE —'}</td>`}
             <td class="extra">${p.result ? '✓' : extraCell}</td>
           </tr>`;
         });
-        show('Abbinamenti', '<th>Tavolo</th><th>Giocatore</th><th>Avversario</th><th></th>', rows);
+        const players = data.pairings.some((p) => p.players?.length)
+          ? '<th colspan="2">Giocatori</th>' : '<th>Giocatore</th><th>Avversario</th>';
+        show('Abbinamenti', `<th>Tavolo</th>${players}<th></th>`, rows);
       }
 
       function renderStandings() {

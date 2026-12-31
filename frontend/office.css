@@ -191,11 +191,16 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
 .hand-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto minmax(0, 1fr) 6.5rem; align-items: center; gap: 8px; }
 .hand-row :is(input, select) { min-width: 0; }
 .hand-vs { color: var(--muted); }
+/* In Commander quattro posti per tavolo, due per riga. */
+.hand-row.four { grid-template-columns: 4.5rem minmax(0, 1fr) 6.5rem; }
+.hand-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .hand-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 640px) {
   .bracket-grid { grid-template-columns: 1fr; }
   .hand-row { grid-template-columns: 4.5rem minmax(0, 1fr); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-  .hand-row [data-side="table"] { grid-row: span 2; } .hand-row :is([data-side="a"], [data-side="b"]) { grid-column: 2; } .hand-vs { display: none; }
+  .hand-row.four { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .hand-seats { grid-template-columns: minmax(0, 1fr); }   /* due per riga tagliano i nomi */
+  .hand-row [data-side="table"] { grid-row: span 2; } .hand-row > :is([data-side="a"], [data-side="b"]) { grid-column: 2; } .hand-vs { display: none; }
 }
 
 /* ── La Regia ──────────────────────────────────────────────── */
@@ -235,6 +240,8 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
 .ctl-side { display: flex; align-items: center; gap: 10px; min-height: 46px; }
 .ctl-name { flex: 1; min-width: 0; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
 .ctl-name small { color: var(--muted); font-weight: 450; white-space: nowrap; }
+.ctl-seat { min-width: 1em; color: var(--muted); font-weight: 750; text-align: center; font-variant-numeric: tabular-nums; }
+.ctl-side.lost .ctl-name { color: var(--muted); font-weight: 450; }
 .ctl-scores { display: flex; justify-content: flex-end; gap: 6px; min-width: 122px; }
 .ctl-score { min-width: 58px; min-height: 46px; padding: 4px 10px; border-radius: 10px; background: var(--line); color: var(--ink); font-size: 1.05rem; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (hover: hover) { .ctl-score:hover:not(:disabled) { background: #3d3d47; } }

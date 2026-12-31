@@ -75,6 +75,19 @@ Dall'app si fa tutto quello che c'è qui tranne gli abbinamenti a mano.
   deck check, non presentato, tempo supplementare e lo stato del tavolo. La vede solo chi arbitra;
   a un giocatore non compare.
 
+### I tavoli da quattro (Commander)
+
+La scheda ha una riga per posto, tre o quattro. Non c'è punteggio: si tocca **Vince** accanto a chi ha
+vinto, o **Patta**. In finale una patta va subito al meglio classificato, e un avviso lo dice.
+
+- Una **sconfitta a tavolino** toglie dalla partita solo quel giocatore: la riga resta, senza pulsante, e gli
+  altri continuano. Se ne resta uno, ha vinto. Con una sconfitta data, il turno non si rifà e non si cambia a mano.
+- **Togli la sconfitta**, sotto ⚑, la annulla: il giocatore torna in partita, e se aveva vinto l'unico rimasto il
+  tavolo si riapre. Resta scritto nel registro (`match_loss_withdrawn`). Se era stato anche ritirato, lo rimette in
+  gara **Reintegra** fra i Giocatori.
+- Negli **abbinamenti a mano** ogni tavolo ha quattro posti. Uno vuoto va bene, un tavolo da due no: non si salva.
+- Nel tabellone quattro tavoli sono le semifinali, e chi li vince si siede alla finale.
+
 ## Rifare un turno
 
 **↻ Rifai il turno N** (nel tabellone "Rifai le semifinali", "Rifai la finale")

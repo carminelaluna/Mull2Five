@@ -325,6 +325,42 @@ def test_the_last_one_left_wins(client):
     assert floor.points() == {a: 0, b: 5, c: 0}
 
 
+def _restore(floor, pairing, registration_id, who=None):
+    return floor.client.delete(f"{floor.url}/pairings/{pairing['id']}/lost-seats/{registration_id}",
+                               headers=who or floor.org)
+
+
+def test_a_match_loss_given_by_mistake_is_taken_back(client):
+    floor = Pod(client, "cmd-undo", 3)
+    [table] = floor.tables()
+    a, b, c = floor.seats(table)
+    _penalty(floor, a)
+    assert _restore(floor, table, a, floor.who(b)).status_code == 404
+    assert _restore(floor, table, b).status_code == 409, "non ha nessuna sconfitta"
+    assert _restore(floor, table, a).status_code == 200
+    assert floor.tables()[0]["lost_seats"] == []
+    # Con due sconfitte il terzo ha già vinto: tolta una, si torna a giocare.
+    _penalty(floor, a)
+    _penalty(floor, b)
+    assert floor.tables()[0]["winner_seat"] == 3
+    assert _restore(floor, table, b).status_code == 200
+    [again] = floor.tables()
+    assert (again["result"], again["winner_seat"], again["lost_seats"]) == ("", None, [1])
+    # Dopo una patta: la sua sconfitta diventa patta.
+    floor.wins(table, 0)
+    assert floor.points() == {a: 0, b: 1, c: 1}
+    assert _restore(floor, table, a).status_code == 200
+    assert floor.points() == {a: 1, b: 1, c: 1}
+    audit = client.get(f"{floor.url}/audit", headers=floor.org).json()
+    assert [row["action"] for row in audit].count("match_loss_withdrawn") == 3
+
+
+def test_the_site_knows_whether_tables_of_four_are_on(client, monkeypatch):
+    assert client.get("/api/games").json()[0]["tables_of_four"] is True
+    monkeypatch.setattr(get_settings(), "commander_tables_enabled", False)
+    assert client.get("/api/games").json()[0]["tables_of_four"] is False
+
+
 def test_the_round_is_not_redone_after_a_match_loss(client):
     floor = Pod(client, "cmd-noredo", 8)
     _penalty(floor, floor.regs[0])

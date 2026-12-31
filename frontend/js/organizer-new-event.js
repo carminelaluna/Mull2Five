@@ -18,7 +18,7 @@ export async function newEventFromHome(params) {
   history.replaceState(null, '', location.pathname);   // ricaricando non si riapre
   openNewEventDialog();
   await loadGames();   // i formati della tendina arrivano da lì
-  if (params.get('formato')) setFormatValue('nFormat', params.get('formato'));
+  if (params.get('formato')) { setFormatValue('nFormat', params.get('formato')); syncFour(); }
   if (params.get('giocatori')) $('#nCap').value = params.get('giocatori');
   if (params.get('ora')) $('#nTime').value = params.get('ora');
 }
@@ -42,6 +42,7 @@ export function openNewEventDialog() {
         <label>Nome<input id="nName" required placeholder="RCQ Modern" /></label>
         <label id="nGameWrap">${esc(tr('Gioco'))}<select id="nGame"></select></label>
         <label>Formato${formatPicker('nFormat', ['Modern'], 'Modern')}</label>
+        <label class="bo-check" id="nFourWrap" style="grid-column:1/-1" hidden><input id="nFour" type="checkbox" /> ${esc(tr('Tavoli da quattro giocatori'))}</label>
         <label>Tipo evento<select id="nType">
           ${EVENT_TYPES.map(t => `<option value="${t.value}">${esc(t.label)}</option>`).join('')}
         </select></label>
@@ -94,6 +95,7 @@ export function openNewEventDialog() {
   fillGameChoices();
   fillLocationChoices('#nLocation', '#nLocationWrap', '#nVenueWrap, #nCityWrap', null);
   bindFormatPicker('nFormat');
+  for (const field of ['#nFormat', '#nFormatAltro']) $(field).addEventListener('change', () => syncFour());
   cityInput($('#nCity'));
   bindOnline('n', $('#nGame').value || 'mtg', '');
   // I modelli si legano qui una volta sola: la tendina si ricarica, gli ascolti no.
@@ -133,6 +135,7 @@ async function applyTemplate(p) {
     $('#nGame').dispatchEvent(new Event('change'));   // il gioco rifà i formati
   }
   setFormatValue('nFormat', p.format);
+  syncFour(p.table_size === 4);
   testo('#nType', p.event_type);
   testo('#nRel', p.rules_enforcement_level);
   testo('#nTime', p.start_time);
@@ -195,9 +198,20 @@ async function fillGameChoices() {
     const game = games.find((g) => g.code === select.value) || games[0];
     $('#nFormat').innerHTML = formatOptions(game.formats, formatValue('nFormat'));
     $('#nBestOf').value = String(game.default_best_of);
+    $('#nFourWrap').dataset.on = game.tables_of_four ? '1' : '';
+    syncFour();
   };
   select.addEventListener('change', apply);
   apply();
+}
+
+/* I tavoli da quattro si propongono per Commander, già scelti: quello a due si chiama
+   Duel Commander. Un modello dice lui com'era (`four`). */
+function syncFour(four = null) {
+  const commander = $('#nFourWrap').dataset.on === '1' && /commander|cedh/i.test(formatValue('nFormat'))
+    && !/duel/i.test(formatValue('nFormat'));
+  $('#nFourWrap').hidden = !commander;
+  $('#nFour').checked = commander && four !== false;
 }
 
 async function createTournament(e) {
@@ -209,6 +223,7 @@ async function createTournament(e) {
     best_of: +$('#nBestOf').value || null,
     allow_intentional_draws: $('#nIds').checked,
     team_size: +$('#nTeam').value || 1,
+    table_size: $('#nFour').checked ? 4 : 2,
     starts_on: $('#nDate').value,
     start_time: $('#nTime').value || null,
     capacity: +$('#nCap').value || 8,
