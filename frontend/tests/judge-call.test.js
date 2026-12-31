@@ -68,10 +68,20 @@ it('quando il judge chiude la chiamata la pagina se ne accorge da sola', async (
   Object.assign(table, { table_status: 'attention', judge_called_by_me: true });
   await import('../js/my-registrations.js');
   await vi.waitFor(() => expect(card()).toContain('Judge chiamato'));
-  await vi.advanceTimersByTimeAsync(30_000);   // il primo giro guarda com'è adesso
   Object.assign(table, { table_status: 'playing', judge_called_by_me: false });
   await vi.advanceTimersByTimeAsync(30_000);
   await vi.waitFor(() => expect(button().textContent).toBe('Chiama il judge'));
+  vi.useRealTimers();
+});
+
+it("l'avversario che chiama appena aperta la pagina si vede al primo giro", async () => {
+  vi.useFakeTimers({ toFake: ['setInterval'] });
+  await import('../js/my-registrations.js');
+  await vi.waitFor(() => expect(button().textContent).toBe('Chiama il judge'));
+  table.table_status = 'attention';
+  await vi.advanceTimersByTimeAsync(30_000);
+  await vi.waitFor(() => expect(card()).toContain('Judge chiamato'));
+  expect(button()).toBeNull();
   vi.useRealTimers();
 });
 

@@ -224,7 +224,12 @@ async function buildCard(t, reg) {
     try {
       const rounds = await apiFetch(`/tournaments/${t.id}/my-pairings`);
       const lastRound = Array.isArray(rounds) ? rounds.at(-1) : null;
-      if (lastRound) pairingsHtml = renderMyPairing(t, lastRound, reg);
+      if (lastRound) {
+        pairingsHtml = renderMyPairing(t, lastRound, reg);
+        // Il giro dei 30 secondi confronta con quello che si vede. Il numero resta il primo
+        // visto: un turno nuovo suona anche se la pagina l'ha già disegnato.
+        _lastRoundSeen[t.id] = { number: _lastRoundSeen[t.id]?.number ?? lastRound.number, status: lastRound.pairings?.[0]?.table_status };
+      }
     } catch { /* pezzo in piu: senza, la pagina resta quella che e */ }
   }
 
@@ -697,7 +702,7 @@ async function selfCancel(tournamentId, name) {
 /* ── Watcher "pairing pronti" ────────────────────────────
    Polla i tornei in corso ogni 30s: quando appare un nuovo round
    suona un beep e mostra una notifica di sistema (se autorizzata). */
-const _lastRoundSeen = {};   // tournamentId → ultimo numero round visto
+const _lastRoundSeen = {};   // tournamentId → ultimo turno visto e stato del tavolo
 
 function startRoundWatcher(tournamentIds) {
   if (!tournamentIds.length || startRoundWatcher._started) return;
