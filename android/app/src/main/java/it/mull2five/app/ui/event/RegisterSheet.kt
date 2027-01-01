@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -37,7 +38,7 @@ import it.mull2five.app.data.Tournament
 import it.mull2five.app.ui.login.SubmitButton
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Il modulo d'iscrizione di event.html: ID Wizards, domande del torneo, codice sconto, come si paga. */
+/** Il modulo d'iscrizione di event.html: ID Wizards, domande del torneo, biglietto, codice sconto, come si paga. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegisterSheet(
@@ -52,6 +53,7 @@ fun RegisterSheet(
     var handle by rememberSaveable { mutableStateOf(form.handle) }
     var discount by rememberSaveable { mutableStateOf("") }
     var method by rememberSaveable { mutableStateOf(form.methods.firstOrNull()) }
+    var ticket by rememberSaveable { mutableStateOf<Int?>(null) }   // null: la quota del torneo
     val answers = remember { mutableStateMapOf<Int, String>() }
     val paid = t.entryFeeNowCents > 0
     // Una quota senza un modo per pagarla: lo dice il sito, e non si va avanti.
@@ -85,6 +87,17 @@ fun RegisterSheet(
             }
             form.fields.forEach { field -> FieldInput(field, answers[field.id].orEmpty()) { answers[field.id] = it } }
 
+            if (form.tickets.isNotEmpty()) {
+                Text(stringResource(R.string.ticket_kind), style = MaterialTheme.typography.labelLarge)
+                Choice(
+                    "${Formats.money(t.entryFeeNowCents, t.currency)} · ${stringResource(R.string.ticket_base)}",
+                    selected = ticket == null,
+                ) { ticket = null }
+                form.tickets.forEach { option ->
+                    val price = if (option.soldOut) stringResource(R.string.ticket_sold_out) else Formats.money(option.priceCents, t.currency)
+                    Choice("$price · ${option.name}", selected = ticket == option.id, enabled = !option.soldOut) { ticket = option.id }
+                }
+            }
             if (paid) {
                 OutlinedTextField(
                     discount, { discount = it.take(32) },
@@ -92,7 +105,8 @@ fun RegisterSheet(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(
+                // Coi biglietti i prezzi sono già scritti qui sopra, uno per voce.
+                if (form.tickets.isEmpty()) Text(
                     stringResource(R.string.register_fee, Formats.money(t.entryFeeNowCents, t.currency)),
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -124,6 +138,7 @@ fun RegisterSheet(
                             else JsonPrimitive(answers[field.id].orEmpty().trim())
                         },
                         paymentMethod = if (paid) method else null,
+                        entryOptionId = ticket,
                     )
                 )
             }
@@ -152,13 +167,18 @@ private fun FieldInput(field: RegistrationField, value: String, onChange: (Strin
 }
 
 @Composable
-fun Choice(text: String, selected: Boolean, onSelect: () -> Unit) {
+fun Choice(text: String, selected: Boolean, enabled: Boolean = true, onSelect: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect, role = Role.RadioButton).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().selectable(selected = selected, enabled = enabled, onClick = onSelect, role = Role.RadioButton).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(text, modifier = Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        Text(
+            text,
+            modifier = Modifier.padding(start = 12.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

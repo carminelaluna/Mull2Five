@@ -48,6 +48,7 @@ import androidx.lifecycle.viewModelScope
 import it.mull2five.app.AppContainer
 import it.mull2five.app.R
 import it.mull2five.app.data.Circuit
+import it.mull2five.app.data.EntryOption
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.Registration
 import it.mull2five.app.data.RegistrationField
@@ -88,12 +89,13 @@ data class EventData(val tournament: Tournament, val registration: Registration?
 data class RegisterForm(
     val fields: List<RegistrationField>,
     val methods: List<String>,
+    val tickets: List<EntryOption>,
     val publisherId: String,
     val handle: String,
 )
 
 /**
- * Prepara il modulo. Le domande dell'organizzatore e i modi di pagare devono
+ * Prepara il modulo. Le domande dell'organizzatore, i modi di pagare e i biglietti devono
  * arrivare: senza, ci si iscriverebbe senza rispondere, e l'errore risale. L'ID e
  * il nome in gioco riempiono solo i campi: se mancano, si scrivono a mano.
  */
@@ -101,11 +103,13 @@ internal suspend fun registerForm(
     t: Tournament,
     fields: suspend () -> List<RegistrationField>,
     online: suspend () -> Boolean,
+    tickets: suspend () -> List<EntryOption>,
     publisherId: suspend () -> String?,
     handle: suspend () -> String?,
 ) = RegisterForm(
     fields = fields(),
     methods = if (t.entryFeeNowCents > 0) t.paymentMethods(online()) else emptyList(),
+    tickets = if (t.entryFeeNowCents > 0) tickets() else emptyList(),
     publisherId = publisherId().orEmpty(),
     handle = if (t.isOnline) handle().orEmpty() else "",
 )
@@ -189,6 +193,7 @@ class EventViewModel(private val c: AppContainer, private val id: Int, openRegis
                     t,
                     fields = { c.api.fields(id) },
                     online = { c.api.paymentOptions().online },
+                    tickets = { c.api.entryOptions(id) },
                     publisherId = { c.attempt { c.api.publisherIds() }.getOrNull()?.get(t.game) },
                     handle = { c.attempt { c.api.handles() }.getOrNull()?.get(t.onlinePlatform) },
                 )

@@ -132,7 +132,7 @@ private fun PlayerRow(t: Tournament, r: DeskRegistration, vm: ManageViewModel) {
             Modifier.heightIn(min = 64.dp).padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(r.player.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -140,6 +140,7 @@ private fun PlayerRow(t: Tournament, r: DeskRegistration, vm: ManageViewModel) {
                 ) {
                     if (r.waitlisted) Badge(stringResource(R.string.mine_waitlisted), Tone.Warn)
                     if (r.dropped) Badge(stringResource(R.string.mine_dropped))
+                    if (r.entryOption.isNotEmpty()) Badge(r.entryOption)
                     if (r.owes) Badge(stringResource(R.string.mine_to_pay), Tone.Warn)
                     else if (r.amountDueCents > 0) Badge(stringResource(R.string.mine_paid), Tone.Ok)
                     if (t.decklistRequired && r.decklistStatus == "missing") Badge(stringResource(R.string.manage_no_deck), Tone.Warn)

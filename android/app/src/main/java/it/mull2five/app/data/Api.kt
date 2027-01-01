@@ -109,6 +109,7 @@ class Api(
     /** Il torneo di un link: il resto dell'API lo vuole col numero, i link hanno un codice. */
     suspend fun tournamentByRef(ref: String): TournamentRef = get("/tournaments/by-ref/$ref")
     suspend fun fields(id: Int): List<RegistrationField> = get("/tournaments/$id/fields")
+    suspend fun entryOptions(id: Int): List<EntryOption> = get("/tournaments/$id/entry-options")
     suspend fun paymentOptions(): PaymentOptions = get("/payments/options")
     suspend fun publisherIds(): Map<String, String> = get("/auth/me/publisher-ids")
     suspend fun handles(): Map<String, String> = get("/auth/me/handles")

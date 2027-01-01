@@ -125,6 +125,8 @@ data class Registration(
     @SerialName("payment_status") val paymentStatus: String = "pending",
     @SerialName("amount_due_cents") val amountDueCents: Int = 0,
     @SerialName("discount_code") val discountCode: String = "",
+    /** Il nome del biglietto, vuoto per la quota del torneo. */
+    @SerialName("entry_option") val entryOption: String = "",
     @SerialName("fixed_table") val fixedTable: Int? = null,
     @SerialName("team_name") val teamName: String? = null,
     @SerialName("game_handle") val gameHandle: String = "",
@@ -312,6 +314,15 @@ data class GoogleSignupIn(
     val language: String,
 )
 
+/** EntryOptionOut: un biglietto in vendita oltre alla quota, «Torneo e cena». */
+@Serializable
+data class EntryOption(
+    val id: Int,
+    val name: String,
+    @SerialName("price_cents") val priceCents: Int,
+    @SerialName("sold_out") val soldOut: Boolean = false,
+)
+
 /** RegistrationCreate. */
 @Serializable
 data class RegistrationIn(
@@ -320,6 +331,8 @@ data class RegistrationIn(
     @SerialName("game_handle") val gameHandle: String = "",
     val answers: Map<String, JsonPrimitive> = emptyMap(),
     @SerialName("payment_method") val paymentMethod: String? = null,
+    /** Il biglietto scelto. Null: la quota del torneo. */
+    @SerialName("entry_option_id") val entryOptionId: Int? = null,
 )
 
 /** PairingResultIn: i game vinti da A e da B, come li vede il pairing. In tre o in quattro solo `winnerSeat`. */

@@ -66,6 +66,7 @@ data class DeskRegistration(
     @SerialName("decklist_status") val decklistStatus: String = "missing",
     @SerialName("payment_status") val paymentStatus: String = "pending",
     @SerialName("amount_due_cents") val amountDueCents: Int = 0,
+    @SerialName("entry_option") val entryOption: String = "",
 ) {
     val isPaid: Boolean get() = paymentStatus == "paid" || paymentStatus == "confirmed"
     val owes: Boolean get() = !isPaid && amountDueCents > 0

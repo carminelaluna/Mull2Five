@@ -1,6 +1,7 @@
 package it.mull2five.app.ui.event
 
 import it.mull2five.app.data.ApiException
+import it.mull2five.app.data.EntryOption
 import it.mull2five.app.data.RegistrationField
 import it.mull2five.app.data.Tournament
 import kotlinx.coroutines.runBlocking
@@ -19,8 +20,9 @@ class RegisterFormTest {
         t: Tournament = free,
         fields: suspend () -> List<RegistrationField> = { listOf(question) },
         online: suspend () -> Boolean = { true },
+        tickets: suspend () -> List<EntryOption> = { emptyList() },
         publisherId: suspend () -> String? = { null },
-    ) = runBlocking { registerForm(t, fields, online, publisherId, handle = { null }) }
+    ) = runBlocking { registerForm(t, fields, online, tickets, publisherId, handle = { null }) }
 
     @Test
     fun `senza le domande il modulo non si apre`() {
@@ -30,6 +32,16 @@ class RegisterFormTest {
     @Test
     fun `senza i modi di pagare un torneo a pagamento non si apre`() {
         assertThrows(ApiException::class.java) { open(free.copy(entryFeeCents = 1000, entryFeeNowCents = 1000), online = { offline() }) }
+    }
+
+    @Test
+    fun `i biglietti in vendita arrivano al modulo, e senza non si apre`() {
+        val paid = free.copy(entryFeeCents = 1500, entryFeeNowCents = 1500)
+        val dinner = EntryOption(id = 4, name = "Torneo e cena", priceCents = 3000)
+        assertEquals(listOf(dinner), open(paid, tickets = { listOf(dinner) }).tickets)
+        // Senza saperlo chi vuole la cena si iscriverebbe con la quota base.
+        assertThrows(ApiException::class.java) { open(paid, tickets = { offline() }) }
+        assertTrue(open(tickets = { offline() }).tickets.isEmpty())
     }
 
     @Test

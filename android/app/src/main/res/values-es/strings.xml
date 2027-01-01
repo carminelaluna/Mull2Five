@@ -99,6 +99,9 @@
     <string name="register_handle">Nombre en el juego</string>
     <string name="register_discount">Código de descuento (opcional)</string>
     <string name="register_fee">Cuota: %1$s</string>
+    <string name="ticket_kind">Entrada</string>
+    <string name="ticket_base">Solo el torneo</string>
+    <string name="ticket_sold_out">Agotada</string>
     <string name="register_how_to_pay">Cómo pagas</string>
     <string name="register_no_payment">Este torneo no tiene forma de pagar la cuota: contacta con el organizador.</string>
     <string name="register_confirm">Confirmar la inscripción</string>

@@ -99,6 +99,9 @@
     <string name="register_handle">Nom en jeu</string>
     <string name="register_discount">Code de réduction (facultatif)</string>
     <string name="register_fee">Frais d\'inscription : %1$s</string>
+    <string name="ticket_kind">Billet</string>
+    <string name="ticket_base">Tournoi seul</string>
+    <string name="ticket_sold_out">Épuisé</string>
     <string name="register_how_to_pay">Comment vous payez</string>
     <string name="register_no_payment">Ce tournoi n\'a aucun moyen de payer l\'inscription : contactez l\'organisateur.</string>
     <string name="register_confirm">Confirmer l\'inscription</string>

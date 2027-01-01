@@ -99,6 +99,9 @@
     <string name="register_handle">In-game name</string>
     <string name="register_discount">Discount code (optional)</string>
     <string name="register_fee">Entry fee: %1$s</string>
+    <string name="ticket_kind">Ticket</string>
+    <string name="ticket_base">Tournament only</string>
+    <string name="ticket_sold_out">Sold out</string>
     <string name="register_how_to_pay">How you pay</string>
     <string name="register_no_payment">This tournament has no way to pay the entry fee: contact the organizer.</string>
     <string name="register_confirm">Confirm registration</string>

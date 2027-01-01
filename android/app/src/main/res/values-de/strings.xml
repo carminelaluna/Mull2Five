@@ -99,6 +99,9 @@
     <string name="register_handle">Name im Spiel</string>
     <string name="register_discount">Rabattcode (optional)</string>
     <string name="register_fee">Startgebühr: %1$s</string>
+    <string name="ticket_kind">Ticket</string>
+    <string name="ticket_base">Nur das Turnier</string>
+    <string name="ticket_sold_out">Ausverkauft</string>
     <string name="register_how_to_pay">Wie du bezahlst</string>
     <string name="register_no_payment">Für dieses Turnier gibt es keine Zahlungsmöglichkeit: wende dich an den Veranstalter.</string>
     <string name="register_confirm">Anmeldung bestätigen</string>

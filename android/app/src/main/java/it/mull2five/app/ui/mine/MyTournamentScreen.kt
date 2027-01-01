@@ -609,6 +609,7 @@ private fun Line(label: String, value: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PaymentRow(t: Tournament, r: Registration, vm: MyTournamentViewModel) {
+    if (r.entryOption.isNotEmpty()) Line(stringResource(R.string.ticket_kind), r.entryOption)
     if (r.amountDueCents <= 0) {
         Line(stringResource(R.string.mine_fee), stringResource(R.string.event_free))
         return
