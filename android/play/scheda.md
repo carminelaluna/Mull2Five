@@ -178,6 +178,51 @@ Tutte **no**.
 Si incollano tutte insieme nel campo *Note di rilascio* della versione (al
 massimo 500 caratteri per lingua). Si riscrivono a ogni versione caricata.
 
+### 2.2.9 (versionCode 14)
+
+```
+<it-IT>
+• Il tuo Elo nelle Statistiche: lo vedi solo tu.
+• Serve un arbitro? «Chiama il judge» dal tuo tavolo.
+• Se il torneo ha più biglietti, per esempio con la cena, scegli il tuo all'iscrizione.
+• Le liste copiate da Moxfield si leggono bene anche con le etichette.
+• L'avviso di un negozio che segui apre la sua pagina.
+• Per chi organizza: la top cut si regola da sola su quanti giocano.
+</it-IT>
+<en-US>
+• Your Elo in Stats: only you can see it.
+• Need a judge? Call one from your table.
+• If a tournament has several tickets, for example with dinner, pick yours when you register.
+• Decklists copied from Moxfield now read correctly even with tags.
+• A notice from a store you follow opens its page.
+• For organizers: the top cut adjusts itself to the number of players.
+</en-US>
+<es-ES>
+• Tu Elo en Estadísticas: solo lo ves tú.
+• ¿Hace falta un juez? Llámalo desde tu mesa.
+• Si el torneo tiene varias entradas, por ejemplo con cena, eliges la tuya al inscribirte.
+• Las listas copiadas de Moxfield se leen bien también con etiquetas.
+• El aviso de una tienda que sigues abre su página.
+• Para quien organiza: el top cut se ajusta solo al número de jugadores.
+</es-ES>
+<fr-FR>
+• Votre Elo dans les Statistiques : vous seul le voyez.
+• Besoin d'un juge ? Appelez-le depuis votre table.
+• Si le tournoi a plusieurs billets, par exemple avec le dîner, choisissez le vôtre à l'inscription.
+• Les listes copiées de Moxfield se lisent bien même avec des étiquettes.
+• L'avis d'une boutique suivie ouvre sa page.
+• Pour les organisateurs : le top cut s'adapte au nombre de joueurs.
+</fr-FR>
+<de-DE>
+• Dein Elo in den Statistiken: Nur du siehst ihn.
+• Du brauchst einen Judge? Ruf ihn von deinem Tisch aus.
+• Hat ein Turnier mehrere Tickets, zum Beispiel mit Abendessen, wählst du deins bei der Anmeldung.
+• Aus Moxfield kopierte Listen werden auch mit Tags richtig gelesen.
+• Der Hinweis eines Ladens, dem du folgst, öffnet seine Seite.
+• Für Veranstalter: Der Top Cut passt sich der Spielerzahl an.
+</de-DE>
+```
+
 ### 2.2.8 (versionCode 13)
 
 ```
