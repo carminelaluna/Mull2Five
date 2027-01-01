@@ -199,6 +199,8 @@ class Organization(Base):
     stripe_account_id: Mapped[str] = mapped_column(String(64), default="", server_default="")
     stripe_charges_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     paypal_email: Mapped[str] = mapped_column(String(254), default="", server_default="")
+    # Il webhook del suo canale Discord ("id/token"): un segreto, vedi services/discord.py.
+    discord_webhook: Mapped[str] = mapped_column(String(200), default="", server_default="")
     # Negozi importati (source "wizards"): l'id della scheda sul Wizards Store Locator.
     source: Mapped[str] = mapped_column(String(20), default="", server_default="")
     external_id: Mapped[str] = mapped_column(String(40), default="", server_default="", index=True)

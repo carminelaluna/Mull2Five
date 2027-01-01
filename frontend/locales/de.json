@@ -2282,5 +2282,21 @@
   "Negozi seguiti": "Läden, denen du folgst",
   "{n} tornei nuovi in un negozio che segui": "{n} neue Turniere in einem Laden, dem du folgst",
   "Torneo nuovo in un negozio che segui": "Neues Turnier in einem Laden, dem du folgst",
-  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "Personen, die dem Laden folgen: {n}. Sie bekommen eine Nachricht, wenn du ein neues Turnier veröffentlichst."
+  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "Personen, die dem Laden folgen: {n}. Sie bekommen eine Nachricht, wenn du ein neues Turnier veröffentlichst.",
+  "Avvisi su Discord": "Nachrichten auf Discord",
+  "Da ricollegare": "Neu verbinden",
+  "Nel canale del negozio arrivano da soli i turni, appena escono, e i tornei nuovi, circa mezz'ora dopo l'ultimo pubblicato. I nomi di chi gioca non ci vanno.": "Runden erscheinen im Kanal des Ladens, sobald sie feststehen, neue Turniere etwa eine halbe Stunde nach dem zuletzt veröffentlichten. Die Namen der Spieler werden nicht gesendet.",
+  "Su Discord il canale collegato non c'è più: incolla un indirizzo nuovo.": "Den verbundenen Kanal gibt es auf Discord nicht mehr: Füge eine neue Adresse ein.",
+  "Indirizzo del webhook": "Webhook-Adresse",
+  "In Discord: Modifica canale, Integrazioni, Webhook, Nuovo webhook, Copia URL webhook. Non darlo a nessuno: chi ce l'ha può scrivere nel canale.": "In Discord: Kanal bearbeiten, Integrationen, Webhooks, Neuer Webhook, Webhook-URL kopieren. Gib sie niemandem: Wer sie hat, kann in den Kanal schreiben.",
+  "Collega": "Verbinden",
+  "Collegato": "Verbunden",
+  "Canale collegato: guarda su Discord, è arrivato un messaggio.": "Kanal verbunden: Schau auf Discord, eine Nachricht ist angekommen.",
+  "Scollegare il canale Discord? I tornei nuovi e i turni non ci arrivano più.": "Discord-Kanal trennen? Neue Turniere und Runden kommen dort nicht mehr an.",
+  "Canale scollegato.": "Kanal getrennt.",
+  "Il canale Discord lo collega il titolare del negozio": "Den Discord-Kanal verbindet der Inhaber des Ladens",
+  "Non è l'indirizzo di un webhook di Discord: copialo dalle impostazioni del canale": "Das ist keine Discord-Webhook-Adresse: Kopiere sie aus den Kanaleinstellungen",
+  "Discord non risponde: riprova fra poco": "Discord antwortet nicht: Versuche es gleich noch einmal",
+  "Discord non conosce questo indirizzo: copialo di nuovo dal canale": "Discord kennt diese Adresse nicht: Kopiere sie noch einmal aus dem Kanal",
+  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord hat die Nachricht abgelehnt: Wähle einen Textkanal, kein Forum"
 }

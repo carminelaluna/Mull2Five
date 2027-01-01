@@ -133,6 +133,10 @@ def notify_registration_confirmed(registration: "Registration") -> None:
 
 
 def notify_pairings_ready(tournament: "Tournament", round_number: int, registrations: list) -> None:
+    from backend.app.services.discord import announce_round  # discord.py usa questo file
+
+    if registrations:   # un turno riscritto uguale non è una notizia
+        announce_round(tournament, round_number)
     notify(object_session(tournament), [reg.player_id for reg in registrations], "pairings",
            context=tournament.name, detail=str(round_number), url=live_url(tournament.id))
     if not getattr(tournament, "email_notifications_enabled", False):

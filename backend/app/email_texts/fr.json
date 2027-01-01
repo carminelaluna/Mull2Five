@@ -109,5 +109,10 @@
   "gio": "jeu",
   "ven": "ven",
   "sab": "sam",
-  "dom": "dim"
+  "dom": "dim",
+  "Canale collegato a {negozio}: qui arrivano i tornei nuovi e i turni.": "Salon relié à {negozio} : les nouveaux tournois et les rondes arrivent ici.",
+  "**Torneo nuovo: {torneo}**": "**Nouveau tournoi : {torneo}**",
+  "**{n} tornei nuovi da {negozio}**": "**{n} nouveaux tournois de {negozio}**",
+  "Tutti i tornei: {link}": "Tous les tournois : {link}",
+  "**{torneo}**, turno {n}: gli abbinamenti sono pronti. Il tuo tavolo: {link}": "**{torneo}**, ronde {n} : les appariements sont prêts. Ta table : {link}"
 }

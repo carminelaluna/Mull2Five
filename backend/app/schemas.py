@@ -1082,6 +1082,8 @@ class OrganizationOut(BaseModel):
     takes_cards: bool = False
     # Idem: quanti lo seguono. Chi, non lo sa nemmeno il negozio.
     followers_count: int | None = None
+    # Idem: il canale Discord, "none", "on" o "gone" (su Discord non c'è più).
+    discord: str | None = None
     # "wizards" per i negozi importati dal Wizards Store Locator, con il loro id lì.
     source: str = ""
     external_id: str = ""
@@ -1622,6 +1624,10 @@ class StorePaymentsOut(BaseModel):
     paypal_available: bool = False  # PAYPAL_PAYMENTS_ENABLED
     paypal_email: str = ""
     platform_fee_percent: float = 0.0
+
+
+class StoreDiscordIn(BaseModel):
+    webhook_url: str = Field(max_length=300)
 
 
 class StorePaypalIn(BaseModel):

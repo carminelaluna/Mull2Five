@@ -44,6 +44,7 @@ from backend.app.routers import (
     seasons,
     site,
     store_calendar,
+    store_discord,
     store_follows,
     tags,
     tickets,
@@ -553,6 +554,7 @@ app.include_router(notifications.router, prefix="/api")
 app.include_router(organizations.router, prefix="/api")
 app.include_router(store_calendar.router, prefix="/api")
 app.include_router(store_follows.router, prefix="/api")
+app.include_router(store_discord.router, prefix="/api")
 app.include_router(tags.router, prefix="/api")
 app.include_router(tickets.router, prefix="/api")
 app.include_router(events.router, prefix="/api")

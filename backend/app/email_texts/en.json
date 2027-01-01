@@ -109,5 +109,10 @@
   "gio": "Thu",
   "ven": "Fri",
   "sab": "Sat",
-  "dom": "Sun"
+  "dom": "Sun",
+  "Canale collegato a {negozio}: qui arrivano i tornei nuovi e i turni.": "Channel connected to {negozio}: new tournaments and rounds will show up here.",
+  "**Torneo nuovo: {torneo}**": "**New tournament: {torneo}**",
+  "**{n} tornei nuovi da {negozio}**": "**{n} new tournaments from {negozio}**",
+  "Tutti i tornei: {link}": "All tournaments: {link}",
+  "**{torneo}**, turno {n}: gli abbinamenti sono pronti. Il tuo tavolo: {link}": "**{torneo}**, round {n}: the pairings are ready. Your table: {link}"
 }

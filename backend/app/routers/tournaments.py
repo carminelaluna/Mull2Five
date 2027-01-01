@@ -55,6 +55,7 @@ from backend.app.schemas import (
 )
 from backend.app.security import get_current_user, get_optional_user, require_organizer
 from backend.app.services.audit import write_audit
+from backend.app.services.discord import announce_round
 from backend.app.services.notifications import (
     deletion_notice,
     notify_tournament_changed,
@@ -326,6 +327,8 @@ def start_tournament(
     else:
         result = create_round_for_tournament(tournament, db)
     notify_tournament_started(tournament, eligible_registrations(tournament, db))
+    if result:
+        announce_round(tournament, result.number)
     return result
 
 

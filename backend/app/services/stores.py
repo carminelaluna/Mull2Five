@@ -241,7 +241,7 @@ def close_store(org: Organization, db: Session) -> None:
     org.name = CLOSED_STORE_NAME
     org.slug = f"negozio-chiuso-{org.id}"
     org.description = org.city = org.address = org.website = org.logo_url = ""
-    org.paypal_email = ""
+    org.paypal_email = org.discord_webhook = ""
     org.latitude = org.longitude = None
     org.is_premium = False
     org.closed_at = now_utc()

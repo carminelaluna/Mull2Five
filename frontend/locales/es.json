@@ -2276,5 +2276,21 @@
   "Negozi seguiti": "Tiendas seguidas",
   "{n} tornei nuovi in un negozio che segui": "{n} torneos nuevos en una tienda que sigues",
   "Torneo nuovo in un negozio che segui": "Torneo nuevo en una tienda que sigues",
-  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "Personas que siguen la tienda: {n}. Reciben un aviso cuando publicas un torneo nuevo."
+  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "Personas que siguen la tienda: {n}. Reciben un aviso cuando publicas un torneo nuevo.",
+  "Avvisi su Discord": "Avisos en Discord",
+  "Da ricollegare": "Hay que reconectar",
+  "Nel canale del negozio arrivano da soli i turni, appena escono, e i tornei nuovi, circa mezz'ora dopo l'ultimo pubblicato. I nomi di chi gioca non ci vanno.": "Al canal de la tienda llegan solas las rondas, en cuanto salen, y los torneos nuevos, una media hora después del último publicado. Los nombres de quienes juegan no se envían.",
+  "Su Discord il canale collegato non c'è più: incolla un indirizzo nuovo.": "El canal conectado ya no existe en Discord: pega una dirección nueva.",
+  "Indirizzo del webhook": "Dirección del webhook",
+  "In Discord: Modifica canale, Integrazioni, Webhook, Nuovo webhook, Copia URL webhook. Non darlo a nessuno: chi ce l'ha può scrivere nel canale.": "En Discord: Editar canal, Integraciones, Webhooks, Nuevo webhook, Copiar URL de webhook. No se la des a nadie: quien la tiene puede escribir en el canal.",
+  "Collega": "Conectar",
+  "Collegato": "Conectado",
+  "Canale collegato: guarda su Discord, è arrivato un messaggio.": "Canal conectado: mira en Discord, ha llegado un mensaje.",
+  "Scollegare il canale Discord? I tornei nuovi e i turni non ci arrivano più.": "¿Desconectar el canal de Discord? Los torneos nuevos y las rondas dejarán de llegar.",
+  "Canale scollegato.": "Canal desconectado.",
+  "Il canale Discord lo collega il titolare del negozio": "El canal de Discord lo conecta el titular de la tienda",
+  "Non è l'indirizzo di un webhook di Discord: copialo dalle impostazioni del canale": "No es la dirección de un webhook de Discord: cópiala de los ajustes del canal",
+  "Discord non risponde: riprova fra poco": "Discord no responde: inténtalo dentro de poco",
+  "Discord non conosce questo indirizzo: copialo di nuovo dal canale": "Discord no reconoce esta dirección: cópiala de nuevo desde el canal",
+  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord ha rechazado el mensaje: elige un canal de texto, no un foro"
 }

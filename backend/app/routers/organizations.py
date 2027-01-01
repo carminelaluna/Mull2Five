@@ -50,6 +50,7 @@ from backend.app.schemas import (
     SuspensionOut,
 )
 from backend.app.security import get_current_user, require_admin, require_organizer
+from backend.app.services import discord
 from backend.app.services.api_keys import SHOWN_CHARS, hash_key, new_key
 from backend.app.services.payments import stripe_call, takes_cards
 from backend.app.services.slugs import slugify
@@ -117,7 +118,8 @@ def _org_out(org: Organization, db: Session, counts: tuple[int, int] | None = No
 def _my_org_out(org: Organization, role: str, db: Session) -> OrganizationOut:
     """Il negozio per chi ci lavora."""
     return _org_out(org, db).model_copy(update={
-        "my_role": role, "takes_cards": takes_cards(org), "followers_count": followers_count(org.id, db)})
+        "my_role": role, "takes_cards": takes_cards(org), "followers_count": followers_count(org.id, db),
+        "discord": discord.state(org)})
 
 
 @router.get("", response_model=list[OrganizationOut])

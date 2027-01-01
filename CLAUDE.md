@@ -132,7 +132,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   e in `privacy.html`. Liste pubbliche solo a torneo concluso; tag e sospensioni per id solo per
   chi si è iscritto a un torneo del negozio (`known_players`).
 - Un avviso nuovo vuole la sua frase in `phrase()` di `js/inbox.js`, in `notify/Inbox.kt` e in
-  `headline()` sul server. Di chi segue un negozio si dice il numero, mai i nomi. L'interruttore delle email non spegne la campanella.
+  `headline()` sul server. Di chi segue un negozio si dice il numero, mai i nomi.
+  Su Discord (`services/discord.py`) mai i nomi di chi gioca, e l'indirizzo del canale è un segreto. L'interruttore delle email non spegne la campanella.
 - Un'email verificata da Google uguale a quella di un account è lo stesso account
   (`_merge_by_email`). Chi abilita un organizzatore passa da `enable_organizer`; il ruolo sta nel
   token, e dopo un cambio lo rinnova `syncRole`. Il ritorno dal login passa da `safeNext`.

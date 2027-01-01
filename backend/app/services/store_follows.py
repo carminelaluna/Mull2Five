@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, contains_eager
 
 from backend.app.core.clock import local_today
 from backend.app.models import Organization, StoreFollow, Tournament, TournamentStatus, User
+from backend.app.services import discord
 from backend.app.services.inbox import event_url, notify
 from backend.app.services.notifications import when_and_where
 from backend.app.services.stores import suspended_among
@@ -26,7 +27,7 @@ def followers_count(organization_id: int, db: Session) -> int:
 
 
 def tell_followers(db: Session, now: datetime | None = None) -> int:
-    """Dice a chi segue un negozio che ci sono tornei nuovi: un avviso per negozio.
+    """Dice a chi segue un negozio, e al suo canale Discord, che ci sono tornei nuovi: un avviso per negozio.
     Ritorna per quanti tornei. Gira ogni dieci minuti."""
     now = now or datetime.now(UTC)
     new = db.scalars(
@@ -50,6 +51,7 @@ def tell_followers(db: Session, now: datetime | None = None) -> int:
     db.commit()
     for store, tournaments in ready:
         _ring(store, tournaments, db)
+        discord.announce_tournaments(store, tournaments, db)
     return sum(len(tournaments) for _, tournaments in ready)
 
 

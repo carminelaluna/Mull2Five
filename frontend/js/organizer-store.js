@@ -9,6 +9,7 @@
 import { toast } from './catalog.js';
 import { cityInput } from './city-input.js';
 import { esc } from './escape.js';
+import { busy } from './form-state.js';
 import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
 import { adminPanels, bindAdminPanels } from './organizer-admin.js';
@@ -107,6 +108,7 @@ export async function renderNegozio() {
   </div>
   ${locationsPanel(locations)}
   ${sharePanel(org)}
+  ${discordPanel(org)}
   ${paymentsPanel(org, payments)}
   ${staffPanel(org, members)}
   ${apiPanel(org, apiKeys)}
@@ -116,6 +118,7 @@ export async function renderNegozio() {
   bindAdminPanels();
   bindLocationsPanel(org, locations);
   bindSharePanel();
+  bindDiscordPanel(org);
   bindStaffPanel(org, members);
   bindApiPanel(org);
   bindPaymentsPanel(org);
@@ -368,6 +371,52 @@ function bindSharePanel() {
       await navigator.clipboard.writeText(text);
       toast(tr('Copiato.'));
     } catch { toast(tr('Copia non riuscita: seleziona il testo e copialo a mano.')); }
+  });
+}
+
+/* ── Discord ─────────────────────────────────────────────
+   Il canale dove arrivano i tornei nuovi e i turni (services/discord.py). Lo collega il
+   titolare; l'indirizzo è un segreto e dal server non torna più indietro. */
+export function discordPanel(org) {
+  if (org.my_role !== 'owner') return '';
+  const [label, look] = {
+    on: [tr('Collegato'), 'ok'], gone: [tr('Da ricollegare'), 'warn'],
+  }[org.discord] || [tr('Non collegato'), ''];
+  return `<div class="panel" id="discordPanel" style="margin-top:16px">
+    <h3>${esc(tr('Avvisi su Discord'))} <span class="pill ${look}">${esc(label)}</span></h3>
+    <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Nel canale del negozio arrivano da soli i turni, appena escono, e i tornei nuovi, circa mezz\'ora dopo l\'ultimo pubblicato. I nomi di chi gioca non ci vanno.'))}</p>
+    ${org.discord === 'gone' ? `<p role="alert">${esc(tr('Su Discord il canale collegato non c\'è più: incolla un indirizzo nuovo.'))}</p>` : ''}
+    ${org.discord === 'on' ? `<button class="secondary danger-outline" id="discordDisconnect" type="button">${esc(tr('Scollega'))}</button>`
+      : `<form id="discordForm">
+      <label>${esc(tr('Indirizzo del webhook'))}<input id="discordUrl" type="url" required maxlength="300" autocomplete="off" placeholder="https://discord.com/api/webhooks/…" /></label>
+      <p class="muted" style="font-size:.85rem">${esc(tr('In Discord: Modifica canale, Integrazioni, Webhook, Nuovo webhook, Copia URL webhook. Non darlo a nessuno: chi ce l\'ha può scrivere nel canale.'))}</p>
+      <button class="primary" type="submit">${esc(tr('Collega'))}</button>
+    </form>`}
+  </div>`;
+}
+
+function bindDiscordPanel(org) {
+  const change = async (button, options, done) => {
+    busy(button, true);
+    try {
+      await apiFetch(`/organizations/${encodeURIComponent(org.slug)}/discord`, options);
+      toast(done);
+      _myStore = null;
+      renderNegozio();
+    } catch (err) {
+      busy(button, false);
+      toast('Errore: ' + err.message);
+    }
+  };
+  $('#discordForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    change(e.target.querySelector('button'), { method: 'PUT', body: JSON.stringify({ webhook_url: $('#discordUrl').value.trim() }) },
+      tr('Canale collegato: guarda su Discord, è arrivato un messaggio.'));
+  });
+  $('#discordDisconnect')?.addEventListener('click', (e) => {
+    if (confirm(tr('Scollegare il canale Discord? I tornei nuovi e i turni non ci arrivano più.'))) {
+      change(e.currentTarget, { method: 'DELETE' }, tr('Canale scollegato.'));
+    }
   });
 }
 

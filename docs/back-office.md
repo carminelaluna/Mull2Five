@@ -383,6 +383,12 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
   Test in `tests/test_store_staff.py`.
 - **Quanti seguono il negozio** — il numero, sotto «Profilo pubblico». Chi sono non si vede: vedi
   `docs/pubblico.md`, «Seguire un negozio».
+- **Avvisi su Discord** (dal 01/01/2027, solo il titolare) — si incolla l'indirizzo webhook del canale e arriva
+  subito un messaggio di prova: se Discord non lo prende, il canale non si salva. Da lì ci arrivano i **turni**,
+  appena escono o cambiano, e i **tornei nuovi**, insieme all'avviso a chi segue il negozio (venti minuti di
+  quiete, un messaggio solo). Mai i nomi di chi gioca. L'indirizzo non si rivede più: per cambiarlo si scollega.
+  «Da ricollegare» vuol dire che su Discord il canale o il webhook è stato tolto, e non lo chiamiamo più. Se
+  Discord è spento il turno esce lo stesso, e quel messaggio va perso. I messaggi sono nella lingua del titolare.
 - **I tornei sul tuo sito e nel calendario** — due cose da copiare, per tutto lo staff. Il
   **calendario** è un indirizzo `.ics` coi soli tornei pubblici di quel negozio (più quelli degli
   ultimi 90 giorni): chi lo collega vede i nuovi da soli, coi tempi di Google o del telefono. Il

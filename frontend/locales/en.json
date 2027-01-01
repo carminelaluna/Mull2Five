@@ -2273,5 +2273,21 @@
   "Negozi seguiti": "Followed stores",
   "{n} tornei nuovi in un negozio che segui": "{n} new tournaments at a store you follow",
   "Torneo nuovo in un negozio che segui": "New tournament at a store you follow",
-  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "People following the store: {n}. They get a notification when you publish a new tournament."
+  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "People following the store: {n}. They get a notification when you publish a new tournament.",
+  "Avvisi su Discord": "Discord notices",
+  "Da ricollegare": "Reconnect needed",
+  "Nel canale del negozio arrivano da soli i turni, appena escono, e i tornei nuovi, circa mezz'ora dopo l'ultimo pubblicato. I nomi di chi gioca non ci vanno.": "Rounds reach the store's channel as soon as they are out, and new tournaments about half an hour after the last one you publish. Players' names are not sent.",
+  "Su Discord il canale collegato non c'è più: incolla un indirizzo nuovo.": "The connected channel no longer exists on Discord: paste a new address.",
+  "Indirizzo del webhook": "Webhook address",
+  "In Discord: Modifica canale, Integrazioni, Webhook, Nuovo webhook, Copia URL webhook. Non darlo a nessuno: chi ce l'ha può scrivere nel canale.": "In Discord: Edit Channel, Integrations, Webhooks, New Webhook, Copy Webhook URL. Don't share it: whoever has it can write in the channel.",
+  "Collega": "Connect",
+  "Collegato": "Connected",
+  "Canale collegato: guarda su Discord, è arrivato un messaggio.": "Channel connected: check Discord, a message has arrived.",
+  "Scollegare il canale Discord? I tornei nuovi e i turni non ci arrivano più.": "Disconnect the Discord channel? New tournaments and rounds will no longer be sent there.",
+  "Canale scollegato.": "Channel disconnected.",
+  "Il canale Discord lo collega il titolare del negozio": "Only the store owner can connect the Discord channel",
+  "Non è l'indirizzo di un webhook di Discord: copialo dalle impostazioni del canale": "This is not a Discord webhook address: copy it from the channel settings",
+  "Discord non risponde: riprova fra poco": "Discord is not responding: try again shortly",
+  "Discord non conosce questo indirizzo: copialo di nuovo dal canale": "Discord does not recognise this address: copy it again from the channel",
+  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord rejected the message: choose a text channel, not a forum"
 }

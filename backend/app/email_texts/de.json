@@ -109,5 +109,10 @@
   "gio": "Do",
   "ven": "Fr",
   "sab": "Sa",
-  "dom": "So"
+  "dom": "So",
+  "Canale collegato a {negozio}: qui arrivano i tornei nuovi e i turni.": "Kanal mit {negozio} verbunden: Hier erscheinen neue Turniere und Runden.",
+  "**Torneo nuovo: {torneo}**": "**Neues Turnier: {torneo}**",
+  "**{n} tornei nuovi da {negozio}**": "**{n} neue Turniere von {negozio}**",
+  "Tutti i tornei: {link}": "Alle Turniere: {link}",
+  "**{torneo}**, turno {n}: gli abbinamenti sono pronti. Il tuo tavolo: {link}": "**{torneo}**, Runde {n}: Die Paarungen stehen fest. Dein Tisch: {link}"
 }

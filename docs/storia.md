@@ -866,3 +866,16 @@ e aspetta il legale.
   avvisi, e uno sbagliato e annullato subito ne mandava uno per niente.
 - `followers_told_at` sta sul torneo: l'avviso parte una volta sola anche dopo un riavvio. La migrazione 0029 la
   riempie per i tornei già pubblicati, che non sono una novità.
+
+## Il canale Discord del negozio (01/01/2027)
+
+Dal confronto con TopDeck. Il webhook del canale e non un bot: il bot va tenuto acceso e chiede permessi sul server.
+
+- **Si accetta solo `discord.com`**, e si salva "id/token", non l'indirizzo: così il server non può essere mandato a
+  chiamare un altro sito.
+- **Chi ha l'indirizzo scrive nel canale**: non torna al browser, e nei log va il tipo dell'errore, mai il testo, che
+  in httpx può contenere l'indirizzo.
+- **Dopo un 404 non si richiama** (`GONE`): la documentazione di Discord dice che insistere porta a un blocco, che
+  sarebbe del nostro server, quindi di tutti i negozi.
+- **`allowed_mentions` vuoto**: un torneo chiamato "@everyone" avrebbe avvisato tutto il server del negozio.
+- **Niente nomi di giocatori**: un canale lo legge chiunque, e a Discord non servono.

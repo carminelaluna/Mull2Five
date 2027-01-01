@@ -2279,5 +2279,21 @@
   "Negozi seguiti": "Boutiques suivies",
   "{n} tornei nuovi in un negozio che segui": "{n} nouveaux tournois dans une boutique que tu suis",
   "Torneo nuovo in un negozio che segui": "Nouveau tournoi dans une boutique que tu suis",
-  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "Personnes qui suivent la boutique : {n}. Elles reçoivent une notification quand tu publies un nouveau tournoi."
+  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "Personnes qui suivent la boutique : {n}. Elles reçoivent une notification quand tu publies un nouveau tournoi.",
+  "Avvisi su Discord": "Annonces sur Discord",
+  "Da ricollegare": "À relier de nouveau",
+  "Nel canale del negozio arrivano da soli i turni, appena escono, e i tornei nuovi, circa mezz'ora dopo l'ultimo pubblicato. I nomi di chi gioca non ci vanno.": "Les rondes arrivent dans le salon de la boutique dès leur sortie, et les nouveaux tournois environ une demi-heure après le dernier publié. Les noms des joueurs n’y sont pas envoyés.",
+  "Su Discord il canale collegato non c'è più: incolla un indirizzo nuovo.": "Le salon relié n’existe plus sur Discord : colle une nouvelle adresse.",
+  "Indirizzo del webhook": "Adresse du webhook",
+  "In Discord: Modifica canale, Integrazioni, Webhook, Nuovo webhook, Copia URL webhook. Non darlo a nessuno: chi ce l'ha può scrivere nel canale.": "Dans Discord : Modifier le salon, Intégrations, Webhooks, Nouveau webhook, Copier l’URL du webhook. Ne la donne à personne : qui l’a peut écrire dans le salon.",
+  "Collega": "Relier",
+  "Collegato": "Relié",
+  "Canale collegato: guarda su Discord, è arrivato un messaggio.": "Salon relié : regarde sur Discord, un message est arrivé.",
+  "Scollegare il canale Discord? I tornei nuovi e i turni non ci arrivano più.": "Dissocier le salon Discord ? Les nouveaux tournois et les rondes n’y arriveront plus.",
+  "Canale scollegato.": "Salon dissocié.",
+  "Il canale Discord lo collega il titolare del negozio": "C’est le propriétaire de la boutique qui relie le salon Discord",
+  "Non è l'indirizzo di un webhook di Discord: copialo dalle impostazioni del canale": "Ce n’est pas l’adresse d’un webhook Discord : copie-la depuis les paramètres du salon",
+  "Discord non risponde: riprova fra poco": "Discord ne répond pas : réessaie dans un instant",
+  "Discord non conosce questo indirizzo: copialo di nuovo dal canale": "Discord ne reconnaît pas cette adresse : copie-la de nouveau depuis le salon",
+  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord a refusé le message : choisis un salon textuel, pas un forum"
 }
