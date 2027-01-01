@@ -7,6 +7,7 @@ import { bigName } from './escape.js';
 import { mountFollow } from './follow.js';
 import { t as tr } from './i18n.js';
 import { showMissing, showPageFailure } from './load-failed.js';
+import { arrivedFrom, withChannel } from './store-channels.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -88,6 +89,8 @@ async function load() {
     ${locationsSection(data.locations || [])}
     ${section('Prossimi eventi', data.upcoming, 'Nessun evento in calendario.')}
     ${section('Eventi conclusi', data.past, 'Nessun evento concluso.')}`;
+  // Chi arriva da un link del negozio porta il canale nel torneo che apre: l'iscrizione si conta lì.
+  host.querySelectorAll('.tile-title a').forEach((a) => { a.href = withChannel(a.href, arrivedFrom()); });
   if (!o.is_default) mountFollow($('#follow'), o.slug);
   // Un logo che non si carica lascia l'iniziale, come chi non ce l'ha.
   const logo = host.querySelector('img.profile-logo');

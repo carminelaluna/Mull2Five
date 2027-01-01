@@ -10,12 +10,14 @@ import io
 
 import segno
 
+from backend.app.services.store_channels import CHANNELS
+
 KINDS = {"svg": "image/svg+xml", "png": "image/png"}
 
 
-def registration_url(base_url: str, ref: str) -> str:
-    """`ref` è il torneo nei link: `Tournament.ref`."""
-    return f"{base_url.rstrip('/')}/event.html?id={ref}&iscriviti=1"
+def registration_url(base_url: str, ref: str, channel: str = "") -> str:
+    """`ref` è il torneo nei link: `Tournament.ref`. Il canale è quello di store_channels.py."""
+    return f"{base_url.rstrip('/')}/event.html?id={ref}&iscriviti=1" + (f"&da={channel}" if channel in CHANNELS else "")
 
 
 def qr_image(url: str, kind: str) -> bytes:

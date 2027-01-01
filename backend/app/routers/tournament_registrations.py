@@ -11,7 +11,7 @@ da solo e al banco stanno in services/signup_checks.py.
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -60,6 +60,7 @@ from backend.app.security import (
     get_optional_user,
     require_organizer,
 )
+from backend.app.services import store_channels
 from backend.app.services.audit import write_audit
 from backend.app.services.notifications import notify_registration_confirmed, notify_removed
 from backend.app.services.pairings import seats_out, with_players
@@ -267,6 +268,7 @@ def delete_discount_code(
 
 @router.post("/{tournament_id}/registrations", response_model=RegistrationOut, status_code=201)
 def register_for_tournament(
+    request: Request,
     tournament_id: int,
     payload: RegistrationCreate,
     user: User = Depends(get_current_user),
@@ -353,6 +355,10 @@ def register_for_tournament(
                 delete_unpaid(held, db)
             raise
     db.commit()
+    if payload.channel and not store_channels.not_counted(request):
+        # scorciatoia: chi paga online conta quando prende il posto, anche se poi non paga. Contarlo al
+        # pagamento vorrebbe il canale scritto sull'iscrizione, cioè accanto a una persona.
+        store_channels.count(tournament.organization_id, payload.channel, db, signups=1)
     db.refresh(registration)
     cache_invalidate("tournaments:")               # il count cambia
     cache_invalidate(f"registrations:{tournament_id}")  # lista iscritti cambia

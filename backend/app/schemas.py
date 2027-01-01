@@ -522,6 +522,8 @@ class RegistrationCreate(BaseModel):
     # Come paga: al banco è iscritto subito, online solo quando ha pagato.
     # Vuoto vale "al banco" dove il torneo lo accetta; altrimenti va scelto.
     payment_method: Literal["at_event", "stripe", "paypal"] | None = None
+    # Il canale del link da cui è arrivato (services/store_channels.py). Uno inventato si ignora.
+    channel: str = Field(default="", max_length=300)
 
 
 class TeamIn(BaseModel):
@@ -1630,6 +1632,12 @@ class StoreDiscordIn(BaseModel):
     webhook_url: str = Field(max_length=300)
 
 
+class StoreChannelOut(BaseModel):
+    channel: str
+    visits: int
+    signups: int
+
+
 class StorePaypalIn(BaseModel):
     paypal_email: str = Field(default="", max_length=254, pattern=r"^([^@\s]+@[^@\s]+\.[^@\s]+)?$")
 
@@ -2043,6 +2051,9 @@ class PageHitIn(BaseModel):
     path: str = Field(max_length=300)
     referrer: str = Field(default="", max_length=1000)
     width: int = Field(default=0, ge=0, le=20000)
+    # Da un link del negozio (`&da=instagram`): il canale, e il torneo o il negozio della pagina.
+    channel: str = Field(default="", max_length=300)
+    ref: str = Field(default="", max_length=300)
 
 
 class AnalyticsDayOut(BaseModel):

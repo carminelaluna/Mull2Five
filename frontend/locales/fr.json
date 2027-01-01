@@ -2295,5 +2295,18 @@
   "Non è l'indirizzo di un webhook di Discord: copialo dalle impostazioni del canale": "Ce n’est pas l’adresse d’un webhook Discord : copie-la depuis les paramètres du salon",
   "Discord non risponde: riprova fra poco": "Discord ne répond pas : réessaie dans un instant",
   "Discord non conosce questo indirizzo: copialo di nuovo dal canale": "Discord ne reconnaît pas cette adresse : copie-la de nouveau depuis le salon",
-  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord a refusé le message : choisis un salon textuel, pas un forum"
+  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord a refusé le message : choisis un salon textuel, pas un forum",
+  "Da dove arrivano i giocatori": "D'où viennent les joueurs",
+  "Metti un link diverso su ogni canale: qui vedi quante visite e quante iscrizioni porta ognuno. Sono solo numeri, non si vede chi.": "Mets un lien différent sur chaque canal : tu vois ici combien de visites et d'inscriptions chacun apporte. Ce ne sont que des chiffres, on ne voit pas qui.",
+  "Il link porta a": "Le lien mène à",
+  "La pagina del negozio": "La page de la boutique",
+  "Dove lo metti": "Où tu le mets",
+  "Il tuo sito": "Ton site",
+  "Volantino o locandina": "Flyer ou affiche",
+  "QR da stampare": "QR à imprimer",
+  "Negli ultimi 30 giorni": "Ces 30 derniers jours",
+  "Canale": "Canal",
+  "Visite": "Visites",
+  "Ancora nessuna visita da questi link.": "Pas encore de visite depuis ces liens.",
+  "Puoi vedere solo il tuo negozio": "Tu ne peux voir que ta boutique"
 }

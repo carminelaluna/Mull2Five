@@ -153,7 +153,7 @@ def tournament_ical(tournament_id: int, db: Session = Depends(get_db)) -> Respon
 
 @router.get("/{tournament_id}/registration-qr.{kind}")
 def registration_qr(
-    tournament_id: int, kind: str, request: Request, download: bool = False,
+    tournament_id: int, kind: str, request: Request, download: bool = False, da: str = "",
     db: Session = Depends(get_db),
 ) -> Response:
     """Il QR che apre l'iscrizione al torneo, da stampare o condividere — pubblico.
@@ -171,7 +171,7 @@ def registration_qr(
     if download:
         headers["Content-Disposition"] = f'attachment; filename="iscrizione-torneo-{tournament_id}.{kind}"'
     return Response(
-        content=qr_image(registration_url(site_url(request), tournament.ref), kind),
+        content=qr_image(registration_url(site_url(request), tournament.ref, da), kind),
         media_type=KINDS[kind], headers=headers,
     )
 

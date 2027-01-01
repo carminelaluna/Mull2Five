@@ -1301,6 +1301,20 @@ class PageView(Base):
     entries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
+class StoreChannelDay(Base):
+    """Le visite e le iscrizioni arrivate a un negozio da un canale (Instagram, il volantino…),
+    contate per giorno. Mai chi: services/store_channels.py."""
+    __tablename__ = "store_channel_days"
+    __table_args__ = (UniqueConstraint("organization_id", "day", "channel", name="uq_store_channel_days"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"))
+    day: Mapped[date] = mapped_column(Date)
+    channel: Mapped[str] = mapped_column(String(20))
+    visits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    signups: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
 class AnalyticsDay(Base):
     """Il giorno delle statistiche: il segreto con cui si calcolano i codici dei
     visitatori e quanti ne sono arrivati. Il segreto si cancella il giorno dopo,

@@ -21,6 +21,7 @@ import { t as tr } from './i18n.js';
 import { bottomBar, fitHeader, hideOrganizerLinks, testingBanner } from './page-frame.js';
 import { mountInbox } from './inbox.js';
 import { syncPush } from './push.js';
+import { arrivedFrom } from './store-channels.js';
 import { SIGNED_UP_KEY, getSession, refreshSession, tellLanguage, watchAccount } from './session.js';
 
 watchAccount();   // subito: se l'account cambia, la pagina si ricarica
@@ -76,7 +77,10 @@ if (document.prerendering) whenOpened(() => { if (performance.now() > STALE_MS) 
 
 function countVisit() {
   if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
-  const body = JSON.stringify({ path: location.pathname, referrer: document.referrer, width: window.innerWidth });
+  const channel = arrivedFrom();   // da un link del negozio: si conta anche per lui
+  const params = new URLSearchParams(location.search);
+  const body = JSON.stringify({ path: location.pathname, referrer: document.referrer, width: window.innerWidth,
+    ...(channel && { channel, ref: params.get('id') || params.get('s') || '' }) });
   try {
     if (navigator.sendBeacon?.('/api/analytics/hit', new Blob([body], { type: 'application/json' }))) return;
   } catch { /* si riprova con fetch */ }

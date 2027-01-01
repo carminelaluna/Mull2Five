@@ -2298,5 +2298,18 @@
   "Non è l'indirizzo di un webhook di Discord: copialo dalle impostazioni del canale": "Das ist keine Discord-Webhook-Adresse: Kopiere sie aus den Kanaleinstellungen",
   "Discord non risponde: riprova fra poco": "Discord antwortet nicht: Versuche es gleich noch einmal",
   "Discord non conosce questo indirizzo: copialo di nuovo dal canale": "Discord kennt diese Adresse nicht: Kopiere sie noch einmal aus dem Kanal",
-  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord hat die Nachricht abgelehnt: Wähle einen Textkanal, kein Forum"
+  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord hat die Nachricht abgelehnt: Wähle einen Textkanal, kein Forum",
+  "Da dove arrivano i giocatori": "Woher die Spieler kommen",
+  "Metti un link diverso su ogni canale: qui vedi quante visite e quante iscrizioni porta ognuno. Sono solo numeri, non si vede chi.": "Verwende für jeden Kanal einen eigenen Link: Hier siehst du, wie viele Besuche und Anmeldungen jeder bringt. Nur Zahlen, nicht wer.",
+  "Il link porta a": "Der Link führt zu",
+  "La pagina del negozio": "Seite des Ladens",
+  "Dove lo metti": "Wo du ihn einsetzt",
+  "Il tuo sito": "Deine Website",
+  "Volantino o locandina": "Flyer oder Plakat",
+  "QR da stampare": "QR-Code zum Drucken",
+  "Negli ultimi 30 giorni": "In den letzten 30 Tagen",
+  "Canale": "Kanal",
+  "Visite": "Besuche",
+  "Ancora nessuna visita da questi link.": "Noch keine Besuche über diese Links.",
+  "Puoi vedere solo il tuo negozio": "Du kannst nur deinen eigenen Laden sehen"
 }

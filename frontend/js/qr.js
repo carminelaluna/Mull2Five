@@ -10,13 +10,14 @@ import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.j
 import { apiGet, esc, fmtDate, placeLabel, toast, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
 import { showPageFailure } from './load-failed.js';
+import { arrivedFrom, withChannel } from './store-channels.js';
 import { tournamentFromUrl, tournamentRef } from './tournament-link.js';
 
 const $ = (s) => document.querySelector(s);
 
 /** L'indirizzo che il QR contiene: la pagina del torneo con l'iscrizione aperta. */
 function registrationLink(origin, t) {
-  return `${origin.replace(/\/$/, '')}/event.html?id=${tournamentRef(t)}&iscriviti=1`;
+  return withChannel(`${origin.replace(/\/$/, '')}/event.html?id=${tournamentRef(t)}&iscriviti=1`, arrivedFrom());
 }
 
 async function copyLink(link) {
@@ -46,10 +47,11 @@ async function load() {
   $('#qrWhen').textContent = [t.format, fmtDate(t.starts_on), t.start_time].filter(Boolean).join(' · ');
   $('#qrWhere').textContent = [t.organization_name, t.is_online ? tr('Online') : placeLabel(t)]
     .filter(Boolean).join(' — ');
-  $('#qrImage').src = `${qr}.svg`;
+  const channel = arrivedFrom();
+  $('#qrImage').src = `${qr}.svg${channel && `?da=${channel}`}`;
   $('#qrUrl').textContent = link.replace(/^https?:\/\//, '');
-  $('#qrPng').href = `${qr}.png?download=1`;
-  $('#qrSvg').href = `${qr}.svg?download=1`;
+  $('#qrPng').href = withChannel(`${qr}.png?download=1`, channel);
+  $('#qrSvg').href = withChannel(`${qr}.svg?download=1`, channel);
   $('#qrPrint').addEventListener('click', () => print());
   $('#qrCopy').addEventListener('click', () => copyLink(link));
   $('#qrTools').hidden = false;

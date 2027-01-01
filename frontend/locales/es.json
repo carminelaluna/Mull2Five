@@ -2292,5 +2292,18 @@
   "Non è l'indirizzo di un webhook di Discord: copialo dalle impostazioni del canale": "No es la dirección de un webhook de Discord: cópiala de los ajustes del canal",
   "Discord non risponde: riprova fra poco": "Discord no responde: inténtalo dentro de poco",
   "Discord non conosce questo indirizzo: copialo di nuovo dal canale": "Discord no reconoce esta dirección: cópiala de nuevo desde el canal",
-  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord ha rechazado el mensaje: elige un canal de texto, no un foro"
+  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord ha rechazado el mensaje: elige un canal de texto, no un foro",
+  "Da dove arrivano i giocatori": "De dónde llegan los jugadores",
+  "Metti un link diverso su ogni canale: qui vedi quante visite e quante iscrizioni porta ognuno. Sono solo numeri, non si vede chi.": "Pon un enlace distinto en cada canal: aquí ves cuántas visitas e inscripciones trae cada uno. Son solo números, no se ve quién.",
+  "Il link porta a": "El enlace lleva a",
+  "La pagina del negozio": "La página de la tienda",
+  "Dove lo metti": "Dónde lo pones",
+  "Il tuo sito": "Tu sitio web",
+  "Volantino o locandina": "Folleto o cartel",
+  "QR da stampare": "QR para imprimir",
+  "Negli ultimi 30 giorni": "En los últimos 30 días",
+  "Canale": "Canal",
+  "Visite": "Visitas",
+  "Ancora nessuna visita da questi link.": "Aún no hay visitas desde estos enlaces.",
+  "Puoi vedere solo il tuo negozio": "Solo puedes ver tu tienda"
 }

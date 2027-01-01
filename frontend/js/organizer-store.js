@@ -14,6 +14,9 @@ import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
 import { adminPanels, bindAdminPanels } from './organizer-admin.js';
 import { $, apiFetch, session, panelWaits, startDraw } from './organizer-common.js';
+import { CHANNELS, channelLabel, withChannel } from './store-channels.js';
+import { tournamentRef } from './tournament-link.js';
+import { dayText } from './when.js';
 
 /* Dopo aver cambiato o modificato il negozio i tornei in lista cambiano: chi
    ci porta qui dice come ricaricarli. */
@@ -74,12 +77,14 @@ export async function renderNegozio() {
       owner ? apiFetch(`/organizations/${slug}/api-keys`) : [],
       // Gli incassi chiedono a Stripe: se non risponde, il resto del negozio si vede.
       owner ? apiFetch(`/organizations/${slug}/payments`).catch((err) => ({ failed: err })) : null,
+      org.is_default ? null : apiFetch(`/organizations/${slug}/channels`),
+      org.is_default ? null : apiFetch(`/organizations/${slug}/profile`),
     ]);
   } catch (err) {
     if (onScreen()) showFailure($('#panel'), err, renderNegozio);
     return;
   }
-  const [locations, members, stores, apiKeys, payments] = loaded;
+  const [locations, members, stores, apiKeys, payments, channels, profile] = loaded;
   if (!onScreen()) return;
 
   $('#panel').innerHTML = `${storeSwitcher(stores)}
@@ -108,6 +113,7 @@ export async function renderNegozio() {
   </div>
   ${locationsPanel(locations)}
   ${sharePanel(org)}
+  ${channels ? channelsPanel(org, channels, profile.upcoming) : ''}
   ${discordPanel(org)}
   ${paymentsPanel(org, payments)}
   ${staffPanel(org, members)}
@@ -117,7 +123,8 @@ export async function renderNegozio() {
   bindStoreSwitcher();
   bindAdminPanels();
   bindLocationsPanel(org, locations);
-  bindSharePanel();
+  copyButtons($('#sharePanel'));
+  bindChannelsPanel();
   bindDiscordPanel(org);
   bindStaffPanel(org, members);
   bindApiPanel(org);
@@ -363,8 +370,8 @@ export function sharePanel(org) {
   </div>`;
 }
 
-function bindSharePanel() {
-  $('#sharePanel').addEventListener('click', async (e) => {
+function copyButtons(panel) {
+  panel.addEventListener('click', async (e) => {
     const text = e.target.closest('[data-copy]')?.dataset.copy;
     if (!text) return;
     try {
@@ -372,6 +379,46 @@ function bindSharePanel() {
       toast(tr('Copiato.'));
     } catch { toast(tr('Copia non riuscita: seleziona il testo e copialo a mano.')); }
   });
+}
+
+/* ── Da dove arrivano ────────────────────────────────────
+   Un link diverso per ogni canale, e quante visite e iscrizioni porta (services/store_channels.py). */
+export function channelsPanel(org, rows, tournaments) {
+  const pages = [[`${location.origin}/store.html?s=${encodeURIComponent(org.slug)}`, tr('La pagina del negozio')],
+    ...tournaments.map((t) => [`${location.origin}/event.html?id=${encodeURIComponent(tournamentRef(t))}`, `${t.name} · ${dayText(t.starts_on)}`, tournamentRef(t)])];
+  return `<div class="panel" id="channelsPanel" style="margin-top:16px">
+    <h3>${esc(tr('Da dove arrivano i giocatori'))}</h3>
+    <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Metti un link diverso su ogni canale: qui vedi quante visite e quante iscrizioni porta ognuno. Sono solo numeri, non si vede chi.'))}</p>
+    <div class="bo-grid">
+      <label>${esc(tr('Il link porta a'))}<select id="chPage">${pages.map(([link, label, ref = '']) => `<option value="${esc(link)}" data-ref="${esc(ref)}">${esc(label)}</option>`).join('')}</select></label>
+      <label>${esc(tr('Dove lo metti'))}<select id="chChannel">${CHANNELS.map((c) => `<option value="${c}">${esc(channelLabel(c))}</option>`).join('')}</select></label>
+    </div>
+    <pre class="code-block" id="chLink" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+    <div class="row-actions" style="justify-content:flex-start;margin-top:8px">
+      <button class="secondary" id="chCopy" type="button">${esc(tr('Copia'))}</button>
+      <a class="secondary-link" id="chQr" target="_blank" rel="noopener">${esc(tr('QR da stampare'))}</a></div>
+    <h4>${esc(tr('Negli ultimi 30 giorni'))}</h4>
+    ${rows.length ? `<table class="bo slim"><thead><tr><th>${esc(tr('Canale'))}</th><th>${esc(tr('Visite'))}</th><th>${esc(tr('Iscrizioni'))}</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><td class="full">${esc(channelLabel(r.channel))}</td><td data-label="${esc(tr('Visite'))}">${r.visits}</td><td data-label="${esc(tr('Iscrizioni'))}">${r.signups}</td></tr>`).join('')}</tbody></table>`
+      : `<p class="muted">${esc(tr('Ancora nessuna visita da questi link.'))}</p>`}
+  </div>`;
+}
+
+export function bindChannelsPanel() {
+  const panel = $('#channelsPanel');
+  if (!panel) return;
+  const draw = () => {
+    const channel = $('#chChannel').value;
+    const ref = $('#chPage').selectedOptions[0].dataset.ref;
+    const link = withChannel($('#chPage').value, channel);
+    $('#chLink').textContent = link;
+    $('#chCopy').dataset.copy = link;
+    $('#chQr').hidden = !ref;   // il foglio QR è dell'iscrizione a un torneo
+    $('#chQr').href = withChannel(`qr.html?t=${encodeURIComponent(ref)}`, channel);
+  };
+  panel.addEventListener('change', draw);
+  copyButtons(panel);
+  draw();
 }
 
 /* ── Discord ─────────────────────────────────────────────

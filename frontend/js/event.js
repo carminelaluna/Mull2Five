@@ -11,6 +11,7 @@ import { decksFor, deckOptions, deckSegments, withRenamed } from './saved-decks.
 import { showResults } from './results.js';
 import { apiRequest, getSession } from './session.js';
 import { stickyCta } from './site.js';
+import { arrivedFrom, withChannel } from './store-channels.js';
 import { tournamentFromUrl, tournamentOfPage, tournamentRef } from './tournament-link.js';
 
 const params = new URLSearchParams(location.search);
@@ -19,9 +20,9 @@ const PAYMENT_CANCELLED = params.get('pagamento') === 'annullato';
 /* Dal QR dell'organizzatore (qr.html): si arriva con la finestra d'iscrizione aperta. */
 const OPEN_REGISTRATION = params.get('iscriviti') === '1';
 
-/* Via dall'indirizzo quello che è già servito: resta il solo torneo. */
+/* Via dall'indirizzo quello che è già servito: restano il torneo e il canale da cui si arriva. */
 const cleanAddress = () => history.replaceState(null, '',
-  `event.html?id=${encodeURIComponent(new URLSearchParams(location.search).get('id'))}`);
+  withChannel(`event.html?id=${encodeURIComponent(new URLSearchParams(location.search).get('id'))}`, arrivedFrom()));
 
 /* Chi gestisce il profilo di un figlio lo iscrive per lui (X-Act-As). */
 const apiFetch = (path, opts = {}) => apiRequest(path, { acting: true, ...opts });
@@ -313,6 +314,7 @@ async function doRegister(t) {
         discount_code:       document.querySelector('#regDiscount').value.trim(),
         payment_method:      chosenMethod() || null,
         answers:             collectAnswers(),
+        channel:             arrivedFrom(),
       }),
     });
     // La lista scelta nel modulo parte subito, prima di andare a pagare. Se non

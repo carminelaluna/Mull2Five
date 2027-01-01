@@ -2289,5 +2289,18 @@
   "Non è l'indirizzo di un webhook di Discord: copialo dalle impostazioni del canale": "This is not a Discord webhook address: copy it from the channel settings",
   "Discord non risponde: riprova fra poco": "Discord is not responding: try again shortly",
   "Discord non conosce questo indirizzo: copialo di nuovo dal canale": "Discord does not recognise this address: copy it again from the channel",
-  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord rejected the message: choose a text channel, not a forum"
+  "Discord ha rifiutato il messaggio: scegli un canale di testo, non un forum": "Discord rejected the message: choose a text channel, not a forum",
+  "Da dove arrivano i giocatori": "Where players come from",
+  "Metti un link diverso su ogni canale: qui vedi quante visite e quante iscrizioni porta ognuno. Sono solo numeri, non si vede chi.": "Use a different link on each channel: here you see how many visits and registrations each one brings. Only numbers, never who.",
+  "Il link porta a": "The link opens",
+  "La pagina del negozio": "The store page",
+  "Dove lo metti": "Where you post it",
+  "Il tuo sito": "Your website",
+  "Volantino o locandina": "Flyer or poster",
+  "QR da stampare": "QR code to print",
+  "Negli ultimi 30 giorni": "In the last 30 days",
+  "Canale": "Channel",
+  "Visite": "Visits",
+  "Ancora nessuna visita da questi link.": "No visits from these links yet.",
+  "Puoi vedere solo il tuo negozio": "You can only see your own store"
 }

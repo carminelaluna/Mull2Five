@@ -383,6 +383,10 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
   Test in `tests/test_store_staff.py`.
 - **Quanti seguono il negozio** — il numero, sotto «Profilo pubblico». Chi sono non si vede: vedi
   `docs/pubblico.md`, «Seguire un negozio».
+- **Da dove arrivano i giocatori** — un link diverso per ogni canale (`&da=instagram`), della pagina del negozio o di
+  un torneo, e quante visite e iscrizioni ha portato negli ultimi trenta giorni. Per il volantino c'è il foglio QR
+  col canale già dentro. I canali sono un elenco fisso. Non conta chi ha «Do Not Track», chi apre il link
+  nell'app Android e chi passa da una pagina all'altra del sito; chi paga online conta quando prende il posto.
 - **Avvisi su Discord** (dal 01/01/2027, solo il titolare) — si incolla l'indirizzo webhook del canale e arriva
   subito un messaggio di prova: se Discord non lo prende, il canale non si salva. Da lì ci arrivano i **turni**,
   appena escono o cambiano, e i **tornei nuovi**, insieme all'avviso a chi segue il negozio (venti minuti di

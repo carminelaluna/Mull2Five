@@ -51,6 +51,7 @@ from backend.app.schemas import (
     PageHitIn,
 )
 from backend.app.security import require_admin
+from backend.app.services import store_channels
 from backend.app.services.page_head import (
     SHOWN,
     Head,
@@ -80,7 +81,6 @@ PUBLIC_PAGES = (
 SITEMAP_TTL = 3600
 # Solo pagine del sito, senza query: player.html?email=… non deve finire nei numeri.
 PAGE = re.compile(r"^/[a-z0-9-]{1,40}\.html$")
-BOTS = re.compile(r"bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|curl|wget|python", re.I)
 
 
 def site_url(request: Request) -> str:
@@ -236,12 +236,6 @@ def legal() -> LegalOut:
 
 # ── Statistiche delle visite ─────────────────────────────────────────────
 
-def _not_counted(request: Request) -> bool:
-    agent = request.headers.get("user-agent", "")
-    return (not agent or bool(BOTS.search(agent))
-            or request.headers.get("dnt") == "1" or request.headers.get("sec-gpc") == "1")
-
-
 # In sviluppo le pagine stanno su localhost e l'API risponde su 127.0.0.1:
 # sono la stessa cosa.
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "testserver"}
@@ -311,7 +305,7 @@ def _count(db: Session, match: dict, entry: int) -> None:
 @limiter.limit("60/minute")
 def page_hit(request: Request, payload: PageHitIn, db: Session = Depends(get_db)) -> Response:
     """Una pagina vista. Risponde sempre 204: chi non viene contato non lo sa."""
-    if not get_settings().analytics_enabled or _not_counted(request):
+    if store_channels.not_counted(request):
         return Response(status_code=204)
     path = urlsplit(payload.path).path or "/"
     path = "/index.html" if path == "/" else path
@@ -335,6 +329,8 @@ def page_hit(request: Request, payload: PageHitIn, db: Session = Depends(get_db)
     day = local_today()
     _count(db, {"day": day, "path": path, "referrer": "" if internal else host,
                 "device": _device(payload.width)}, entry=0 if internal else 1)
+    if payload.channel and not internal:
+        store_channels.count(store_channels.store_of_page(path, payload.ref, db), payload.channel, db, visits=1)
     _count_visitor(db, day, request)
     return Response(status_code=204)
 

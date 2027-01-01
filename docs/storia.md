@@ -879,3 +879,15 @@ Dal confronto con TopDeck. Il webhook del canale e non un bot: il bot va tenuto 
   sarebbe del nostro server, quindi di tutti i negozi.
 - **`allowed_mentions` vuoto**: un torneo chiamato "@everyone" avrebbe avvisato tutto il server del negozio.
 - **Niente nomi di giocatori**: un canale lo legge chiunque, e a Discord non servono.
+
+## I link del negozio con il canale (01/01/2027)
+
+Dal confronto con TopDeck: il negozio sa quante visite e quante iscrizioni porta Instagram e quante il volantino.
+
+- **Il canale resta nell'indirizzo** (`&da=`), dalla pagina del negozio al torneo e oltre l'accesso col `next`. Niente
+  cookie né `sessionStorage`: salvare qualcosa per le statistiche vorrebbe il consenso.
+- **Mai sull'iscrizione**: il canale accanto a una persona sarebbe un dato personale. Per questo chi paga online
+  conta quando prende il posto, e chi poi annulla non si toglie.
+- **Elenco fisso di canali** (`store_channels.py` e `store-channels.js`, un test li confronta): l'indirizzo lo scrive
+  chiunque, e con un testo libero chiunque avrebbe scritto nel back-office di un negozio.
+- **L'app Android apre i link dei tornei e non manda il canale**: quelle visite e iscrizioni non si contano.
