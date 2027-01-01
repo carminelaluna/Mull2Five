@@ -381,6 +381,8 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
   staff non apre nemmeno un negozio suo, e quando ne esce, se non lavora per altri
   negozi, torna giocatore: deve rientrare, e per organizzare lo riabilita un admin.
   Test in `tests/test_store_staff.py`.
+- **Quanti seguono il negozio** — il numero, sotto «Profilo pubblico». Chi sono non si vede: vedi
+  `docs/pubblico.md`, «Seguire un negozio».
 - **I tornei sul tuo sito e nel calendario** — due cose da copiare, per tutto lo staff. Il
   **calendario** è un indirizzo `.ics` coi soli tornei pubblici di quel negozio (più quelli degli
   ultimi 90 giorni): chi lo collega vede i nuovi da soli, coi tempi di Google o del telefono. Il

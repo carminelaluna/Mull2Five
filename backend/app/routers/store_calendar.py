@@ -37,7 +37,7 @@ WIDGET_CSP = ("default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; "
 
 def open_store_by_slug(slug: str, db: Session = Depends(get_db)) -> Organization:
     store = db.scalar(select(Organization).where(Organization.slug == slug, Organization.closed_at.is_(None)))
-    if not store:
+    if not store or store.is_default:   # quello di default è un deposito, non un negozio
         raise HTTPException(status_code=404, detail="Negozio non trovato")
     return store
 

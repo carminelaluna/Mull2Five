@@ -222,6 +222,11 @@ fun phrase(context: Context, n: AppNotification): String {
         "pairings" -> context.getString(R.string.inbox_pairings, d)
         "result_to_confirm" -> context.getString(R.string.inbox_result_to_confirm, d)
         "judge_call" -> context.getString(R.string.inbox_judge_call, d)
+        "store_tournament" -> if (d.isBlank()) {
+            context.getString(R.string.inbox_store_tournament)
+        } else {
+            context.getString(R.string.inbox_store_tournaments, d)
+        }
         "announcement" -> context.getString(R.string.inbox_announcement)
         "cancelled" -> context.getString(
             when (d) {

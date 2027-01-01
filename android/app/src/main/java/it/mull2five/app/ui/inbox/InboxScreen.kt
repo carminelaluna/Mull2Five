@@ -70,6 +70,7 @@ fun routeOf(url: String): String? {
         "/event.html" -> id("id")?.let { Routes.event(it) }
         "/my-registrations.html" -> id("t")?.let { Routes.myTournament(it) } ?: Routes.MINE
         "/control.html" -> id("t")?.let { Routes.manage(it) }
+        "/store.html" -> query["s"]?.takeIf { it.isNotBlank() }?.let { Routes.store(it) }
         "/tickets.html" -> Routes.TICKETS
         else -> null
     }

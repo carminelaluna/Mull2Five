@@ -47,6 +47,7 @@ OWN_THINGS = {
     "GET /api/tournaments/{tournament_id}/bracket", "GET /api/tournaments/{tournament_id}/my-role",
     "POST /api/tournaments/{tournament_id}/registrations", "POST /api/tournaments/{tournament_id}/my-registration/abandon-payment",
     "GET /api/seasons/me/standings", "GET /api/organizations/memberships", "GET /api/events/{event_id}/role",
+    "GET /api/organizations/following", "PUT /api/organizations/{slug}/follow", "DELETE /api/organizations/{slug}/follow",
     "GET /api/tickets/mine", "GET /api/tickets/inbox", "POST /api/tickets", "POST /api/tickets/organizer-request",
     "GET /api/decks", "POST /api/decks", "POST /api/decks/validate", "GET /api/cards/search",
 }

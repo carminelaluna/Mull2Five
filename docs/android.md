@@ -85,7 +85,7 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
 da leggere: è lo stesso storico del sito (`GET /api/notifications`, vedi
 `docs/pubblico.md`, "La campanella"), e aprirla le segna come viste. Toccarne
 una porta alla schermata giusta: il torneo, il torneo dal vivo fra le
-iscrizioni, le segnalazioni.
+iscrizioni, le segnalazioni, il negozio seguito. «Segui» invece si preme solo dal sito.
 
 Le stesse arrivano **fra le notifiche del telefono**, nel canale "Tornei", in
 due modi che fanno la stessa cosa — chiedere al server quelle dopo l'ultima

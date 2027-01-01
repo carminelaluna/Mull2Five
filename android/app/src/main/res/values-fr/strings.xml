@@ -524,6 +524,8 @@
     <string name="inbox_pairings">Ronde %1$s : appariements prêts</string>
     <string name="inbox_result_to_confirm">Ronde %1$s : un résultat à confirmer</string>
     <string name="inbox_judge_call">Table %1$s : un juge est demandé</string>
+    <string name="inbox_store_tournament">Nouveau tournoi dans une boutique que tu suis</string>
+    <string name="inbox_store_tournaments">%1$s nouveaux tournois dans une boutique que tu suis</string>
     <string name="inbox_announcement">Nouvelle annonce</string>
     <string name="inbox_cancelled">Tournoi annulé</string>
     <string name="inbox_cancelled_refunded">Tournoi annulé : le remboursement est en cours</string>

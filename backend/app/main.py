@@ -44,6 +44,7 @@ from backend.app.routers import (
     seasons,
     site,
     store_calendar,
+    store_follows,
     tags,
     tickets,
     tournament_announcements,
@@ -103,6 +104,7 @@ async def _waitlist_sweeper(interval: int) -> None:
     """Riaccoda periodicamente i promossi dalla waitlist che non hanno pagato (#32)."""
     from backend.app.db import SessionLocal
     from backend.app.services.never_started import remove_never_started, warn_never_started
+    from backend.app.services.store_follows import tell_followers
     from backend.app.services.tournament_closing import (
         cancel_closed_store_tournaments,
         closed_store_tournaments,
@@ -130,6 +132,10 @@ async def _waitlist_sweeper(interval: int) -> None:
                 n = await asyncio.to_thread(warn_never_started, db)
                 if n:
                     logger.info("Tornei mai avviati: avvisato chi ne gestisce %d", n)
+                # E quelli nuovi, a chi segue il negozio.
+                n = await asyncio.to_thread(tell_followers, db)
+                if n:
+                    logger.info("Negozi seguiti: annunciati %d tornei", n)
             finally:
                 db.close()
         except Exception:  # noqa: BLE001
@@ -546,6 +552,7 @@ app.include_router(push.router, prefix="/api")
 app.include_router(notifications.router, prefix="/api")
 app.include_router(organizations.router, prefix="/api")
 app.include_router(store_calendar.router, prefix="/api")
+app.include_router(store_follows.router, prefix="/api")
 app.include_router(tags.router, prefix="/api")
 app.include_router(tickets.router, prefix="/api")
 app.include_router(events.router, prefix="/api")

@@ -249,6 +249,20 @@ class StoreMember(Base):
     user: Mapped["User"] = relationship()
 
 
+class StoreFollow(Base):
+    """Chi segue un negozio: riceve l'avviso dei suoi tornei nuovi. Al negozio si dice
+    quanti sono, mai chi (services/store_follows.py)."""
+    __tablename__ = "store_follows"
+    __table_args__ = (UniqueConstraint("user_id", "organization_id", name="uq_store_follows_user_store"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    organization_id: Mapped[int] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
+
+
 class Suspension(Base):
     """Un giocatore escluso dagli eventi di un negozio: il motivo e fino a quando.
     Non si cancella: revocarla lascia scritto chi l'ha tolta e quando."""
@@ -676,6 +690,8 @@ class Tournament(Base):
     # il compito che lo manda gira ogni ora, e senza questa data ogni passaggio
     # rimanderebbe la stessa email a tutti gli iscritti.
     reminder_sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime(timezone=True), nullable=True)
+    # Quando l'abbiamo detto a chi segue il negozio (services/store_follows.py): una volta sola.
+    followers_told_at: Mapped[datetime | None] = mapped_column(UtcDateTime(timezone=True), nullable=True)
     # Il seme dei sorteggi (`draw` in services/pairings.py). Non esce mai dal
     # server: chi lo sa calcola gli abbinamenti prima degli altri. Vuoto sui
     # tornei nati prima, che tengono il sorteggio di allora.

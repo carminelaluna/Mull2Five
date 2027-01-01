@@ -524,6 +524,8 @@
     <string name="inbox_pairings">Round %1$s: pairings are up</string>
     <string name="inbox_result_to_confirm">Round %1$s: a result to confirm</string>
     <string name="inbox_judge_call">Table %1$s: a judge is needed</string>
+    <string name="inbox_store_tournament">New tournament at a store you follow</string>
+    <string name="inbox_store_tournaments">%1$s new tournaments at a store you follow</string>
     <string name="inbox_announcement">New announcement</string>
     <string name="inbox_cancelled">Tournament cancelled</string>
     <string name="inbox_cancelled_refunded">Tournament cancelled: your refund is on its way</string>

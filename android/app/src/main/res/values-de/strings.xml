@@ -524,6 +524,8 @@
     <string name="inbox_pairings">Runde %1$s: Paarungen stehen</string>
     <string name="inbox_result_to_confirm">Runde %1$s: Ein Ergebnis wartet auf Bestätigung</string>
     <string name="inbox_judge_call">Tisch %1$s: Ein Judge wird gebraucht</string>
+    <string name="inbox_store_tournament">Neues Turnier in einem Laden, dem du folgst</string>
+    <string name="inbox_store_tournaments">%1$s neue Turniere in einem Laden, dem du folgst</string>
     <string name="inbox_announcement">Neue Ankündigung</string>
     <string name="inbox_cancelled">Turnier abgesagt</string>
     <string name="inbox_cancelled_refunded">Turnier abgesagt: die Erstattung ist unterwegs</string>

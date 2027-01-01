@@ -36,6 +36,7 @@ KINDS = (
     "started",        # il torneo è iniziato
     "pairings",       # abbinamenti pronti; detail = il turno
     "result_to_confirm",  # l'avversario ha segnato il risultato; detail = il turno
+    "store_tournament",  # un negozio seguito ha un torneo nuovo, o detail tornei insieme; context è il negozio
     "judge_call",     # a chi arbitra: un giocatore chiama dal tavolo; detail = il tavolo
     "announcement",   # un annuncio dell'organizzatore: title e body sono suoi
     "cancelled",      # torneo annullato; detail = "refunded", "requested" o niente

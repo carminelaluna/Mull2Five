@@ -1080,6 +1080,8 @@ class OrganizationOut(BaseModel):
     my_role: str | None = None
     # Idem: se i suoi tornei possono farsi pagare con carta.
     takes_cards: bool = False
+    # Idem: quanti lo seguono. Chi, non lo sa nemmeno il negozio.
+    followers_count: int | None = None
     # "wizards" per i negozi importati dal Wizards Store Locator, con il loro id lì.
     source: str = ""
     external_id: str = ""
@@ -1090,6 +1092,14 @@ class OrganizationOut(BaseModel):
 class StoreCreate(BaseModel):
     name: OneLine = Field(min_length=2, max_length=120)
     city: str = Field(default="", max_length=120)
+
+
+class FollowedStoreOut(BaseModel):
+    slug: str
+    name: str
+    city: str = ""
+
+    model_config = {"from_attributes": True}
 
 
 class StoreMembershipOut(BaseModel):

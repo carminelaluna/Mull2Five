@@ -2271,5 +2271,16 @@
   "I prossimi dieci tornei, sempre aggiornati. Incolla questo codice nella pagina del tuo sito.": "Die nächsten zehn Turniere, immer aktuell. Füge diesen Code in eine Seite deiner Website ein.",
   "Guarda come viene": "Vorschau ansehen",
   "Copiato.": "Kopiert.",
-  "Copia non riuscita: seleziona il testo e copialo a mano.": "Kopieren fehlgeschlagen: Markiere den Text und kopiere ihn von Hand."
+  "Copia non riuscita: seleziona il testo e copialo a mano.": "Kopieren fehlgeschlagen: Markiere den Text und kopiere ihn von Hand.",
+  "Segui": "Folgen",
+  "Non seguire più": "Nicht mehr folgen",
+  "Non seguire più {nome}": "{nome} nicht mehr folgen",
+  "Ricevi un avviso quando esce un torneo nuovo.": "Du bekommst eine Nachricht, wenn ein neues Turnier erscheint.",
+  "Lo segui: un avviso ti dice quando esce un torneo nuovo.": "Du folgst dem Laden: Eine Nachricht sagt dir, wenn ein neues Turnier erscheint.",
+  "Non segui nessun negozio. Si comincia dalla pagina di un negozio, con «Segui».": "Du folgst keinem Laden. Los geht es auf der Seite eines Ladens, mit „Folgen“.",
+  "Vedi i negozi": "Läden ansehen",
+  "Negozi seguiti": "Läden, denen du folgst",
+  "{n} tornei nuovi in un negozio che segui": "{n} neue Turniere in einem Laden, dem du folgst",
+  "Torneo nuovo in un negozio che segui": "Neues Turnier in einem Laden, dem du folgst",
+  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "Personen, die dem Laden folgen: {n}. Sie bekommen eine Nachricht, wenn du ein neues Turnier veröffentlichst."
 }

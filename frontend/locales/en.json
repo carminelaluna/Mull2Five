@@ -2262,5 +2262,16 @@
   "I prossimi dieci tornei, sempre aggiornati. Incolla questo codice nella pagina del tuo sito.": "The next ten tournaments, always up to date. Paste this code into a page of your website.",
   "Guarda come viene": "See how it looks",
   "Copiato.": "Copied.",
-  "Copia non riuscita: seleziona il testo e copialo a mano.": "Copy failed: select the text and copy it by hand."
+  "Copia non riuscita: seleziona il testo e copialo a mano.": "Copy failed: select the text and copy it by hand.",
+  "Segui": "Follow",
+  "Non seguire più": "Unfollow",
+  "Non seguire più {nome}": "Unfollow {nome}",
+  "Ricevi un avviso quando esce un torneo nuovo.": "Get a notification when a new tournament comes out.",
+  "Lo segui: un avviso ti dice quando esce un torneo nuovo.": "You follow it: a notification tells you when a new tournament comes out.",
+  "Non segui nessun negozio. Si comincia dalla pagina di un negozio, con «Segui».": "You don’t follow any store. Start from a store’s page, with “Follow”.",
+  "Vedi i negozi": "See the stores",
+  "Negozi seguiti": "Followed stores",
+  "{n} tornei nuovi in un negozio che segui": "{n} new tournaments at a store you follow",
+  "Torneo nuovo in un negozio che segui": "New tournament at a store you follow",
+  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "People following the store: {n}. They get a notification when you publish a new tournament."
 }

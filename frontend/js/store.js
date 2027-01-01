@@ -4,6 +4,7 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
 import { publicGet, esc, eventTile, updateAuthNav } from './catalog.js';
 import { bigName } from './escape.js';
+import { mountFollow } from './follow.js';
 import { t as tr } from './i18n.js';
 import { showMissing, showPageFailure } from './load-failed.js';
 
@@ -81,11 +82,13 @@ async function load() {
           <div class="profile-stat"><strong>${o.upcoming_count}</strong><span>in programma</span></div>
           <div class="profile-stat"><strong>${o.past_count}</strong><span>conclusi</span></div>
         </div>
+        ${o.is_default ? '' : '<div class="follow" id="follow"></div>'}
       </div>
     </div>
     ${locationsSection(data.locations || [])}
     ${section('Prossimi eventi', data.upcoming, 'Nessun evento in calendario.')}
     ${section('Eventi conclusi', data.past, 'Nessun evento concluso.')}`;
+  if (!o.is_default) mountFollow($('#follow'), o.slug);
   // Un logo che non si carica lascia l'iniziale, come chi non ce l'ha.
   const logo = host.querySelector('img.profile-logo');
   logo?.addEventListener('error', () => {

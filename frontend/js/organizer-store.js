@@ -85,7 +85,8 @@ export async function renderNegozio() {
   <div class="panel">
     <h3>${esc(tr('Profilo pubblico — {nome}', { nome: org.name }))}</h3>
     <p class="muted" style="margin-top:0;font-size:.85rem">
-      Visibile su <a class="secondary-link" href="store.html?s=${esc(org.slug)}" target="_blank" rel="noopener">store.html?s=${esc(org.slug)}</a>
+      Visibile su <a class="secondary-link" href="store.html?s=${esc(org.slug)}" target="_blank" rel="noopener">store.html?s=${esc(org.slug)}</a><br>
+      ${esc(tr('Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.', { n: org.followers_count ?? 0 }))}
     </p>
     <form id="storeForm" class="bo-grid">
       <label class="span-2">Nome<input id="sName" maxlength="160" value="${esc(org.name)}" /></label>

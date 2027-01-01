@@ -44,6 +44,8 @@ export function phrase(n) {
     case 'pairings': return tr('Turno {turno}: abbinamenti pronti', { turno: d });
     case 'result_to_confirm': return tr("Turno {turno}: c'è un risultato da confermare", { turno: d });
     case 'judge_call': return tr('Tavolo {tavolo}: serve un judge', { tavolo: d });
+    case 'store_tournament': return d ? tr('{n} tornei nuovi in un negozio che segui', { n: d })
+      : tr('Torneo nuovo in un negozio che segui');
     case 'announcement': return tr('Nuovo annuncio');
     case 'cancelled':
       if (d === 'refunded') return tr('Torneo annullato: il rimborso è partito');

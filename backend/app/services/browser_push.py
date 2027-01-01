@@ -89,6 +89,10 @@ def headline(kind: str, detail: str = "") -> tuple[str, dict[str, str]]:
         return "Turno {turno}: c'è un risultato da confermare", {"turno": detail}
     if kind == "judge_call":
         return "Tavolo {tavolo}: serve un judge", {"tavolo": detail}
+    if kind == "store_tournament":
+        if detail:
+            return "{n} tornei nuovi in un negozio che segui", {"n": detail}
+        return "Torneo nuovo in un negozio che segui", {}
     if kind == "cancelled":
         return _CANCELLED.get(detail, "Torneo annullato"), {}
     if kind == "not_started":

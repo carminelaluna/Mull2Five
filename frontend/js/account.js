@@ -9,6 +9,7 @@ import { busy } from './form-state.js';
 import { t as tr } from './i18n.js';
 import { actingAs, actingBanner, bindActingBanner } from './acting.js';
 import { fmtDate, toast, updateAuthNav } from './catalog.js';
+import { mountFollowed } from './follow.js';
 import { renderProfileTabs } from './profile-tabs.js';
 import { apiRequest, clearToken, googleErrorText, logout, requireSession, setToken, startGoogleLink, syncRole } from './session.js';
 
@@ -264,6 +265,9 @@ onReady(() => {
   if (actingAs()) {
     document.querySelector('#actingBar').innerHTML = actingBanner();
     bindActingBanner(document.querySelector('#actingBar'));
+  } else {
+    document.querySelector('#followedSection').hidden = false;
+    mountFollowed(document.querySelector('#followedStores'));
   }
   setupAccount();
   setupOrganizer();

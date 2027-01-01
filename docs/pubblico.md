@@ -430,7 +430,7 @@ dice da solo — iscrizione confermata o lista d'attesa, posto liberato,
 pagamento ricevuto, promemoria del giorno prima, torneo iniziato, abbinamenti
 di ogni turno, il **risultato da confermare** (l'avversario l'ha segnato: va
 confermato o rifiutato, dal 02/12/2026), la **chiamata al judge** (a chi arbitra: porta
-in Regia), annunci dell'organizzatore, torneo
+in Regia), i **tornei nuovi di un negozio seguito**, annunci dell'organizzatore, torneo
 annullato, data, ora o luogo cambiati, iscrizione tolta dallo staff (o ritiro, a
 torneo iniziato), segnalazioni
 nuove e risposte — **anche con le email del torneo
@@ -457,6 +457,17 @@ frase del server (`headline`, coi segnaposto in `headline_params`, la stessa del
 notifiche del browser): dalla 2.2.1 l'app la traduce coi dizionari del sito.
 L'app Android le mette anche fra le notifiche del telefono, all'istante se c'è
 Firebase (`services/fcm.py`): vedi `docs/android.md`.
+
+### Seguire un negozio
+
+Nella pagina di un negozio c'è **Segui** (senza account porta all'accesso). Chi segue trova nella
+campanella l'avviso dei tornei nuovi, e dalla scheda Account, «Negozi seguiti», smette quando vuole. Il
+negozio vede **quanti** lo seguono, mai chi. Email non ne partono: aspettano il parere del legale.
+
+L'avviso parte quando il negozio non pubblica niente da venti minuti (`services/store_follows.py`, nel giro
+dei dieci minuti): più tornei insieme, una serie o un calendario incollato, sono **un avviso solo** che porta
+alla pagina del negozio, e uno annullato subito non avvisa nessuno. Non si annunciano bozze, tornei passati o
+importati; chi è sospeso da quel negozio non riceve niente.
 
 ### A sito chiuso: computer e iPhone
 

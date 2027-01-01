@@ -78,6 +78,7 @@ import it.mull2five.app.ui.theme.Suit
 import it.mull2five.app.ui.tickets.NewTicketScreen
 import it.mull2five.app.ui.tickets.TicketScreen
 import it.mull2five.app.ui.tickets.TicketsScreen
+import java.net.URLEncoder
 import kotlinx.coroutines.flow.first
 
 object Routes {
@@ -110,7 +111,8 @@ object Routes {
     fun myTournament(id: Int) = "torneo/$id"
     fun results(id: Int) = "risultati/$id"
     fun manage(id: Int) = "gestione/$id"
-    fun store(slug: String) = "negozio/${Uri.encode(slug)}"
+    // URLEncoder e non Uri: uno slug non ha spazi, e così si prova senza telefono (RouteOfTest).
+    fun store(slug: String) = "negozio/${URLEncoder.encode(slug, "UTF-8")}"
     fun circuit(slug: String) = "circuito/${Uri.encode(slug)}"
     fun manifestation(slug: String) = "manifestazione/${Uri.encode(slug)}"
     fun archiveDeck(id: Int) = "lista-archivio/$id"

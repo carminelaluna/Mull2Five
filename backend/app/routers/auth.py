@@ -22,12 +22,14 @@ from backend.app.db import get_db
 from backend.app.models import (
     DeviceToken,
     Notification,
+    Organization,
     PlayerTagAssignment,
     PushSubscription,
     Registration,
     RegistrationAnswer,
     RegistrationField,
     SavedDeck,
+    StoreFollow,
     Ticket,
     Tournament,
     User,
@@ -483,6 +485,13 @@ def export_my_data(
             {"language": browser.lang, "registered_at": browser.created_at.isoformat()}
             for browser in db.scalars(select(PushSubscription).where(PushSubscription.user_id == user.id))
         ],
+        "followed_stores": [
+            {"store": name, "since": since.isoformat()}
+            for name, since in db.execute(
+                select(Organization.name, StoreFollow.created_at)
+                .join(StoreFollow, StoreFollow.organization_id == Organization.id)
+                .where(StoreFollow.user_id == user.id).order_by(StoreFollow.id))
+        ],
         "registrations": registrations_of(user.id),
         "tickets": tickets_of(user.id),
     }
@@ -515,6 +524,7 @@ def delete_my_account(
     # E nessun telefono si sveglia più per un account che non c'è.
     db.execute(delete(DeviceToken).where(DeviceToken.user_id.in_(people)))
     db.execute(delete(PushSubscription).where(PushSubscription.user_id.in_(people)))
+    db.execute(delete(StoreFollow).where(StoreFollow.user_id.in_(people)))
     # Le etichette dei negozi su una persona che non c'è più.
     db.execute(delete(PlayerTagAssignment).where(PlayerTagAssignment.user_id.in_(people)))
     # Le iscrizioni ai tornei giocati restano, ma senza dati personali: le

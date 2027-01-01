@@ -203,7 +203,7 @@ def deletion_notice(tournament: "Tournament", registrations: list["Registration"
     return send
 
 
-def _when_and_where(tournament: "Tournament") -> str:
+def when_and_where(tournament: "Tournament") -> str:
     """"20/12/2026 · 20:30 · Negozio": senza parole, così si legge in ogni lingua
     anche da un'app vecchia, che il tipo "changed" non lo conosce."""
     place = tournament.online_platform if tournament.is_online else tournament.place
@@ -215,7 +215,7 @@ def notify_tournament_changed(tournament: "Tournament", registrations: list["Reg
     """Sono cambiati data, ora o luogo: lo si dice a chi è iscritto o aspetta un
     posto. L'email parte anche con quelle del torneo spente, come per l'annullamento:
     chi non la vede si presenta il giorno sbagliato."""
-    where = _when_and_where(tournament)
+    where = when_and_where(tournament)
     notify(object_session(tournament), [reg.player_id for reg in registrations], "changed",
            context=tournament.name, body=where, url=event_url(tournament.id))
     for reg in reachable(registrations):

@@ -343,6 +343,8 @@ img.mana { width: 16px; height: 16px; vertical-align: middle; }
 .profile-head p { max-width: 60ch; margin: 10px 0 0 !important; }
 .profile-head .tile-meta { align-items: baseline; font-size: 1.05rem; }
 .profile-stats { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 20px; }
+.follow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 20px; }
+.follow p { margin: 0 !important; }
 .profile-stat strong { display: block; font-size: 2.4rem; font-weight: 820; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .profile-stat span { color: var(--muted); }
 .rail { margin: 0 0 40px; }
@@ -440,6 +442,7 @@ img.mana { width: 16px; height: 16px; vertical-align: middle; }
 .profile-row + .profile-row { border-top: 1px solid var(--line); }
 .profile-actions { display: flex; gap: 8px; margin-left: auto; }
 .account-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px 20px; max-width: 860px; }
+#followedSection { margin-top: 40px; }
 .account-actions strong { font-size: 1.1rem; }
 .account-actions p { margin: 3px 0 0; }
 .account-actions button { min-width: 200px; }

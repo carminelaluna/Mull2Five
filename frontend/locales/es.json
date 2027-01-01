@@ -2265,5 +2265,16 @@
   "I prossimi dieci tornei, sempre aggiornati. Incolla questo codice nella pagina del tuo sito.": "Los próximos diez torneos, siempre al día. Pega este código en una página de tu web.",
   "Guarda come viene": "Mira cómo queda",
   "Copiato.": "Copiado.",
-  "Copia non riuscita: seleziona il testo e copialo a mano.": "No se pudo copiar: selecciona el texto y cópialo a mano."
+  "Copia non riuscita: seleziona il testo e copialo a mano.": "No se pudo copiar: selecciona el texto y cópialo a mano.",
+  "Segui": "Seguir",
+  "Non seguire più": "Dejar de seguir",
+  "Non seguire più {nome}": "Dejar de seguir a {nome}",
+  "Ricevi un avviso quando esce un torneo nuovo.": "Recibe un aviso cuando salga un torneo nuevo.",
+  "Lo segui: un avviso ti dice quando esce un torneo nuovo.": "La sigues: un aviso te dice cuándo sale un torneo nuevo.",
+  "Non segui nessun negozio. Si comincia dalla pagina di un negozio, con «Segui».": "No sigues ninguna tienda. Se empieza desde la página de una tienda, con «Seguir».",
+  "Vedi i negozi": "Ver las tiendas",
+  "Negozi seguiti": "Tiendas seguidas",
+  "{n} tornei nuovi in un negozio che segui": "{n} torneos nuevos en una tienda que sigues",
+  "Torneo nuovo in un negozio che segui": "Torneo nuevo en una tienda que sigues",
+  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "Personas que siguen la tienda: {n}. Reciben un aviso cuando publicas un torneo nuevo."
 }

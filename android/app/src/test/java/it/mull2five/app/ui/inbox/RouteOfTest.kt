@@ -16,6 +16,7 @@ class RouteOfTest {
         assertEquals(Routes.myTournament(7), routeOf("/my-registrations.html?t=7"))
         assertEquals(Routes.MINE, routeOf("/my-registrations.html"))
         assertEquals(Routes.TICKETS, routeOf("/tickets.html"))
+        assertEquals(Routes.store("bottega-prova"), routeOf("/store.html?s=bottega-prova"))
         assertEquals(Routes.manage(7), routeOf("/control.html?t=7"))
     }
 
@@ -23,6 +24,7 @@ class RouteOfTest {
     fun `il resto resta sulla campanella`() {
         assertNull(routeOf(""))
         assertNull(routeOf("/event.html"))
+        assertNull(routeOf("/store.html"))
         assertNull(routeOf("/event.html?id=abc"))
         assertNull(routeOf("/altro.html?id=1"))
         assertNull(routeOf("https://altro.sito/event.html?id=1"))

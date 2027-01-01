@@ -2268,5 +2268,16 @@
   "I prossimi dieci tornei, sempre aggiornati. Incolla questo codice nella pagina del tuo sito.": "Les dix prochains tournois, toujours à jour. Colle ce code dans une page de ton site.",
   "Guarda come viene": "Voir le résultat",
   "Copiato.": "Copié.",
-  "Copia non riuscita: seleziona il testo e copialo a mano.": "Copie impossible : sélectionne le texte et copie-le à la main."
+  "Copia non riuscita: seleziona il testo e copialo a mano.": "Copie impossible : sélectionne le texte et copie-le à la main.",
+  "Segui": "Suivre",
+  "Non seguire più": "Ne plus suivre",
+  "Non seguire più {nome}": "Ne plus suivre {nome}",
+  "Ricevi un avviso quando esce un torneo nuovo.": "Reçois une notification quand un nouveau tournoi sort.",
+  "Lo segui: un avviso ti dice quando esce un torneo nuovo.": "Tu la suis : une notification te prévient quand un nouveau tournoi sort.",
+  "Non segui nessun negozio. Si comincia dalla pagina di un negozio, con «Segui».": "Tu ne suis aucune boutique. Commence depuis la page d’une boutique, avec « Suivre ».",
+  "Vedi i negozi": "Voir les boutiques",
+  "Negozi seguiti": "Boutiques suivies",
+  "{n} tornei nuovi in un negozio che segui": "{n} nouveaux tournois dans une boutique que tu suis",
+  "Torneo nuovo in un negozio che segui": "Nouveau tournoi dans une boutique que tu suis",
+  "Persone che seguono il negozio: {n}. Ricevono un avviso quando pubblichi un torneo nuovo.": "Personnes qui suivent la boutique : {n}. Elles reçoivent une notification quand tu publies un nouveau tournoi."
 }

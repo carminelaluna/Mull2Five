@@ -855,3 +855,14 @@ Dal confronto con TopDeck: un calendario `.ics` per negozio e un riquadro da inc
 - **È l'unica pagina incorniciabile.** `security_headers` mette `frame-ancestors 'none'` e `X-Frame-Options` a
   chi non porta una CSP sua: un 404 o un errore del riquadro restano chiusi come tutto il resto.
 - Google Calendar non mostra il campo `URL` di un evento: il link al torneo sta anche nella descrizione.
+
+## Chi segue un negozio (01/01/2027)
+
+Dal confronto con TopDeck. Un avviso nella campanella, e basta: l'email settimanale può valere come promozione,
+e aspetta il legale.
+
+- **Al negozio si dice quanti, mai chi.** I nomi non gli servono, e sarebbero un dato personale in più da spiegare.
+- **Si aspetta che il negozio abbia finito** (`QUIET`, venti minuti): chi crea cinque tornei di fila mandava cinque
+  avvisi, e uno sbagliato e annullato subito ne mandava uno per niente.
+- `followers_told_at` sta sul torneo: l'avviso parte una volta sola anche dopo un riavvio. La migrazione 0029 la
+  riempie per i tornei già pubblicati, che non sono una novità.

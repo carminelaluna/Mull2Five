@@ -9,7 +9,7 @@ import { api, world } from './world.js';
 
 /** I tipi come li elenca il server: uno nuovo è provato da subito. */
 const KINDS = [...fs.readFileSync('../backend/app/services/inbox.py', 'utf8').match(/^KINDS = \(([\s\S]*?)^\)/m)[1].matchAll(/^\s*"([a-z_]+)"/gm)].map((m) => m[1]);
-const DETAILS = { waitlist_in: ['', '24'], paid: ['1250.00 EUR'], reminder: ['', '20:30'], pairings: ['12'], result_to_confirm: ['12'], cancelled: ['', 'refunded', 'requested'], not_started: ['', 'closed'] };
+const DETAILS = { waitlist_in: ['', '24'], paid: ['1250.00 EUR'], reminder: ['', '20:30'], pairings: ['12'], result_to_confirm: ['12'], store_tournament: ['', '12'], cancelled: ['', 'refunded', 'requested'], not_started: ['', 'closed'] };
 const LONG = 'Campionato Regionale Invernale di Magic: The Gathering, Qualificazione';
 const all = KINDS.flatMap((kind) => (DETAILS[kind] || ['']).map((detail) => ({ kind, detail })))
   .map((n, i) => ({ id: i + 1, ...n, title: i % 3 ? 'Sunday Open' : LONG, context: i % 2 ? 'Black Lotus Games' : '', url: '/tickets.html', read: i % 4 === 0,

@@ -20,6 +20,7 @@ from backend.app.models import (
     PlayerTag,
     Registration,
     Season,
+    StoreFollow,
     StoreMember,
     StoreRole,
     Suspension,
@@ -236,6 +237,7 @@ def close_store(org: Organization, db: Session) -> None:
     ).all():
         keep_place(tournament)
     db.execute(delete(Location).where(Location.organization_id == org.id))
+    db.execute(delete(StoreFollow).where(StoreFollow.organization_id == org.id))
     org.name = CLOSED_STORE_NAME
     org.slug = f"negozio-chiuso-{org.id}"
     org.description = org.city = org.address = org.website = org.logo_url = ""
