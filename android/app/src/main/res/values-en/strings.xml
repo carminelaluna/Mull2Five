@@ -709,4 +709,18 @@
         <item quantity="one">%1$d completed</item>
         <item quantity="other">%1$d completed</item>
     </plurals>
+
+    <!-- La scheda di chi arbitra (ui/manage/JudgeScreen.kt). -->
+    <string name="judge_calls">Calling a judge</string>
+    <string name="judge_no_calls">No table is calling.</string>
+    <string name="judge_followed">Tables you follow</string>
+    <string name="judge_running">Running tournaments</string>
+    <string name="judge_view_deck">See the decklist</string>
+    <string name="judge_no_deck">No decklist submitted.</string>
+    <string name="judge_match_loss_text">If the table has no result yet, the opponent wins.</string>
+    <string name="judge_match_loss_table">Loses the match; the others at the table play on.</string>
+    <string name="judge_dq_text">Loses the match and leaves the tournament.</string>
+    <string name="judge_past">In other tournaments</string>
+    <string name="judge_no_past">No penalties.</string>
+    <string name="tab_judge">Judge</string>
 </resources>

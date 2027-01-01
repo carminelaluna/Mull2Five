@@ -74,6 +74,8 @@ sito (Regia) e dall'app ("Tornei da gestire"), con gli stessi permessi.
 | Inserire un risultato | organizzatore, capojudge, judge |
 | Confermare un referto | organizzatore, capojudge, scorekeeper (non chi l'ha proposto) |
 | Dare una penalità | organizzatore, capojudge, judge |
+| Squalificare | organizzatore **o capojudge** |
+| Leggere la lista di un giocatore | organizzatore sempre; capojudge e judge solo a torneo in corso |
 | Nominare un judge | organizzatore **o capojudge** |
 | Nominare il capojudge | solo l'organizzatore |
 | Chiudere il torneo, riaprirlo | solo l'organizzatore |

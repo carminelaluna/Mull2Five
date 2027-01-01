@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 from backend.app.db import get_db
 from backend.app.models import (
     Event,
+    EventStaff,
     Payment,
     PaymentStatus,
     Registration,
@@ -74,13 +75,12 @@ def my_tournaments(
         .distinct()
     )
     # Senza questa terza query un capojudge/judge non troverebbe il torneo che deve
-    # arbitrare: non lo organizza e non ci è iscritto.
-    staff_stmt = (
-        select(Tournament)
-        .join(TournamentStaff, TournamentStaff.tournament_id == Tournament.id)
-        .where(TournamentStaff.user_id == user.id)
-        .distinct()
-    )
+    # arbitrare: non lo organizza e non ci è iscritto. La nomina può stare sulla
+    # manifestazione e valere per tutte le tappe, come in `staff_role`.
+    staff_stmt = select(Tournament).where(or_(
+        Tournament.id.in_(select(TournamentStaff.tournament_id).where(TournamentStaff.user_id == user.id)),
+        Tournament.event_id.in_(select(EventStaff.event_id).where(EventStaff.user_id == user.id)),
+    ))
     managed = {item.id for item in db.scalars(organizer_stmt).all()}
     ids = set(managed)
     if not working:

@@ -218,6 +218,10 @@ class Api(
     }
 
     suspend fun penalties(id: Int): List<Penalty> = get("/tournaments/$id/penalties")
+    suspend fun pastPenalties(id: Int, registrationId: Int): List<PastPenalty> =
+        get("/tournaments/$id/registrations/$registrationId/penalty-history")
+    suspend fun playerDecks(id: Int, registrationId: Int): List<SubmittedDeck> =
+        get("/tournaments/$id/registrations/$registrationId/decklists")
     suspend fun addPenalty(id: Int, body: PenaltyIn) {
         send("POST", "/tournaments/$id/penalties", json.encodeToString(body))
     }

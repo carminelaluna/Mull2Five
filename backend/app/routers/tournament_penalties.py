@@ -13,6 +13,7 @@ from backend.app.models import (
     Pairing,
     Penalty,
     Round,
+    StaffRole,
     Tournament,
     User,
 )
@@ -36,6 +37,8 @@ from backend.app.services.registrations import (
 from backend.app.services.tournament_access import (
     load_registration_for_tournament,
     load_tournament_for_staff,
+    owns_tournament,
+    staff_role,
 )
 
 router = APIRouter(prefix="/tournaments", tags=["tournaments"])
@@ -83,10 +86,15 @@ def create_penalty(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Penalty:
-    """Registra una penalità: organizzatore o staff. La sconfitta a tavolino e la
+    """Registra una penalità: organizzatore o staff, la squalifica solo chi comanda la sala. La sconfitta a tavolino e la
     squalifica chiudono il tavolo; chi è squalificato esce anche dal torneo, o al
     turno dopo veniva abbinato e poteva entrare in Top cut (16/12/2026)."""
     tournament = load_tournament_for_staff(tournament_id, user, db)
+    if payload.kind == "disqualification" and not (
+        owns_tournament(tournament, user, db)
+        or staff_role(tournament.id, user.id, db) == StaffRole.HEAD_JUDGE
+    ):
+        raise HTTPException(status_code=403, detail="La squalifica la decide il capojudge o chi organizza")
     registration = load_registration_for_tournament(tournament.id, payload.registration_id, db)
     # Un turno rifatto mentre il judge aveva la pagina aperta non c'è più.
     if payload.round_id is not None and payload.round_id not in {r.id for r in tournament.rounds}:

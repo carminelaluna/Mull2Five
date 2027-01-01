@@ -177,7 +177,8 @@ Una **sconfitta a tavolino** (match loss) e una **squalifica** chiudono il
 tavolo 2-0 per l'avversario, da sole. Un **game loss** no: quella è una
 partita, il match si gioca lo stesso.
 
-Chi è squalificato **esce anche dal torneo**: dal turno dopo non viene più
+La squalifica la danno solo **il capojudge e chi organizza** (dal 01/01/2027, lo controlla il
+server): dal back-office, o al tavolo nell'app. Chi è squalificato **esce anche dal torneo**: dal turno dopo non viene più
 abbinato e il suo posto in Top cut passa al successivo. I risultati già
 confermati restano. Se la squalifica era un errore, **Reintegra** fra i
 Giocatori lo rimette in gara. A tabellone iniziato, chi ha già vinto il suo

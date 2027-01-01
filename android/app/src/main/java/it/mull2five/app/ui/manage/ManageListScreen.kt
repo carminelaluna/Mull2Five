@@ -78,7 +78,7 @@ fun ManageListScreen(onBack: () -> Unit, onOpen: (Int) -> Unit) {
 }
 
 @Composable
-private fun ManageCard(t: Tournament, onClick: () -> Unit) {
+internal fun ManageCard(t: Tournament, onClick: () -> Unit) {
     Surface(
         color = Brand.Panel,
         shape = RoundedCornerShape(16.dp),

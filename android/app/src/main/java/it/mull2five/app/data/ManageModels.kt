@@ -19,6 +19,10 @@ data class TournamentRole(
     val canRunRounds: Boolean get() = role == "organizer" || role == "head_judge"
     val canConfirm: Boolean get() = canRunRounds || role == "scorekeeper"
     val isStaff: Boolean get() = canConfirm || role == "judge"
+
+    /** La squalifica è di chi comanda la sala: il server rifiuta gli altri. */
+    val canDisqualify: Boolean get() = canRunRounds
+    val canReadDecks: Boolean get() = canRunRounds || role == "judge"
 }
 
 /** StaffOut. */
@@ -36,6 +40,15 @@ data class Penalty(
     val id: Int,
     @SerialName("registration_id") val registrationId: Int,
     @SerialName("round_id") val roundId: Int? = null,
+    val kind: String = "warning",
+    val note: String = "",
+)
+
+/** PenaltyHistoryOut: una penalità del giocatore in un altro torneo. */
+@Serializable
+data class PastPenalty(
+    @SerialName("tournament_name") val tournamentName: String,
+    @SerialName("starts_on") val startsOn: String,
     val kind: String = "warning",
     val note: String = "",
 )
@@ -99,6 +112,9 @@ val Pairing.state: TableState
 
 /** Il tavolo aspetta ancora un risultato. */
 val Pairing.isOpen: Boolean get() = state != TableState.BYE && state != TableState.DONE
+
+/** Serve un judge: l'hanno chiamato, anche con un risultato già proposto, o i giocatori non sono d'accordo. */
+val Pairing.callsJudge: Boolean get() = isOpen && (tableStatus == "attention" || state == TableState.CONFLICT)
 
 /** Quante partite del turno mancano, e quante sono in tutto: un bye non si gioca (tables-left.js, tablesLeft). */
 val Round.tablesLeft: Pair<Int, Int>

@@ -108,7 +108,7 @@ private fun TableControls(data: Managed, p: Pairing, vm: ManageViewModel, done: 
     )
     if (done) return
     Label(R.string.manage_extra_time)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(2, 5, 10).forEach { minutes ->
             SoftButton(onClick = { vm.extendTable(p, minutes) }, enabled = !vm.busy) {
                 Text(stringResource(R.string.manage_extra, minutes))
@@ -119,7 +119,7 @@ private fun TableControls(data: Managed, p: Pairing, vm: ManageViewModel, done: 
         Text(stringResource(R.string.manage_extra_total, p.extraSeconds / 60), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Label(R.string.manage_table_status)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
             "playing" to R.string.manage_state_playing,
             "called" to R.string.manage_state_called,
@@ -187,8 +187,9 @@ private fun PlayerActions(data: Managed, round: Round, p: Pairing, registrationI
         val outcome = stringResource(R.string.manage_deck_check) + ": " + stringResource(deckCheckLabel(check.result)).lowercase()
         Detail(listOfNotNull(outcome, check.roundNumber?.let { stringResource(R.string.round_title, it) }, check.note.ifBlank { null }))
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SoftButton(onClick = { dialog = "penalty" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_penalty)) }
+        if (data.role.canReadDecks) SoftButton(onClick = { dialog = "list" }) { Text(stringResource(R.string.judge_view_deck)) }
         SoftButton(onClick = { dialog = "deck" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_deck_check)) }
         if (lost) {
             SoftButton(onClick = { dialog = "withdraw" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_withdraw_loss)) }
@@ -199,12 +200,22 @@ private fun PlayerActions(data: Managed, round: Round, p: Pairing, registrationI
     when (dialog) {
         "penalty" -> NoteDialog(
             "${stringResource(R.string.manage_penalty)} · $name",
-            listOf("warning", "game_loss").map { it to stringResource(penaltyLabel(it)) },
+            listOfNotNull("warning", "game_loss", "match_loss", "disqualification".takeIf { data.role.canDisqualify })
+                .map { it to stringResource(penaltyLabel(it)) },
             onDismiss = { dialog = null },
+            below = { kind ->
+                when (kind) {
+                    "match_loss" -> if (p.isMultiplayer) R.string.judge_match_loss_table else R.string.judge_match_loss_text
+                    "disqualification" -> R.string.judge_dq_text
+                    else -> null
+                }?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
+                PastPenalties(data.tournament.id, registrationId)
+            },
         ) { kind, note ->
             dialog = null
             vm.penalty(round.id, registrationId, kind, note)
         }
+        "list" -> DeckDialog(data.tournament.id, registrationId, name, onDismiss = { dialog = null })
         "deck" -> NoteDialog(
             "${stringResource(R.string.manage_deck_check)} · $name",
             listOf("ok", "minor", "major", "not_found").map { it to stringResource(deckCheckLabel(it)) },
@@ -233,7 +244,7 @@ private fun PlayerActions(data: Managed, round: Round, p: Pairing, registrationI
 }
 
 @Composable
-private fun Detail(parts: List<String>) {
+internal fun Detail(parts: List<String>) {
     Text(
         parts.joinToString(" · "),
         style = MaterialTheme.typography.bodySmall,
@@ -241,7 +252,7 @@ private fun Detail(parts: List<String>) {
     )
 }
 
-private fun penaltyLabel(kind: String): Int = when (kind) {
+internal fun penaltyLabel(kind: String): Int = when (kind) {
     "game_loss" -> R.string.manage_penalty_game_loss
     "match_loss" -> R.string.manage_penalty_match_loss
     "disqualification" -> R.string.manage_penalty_dq
@@ -256,9 +267,15 @@ private fun deckCheckLabel(result: String): Int = when (result) {
     else -> R.string.manage_deck_check_ok
 }
 
-/** Una scelta e una nota facoltativa: penalità e controllo della lista. */
+/** Una scelta e una nota facoltativa: penalità e controllo della lista. `below` spiega la scelta fatta. */
 @Composable
-private fun NoteDialog(title: String, options: List<Pair<String, String>>, onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
+private fun NoteDialog(
+    title: String,
+    options: List<Pair<String, String>>,
+    onDismiss: () -> Unit,
+    below: @Composable (String) -> Unit = {},
+    onConfirm: (String, String) -> Unit,
+) {
     var picked by rememberSaveable { mutableStateOf(options.first().first) }
     var note by rememberSaveable { mutableStateOf("") }
     AlertDialog(
@@ -273,6 +290,7 @@ private fun NoteDialog(title: String, options: List<Pair<String, String>>, onDis
                     label = { Text(stringResource(R.string.result_reject_note)) },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
+                below(picked)
             }
         },
         confirmButton = { TextButton(onClick = { onConfirm(picked, note) }) { Text(stringResource(R.string.save)) } },

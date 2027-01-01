@@ -9,19 +9,23 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,7 +35,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -64,8 +73,11 @@ import it.mull2five.app.ui.login.AuthEvent
 import it.mull2five.app.ui.login.AuthViewModel
 import it.mull2five.app.ui.login.GoogleSignupScreen
 import it.mull2five.app.ui.login.LoginScreen
+import it.mull2five.app.ui.manage.JudgeScreen
+import it.mull2five.app.ui.manage.JudgeViewModel
 import it.mull2five.app.ui.manage.ManageListScreen
 import it.mull2five.app.ui.manage.ManageScreen
+import it.mull2five.app.ui.manage.showsJudgeTab
 import it.mull2five.app.ui.mine.MyRegistrationsScreen
 import it.mull2five.app.ui.mine.MyTournamentScreen
 import it.mull2five.app.ui.profile.PlayerScreen
@@ -79,6 +91,7 @@ import it.mull2five.app.ui.tickets.NewTicketScreen
 import it.mull2five.app.ui.tickets.TicketScreen
 import it.mull2five.app.ui.tickets.TicketsScreen
 import java.net.URLEncoder
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 object Routes {
@@ -105,12 +118,15 @@ object Routes {
     const val NEW_TICKET = "nuova-segnalazione?profilo={profilo}"
     const val INBOX = "campanella"
     const val MANAGE_LIST = "gestione"
-    const val MANAGE = "gestione/{id}"
+    const val MANAGE = "gestione/{id}?tavolo={tavolo}"
+    const val JUDGE = "arbitra"
 
     fun event(id: Int, register: Boolean = false) = "evento/$id?iscriviti=$register"
     fun myTournament(id: Int) = "torneo/$id"
     fun results(id: Int) = "risultati/$id"
-    fun manage(id: Int) = "gestione/$id"
+
+    /** Con un tavolo, la gestione si apre già su quello. */
+    fun manage(id: Int, table: Int = 0) = "gestione/$id?tavolo=$table"
     // URLEncoder e non Uri: uno slug non ha spazi, e così si prova senza telefono (RouteOfTest).
     fun store(slug: String) = "negozio/${URLEncoder.encode(slug, "UTF-8")}"
     fun circuit(slug: String) = "circuito/${Uri.encode(slug)}"
@@ -130,7 +146,7 @@ private fun suitOf(route: String?, discoverTab: Int = 0): Suit? = when (route) {
     Routes.RESULTS, Routes.ARCHIVE_DECK -> Suit.Meta
     Routes.STORE -> Suit.Shops
     Routes.CIRCUIT -> Suit.Series
-    Routes.MANAGE_LIST, Routes.MANAGE -> null
+    Routes.MANAGE_LIST, Routes.MANAGE, Routes.JUDGE -> null
     null, Routes.EVENTS, Routes.EVENT, Routes.MANIFESTATION, Routes.LOGIN, Routes.GOOGLE_SIGNUP -> Suit.Play
     else -> Suit.Me
 }
@@ -152,6 +168,12 @@ private val tabs = listOf(
     TabItem(Routes.MINE, Icons.AutoMirrored.Filled.List, R.string.tab_mine),
     TabItem(Routes.PROFILE, Icons.Filled.Person, R.string.tab_profile),
 )
+
+/** In fondo, e solo mentre c'è un torneo in corso in cui si lavora: le altre non si spostano. */
+private val judgeTab = TabItem(Routes.JUDGE, Gavel, R.string.tab_judge)
+
+/** Ogni quanto si guarda se è cominciato un torneo da arbitrare, con l'app aperta. */
+private const val JUDGE_CHECK_MS = 120_000L
 
 private val idArgument = listOf(navArgument("id") { type = NavType.IntType })
 private val slugArgument = listOf(navArgument("slug") { type = NavType.StringType })
@@ -228,6 +250,24 @@ fun AppRoot(container: AppContainer) {
 
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
+
+        val judge = appViewModel { JudgeViewModel(it) }
+        val acting by container.session.acting.collectAsStateWithLifecycle()
+        val owner = LocalLifecycleOwner.current
+        LaunchedEffect(user?.id, owner) {
+            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    judge.check()
+                    delay(JUDGE_CHECK_MS)
+                }
+            }
+        }
+        // Finito l'ultimo torneo la scheda sparisce: chi ci stava sopra va fra le sue iscrizioni.
+        val nothingToJudge = judge.running?.isEmpty() == true
+        LaunchedEffect(route, nothingToJudge) {
+            if (route == Routes.JUDGE && nothingToJudge) nav.switchTab(Routes.MINE)
+        }
+        val shownTabs = if (showsJudgeTab(judge.running, acting != null) || route == Routes.JUDGE) tabs + judgeTab else tabs
         // Fuori dalla schermata: il colore della scheda "Scopri" in basso segue la sua sezione.
         var discoverTab by rememberSaveable { mutableIntStateOf(0) }
         val suit = suitOf(route, discoverTab)
@@ -235,7 +275,7 @@ fun AppRoot(container: AppContainer) {
         val openEvent: (Int) -> Unit = { nav.navigate(Routes.event(it)) }
         Scaffold(
             contentWindowInsets = WindowInsets(0),
-            bottomBar = { if (tabs.any { it.route == route }) TabBar(nav, route, suit ?: Suit.Play) },
+            bottomBar = { if (shownTabs.any { it.route == route }) TabBar(nav, shownTabs, route, suit ?: Suit.Play) },
         ) { padding ->
             NavHost(
                 nav,
@@ -326,8 +366,16 @@ fun AppRoot(container: AppContainer) {
                 screen(Routes.MANAGE_LIST) {
                     ManageListScreen(onBack = back, onOpen = { nav.navigate(Routes.manage(it)) })
                 }
-                screen(Routes.MANAGE, arguments = idArgument) { backStack ->
-                    ManageScreen(backStack.id(), onBack = back)
+                screen(
+                    Routes.MANAGE,
+                    arguments = idArgument + navArgument("tavolo") { type = NavType.IntType; defaultValue = 0 },
+                ) { backStack ->
+                    // Da qui un torneo si avvia e si chiude: la scheda "Arbitra" compare o sparisce subito.
+                    DisposableEffect(Unit) { onDispose { judge.checkNow() } }
+                    ManageScreen(backStack.id(), backStack.arguments?.getInt("tavolo") ?: 0, onBack = back)
+                }
+                screen(Routes.JUDGE) {
+                    JudgeScreen(judge, onOpen = { id, table -> nav.navigate(Routes.manage(id, table)) })
                 }
 
                 screen(Routes.PROFILE) {
@@ -399,14 +447,25 @@ fun AppRoot(container: AppContainer) {
 }
 
 @Composable
-private fun TabBar(nav: NavHostController, route: String?, suit: Suit) {
+private fun TabBar(nav: NavHostController, tabs: List<TabItem>, route: String?, suit: Suit) {
     NavigationBar {
         tabs.forEach { tab ->
             NavigationBarItem(
                 selected = route == tab.route,
                 onClick = { nav.switchTab(tab.route) },
                 icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(stringResource(tab.label)) },
+                // Con cinque schede "Anmeldungen" andrebbe a capo a metà parola: si stringe.
+                label = {
+                    val color = LocalContentColor.current
+                    BasicText(
+                        stringResource(tab.label),
+                        style = LocalTextStyle.current,
+                        color = { color },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                    )
+                },
                 colors = NavigationBarItemDefaults.colors(
                     indicatorColor = suit.color,
                     selectedIconColor = Brand.Bg,

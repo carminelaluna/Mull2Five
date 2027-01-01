@@ -13,6 +13,7 @@ from backend.app.models import (
     DecklistRevision,
     Registration,
     Tournament,
+    TournamentStatus,
     User,
 )
 from backend.app.schemas import (
@@ -28,9 +29,12 @@ from backend.app.services.pairings import (
     decklists_locked,
 )
 from backend.app.services.tournament_access import (
+    JUDGES,
     ensure_tournament_live,
     load_registration_for_tournament,
     load_tournament_for_staff,
+    owns_tournament,
+    staff_role,
 )
 
 router = APIRouter(prefix="/tournaments", tags=["tournaments"])
@@ -56,6 +60,23 @@ def my_decklist(
     if not decklist:
         raise HTTPException(status_code=404, detail="Nessuna lista inviata")
     return decklist
+
+
+@router.get("/{tournament_id}/registrations/{registration_id}/decklists", response_model=list[DecklistOut])
+def player_decklists(
+    tournament_id: int, registration_id: int,
+    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+) -> list[Decklist]:
+    """Le liste di un giocatore, per il deck check al tavolo: chi organizza sempre, chi
+    arbitra solo mentre si gioca. Lo scorekeeper conferma risultati, e non le legge."""
+    tournament = load_tournament_for_staff(tournament_id, user, db)
+    if not owns_tournament(tournament, user, db):
+        if staff_role(tournament.id, user.id, db) not in JUDGES:
+            raise HTTPException(status_code=403, detail="Le liste le legge solo chi arbitra")
+        if tournament.status != TournamentStatus.RUNNING:
+            raise HTTPException(status_code=409, detail="Le liste si leggono solo a torneo in corso")
+    registration = load_registration_for_tournament(tournament.id, registration_id, db)
+    return sorted(registration.decklists, key=lambda deck: deck.id)
 
 
 def _store_decklist(

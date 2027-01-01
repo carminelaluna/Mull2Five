@@ -155,6 +155,24 @@ resta sul sito, con gli abbinamenti a mano, le bozze e i rimborsi. Queste
 chiamate partono sempre a nome dell'account (`staffApi`), anche con il profilo di
 un figlio aperto.
 
+**La scheda «Arbitra»** (dalla 2.2.9, `ui/manage/JudgeScreen.kt`) è la quinta in
+basso, e c'è **solo mentre è in corso un torneo in cui si lavora**, da judge,
+capojudge, scorekeeper o dal negozio. Finito l'ultimo sparisce, e chi la stava
+guardando va alle sue iscrizioni; col profilo di un figlio aperto non si vede.
+L'app lo controlla quando si apre, ogni due minuti e uscendo dalla gestione di un
+torneo. «Tornei da gestire» resta in Iscrizioni: da lì si avvia un torneo in
+programma. Dentro, di tutti i tornei in corso insieme:
+
+- **Chiamano un judge**: chi ha premuto «Chiama il judge» e chi non è d'accordo sul
+  risultato. L'avviso sul telefono apre direttamente quel tavolo (`tavolo` nell'indirizzo);
+- **Tavoli che segui**, ancora aperti;
+- **Tornei in corso**, che aprono la gestione di sempre.
+
+Si aggiorna ogni dieci secondi. Se un giro non riesce lo dice, e non scrive che nessuno chiama.
+Al tavolo, per ogni giocatore, ci sono anche **la lista** (non per lo scorekeeper),
+**match loss** e **squalifica** (questa solo per capojudge e chi organizza) e, nella
+finestra delle penalità, quelle prese **in altri tornei**.
+
 **Le lingue** sono quelle del sito: italiano, inglese, spagnolo, francese e
 tedesco, scelte da quella del telefono. I testi dell'app stanno in
 `android/app/src/main/res/values*/strings.xml`; i messaggi d'errore del server,

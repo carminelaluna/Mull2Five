@@ -953,3 +953,16 @@ restano, e chi doveva ancora incontrarlo vince.
 - **Gli ospiti contano come avversari**, sennò al banco sparirebbero tante partite. I profili dei minori non hanno un
   Elo da leggere finché il legale non risponde.
 - **Da 10 partite** perché con meno il numero sbaglia di oltre 100 punti.
+
+## La scheda «Arbitra» nell'app (01/01/2027)
+
+- **Si vede solo con un torneo in corso** in cui si lavora: lo ha chiesto l'utente. A chi gioca e basta una quinta
+  scheda ruberebbe posto alle altre quattro. Per questo «Tornei da gestire» resta in Iscrizioni.
+- **La squalifica è di capojudge e organizzatore**, e lo decide il server: prima la rotta l'accettava da tutto lo
+  staff, e solo le schermate non la offrivano.
+- **Le liste chi arbitra le legge a torneo in corso**, non prima: fino all'inizio un judge saprebbe cosa giocano tutti.
+  Lo scorekeeper conferma risultati e non le legge.
+- **Chi arbitra una manifestazione** aveva i permessi su ogni tappa ma non le trovava nell'elenco: `/tournaments/mine`
+  guardava solo le nomine sul singolo torneo.
+- **Una chiamata resta una chiamata** anche se intanto qualcuno propone un risultato (`callsJudge`): lo stato del
+  tavolo mostra il risultato proposto, e la chiamata si perdeva.

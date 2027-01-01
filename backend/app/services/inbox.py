@@ -67,8 +67,9 @@ def live_url(tournament_id: int) -> str:
     return f"/my-registrations.html?t={tournament_id}"
 
 
-def console_url(tournament_id: int) -> str:
-    return f"/control.html?t={tournament_id}"
+def console_url(tournament_id: int, table_number: int) -> str:
+    """La Regia, che `tavolo` lo ignora; l'app lo usa per aprire quel tavolo."""
+    return f"/control.html?t={tournament_id}&tavolo={table_number}"
 
 
 def notify(

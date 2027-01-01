@@ -18,6 +18,7 @@ class RouteOfTest {
         assertEquals(Routes.TICKETS, routeOf("/tickets.html"))
         assertEquals(Routes.store("bottega-prova"), routeOf("/store.html?s=bottega-prova"))
         assertEquals(Routes.manage(7), routeOf("/control.html?t=7"))
+        assertEquals(Routes.manage(7, table = 12), routeOf("/control.html?t=7&tavolo=12"))
     }
 
     @Test

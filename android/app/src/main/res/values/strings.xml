@@ -726,4 +726,18 @@
         <item quantity="one">%1$d concluso</item>
         <item quantity="other">%1$d conclusi</item>
     </plurals>
+
+    <!-- La scheda di chi arbitra (ui/manage/JudgeScreen.kt). -->
+    <string name="judge_calls">Chiamano un judge</string>
+    <string name="judge_no_calls">Nessun tavolo chiama.</string>
+    <string name="judge_followed">Tavoli che segui</string>
+    <string name="judge_running">Tornei in corso</string>
+    <string name="judge_view_deck">Vedi la lista</string>
+    <string name="judge_no_deck">Nessuna lista consegnata.</string>
+    <string name="judge_match_loss_text">Se il tavolo non ha ancora un risultato, vince l\'avversario.</string>
+    <string name="judge_match_loss_table">Perde il match, gli altri del tavolo continuano.</string>
+    <string name="judge_dq_text">Perde il match ed esce dal torneo.</string>
+    <string name="judge_past">In altri tornei</string>
+    <string name="judge_no_past">Nessuna penalità.</string>
+    <string name="tab_judge">Arbitra</string>
 </resources>

@@ -71,7 +71,7 @@ def test_a_player_calls_the_judge_and_the_judge_hears_it(client):
     assert room.seen_by(room.one)["table_status"] == "attention"
     note = room.bell(room.judge)[0]
     assert (note["detail"], note["context"], note["url"]) == (
-        str(room.table["table_number"]), "Serata dei judge", f"/control.html?t={room.tid}")
+        str(room.table["table_number"]), "Serata dei judge", f"/control.html?t={room.tid}&tavolo={room.table['table_number']}")
     assert (note["headline"], note["headline_params"]) == (
         "Tavolo {tavolo}: serve un judge", {"tavolo": str(room.table["table_number"])})
     # Il judge c'è: chi organizza lo vede in Regia, senza un avviso in più. E i giocatori niente.

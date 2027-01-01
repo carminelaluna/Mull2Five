@@ -57,6 +57,7 @@ import it.mull2five.app.data.StartCheck
 import it.mull2five.app.data.TableFilter
 import it.mull2five.app.data.TableState
 import it.mull2five.app.data.bracketMatches
+import it.mull2five.app.data.callsJudge
 import it.mull2five.app.data.filtered
 import it.mull2five.app.data.isOpen
 import it.mull2five.app.data.state
@@ -79,11 +80,14 @@ import it.mull2five.app.ui.theme.Brand
 import kotlinx.coroutines.delay
 
 /** Ogni quanto si riguardano tavoli e timer, con la schermata aperta. */
-private const val POLL_MS = 10_000L
+internal const val POLL_MS = 10_000L
 
-/** Gestire un torneo: turni, tavoli, classifica, iscritti e staff. Crearlo no: quello è del sito. */
+/**
+ * Gestire un torneo: turni, tavoli, classifica, iscritti e staff. Crearlo no: quello è del sito.
+ * Con [table] si apre da solo quel tavolo dell'ultimo turno: chi è stato chiamato ci va diretto.
+ */
 @Composable
-fun ManageScreen(id: Int, onBack: () -> Unit) {
+fun ManageScreen(id: Int, table: Int, onBack: () -> Unit) {
     val vm = appViewModel(key = "gestione-$id") { ManageViewModel(it, id) }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(vm, owner) {
@@ -97,6 +101,12 @@ fun ManageScreen(id: Int, onBack: () -> Unit) {
     }
     val ready = (vm.state as? Load.Ready)?.value
     var openTable by rememberSaveable { mutableStateOf<Int?>(null) }
+    var wanted by rememberSaveable { mutableStateOf(table > 0) }
+    LaunchedEffect(ready != null) {
+        if (ready == null || !wanted) return@LaunchedEffect
+        wanted = false
+        openTable = ready.lastRound?.pairings?.firstOrNull { it.tableNumber == table }?.id
+    }
     SubScreen(
         title = ready?.tournament?.name ?: stringResource(R.string.manage_title),
         onBack = onBack,
@@ -301,9 +311,9 @@ private fun Hint(text: String) {
 }
 
 @Composable
-private fun TableRow(p: Pairing, onClick: () -> Unit) {
+internal fun TableRow(p: Pairing, onClick: () -> Unit) {
     val state = p.state
-    val urgent = state == TableState.CONFLICT || state == TableState.ATTENTION
+    val urgent = p.callsJudge
     Surface(
         color = if (urgent) Brand.Danger.copy(alpha = 0.12f) else Brand.Panel,
         shape = RoundedCornerShape(16.dp),
@@ -334,6 +344,8 @@ private fun TableRow(p: Pairing, onClick: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (!p.isMultiplayer) TableBadge(p)
+                // Con un risultato già proposto l'etichetta dice quello, e la chiamata non si vedrebbe.
+                if (state == TableState.PROPOSED && p.callsJudge) Badge(stringResource(R.string.manage_state_attention), Tone.Danger)
                 if (p.extraSeconds > 0 && p.isOpen) Badge(stringResource(R.string.manage_extra, p.extraSeconds / 60))
             }
         }

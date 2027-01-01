@@ -159,7 +159,8 @@ def notify_judge_call(pairing, user_ids: Iterable[int]) -> None:
     """Un giocatore chiama il judge dal tavolo. Solo campanella (e telefono): serve adesso."""
     tournament = pairing.round.tournament
     notify(object_session(pairing), user_ids, "judge_call",
-           context=tournament.name, detail=str(pairing.table_number), url=console_url(tournament.id))
+           context=tournament.name, detail=str(pairing.table_number),
+           url=console_url(tournament.id, pairing.table_number))
 
 
 def notify_tournament_started(tournament: "Tournament", registrations: list) -> None:
