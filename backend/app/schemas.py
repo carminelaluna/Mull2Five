@@ -1297,6 +1297,14 @@ class PlayerBreakdownRow(BaseModel):
     win_rate: float = 0.0
 
 
+class EloOut(BaseModel):
+    """L'Elo di chi lo chiede, mai di un altro. `rating` è vuoto finché le partite sono poche."""
+    rating: int | None
+    games: int
+    games_to_go: int
+    provisional: bool
+
+
 class PlayerPublicProfileOut(BaseModel):
     display_name: str
     # Identificativo casuale, non l'email: il profilo è pubblico.

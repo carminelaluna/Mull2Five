@@ -2349,5 +2349,11 @@
   "Email Wizards di {nome}": "{nome}'s Wizards email",
   "Con l'email Wizards: {n}. Solo col nome: {m}.": "With a Wizards email: {n}. Name only: {m}.",
   "Un elenco degli iscritti da caricare su EventLink mentre crei l'evento (Invite List Import). Scaricalo a iscrizioni chiuse. Chi non ha scritto l'email del suo account Wizards entra col nome, come ospite.": "A list of the registered players to upload to EventLink while you create the event (Invite List Import). Download it once registration is closed. Players who did not enter their Wizards account email are added by name, as guests.",
-  "Nei tornei di Magic l'organizzatore può caricare su EventLink, il servizio di Wizards of the Coast per i negozi, il nome degli iscritti e l'email dell'account Wizards che hanno scritto all'iscrizione. L'email del tuo account Mull2Five non entra in quel file.": "In Magic tournaments the organizer may upload to EventLink, the Wizards of the Coast service for stores, the names of the registered players and the Wizards account email they entered when registering. Your Mull2Five account email is not in that file."
+  "Il tuo Elo": "Your Elo",
+  "Punteggio": "Rating",
+  "provvisorio": "provisional",
+  "Ti manca 1 partita per vedere il tuo Elo.": "1 more match to see your Elo.",
+  "Ti mancano {n} partite per vedere il tuo Elo.": "{n} more matches to see your Elo.",
+  "Lo vedi solo tu. Parte da 1500 e si aggiorna quando un torneo si chiude. Non contano i turni liberi, le patte concordate, le partite perse a tavolino e i tavoli da quattro.": "Only you can see it. It starts at 1500 and updates when a tournament is closed. Byes, intentional draws, match losses from penalties and four-player tables do not count.",
+  "Questo profilo non ha un Elo": "This profile has no Elo"
 }

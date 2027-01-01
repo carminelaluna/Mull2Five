@@ -940,3 +940,16 @@ restano, e chi doveva ancora incontrarlo vince.
 - **L'email di Mull2Five non si usa mai** al posto di quella Wizards: l'hanno data a noi, non a loro.
 - Da provare: se EventLink accetta il file anche in un evento già creato. Finché non si sa, la finestra dice di
   caricarlo mentre lo si crea.
+
+## L'Elo personale (01/01/2027)
+
+- **Non si salva, si rifà da capo** (`services/elo.py`) dalle partite dei tornei chiusi: una correzione o un torneo
+  riaperto cambiano tutto quello che viene dopo, e una tabella sarebbe da rifare ogni volta. Resta in memoria cinque
+  minuti. Regge circa 50.000 partite, poi serve una tabella.
+- **Ognuno vede solo il suo**: sta in `/me/elo`, mai in `public-history`, che legge chiunque. Niente variazione partita
+  per partita: da quella si risale al punteggio dell'avversario. Una classifica pubblica aspetta il legale.
+- **Lo 0-0 è una patta concordata** e non conta; l'1-1 a tempo scaduto sì. Una sconfitta a tavolino scritta in Regia
+  come un 2-0 normale, senza la penalità, non si distingue e conta.
+- **Gli ospiti contano come avversari**, sennò al banco sparirebbero tante partite. I profili dei minori non hanno un
+  Elo da leggere finché il legale non risponde.
+- **Da 10 partite** perché con meno il numero sbaglia di oltre 100 punti.

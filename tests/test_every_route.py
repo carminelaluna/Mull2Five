@@ -43,7 +43,8 @@ PUBLIC = {
 
 # Basta un account, e ognuno vede solo le cose sue.
 OWN_THINGS = {
-    "GET /api/tournaments/me/registrations", "GET /api/tournaments/me/history", "GET /api/tournaments/mine",
+    "GET /api/tournaments/me/registrations", "GET /api/tournaments/me/history", "GET /api/tournaments/me/elo",
+    "GET /api/tournaments/mine",
     "GET /api/tournaments/{tournament_id}/standings", "GET /api/tournaments/{tournament_id}/rounds",
     "GET /api/tournaments/{tournament_id}/bracket", "GET /api/tournaments/{tournament_id}/my-role",
     "POST /api/tournaments/{tournament_id}/registrations", "POST /api/tournaments/{tournament_id}/my-registration/abandon-payment",

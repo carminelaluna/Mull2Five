@@ -64,6 +64,7 @@ from backend.app.security import (
 )
 from backend.app.services import google_login
 from backend.app.services.audit import forget_names
+from backend.app.services.elo import my_elo
 from backend.app.services.email import Sender, send_email
 from backend.app.services.email_confirmation import greeting, mark_confirmed, send_confirmation
 from backend.app.services.email_texts import speak, speak_to
@@ -453,6 +454,7 @@ def export_my_data(
             for profile in profiles
         ],
         "saved_decks": decks_of(user.id),
+        "elo": my_elo(user, db).model_dump() if not user.guardian_id else None,
         "user": {
             "id": user.id,
             "email": user.email,

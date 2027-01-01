@@ -391,6 +391,11 @@ il proprio è la scheda Statistiche del profilo.
 L'indirizzo usa un identificativo casuale, mai l'email: si condivide senza
 rivelare niente.
 
+Sul proprio c'è anche **«Il tuo Elo»**, che nessun altro vede: un punteggio da 10 partite
+in su, «provvisorio» fino a 30. Contano le partite a due dei tornei chiusi, non i turni
+liberi, le patte 0-0, le sconfitte a tavolino e i tavoli da quattro. Dopo una chiusura
+ci mette fino a cinque minuti. Nell'app non c'è ancora.
+
 Ci sono punti, record, tornei giocati e inviti ottenuti, lo storico torneo per
 torneo e — per chi ha giocato — **dove vince**: il win rate per formato e per
 archetipo, l'uno accanto all'altro. Un 50% complessivo può essere 75% in Modern

@@ -2358,5 +2358,11 @@
   "Email Wizards di {nome}": "Wizards-E-Mail von {nome}",
   "Con l'email Wizards: {n}. Solo col nome: {m}.": "Mit Wizards-E-Mail: {n}. Nur mit Namen: {m}.",
   "Un elenco degli iscritti da caricare su EventLink mentre crei l'evento (Invite List Import). Scaricalo a iscrizioni chiuse. Chi non ha scritto l'email del suo account Wizards entra col nome, come ospite.": "Eine Liste der Angemeldeten, die du beim Erstellen des Events in EventLink hochlädst (Invite List Import). Lade sie nach Anmeldeschluss herunter. Wer die E-Mail seines Wizards-Kontos nicht angegeben hat, kommt mit dem Namen als Gast hinein.",
-  "Nei tornei di Magic l'organizzatore può caricare su EventLink, il servizio di Wizards of the Coast per i negozi, il nome degli iscritti e l'email dell'account Wizards che hanno scritto all'iscrizione. L'email del tuo account Mull2Five non entra in quel file.": "Bei Magic-Turnieren kann der Veranstalter die Namen der Angemeldeten und die bei der Anmeldung angegebene E-Mail des Wizards-Kontos in EventLink hochladen, den Dienst von Wizards of the Coast für Läden. Die E-Mail deines Mull2Five-Kontos steht nicht in dieser Datei."
+  "Il tuo Elo": "Dein Elo",
+  "Punteggio": "Wertung",
+  "provvisorio": "vorläufig",
+  "Ti manca 1 partita per vedere il tuo Elo.": "Noch 1 Partie, dann siehst du deinen Elo.",
+  "Ti mancano {n} partite per vedere il tuo Elo.": "Noch {n} Partien, dann siehst du deinen Elo.",
+  "Lo vedi solo tu. Parte da 1500 e si aggiorna quando un torneo si chiude. Non contano i turni liberi, le patte concordate, le partite perse a tavolino e i tavoli da quattro.": "Nur du siehst ihn. Er beginnt bei 1500 und wird aktualisiert, wenn ein Turnier geschlossen wird. Freilose, vereinbarte Unentschieden, durch Strafen verlorene Partien und Vierertische zählen nicht.",
+  "Questo profilo non ha un Elo": "Dieses Profil hat keinen Elo"
 }

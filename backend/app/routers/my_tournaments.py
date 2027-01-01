@@ -23,6 +23,7 @@ from backend.app.models import (
     UserRole,
 )
 from backend.app.schemas import (
+    EloOut,
     MyRegistrationOut,
     OrganizedTournamentRow,
     PlayerBreakdownRow,
@@ -33,6 +34,7 @@ from backend.app.schemas import (
     WarningOut,
 )
 from backend.app.security import get_current_user, require_organizer
+from backend.app.services.elo import my_elo
 from backend.app.services.pairings import (
     calculate_standings,
 )
@@ -170,6 +172,12 @@ def my_history(
         ))
     rows.sort(key=lambda r: str(r.starts_on), reverse=True)
     return rows
+
+
+@router.get("/me/elo", response_model=EloOut)
+def read_my_elo(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> EloOut:
+    """Il proprio Elo. Mai nel profilo pubblico: è una pagina che legge chiunque."""
+    return my_elo(user, db)
 
 
 @router.get("/players/{public_id}/public-history", response_model=PlayerPublicProfileOut)

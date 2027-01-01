@@ -4,12 +4,14 @@ import { bigName, esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { showMissing, showPageFailure } from './load-failed.js';
 import { dayText } from './when.js';
+import { askElo, drawElo } from './my-elo.js';
 import { renderProfileTabs } from './profile-tabs.js';
 import { tournamentRef } from './tournament-link.js';
 
 const params    = new URLSearchParams(location.search);
 // URL: /player.html?p=abc123 (mai l'email). Senza codice, chi è entrato vede il suo.
 const PUBLIC_ID = params.get('p') || getSession()?.pid || '';
+const OWN = PUBLIC_ID && PUBLIC_ID === getSession()?.pid;
 
 /* ── Load profile ─────────────────────────────────────── */
 async function loadProfile() {
@@ -18,7 +20,10 @@ async function loadProfile() {
 
   try {
     /* Profilo pubblico calcolato dal backend (solo tornei con classifica pubblica) */
-    const profile = await apiGet(`/tournaments/players/${encodeURIComponent(PUBLIC_ID)}/public-history`);
+    const [profile, elo] = await Promise.all([
+      apiGet(`/tournaments/players/${encodeURIComponent(PUBLIC_ID)}/public-history`),
+      OWN ? askElo() : null,
+    ]);
     const playerName = profile.display_name || 'Giocatore';
     const totalW = profile.wins, totalD = profile.draws, totalL = profile.losses;
     const totalPts = profile.total_points, totalTournaments = profile.tournaments_played;
@@ -112,6 +117,7 @@ async function loadProfile() {
         </div>
       </div>
 
+      ${OWN ? '<section id="myElo"></section>' : ''}
       ${scoreSection}
       ${orgSection}
       ${!scoreSection && !orgSection ? '<p class="empty">Nessun dato pubblico disponibile per questo profilo.</p>' : ''}
@@ -122,6 +128,7 @@ async function loadProfile() {
         </button>
       </p>`;
     if (tabs) container.querySelector('.profile-head').after(tabs);
+    if (OWN) drawElo(container.querySelector('#myElo'), elo);
     // Collegato da qui e non con onclick: la CSP del sito (script-src 'self')
     // blocca il codice scritto dentro l'HTML, e il pulsante non faceva niente.
     container.querySelector('#copyProfileLink').addEventListener('click', () => {
@@ -138,7 +145,6 @@ async function loadProfile() {
 onReady(() => {
   updateAuthNav();
   // Il proprio profilo ha le schede: statistiche, iscrizioni, liste, account.
-  const own = getSession()?.pid;
-  if (own && own === PUBLIC_ID) renderProfileTabs(own, 'stats');
+  if (OWN) renderProfileTabs(PUBLIC_ID, 'stats');
   loadProfile();
 });

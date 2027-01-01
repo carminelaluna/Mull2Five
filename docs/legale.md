@@ -28,6 +28,9 @@ Le pagine pubblicate (`frontend/privacy.html`, `termini.html`, `cookie.html`, e
   quella di un account esistente diventa lo stesso account (`docs/storia.md`, "si
   entra anche con Google"). Chiedere se va scritto nei termini.
 
+- **L'Elo personale**: un punteggio calcolato dai risultati, che vede solo il giocatore
+  (`docs/storia.md`). Chiedere se basta dirlo nell'informativa o serve poterlo spegnere,
+  e se si può mostrare per i minori: adesso ai loro profili non c'è.
 - **Il file per EventLink**: nei tornei di Magic il negozio può caricare sul servizio di
   Wizards il nome degli iscritti e l'email Wizards che hanno scritto. L'informativa lo
   dice; chiedere se basta, e che ruolo ha Wizards, che ha sede fuori dall'UE.
