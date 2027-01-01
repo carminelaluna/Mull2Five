@@ -70,7 +70,9 @@ def _ical_when(tournament: Tournament) -> list[str]:
             for name, moment in (("START", begins), ("END", begins + timedelta(hours=ICAL_HOURS)))]
 
 
-def _tournament_to_vevent(tournament: Tournament) -> str:
+def tournament_to_vevent(tournament: Tournament, link: str = "") -> str:
+    """`link` va anche nella descrizione: Google Calendar non mostra il campo URL."""
+    description = "\n".join(part for part in (tournament.description or tournament.format, link) if part)
     return "".join(f"{_ical_fold(line)}\r\n" for line in (
         "BEGIN:VEVENT",
         f"UID:mull2five-tournament-{tournament.id}@mull2five",
@@ -78,9 +80,15 @@ def _tournament_to_vevent(tournament: Tournament) -> str:
         *_ical_when(tournament),
         f"SUMMARY:{_ical_escape(tournament.name)} ({_ical_escape(tournament.format)})",
         f"LOCATION:{_ical_escape(tournament.place)}",
-        f"DESCRIPTION:{_ical_escape(tournament.description or tournament.format)}",
+        f"DESCRIPTION:{_ical_escape(description)}",
+        *([f"URL:{link}"] if link else []),
         "END:VEVENT",
     ))
+
+
+def ical(events: list[str], name: str = "") -> str:
+    title = f"{_ical_fold(f'X-WR-CALNAME:{_ical_escape(name)}')}\r\n" if name else ""
+    return f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Mull2Five//IT\r\n{title}{''.join(events)}END:VCALENDAR\r\n"
 
 
 def official_report(tournament: Tournament, db: Session) -> OfficialReportOut:
@@ -136,13 +144,8 @@ def tournament_ical(tournament_id: int, db: Session = Depends(get_db)) -> Respon
     tournament = db.get(Tournament, tournament_id)
     if not tournament or tournament.status in {TournamentStatus.CANCELLED, TournamentStatus.DRAFT}:
         raise HTTPException(status_code=404, detail="Torneo non trovato")
-    body = (
-        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Mull2Five//IT\r\n"
-        + _tournament_to_vevent(tournament)
-        + "END:VCALENDAR\r\n"
-    )
     return Response(
-        content=body,
+        content=ical([tournament_to_vevent(tournament)]),
         media_type="text/calendar",
         headers={"Content-Disposition": f'attachment; filename="torneo-{tournament_id}.ics"'},
     )
@@ -181,12 +184,7 @@ def calendar_feed(db: Session = Depends(get_db)) -> Response:
             Tournament.status.in_([TournamentStatus.PUBLISHED, TournamentStatus.RUNNING])
         )
     ).all()
-    body = (
-        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Mull2Five//IT\r\n"
-        "X-WR-CALNAME:Mull2Five — Tornei\r\n"
-        + "".join(_tournament_to_vevent(t) for t in tournaments)
-        + "END:VCALENDAR\r\n"
-    )
+    body = ical([tournament_to_vevent(t) for t in tournaments], name="Mull2Five — Tornei")
     return Response(content=body, media_type="text/calendar")
 
 

@@ -2262,5 +2262,14 @@
   "Risultato inviato: {r} — in attesa che un altro del tavolo lo confermi": "Ergebnis gesendet: {r} — wartet auf Bestätigung durch jemanden am Tisch",
   "Per te il turno è finito: gli altri continuano.": "Deine Runde ist vorbei: Die anderen spielen weiter.",
   "Sei al tavolo {tavolo}, posto {posto}": "Du sitzt an Tisch {tavolo}, Platz {posto}",
-  "Giochi con": "Du spielst mit"
+  "Giochi con": "Du spielst mit",
+  "Tornei di {nome}": "Turniere bei {nome}",
+  "I tornei sul tuo sito e nel calendario": "Deine Turniere auf deiner Website und im Kalender",
+  "Calendario del negozio": "Kalender des Ladens",
+  "Chi lo collega a Google Calendar o al telefono vede i tornei pubblicati, e quelli nuovi compaiono da soli. In Google Calendar: Altri calendari, Da URL.": "Wer ihn in Google Kalender oder auf dem Handy hinzufügt, sieht die veröffentlichten Turniere, und neue erscheinen von selbst. In Google Kalender: Weitere Kalender, Per URL.",
+  "Riquadro per il tuo sito": "Box für deine Website",
+  "I prossimi dieci tornei, sempre aggiornati. Incolla questo codice nella pagina del tuo sito.": "Die nächsten zehn Turniere, immer aktuell. Füge diesen Code in eine Seite deiner Website ein.",
+  "Guarda come viene": "Vorschau ansehen",
+  "Copiato.": "Kopiert.",
+  "Copia non riuscita: seleziona il testo e copialo a mano.": "Kopieren fehlgeschlagen: Markiere den Text und kopiere ihn von Hand."
 }

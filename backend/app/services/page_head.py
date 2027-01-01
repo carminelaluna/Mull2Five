@@ -45,7 +45,7 @@ def _day(t: TournamentOut) -> str:
     return f"{when} alle {t.start_time}" if t.start_time else when
 
 
-def _money(cents: int, currency: str) -> str:
+def money(cents: int, currency: str) -> str:
     if cents <= 0:
         return "gratis"
     amount = f"{cents / 100:.2f}".replace(".", ",").removesuffix(",00")
@@ -73,7 +73,7 @@ def tournament_head(t: TournamentOut, location: Location | None, base: str) -> H
     else:
         seats = f"{t.registered_players}/{t.capacity} posti" if t.capacity else f"{t.registered_players} iscritti"
         description = (f"{t.name}: torneo di {t.format} il {_day(t)} da {store}"
-                       f"{', ' + where if where else ''}. Quota {_money(t.entry_fee_now_cents, t.currency)}, "
+                       f"{', ' + where if where else ''}. Quota {money(t.entry_fee_now_cents, t.currency)}, "
                        f"{seats}. Iscriviti online.")
 
     organizer: dict = {"@type": "Organization", "name": store}

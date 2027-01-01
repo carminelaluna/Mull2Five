@@ -381,6 +381,12 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
   staff non apre nemmeno un negozio suo, e quando ne esce, se non lavora per altri
   negozi, torna giocatore: deve rientrare, e per organizzare lo riabilita un admin.
   Test in `tests/test_store_staff.py`.
+- **I tornei sul tuo sito e nel calendario** — due cose da copiare, per tutto lo staff. Il
+  **calendario** è un indirizzo `.ics` coi soli tornei pubblici di quel negozio (più quelli degli
+  ultimi 90 giorni): chi lo collega vede i nuovi da soli, coi tempi di Google o del telefono. Il
+  **riquadro** è un codice `<iframe>` coi prossimi dieci tornei, nella lingua del browser di chi
+  legge; i link si aprono in una scheda nuova. Le risposte restano cinque minuti nel browser. Chiuso
+  il negozio, rispondono 404. Il codice è in `routers/store_calendar.py`.
 - **Chiavi API** — sola lettura, per chi vuole costruirci sopra qualcosa. La
   chiave si vede una volta sola.
 - Se sei admin, qui compaiono anche **le visite al sito**, l'**import dal

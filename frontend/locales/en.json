@@ -2253,5 +2253,14 @@
   "Risultato inviato: {r} — in attesa che un altro del tavolo lo confermi": "Result submitted: {r} — waiting for someone else at the table to confirm",
   "Per te il turno è finito: gli altri continuano.": "Your round is over: the others play on.",
   "Sei al tavolo {tavolo}, posto {posto}": "You’re at table {tavolo}, seat {posto}",
-  "Giochi con": "You’re playing with"
+  "Giochi con": "You’re playing with",
+  "Tornei di {nome}": "Tournaments at {nome}",
+  "I tornei sul tuo sito e nel calendario": "Your tournaments on your website and in calendars",
+  "Calendario del negozio": "Store calendar",
+  "Chi lo collega a Google Calendar o al telefono vede i tornei pubblicati, e quelli nuovi compaiono da soli. In Google Calendar: Altri calendari, Da URL.": "Anyone who adds it to Google Calendar or their phone sees your published tournaments, and new ones show up by themselves. In Google Calendar: Other calendars, From URL.",
+  "Riquadro per il tuo sito": "Box for your website",
+  "I prossimi dieci tornei, sempre aggiornati. Incolla questo codice nella pagina del tuo sito.": "The next ten tournaments, always up to date. Paste this code into a page of your website.",
+  "Guarda come viene": "See how it looks",
+  "Copiato.": "Copied.",
+  "Copia non riuscita: seleziona il testo e copialo a mano.": "Copy failed: select the text and copy it by hand."
 }

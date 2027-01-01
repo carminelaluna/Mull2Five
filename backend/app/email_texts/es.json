@@ -98,5 +98,16 @@
   "Mull2Five — Il tuo account per {torneo}": "Mull2Five — Tu cuenta para {torneo}",
   "ti abbiamo iscritto a «{torneo}» e ti abbiamo aperto un account.": "Te hemos inscrito en «{torneo}» y te hemos abierto una cuenta.",
   "Scegli la tua password da qui (il link vale 30 minuti):": "Elige tu contraseña aquí (el enlace vale 30 minutos):",
-  "Se il link è scaduto, usa «Password dimenticata» dalla pagina di accesso.": "Si el enlace ha caducado, usa «Contraseña olvidada» en la página de acceso."
+  "Se il link è scaduto, usa «Password dimenticata» dalla pagina di accesso.": "Si el enlace ha caducado, usa «Contraseña olvidada» en la página de acceso.",
+  "Prossimi tornei": "Próximos torneos",
+  "Nessun torneo in programma.": "No hay torneos programados.",
+  "Tutti i tornei su Mull2Five": "Todos los torneos en Mull2Five",
+  "Gratis": "Gratis",
+  "lun": "lun",
+  "mar": "mar",
+  "mer": "mié",
+  "gio": "jue",
+  "ven": "vie",
+  "sab": "sáb",
+  "dom": "dom"
 }

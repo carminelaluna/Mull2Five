@@ -43,6 +43,7 @@ from backend.app.routers import (
     push,
     seasons,
     site,
+    store_calendar,
     tags,
     tickets,
     tournament_announcements,
@@ -423,7 +424,6 @@ NO_CSP = ("/docs", "/redoc", "/openapi.json")
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"]         = "DENY"
     response.headers["Referrer-Policy"]          = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"]       = "geolocation=(self), camera=(), microphone=(), payment=()"
     # `robots.txt` chiede di non visitare; questa dice di non indicizzare, ed è
@@ -431,8 +431,11 @@ async def security_headers(request: Request, call_next):
     # copia — staging, sviluppo — devono valere entrambe.
     if settings.is_copy:
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
-    if not request.url.path.startswith(NO_CSP):
-        response.headers["Content-Security-Policy"] = CSP
+    # Solo il riquadro dei negozi porta la sua, più stretta, e si lascia incorniciare (store_calendar.py).
+    if "Content-Security-Policy" not in response.headers:
+        response.headers["X-Frame-Options"] = "DENY"
+        if not request.url.path.startswith(NO_CSP):
+            response.headers["Content-Security-Policy"] = CSP
     # HSTS solo su HTTPS (Render mette il protocollo vero in X-Forwarded-Proto).
     if request.headers.get("x-forwarded-proto", request.url.scheme) == "https":
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
@@ -542,6 +545,7 @@ app.include_router(admin.router, prefix="/api")
 app.include_router(push.router, prefix="/api")
 app.include_router(notifications.router, prefix="/api")
 app.include_router(organizations.router, prefix="/api")
+app.include_router(store_calendar.router, prefix="/api")
 app.include_router(tags.router, prefix="/api")
 app.include_router(tickets.router, prefix="/api")
 app.include_router(events.router, prefix="/api")

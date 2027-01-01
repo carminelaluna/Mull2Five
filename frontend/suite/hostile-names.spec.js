@@ -9,7 +9,7 @@ import { world } from './world.js';
 const id = (t) => t.public_id;
 const VISITS = {
   'chi visita': (s) => [null, ['/index.html', '/events.html', `/event.html?id=${id(s.open)}`, `/event.html?id=${id(s.running)}`, `/event.html?id=${id(s.closed)}`,
-    '/stores.html', `/store.html?s=${s.org.slug}`, '/circuits.html', `/series.html?c=${s.series.slug}`, `/event-page.html?e=${s.event.slug}`,
+    '/stores.html', `/store.html?s=${s.org.slug}`, `/api/organizations/${s.org.slug}/widget.html`, '/circuits.html', `/series.html?c=${s.series.slug}`, `/event-page.html?e=${s.event.slug}`,
     '/decklists.html', `/coverage.html?t=${id(s.closed)}`, `/player.html?p=${s.pid}`, `/display.html?t=${id(s.running)}`, `/timer.html?t=${id(s.running)}`, `/qr.html?t=${id(s.open)}`]],
   'il giocatore': (s) => [s.player, ['/index.html', '/my-registrations.html', '/decks.html', '/history.html', '/tickets.html', '/account.html', `/event.html?id=${id(s.open)}`, `/grazie.html?t=${id(s.open)}`]],
   "l'organizzatore": (s) => [s.org, ['/organizer.html', '/organizer.html?sezione=manifestazioni', '/organizer.html?sezione=circuiti', '/organizer.html?sezione=community',

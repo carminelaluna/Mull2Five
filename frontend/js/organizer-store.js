@@ -105,6 +105,7 @@ export async function renderNegozio() {
     </form>
   </div>
   ${locationsPanel(locations)}
+  ${sharePanel(org)}
   ${paymentsPanel(org, payments)}
   ${staffPanel(org, members)}
   ${apiPanel(org, apiKeys)}
@@ -113,6 +114,7 @@ export async function renderNegozio() {
   bindStoreSwitcher();
   bindAdminPanels();
   bindLocationsPanel(org, locations);
+  bindSharePanel();
   bindStaffPanel(org, members);
   bindApiPanel(org);
   bindPaymentsPanel(org);
@@ -335,6 +337,37 @@ function bindPaymentsPanel(org) {
       })
       .catch((err) => toast('Errore: ' + err.message));
   }
+}
+
+/* ── I tornei fuori da qui ───────────────────────────────
+   Il calendario da collegare e il riquadro per il sito del negozio: due indirizzi
+   pubblici (routers/store_calendar.py), da copiare. */
+export function sharePanel(org) {
+  const base = `${location.origin}/api/organizations/${encodeURIComponent(org.slug)}`;
+  const widget = `${base}/widget.html`;
+  const code = `<iframe src="${widget}" title="${esc(tr('Tornei di {nome}', { nome: org.name }))}" width="100%" height="480" style="border:0" loading="lazy"></iframe>`;
+  const block = (title, help, text, more = '') => `<h4>${esc(title)}</h4>
+    <p class="muted" style="margin:0;font-size:.85rem">${esc(help)}</p>
+    <pre class="code-block" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(text)}</pre>
+    <div class="row-actions" style="justify-content:flex-start;margin-top:8px">
+      <button class="secondary" type="button" data-copy="${esc(text)}">${esc(tr('Copia'))}</button>${more}</div>`;
+  return `<div class="panel" id="sharePanel" style="margin-top:16px">
+    <h3>${esc(tr('I tornei sul tuo sito e nel calendario'))}</h3>
+    ${block(tr('Calendario del negozio'), tr("Chi lo collega a Google Calendar o al telefono vede i tornei pubblicati, e quelli nuovi compaiono da soli. In Google Calendar: Altri calendari, Da URL."), `${base}/calendar.ics`)}
+    ${block(tr('Riquadro per il tuo sito'), tr('I prossimi dieci tornei, sempre aggiornati. Incolla questo codice nella pagina del tuo sito.'), code,
+      `<a class="secondary-link" href="${esc(widget)}" target="_blank" rel="noopener">${esc(tr('Guarda come viene'))}</a>`)}
+  </div>`;
+}
+
+function bindSharePanel() {
+  $('#sharePanel').addEventListener('click', async (e) => {
+    const text = e.target.closest('[data-copy]')?.dataset.copy;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(tr('Copiato.'));
+    } catch { toast(tr('Copia non riuscita: seleziona il testo e copialo a mano.')); }
+  });
 }
 
 /* ── API pubblica ────────────────────────────────────────

@@ -75,7 +75,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
   confermate (chi prova la conferma chiede `email_da_confermare`) e il seme del sorteggio è zero
   (chi lo prova chiede `sorteggio_vero`).
 - In `/assets/` solo i file con l'hash di Vite. Da `public/sw.js` non passano né l'API né gli
-  altri siti.
+  altri siti. Un altro sito incornicia solo `widget.html` (`store_calendar.py`), che resta senza script.
 - Librerie Python in `requirements.lock` e `requirements-dev.lock`: una nuova va in
   `pyproject.toml` e i due elenchi si rifanno.
 - `HEARTBEAT_URL` va incollato senza a capo. Il `client_id` di Google finisce con
@@ -173,8 +173,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.8** (`versionCode` 13), caricata nel test chiuso di Google Play il 30/12/2026. Test: 1382 backend
-(6 solo su PostgreSQL), 336 frontend, 59 dell'app, 23 end-to-end.
+chiusa. L'app è alla **2.2.8** (`versionCode` 13), caricata nel test chiuso di Google Play il 30/12/2026. Test: 1387 backend
+(6 solo su PostgreSQL), 337 frontend, 59 dell'app, 23 end-to-end.
 
 ## Cosa resta — in ordine
 

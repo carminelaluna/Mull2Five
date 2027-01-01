@@ -69,7 +69,7 @@ from backend.app.services.tournament_views import haversine_km, tournament_with_
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
 
-def _in_calendar(today: date):
+def in_calendar(today: date):
     """In programma come nella ricerca degli eventi (events.js): pubblicato o in
     corso, da oggi in poi. Le bozze non sono pubbliche."""
     return and_(
@@ -94,7 +94,7 @@ def _org_counts(org_ids: list[int], db: Session) -> dict[int, tuple[int, int]]:
     rows = db.execute(
         select(
             Tournament.organization_id,
-            func.sum(case((_in_calendar(local_today()), 1), else_=0)),
+            func.sum(case((in_calendar(local_today()), 1), else_=0)),
             func.sum(case((_CONCLUDED, 1), else_=0)),
         )
         .where(Tournament.organization_id.in_(org_ids))
@@ -160,7 +160,7 @@ def store_profile(slug: str, db: Session = Depends(get_db)) -> StoreProfileOut:
     # Le stesse regole dei conteggi (`_org_counts`) e della ricerca degli eventi.
     base = select(Tournament).where(Tournament.organization_id == org.id)
     upcoming = tournament_with_counts(
-        base.where(_in_calendar(local_today())).order_by(Tournament.starts_on.asc()).limit(20), db
+        base.where(in_calendar(local_today())).order_by(Tournament.starts_on.asc()).limit(20), db
     )
     past = tournament_with_counts(
         base.where(_CONCLUDED).order_by(Tournament.starts_on.desc()).limit(20), db

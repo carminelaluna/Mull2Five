@@ -844,3 +844,14 @@ produzione si accende quando i giocatori l'hanno installata: la 2.2.8 mostra due
 
 - **Chi siede e chi ha vinto**, nell'app, lo dicono `seated`, `seatOf` e `savedResult` di `Pairing`, come `table-seats.js`.
 - A due, un risultato scritto dal banco diceva «Risultato confermato: A»: ora è il punteggio, dal proprio lato.
+
+## I tornei sul sito del negozio (01/01/2027)
+
+Dal confronto con TopDeck: un calendario `.ics` per negozio e un riquadro da incollare nel suo sito.
+
+- **Il riquadro è una pagina scritta dal server, senza script.** Una pagina fatta come le altre avrebbe portato
+  `localStorage`, sessione e `sw.js` dentro il sito di un altro, e alcuni browser lì li bloccano. Così non
+  legge e non salva niente, e la sua CSP (`default-src 'none'`) glielo vieta comunque.
+- **È l'unica pagina incorniciabile.** `security_headers` mette `frame-ancestors 'none'` e `X-Frame-Options` a
+  chi non porta una CSP sua: un 404 o un errore del riquadro restano chiusi come tutto il resto.
+- Google Calendar non mostra il campo `URL` di un evento: il link al torneo sta anche nella descrizione.

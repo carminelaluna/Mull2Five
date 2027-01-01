@@ -34,6 +34,7 @@ PUBLIC = {
     "GET /api/seasons", "GET /api/seasons/public", "GET /api/seasons/by-slug/{slug}", "GET /api/seasons/{season_id}/leaderboard",
     "GET /api/push/vapid-key", "GET /api/organizations", "GET /api/organizations/current",
     "GET /api/organizations/{slug}/profile", "GET /api/organizations/{slug}/locations",
+    "GET /api/organizations/{slug}/calendar.ics", "GET /api/organizations/{slug}/widget.html",
     "GET /api/events/public", "GET /api/events/by-slug/{slug}", "GET /api/games", "GET /api/cities", "GET /api/site/legal",
     "GET /api/decks/names", "POST /api/cards/lookup", "POST /api/analytics/hit",
     "GET /api/decklists", "GET /api/decklists/meta", "GET /api/decklists/matchups", "GET /api/decklists/{decklist_id}",
@@ -141,7 +142,10 @@ def test_without_an_account_only_the_public_routes_answer(server, world):
     assert not wrong, "\n".join(wrong)
 
 
-def test_a_made_up_token_is_worth_nothing(server, world):
+def test_a_made_up_token_is_worth_nothing(server, world, db_session):
+    # Mille richieste che non toccano il database: su un PC lento passano i 60 secondi dopo cui
+    # PostgreSQL chiude una transazione ferma, e quella aperta da `world` lo resterebbe fino in fondo.
+    db_session.close()
     # L'ultimo è un token vero nella forma, che dice di non aver bisogno di firma.
     for token in ("", "x", "a.b.c", "null", "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0."):
         for name in NAMES:
