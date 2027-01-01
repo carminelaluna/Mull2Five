@@ -63,6 +63,7 @@ from backend.app.security import (
 )
 from backend.app.services import store_channels
 from backend.app.services.audit import write_audit
+from backend.app.services.entry_options import choose_option
 from backend.app.services.notifications import notify_registration_confirmed, notify_removed
 from backend.app.services.pairings import seats_out, with_players
 from backend.app.services.payments import (
@@ -325,6 +326,7 @@ def register_for_tournament(
     # Il codice si controlla adesso: scaduto o esaurito deve far fallire
     # l'iscrizione, non comparire come sorpresa al momento di pagare.
     code = usable_discount_code(tournament, payload.discount_code, db)
+    option = choose_option(tournament_id, payload.entry_option_id, db)
     # Torneo pieno → lista d'attesa invece di rifiuto
     registration = Registration(
         tournament_id=tournament_id,
@@ -333,6 +335,7 @@ def register_for_tournament(
         game_handle=handle,
         waitlisted=is_full,
         discount_code=code,
+        entry_option=option,
     )
     online = _chooses_online(tournament, registration, payload.payment_method, is_full)
     if online:

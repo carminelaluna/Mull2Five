@@ -3,6 +3,7 @@
  * gruppo di clienti scelto dai tag del negozio.
  */
 import { toast } from './catalog.js';
+import { entryChoices } from './entry-options.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { showFailure } from './load-failed.js';
@@ -32,6 +33,7 @@ export function openDeskDialog(t, onDone) {
         <label>Email <small class="muted">${esc(tr('(vuota: ospite senza account)'))}</small><input id="wEmail" type="email" placeholder="player@email.com" /></label>
         <label>Nome<input id="wName" required placeholder="Mario Rossi" /></label>
         <label>Wizards<input id="wWiz" placeholder="##########" /></label>
+        <label id="wTicketWrap" hidden>${esc(tr('Biglietto'))}<select id="wTicket"></select></label>
         <label class="bo-check"><input id="wPaid" type="checkbox" checked /> Pagato (contanti)</label>
       </div>
       <div class="desk-group" id="wGroup" hidden></div>
@@ -56,6 +58,7 @@ export function openDeskDialog(t, onDone) {
       display_name: $('#wName').value.trim(),
       wizards_account: $('#wWiz').value.trim(),
       mark_paid: $('#wPaid').checked,
+      entry_option_id: +$('#wTicket').value || null,
     };
     if (!body.display_name) { toast(tr('Il nome è obbligatorio.')); return; }
     await apiFetch(`/tournaments/${t.id}/walk-in`, { method: 'POST', body: JSON.stringify(body) });
@@ -87,6 +90,15 @@ export function openDeskDialog(t, onDone) {
     $('#wGroup').hidden = mode !== 'tags';
     drawSubmit();
   });
+
+  // Senza il menu chi ha chiesto la cena entrerebbe con la quota base: lo si dice.
+  if (t.entry_fee_cents > 0) {
+    apiFetch(`/tournaments/${t.id}/entry-options`).then((options) => {
+      if (!dlg.contains(submit) || !options.length) return;
+      $('#wTicket').innerHTML = entryChoices(t, options);
+      $('#wTicketWrap').hidden = false;
+    }).catch((err) => toast(tr('Biglietti non caricati: {motivo}', { motivo: err.message })));
+  }
 
   // I tag sono del negozio: senza (403), o se non arrivano, resta il modulo di sempre.
   apiFetch('/tags').then((tags) => {

@@ -16,6 +16,7 @@ from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.games import get_game
 from backend.app.models import (
+    EntryOption,
     Organization,
     RegistrationField,
     Season,
@@ -37,6 +38,7 @@ from backend.app.schemas import (
     TournamentTemplateOut,
 )
 from backend.app.security import require_organizer
+from backend.app.services.entry_options import options_of
 from backend.app.services.payments import (
     in_person_only,
 )
@@ -120,7 +122,7 @@ def _copy_tournament(src: Tournament, organizer: User, starts_on: date, series_i
 
 
 def _add_copies(src: Tournament, copies: list[Tournament], db: Session) -> None:
-    """Le copie con le domande dell'iscrizione: fanno parte del torneo come le
+    """Le copie con le domande dell'iscrizione e i biglietti in vendita: fanno parte del torneo come le
     altre impostazioni. Le risposte sono dei giocatori, e restano di là."""
     season = db.get(Season, src.season_id) if src.season_id else None
     for copy in copies:
@@ -133,6 +135,10 @@ def _add_copies(src: Tournament, copies: list[Tournament], db: Session) -> None:
             tournament_id=copy.id, label=field.label, kind=field.kind, options=field.options,
             required=field.required, position=field.position,
         ) for copy in copies)
+    for option in options_of(src.id, db):
+        if not option.closed:
+            db.add_all(EntryOption(tournament_id=copy.id, name=option.name, price_cents=option.price_cents,
+                                   places=option.places) for copy in copies)
 
 
 # Una serie si crea al massimo un anno avanti: oltre, è più facile ripeterla dopo.

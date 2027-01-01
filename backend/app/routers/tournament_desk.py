@@ -14,6 +14,7 @@ from backend.app.core.limiter import INVITES_PER_HOUR, allow
 from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.models import (
+    EntryOption,
     Payment,
     PaymentStatus,
     PlayerTagAssignment,
@@ -42,6 +43,7 @@ from backend.app.security import (
 from backend.app.services.audit import write_audit
 from backend.app.services.email import Sender, send_email
 from backend.app.services.email_texts import speak_to
+from backend.app.services.entry_options import choose_option
 from backend.app.services.notifications import notify_registration_confirmed
 from backend.app.services.payments import (
     PAGE_STILL_OPEN,
@@ -163,10 +165,11 @@ def _open_at_desk(tournament_id: int, organizer: User, db: Session) -> Tournamen
 
 
 def _enrol(player: User, tournament: Tournament, db: Session, *,
-           waitlisted: bool, paid: bool, wizards_account: str = "") -> Registration:
+           waitlisted: bool, paid: bool, wizards_account: str = "",
+           option: EntryOption | None = None) -> Registration:
     """L'iscrizione fatta dal banco. Chi va in lista d'attesa non ha ancora niente da pagare."""
     registration = Registration(tournament_id=tournament.id, player_id=player.id,
-                                wizards_account=wizards_account, waitlisted=waitlisted)
+                                wizards_account=wizards_account, waitlisted=waitlisted, entry_option=option)
     db.add(registration)
     db.flush()
     if paid and not waitlisted:
@@ -229,7 +232,8 @@ def add_walk_in(
     lock_seats(tournament_id, db)
     is_full = taken_seats(tournament_id, db) >= tournament.capacity
     registration = _enrol(player, tournament, db, waitlisted=is_full, paid=payload.mark_paid,
-                          wizards_account=payload.wizards_account)
+                          wizards_account=payload.wizards_account,
+                          option=choose_option(tournament_id, payload.entry_option_id, db))
     save_answers(registration.id, answers, db)
     db.commit()
     cache_invalidate(f"registrations:{tournament_id}")

@@ -218,6 +218,8 @@ def registration_out(registration: Registration) -> RegistrationOut:
         decklist_formats=sorted(d.format for d in registration.decklists),
         payment_status=registration.payment.status if registration.payment else "pending",
         amount_due_cents=amount_due(registration),
+        entry_option=registration.entry_option.name if registration.entry_option else "",
+        entry_option_id=registration.entry_option_id,
         discount_code=registration.discount_code.code if registration.discount_code else "",
         payment_due_by=registration.payment_due_by,
     )

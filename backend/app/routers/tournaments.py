@@ -57,6 +57,7 @@ from backend.app.security import get_current_user, get_optional_user, require_or
 from backend.app.services import round_robin
 from backend.app.services.audit import write_audit
 from backend.app.services.discord import announce_round
+from backend.app.services.entry_options import options_of
 from backend.app.services.notifications import (
     deletion_notice,
     notify_tournament_changed,
@@ -482,6 +483,12 @@ def _apply_settings(tournament: Tournament, requested: dict, organizer: User, db
         ) or 0
         if already_paid:
             raise HTTPException(status_code=409, detail="Qualcuno ha già pagato: la quota non si cambia più")
+        options = options_of(tournament.id, db)
+        if options and not changes["entry_fee_cents"]:
+            raise HTTPException(status_code=409, detail="Il torneo ha dei biglietti: la quota non può diventare zero")
+        cheaper = next((o for o in options if not o.closed and o.price_cents < changes["entry_fee_cents"]), None)
+        if cheaper:
+            raise Problem(409, "Il biglietto «{biglietto}» costerebbe meno della quota: toglilo prima", biglietto=cheaper.name)
 
     if not changes:
         return changes

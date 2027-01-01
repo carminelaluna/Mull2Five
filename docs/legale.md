@@ -39,7 +39,10 @@ sul suo conto Stripe: noi non teniamo soldi di altri, tratteniamo una percentual
 - se basta dire nei termini che la quota è un contratto fra negozio e giocatore, e che
   rimborsi e contestazioni sono del negozio;
 - come va detta la percentuale che tratteniamo (oggi 5%), e che accordo serve col negozio;
-- cosa scrivere nei termini su annullamenti, rimborsi e lista d'attesa.
+- cosa scrivere nei termini su annullamenti, rimborsi e lista d'attesa;
+- coi **biglietti** (2027) il negozio può vendere con l'iscrizione anche una cena o un
+  tappetino: chi risponde del cibo e degli oggetti, chi fa lo scontrino, e se la nostra
+  percentuale può prendersi sull'intero biglietto. La riga nei termini è da rileggere.
 
 ## 3. Il nome e il marchio "Mull2Five"
 

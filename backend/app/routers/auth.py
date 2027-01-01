@@ -403,6 +403,7 @@ def export_my_data(
                 "dropped": reg.dropped,
                 "waitlisted": reg.waitlisted,
                 "created_at": reg.created_at.isoformat(),
+                "ticket": reg.entry_option.name if reg.entry_option else None,
                 "answers": answers.get(reg.id, []),
                 "decklists": [{"format": deck.format, "raw_text": deck.raw_text} for deck in reg.decklists],
                 "payment": {

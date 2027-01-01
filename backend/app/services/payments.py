@@ -145,18 +145,27 @@ def payment_methods(tournament) -> list[str]:
 
 
 def amount_due(registration, tournament=None) -> int:
-    """Quanto deve pagare questo iscritto: la quota del torneo, meno il suo codice.
+    """Quanto deve pagare questo iscritto: la quota del torneo, o il biglietto che ha
+    scelto, meno il suo codice. Lo sconto è sulla quota: la cena si paga intera.
 
     Il codice resta attaccato all'iscrizione (`discount_code_id`), quindi il
     conto torna uguale anche settimane dopo, anche se intanto quel codice è
     stato esaurito o cancellato: chi si è iscritto con lo sconto lo tiene.
     """
-    base = (tournament or registration.tournament).entry_fee_cents
+    fee = (tournament or registration.tournament).entry_fee_cents
+    option = getattr(registration, "entry_option", None)
+    price = option.price_cents if option else fee
     code = getattr(registration, "discount_code", None)
     if code is None:
-        return base
-    sconto = round(base * code.percent_off / 100) if code.percent_off else code.cents_off
-    return max(0, base - sconto)
+        return price
+    sconto = round(fee * code.percent_off / 100) if code.percent_off else code.cents_off
+    return max(0, price - min(sconto, fee))
+
+
+def _what_is_paid(registration) -> str:
+    """Quello che si legge sulla pagina di Stripe o PayPal."""
+    option = registration.entry_option
+    return f"{registration.tournament.name} — {option.name}" if option else registration.tournament.name
 
 
 def is_settled(registration, tournament=None) -> bool:
@@ -320,7 +329,7 @@ def stripe_order(registration: Registration, store: Organization | None) -> Chec
             {
                 "price_data": {
                     "currency": tournament.currency.lower(),
-                    "product_data": {"name": tournament.name},
+                    "product_data": {"name": _what_is_paid(registration)},
                     "unit_amount": amount,
                 },
                 "quantity": 1,
@@ -350,7 +359,7 @@ def paypal_order(registration: Registration, store: Organization | None) -> Chec
     unit: dict = {
         "reference_id": str(registration.id),
         "amount": {"currency_code": tournament.currency, "value": f"{amount_due(registration, tournament) / 100:.2f}"},
-        "description": tournament.name,
+        "description": _what_is_paid(registration)[:127],   # il massimo di PayPal
     }
     store_email = store.paypal_email if store else ""
     if store_email:

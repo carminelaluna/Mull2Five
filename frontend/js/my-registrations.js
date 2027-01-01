@@ -304,6 +304,7 @@ async function buildCard(t, reg) {
     <div class="reg-card-rows">
       <div class="reg-row"><span class="reg-label">${esc(tr('Quota'))}</span>
         <span class="reg-row-body">${free ? esc(tr('Gratis')) : `<b>${fmtMoney(due)}</b> ${payBadge}${payActions}`}
+          ${reg.entry_option ? `<span class="badge">${esc(reg.entry_option)}</span>` : ''}
           ${reg.discount_code ? `<span class="badge ok">${esc(reg.discount_code)}</span>` : ''}</span></div>
       <div class="reg-row"><span class="reg-label">${esc(tr('Lista'))}</span>
         <span class="reg-row-body">${deckBadge}</span></div>

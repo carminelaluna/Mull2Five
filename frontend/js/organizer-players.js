@@ -13,6 +13,7 @@
 import { toast } from './catalog.js';
 import { renderDeck } from './deck-view.js';
 import { bindDeckName, deckNamePicker, deckNameValue, fillDeckNames, focusDeckName } from './deck-name.js';
+import { entryChoices } from './entry-options.js';
 import { esc } from './escape.js';
 import { showFailure } from './load-failed.js';
 import { t as tr } from './i18n.js';
@@ -31,6 +32,7 @@ let _byesEditable = false;   // i bye si assegnano prima dell'inizio, e solo se 
 
 let _players = [];          // iscrizioni, complete di tag e stato lista
 let _fields = [];           // domande all'iscrizione del torneo aperto
+let _tickets = [];          // i biglietti del torneo, per chi lo gestisce
 let _penalties = [];        // penalità del torneo, per contarle sulla riga
 
 const DECK_BADGE = { valid: 'ok', invalid: 'warn', submitted: 'ok', missing: '' };
@@ -50,9 +52,10 @@ export async function renderGiocatori() {
       fetchAllRegs(t.id),
       apiFetch(`/tournaments/${t.id}/penalties`),
       apiFetch(`/tournaments/${t.id}/fields`),
+      t.can_manage && t.entry_fee_cents > 0 ? apiFetch(`/tournaments/${t.id}/entry-options/sold`) : [],
     ]);
     if (!onScreen()) return;   // anche i dati: potrebbero essere di un altro torneo
-    [_players, _penalties, _fields] = loaded;
+    [_players, _penalties, _fields, _tickets] = loaded;
   } catch (err) {
     if (onScreen()) showFailure($('#panel'), err, renderGiocatori);
     return;
@@ -129,6 +132,7 @@ function playerRow(r) {
          ${r.byes && !_byesEditable ? `<span class="pill ok">${esc(tr('{n} bye', { n: r.byes }))}</span>` : ''}
          ${r.pod ? `<span class="pill">${esc(tr('pod {p} · posto {s}', { p: r.pod, s: r.pod_seat }))}</span>` : ''}
          ${r.fixed_table ? `<span class="pill ok">${esc(tr('tavolo {n}', { n: r.fixed_table }))}</span>` : ''}
+         ${r.entry_option ? `<span class="pill">${esc(r.entry_option)}</span>` : ''}
          ${r.team_name ? `<span class="pill">${esc(r.team_name)} · ${esc(SEAT_LETTER(r.team_seat))}</span>` : ''}`,
         contactLine(r),
         `${answers ? `<div class="cell-note">${answers}</div>` : ''}${tags ? `<div class="cell-note">${tags}</div>` : ''}`,
@@ -172,6 +176,8 @@ function playerRow(r) {
         ${closed && !(_suspendSlug && r.player_id) ? '' : `<details class="row-menu"><summary class="mini-button" title="${esc(tr('Altre azioni'))}">⋯</summary>
           <div class="row-menu-list">
             ${closed ? '' : `<button class="mini-button" data-act="fixed-table" type="button">${esc(r.fixed_table ? tr('Cambia tavolo fisso') : tr('Tavolo fisso…'))}</button>`}
+            ${closed || !_tickets.length || !['pending', 'failed'].includes(r.payment_status) ? ''
+              : `<button class="mini-button" data-act="ticket" type="button">${esc(tr('Cambia biglietto…'))}</button>`}
             ${_suspendSlug && r.player_id ? `<button class="mini-button" data-act="suspend" type="button">${esc(tr('Sospendi dal negozio'))}</button>` : ''}
             ${closed || !activeT()?.can_manage ? '' : `<button class="mini-button danger" data-act="remove" type="button">${esc(tr('Rimuovi dal torneo'))}</button>`}
           </div>
@@ -330,6 +336,7 @@ function drawGiocatori(t) {
       if (act === 'deck-edit')  return openDeckDialog(t.id, reg);
       if (act === 'penalty')    return openPenaltyDialog(t.id, reg);
       if (act === 'fixed-table') return setFixedTable(t, reg);
+      if (act === 'ticket')     return openTicketDialog(t, reg);
       if (act === 'remove')     return removePlayer(t, reg);
       if (act === 'refund-ok' || act === 'refund-no') return decideRefund(t, reg, act === 'refund-ok');
       if (act === 'suspend')    return openSuspendDialog(_suspendSlug, {
@@ -405,6 +412,34 @@ async function setFixedTable(t, reg) {
     toast(table ? tr('Tavolo fisso: {n}.', { n: table }) : tr('Tavolo fisso tolto.'));
     renderGiocatori();
   } catch (err) { toast('Errore: ' + err.message); }
+}
+
+/** Il biglietto si cambia finché non ha pagato. Quello che ha già resta fra le voci, anche se è chiuso. */
+function openTicketDialog(t, reg) {
+  const dlg = $('#boDialog');
+  const options = _tickets.filter((o) => !o.closed || o.id === reg.entry_option_id);
+  dlg.innerHTML = `
+    <form method="dialog" class="modal">
+      <header><div><span class="eyebrow">${esc(tr('Biglietto'))}</span><h2 translate="no">${esc(reg.player?.display_name || reg.player_email)}</h2></div>
+        <button class="icon-button" value="cancel" formnovalidate>&times;</button></header>
+      <label>${esc(tr('Biglietto'))}<select id="tkChoice">${entryChoices(t, options, reg.entry_option_id)}</select></label>
+      <menu>
+        <button class="secondary" value="cancel" formnovalidate>${esc(tr('Annulla'))}</button>
+        <button class="primary" id="tkSave" type="button">${esc(tr('Salva'))}</button>
+      </menu>
+    </form>`;
+  dlg.showModal();
+  $('#tkSave').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    try {
+      await apiFetch(`/tournaments/${t.id}/registrations/${reg.id}/entry-option`, {
+        method: 'PUT', body: JSON.stringify({ entry_option_id: +$('#tkChoice').value || null }),
+      });
+      dlg.close();
+      toast(tr('Biglietto cambiato.'));
+      renderGiocatori();
+    } catch (err) { toast('Errore: ' + err.message); e.target.disabled = false; }
+  });
 }
 
 /* ── Modali ──────────────────────────────────────────── */

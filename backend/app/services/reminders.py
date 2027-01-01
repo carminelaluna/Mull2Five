@@ -98,7 +98,7 @@ def send_event_reminders(db: Session) -> int:
                 Registration.dropped == False,      # noqa: E712
             )
             .options(joinedload(Registration.player), joinedload(Registration.payment),
-                     joinedload(Registration.discount_code))
+                     joinedload(Registration.discount_code), joinedload(Registration.entry_option))
         ).all()
         bells.append(([reg.player_id for reg in registrations], tournament.name,
                       tournament.start_time or "", tournament.id))

@@ -1,4 +1,5 @@
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
+import { entryChoices } from './entry-options.js';
 import { bigName, esc } from './escape.js';
 import { bestOfLabel, gameInfo, gameLabel } from './games.js';
 import { t as tr } from './i18n.js';
@@ -224,13 +225,14 @@ async function loadEvent() {
       // Quello che cambia l'iscrizione deve esserci tutto: senza le domande
       // dell'organizzatore, i profili dei figli o i modi di pagare ci si iscriveva
       // lo stesso, nel modo sbagliato.
-      let profiles, fields, online;
+      let profiles, fields, online, tickets;
       try {
-        [profiles, fields, { online }] = await Promise.all([
+        [profiles, fields, { online }, tickets] = await Promise.all([
           // I profili dei figli: si sceglie chi si iscrive (X-Act-As vuota: l'account).
           apiFetch('/auth/me/profiles', { headers: { 'X-Act-As': '' } }),
           apiFetch(`/tournaments/${t.id}/fields`),
           apiFetch('/payments/options'),
+          feeNow(t) ? apiFetch(`/tournaments/${t.id}/entry-options`) : [],
         ]);
       } catch (err) {
         toast(tr('Il modulo non si è caricato: {errore}', { errore: err.message }), 6000);
@@ -243,6 +245,8 @@ async function loadEvent() {
       // Le domande in più che l'organizzatore ha messo al torneo.
       document.querySelector('#regFields').innerHTML = fields.map(fieldInput).join('');
       await fillRegDecks(t);
+      document.querySelector('#regTicketWrap').style.display = tickets.length ? '' : 'none';
+      document.querySelector('#regTicket').innerHTML = tickets.length ? entryChoices(t, tickets) : '';
       // Su un torneo gratuito un campo "codice sconto" è solo una domanda in più.
       document.querySelector('#regDiscountWrap').style.display = feeNow(t) ? '' : 'none';
       // Come si paga: solo i modi che il torneo accetta. Gratis, niente da scegliere.
@@ -313,6 +317,7 @@ async function doRegister(t) {
         wizards_account:     document.querySelector('#regWizards').value.trim(),
         game_handle:         document.querySelector('#regHandle').value.trim(),
         discount_code:       document.querySelector('#regDiscount').value.trim(),
+        entry_option_id:     +document.querySelector('#regTicket').value || null,
         payment_method:      chosenMethod() || null,
         answers:             collectAnswers(),
         channel:             arrivedFrom(),

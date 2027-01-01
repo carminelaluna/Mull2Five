@@ -916,3 +916,15 @@ restano, e chi doveva ancora incontrarlo vince.
 - **Le etichette** in fondo alla riga (`1 Sol Ring (CMR) 472 #Ramp`) finivano nel nome, e la carta risultava
   sconosciuta. Si tolgono nei tre punti che leggono una lista: `decklists.py`, `deck-view.js`, `DeckLines.kt`.
 - **L'import dal link non c'è**: non risulta un'API pubblica di Moxfield. Si fa solo col loro permesso.
+
+## I biglietti (01/01/2027)
+
+- **Un biglietto per iscritto**, non un carrello di extra: il pagamento resta uno, e il rimborso intero. La quota è
+  il biglietto di base, così un torneo senza biglietti e l'app già installata non cambiano.
+- **Lo sconto è sulla quota**, non sulla cena: lo decide `amount_due`, con tutto il resto del prezzo.
+- **Il prezzo non si modifica**, e un biglietto preso si chiude invece di cancellarsi: il conto di chi si è iscritto
+  si rifà ogni volta da lì.
+- **Cambiare biglietto** chiude prima la pagina di pagamento aperta, che ha la cifra di prima. Se non si riesce a
+  chiuderla non si cambia.
+- **Chi aspetta in lista conta** fra i presi: quando entra, il biglietto che ha scelto c'è.
+- Nel codice sono `EntryOption`: «ticket» sono già le segnalazioni.

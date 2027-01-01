@@ -118,6 +118,7 @@ def eligible_registrations(
             selectinload(Registration.decklists),
             selectinload(Registration.payment),
             selectinload(Registration.discount_code),
+            selectinload(Registration.entry_option),
         )
         # Sempre nello stesso ordine: i sorteggi partono da qui, e l'anteprima di
         # un turno deve essere il turno che poi si crea.
@@ -148,6 +149,7 @@ def missing_to_play(tournament: Tournament, db: Session) -> dict[str, list[str]]
             selectinload(Registration.decklists),
             selectinload(Registration.payment),
             selectinload(Registration.discount_code),
+            selectinload(Registration.entry_option),
         )
     ).all()
     seated = _already_seated(tournament, db)

@@ -193,6 +193,21 @@ cambierebbe il prezzo a chi si era già iscritto con quello sconto. Chiuso vuol
 dire che non ne entrano altri. Li crea e li ritira solo chi gestisce il torneo,
 non i judge.
 
+**I biglietti** stanno nelle Impostazioni, sopra i codici sconto, solo se il torneo ha
+una quota. La quota resta il biglietto di base («Solo il torneo»); qui se ne aggiungono
+altri, per esempio «Torneo e cena, 30 €, 20 posti». Il prezzo è quello intero, quota
+compresa, e non può stare sotto la quota.
+
+- Chi si iscrive ne sceglie uno; al banco lo sceglie il negozio nel modulo di un giocatore.
+  Un gruppo preso dai tag e l'importazione da file entrano con la quota.
+- Il prezzo non si modifica. Un biglietto già preso non si cancella: si chiude, e chi ce
+  l'ha lo tiene. Chi si ritira lo lascia libero; chi aspetta in lista lo tiene.
+- In Giocatori il nome del biglietto sta accanto al giocatore. Finché non ha pagato si
+  cambia dal menu ⋯, «Cambia biglietto…»; dopo, si rimborsa e lo si iscrive di nuovo.
+- Il codice sconto vale solo sulla quota: 20% su 15 € toglie 3 € anche al biglietto da 30 €.
+- Pagando con carta, la percentuale di Mull2Five è sull'intero biglietto, cena compresa.
+- Le copie del torneo portano i biglietti ancora in vendita; un ★ Modello no.
+
 **A torneo chiuso i Giocatori si guardano e basta**: niente check-in, ritiri, tavoli
 fissi, importazione né iscrizioni al banco, e i pulsanti non ci sono. Si può ancora
 aggiungere una lista che manca, per l'archivio. Per il resto si riapre il torneo dalla

@@ -17,6 +17,7 @@ import {
   $, activeT, apiFetch, capForRoundRobin, fmtDate, loadTournaments, money, registrationOnly, render, panelWaits, startDraw, tabScreen,
   tournaments,
 } from './organizer-common.js';
+import { renderEntryOptions } from './organizer-entry-options.js';
 import { renderFieldsEditor } from './organizer-fields.js';
 import { bindOnline, fillLocationChoices, onlineBody } from './organizer-place.js';
 
@@ -141,8 +142,10 @@ export async function renderImpostazioni() {
       </div>
     </form>
     <div id="fieldsBox" style="margin-top:16px"></div>
+    <div id="ticketsBox" style="margin-top:16px"></div>
     <div id="codesBox" style="margin-top:16px"></div>`;
   renderFieldsEditor($('#fieldsBox'), t.id);
+  renderEntryOptions(t);
   renderDiscountCodes(t);
 
   // Cambiando gioco cambiano i formati proposti. Il formato dei match non si

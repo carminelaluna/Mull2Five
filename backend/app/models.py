@@ -342,6 +342,24 @@ class DiscountCode(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
 
 
+class EntryOption(Base):
+    """Un tipo di biglietto, al posto della quota: «Torneo e cena, 30 €».
+
+    La quota del torneo resta il biglietto di base, di chi non ha scelto. Il prezzo
+    non si cambia: chi l'ha preso lo paga quanto gli era stato detto. Nel codice non
+    si chiama «ticket», perché quelli sono le segnalazioni.
+    """
+    __tablename__ = "entry_options"
+    __table_args__ = (UniqueConstraint("tournament_id", "name", name="uq_entry_options_name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tournament_id: Mapped[int] = mapped_column(ForeignKey("tournaments.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    price_cents: Mapped[int] = mapped_column(Integer)
+    places: Mapped[int] = mapped_column(Integer, default=0, server_default="0")   # 0 = senza limite
+    closed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+
+
 class TournamentTemplate(Base):
     """Le impostazioni di un torneo, messe da parte col loro nome.
 
@@ -818,12 +836,17 @@ class Registration(Base):
     discount_code_id: Mapped[int | None] = mapped_column(
         ForeignKey("discount_codes.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    # Il tipo di biglietto scelto. Vuoto: la quota del torneo.
+    entry_option_id: Mapped[int | None] = mapped_column(
+        ForeignKey("entry_options.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     day2: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
 
     tournament: Mapped[Tournament] = relationship(back_populates="registrations")
     team: Mapped["Team | None"] = relationship()
     discount_code: Mapped["DiscountCode | None"] = relationship()
+    entry_option: Mapped["EntryOption | None"] = relationship()
     # player_id, non prize_given_by_id: anche chi consegna il premio è un utente.
     player: Mapped[User] = relationship(back_populates="registrations", foreign_keys=[player_id])
     decklists: Mapped[list["Decklist"]] = relationship(

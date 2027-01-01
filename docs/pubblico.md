@@ -202,7 +202,9 @@ posto torna libero e la pagina dice perché. Chi preme **Paga** una seconda volt
 chiude la pagina Stripe di prima; chi ha già pagato, o ha un rimborso, non paga di
 nuovo.
 
-La quota è una sola, quella scritta sul pulsante. Chi ha
+La quota è quella scritta sul pulsante. Se il negozio vende altri **biglietti**
+(«Torneo e cena»), nel modulo compare un menu coi prezzi, e quelli esauriti non si
+scelgono; in «Le mie iscrizioni» si legge quale si è preso. Chi ha
 un **codice sconto** lo scrive nel modulo d'iscrizione: un codice scaduto,
 esaurito o di un altro torneo blocca l'iscrizione subito, invece di far credere
 a uno sconto che al banco non c'è. Da lì in poi quel prezzo è suo, anche se

@@ -108,6 +108,8 @@ class World:
             "title": f"{CANARY} annuncio", "body": "Solo per chi gioca", "send_email": False})
         self.code = self.call("POST", f"/tournaments/{self.open}/discount-codes", "owner",
                               {"code": "SEGRETISSIMO", "percent_off": 50})["id"]
+        self.option = self.call("POST", f"/tournaments/{self.running}/entry-options", "owner",
+                                {"name": "Torneo e cena", "price_cents": 2500})["id"]
         self.staff = self.call("POST", f"/tournaments/{self.open}/staff", "owner",
                                {"email": self.email("stranger"), "role": "judge"})["id"]
         self.tag = self.call("POST", "/tags", "owner", {"name": f"{CANARY} tag"})["id"]
@@ -138,6 +140,7 @@ class World:
         values = {
             "tournament_id": tid, "registration_id": self.regs[0], "pairing_id": self.pairing, "round_id": self.round["id"],
             "payment_id": self.payment, "team_id": self.team, "seat": 1, "staff_id": self.staff, "code_id": self.code,
+            "option_id": self.option,
             "slug": self.slug, "location_id": self.location, "key_id": self.api_key.get("id", 1),
             "user_id": self.user_ids["player"], "suspension_id": self.suspension, "tag_id": self.tag,
             "season_id": self.season["id"], "event_id": self.event["id"], "ticket_id": self.ticket, "deck_id": self.deck,

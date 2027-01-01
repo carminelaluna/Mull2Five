@@ -199,8 +199,9 @@ def export_results_csv(
     registrations = db.scalars(
         select(Registration)
         .where(Registration.tournament_id == tournament_id)
-        .options(joinedload(Registration.player))
+        .options(joinedload(Registration.player), joinedload(Registration.entry_option))
     ).all()
+    tickets = any(r.entry_option for r in registrations)   # senza biglietti il foglio è quello di sempre
     reg_names = {r.id: r.player.display_name for r in registrations}
 
     rounds = db.scalars(
@@ -215,13 +216,14 @@ def export_results_csv(
     writer.writerow(["# Torneo", tournament.name, tournament.format, str(tournament.starts_on)])
     writer.writerow([])
     writer.writerow(["## Iscritti"])
-    writer.writerow(["Nome", "Wizards Account", "Archetipo", "Check-in", "Drop", "Waitlist"])
+    writer.writerow(["Nome", "Wizards Account", "Archetipo", "Check-in", "Drop", "Waitlist", *(["Biglietto"] if tickets else [])])
     for reg in registrations:
         writer.writerow([
             reg.player.display_name, reg.wizards_account, reg.archetype,
             "si" if reg.checked_in else "no",
             "si" if reg.dropped else "no",
             "si" if reg.waitlisted else "no",
+            *([reg.entry_option.name if reg.entry_option else ""] if tickets else []),
         ])
     writer.writerow([])
     writer.writerow(["## Risultati"])

@@ -526,6 +526,30 @@ class DiscountCodeOut(BaseModel):
     valid_until: date | None = None
 
 
+class EntryOptionIn(BaseModel):
+    name: OneLine = Field(min_length=1, max_length=80)
+    price_cents: int = Field(ge=1, le=MAX_FEE_CENTS)
+    places: int = Field(default=0, ge=0, le=MAX_PLAYERS)   # 0 = senza limite
+
+
+class EntryOptionOut(BaseModel):
+    """Per il modulo d'iscrizione, che è pubblico: esaurito sì o no, non quanti."""
+    id: int
+    name: str
+    price_cents: int
+    sold_out: bool = False
+
+
+class EntryOptionSoldOut(EntryOptionOut):
+    places: int = 0
+    taken: int = 0
+    closed: bool = False
+
+
+class EntryChoiceIn(BaseModel):
+    entry_option_id: int | None   # null: la quota del torneo
+
+
 class RegistrationCreate(BaseModel):
     wizards_account: str = ""
     # Il codice sconto, se chi si iscrive ne ha uno. Vuoto: quota piena.
@@ -539,6 +563,8 @@ class RegistrationCreate(BaseModel):
     payment_method: Literal["at_event", "stripe", "paypal"] | None = None
     # Il canale del link da cui è arrivato (services/store_channels.py). Uno inventato si ignora.
     channel: str = Field(default="", max_length=300)
+    # Il tipo di biglietto. Vuoto (l'app fino alla 2.2.8 non lo manda): la quota del torneo.
+    entry_option_id: int | None = None
 
 
 class TeamIn(BaseModel):
@@ -712,6 +738,7 @@ class WalkInIn(BaseModel):
     wizards_account: str = ""
     mark_paid: bool = True
     answers: dict[int, str | bool] = {}
+    entry_option_id: int | None = None
 
 
 class TimerRestartIn(BaseModel):
@@ -1361,6 +1388,9 @@ class RegistrationOut(BaseModel):
     # La quota del torneo non basta a dirlo, e una pagina che promette una cifra
     # diversa da quella che il banco incassa è una pagina che mente.
     amount_due_cents: int = 0
+    # Il tipo di biglietto scelto, "" per la quota del torneo.
+    entry_option: str = ""
+    entry_option_id: int | None = None
     # Il codice usato, da mostrare a chi l'ha usato ("hai usato AMICI20").
     discount_code: str = ""
     # Pod di draft, posto al tavolo del draft e tavolo fisso, se ci sono.

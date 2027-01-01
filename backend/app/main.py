@@ -31,6 +31,7 @@ from backend.app.routers import (
     archive,
     auth,
     decks,
+    entry_options,
     events,
     games,
     google_auth,
@@ -543,6 +544,7 @@ app.include_router(my_registration.router, prefix="/api")
 app.include_router(tournament_desk.router, prefix="/api")
 app.include_router(tournament_decklists.router, prefix="/api")
 app.include_router(tournament_teams.router, prefix="/api")
+app.include_router(entry_options.router, prefix="/api")
 app.include_router(tournament_penalties.router, prefix="/api")
 app.include_router(tournament_announcements.router, prefix="/api")
 app.include_router(tournament_exports.router, prefix="/api")
