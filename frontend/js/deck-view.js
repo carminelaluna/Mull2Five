@@ -42,9 +42,9 @@ const SIDE_HEADER = /^(?:\/\/\s*)?(sideboard|side|sb|companion|compagno)\b/i;
 // "Deck" di Arena, "Commander" e i gruppi per tipo riportano al main, anche dopo la riga vuota.
 const MAIN_HEADER = /^(?:\/\/\s*)?(deck|main|maindeck|mazzo|commander|comandante|creatures?|lands?|terre|instants?|istantanei|sorcery|sorceries|stregonerie|artifacts?|artefatti|enchantments?|incantesimi|planeswalkers?|battles?|battaglie|other|altro)\b/i;
 
-/** Il nome come lo cerca Scryfall: senza segno della foil, set e numero di collezione. */
+/** Il nome come lo cerca Scryfall: senza etichette di Moxfield, segno della foil, set e numero di collezione. */
 export function cleanCardName(raw) {
-  let name = String(raw).trim().replace(/\s*\*[A-Za-z]+\*$/, '').replace(/\s+\([A-Za-z0-9]{2,6}\)(?:\s+\S+)?$/, '');
+  let name = String(raw).replace(/\s#.*$/, '').trim().replace(/\s*\*[A-Za-z]+\*$/, '').replace(/\s+\([A-Za-z0-9]{2,6}\)(?:\s+\S+)?$/, '');
   if (name.includes('//')) name = name.split('//').map((part) => part.trim()).join(' // ');
   return name.replace(/\s+/g, ' ').trim();
 }

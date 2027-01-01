@@ -46,6 +46,8 @@ _CARD_LINE = re.compile(r"^(?:(sb)\s*:\s*)?(\d+)\s*x?\s+(.+)$", re.IGNORECASE)
 # "(2XM) 141" dell'export di Arena e "*F*" delle foil di MTGO: Scryfall cerca per nome.
 _SET_SUFFIX = re.compile(r"\s+\([A-Za-z0-9]{2,6}\)(?:\s+\S+)?$")
 _FOIL = re.compile(r"\s*\*[A-Za-z]+\*$")
+# "#Ramp #!Card Draw": le etichette di Moxfield, in fondo alla riga. Nessuna carta ha " #" nel nome.
+_TAGS = re.compile(r"\s#.*$")
 _SIDE_HEADER = re.compile(r"^(?://\s*)?(sideboard|side|sb|companion|compagno)\b", re.IGNORECASE)
 # Le intestazioni che riportano al main, anche dopo la riga vuota: "Deck" di Arena,
 # "Commander", e i gruppi per tipo delle esportazioni testuali ("Creatures (12)").
@@ -58,7 +60,7 @@ _MAIN_HEADER = re.compile(
 
 
 def _without_printing(raw: str) -> str:
-    return _SET_SUFFIX.sub("", _FOIL.sub("", raw.strip()))
+    return _SET_SUFFIX.sub("", _FOIL.sub("", _TAGS.sub("", raw).strip()))
 
 
 def clean_card_name(raw: str) -> str:

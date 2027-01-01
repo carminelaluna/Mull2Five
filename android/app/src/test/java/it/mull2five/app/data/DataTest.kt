@@ -194,6 +194,13 @@ class DeckLinesTest {
     }
 
     @Test
+    fun `le etichette di Moxfield non fanno parte del nome`() {
+        assertEquals("Sol Ring", DeckLines.cleanName("Sol Ring (CMR) 472 #Ramp #!Card Draw"))
+        assertEquals("Fire // Ice", DeckLines.cleanName("Fire//Ice (MH2) 290 *F* #Removal"))
+        assertEquals("Forest", DeckLines.cleanName("Forest #Terre"))
+    }
+
+    @Test
     fun `aggiungere una carta somma le copie e tiene il sideboard`() {
         val raw = "3 Lightning Bolt\n\nSideboard\n1 Negate"
         assertEquals("4 Lightning Bolt\n\nSideboard\n1 Negate", DeckLines.add(raw, "lightning bolt", side = false))

@@ -19,9 +19,9 @@ object DeckLines {
         RegexOption.IGNORE_CASE,
     )
 
-    /** Il nome come lo cerca Scryfall: senza foil, set e numero di collezione. */
+    /** Il nome come lo cerca Scryfall: senza etichette di Moxfield, foil, set e numero di collezione. */
     fun cleanName(raw: String): String {
-        var name = raw.trim()
+        var name = raw.replace(Regex("""\s#.*$"""), "").trim()
             .replace(Regex("""\s*\*[A-Za-z]+\*$"""), "")
             .replace(Regex("""\s+\([A-Za-z0-9]{2,6}\)(?:\s+\S+)?$"""), "")
         if ("//" in name) name = name.split("//").joinToString(" // ") { it.trim() }

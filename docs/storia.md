@@ -910,3 +910,9 @@ restano, e chi doveva ancora incontrarlo vince.
 - **Top 4 fino a 16 giocatori, Top 8 da 17**, chiesto dall'utente. Nel database è `top_cut_size = 0`; l'API manda
   sempre un numero vero, sennò l'app già installata avrebbe letto zero, e accanto `top_cut_auto`.
 - **I tornei già creati** con una Top 8 la tengono: non si distingue quella scelta da quella di partenza di allora.
+
+## Le liste incollate da Moxfield (01/01/2027)
+
+- **Le etichette** in fondo alla riga (`1 Sol Ring (CMR) 472 #Ramp`) finivano nel nome, e la carta risultava
+  sconosciuta. Si tolgono nei tre punti che leggono una lista: `decklists.py`, `deck-view.js`, `DeckLines.kt`.
+- **L'import dal link non c'è**: non risulta un'API pubblica di Moxfield. Si fa solo col loro permesso.

@@ -10,6 +10,11 @@ import {
 const names = (cards) => cards.map((c) => [c.quantity, c.name]);
 
 describe('parseDeck', () => {
+  it('le etichette di Moxfield non fanno parte del nome', () => {
+    const deck = parseDeck('1 Sol Ring (CMR) 472 #Ramp #!Card Draw\n2 Fire//Ice (MH2) 290 *F* #Removal\n3 Forest #Terre');
+    expect(deck.main.map((c) => [c.quantity, c.name])).toEqual([[1, 'Sol Ring'], [2, 'Fire // Ice'], [3, 'Forest']]);
+  });
+
   it('legge gli export di Arena e MTGO come il server', () => {
     const deck = parseDeck('Deck\n4 Lightning Bolt (2XM) 141\n4x Ragavan, Nimble Pilferer\n2 Fire//Ice\n\n'
       + 'Sideboard\n2 Pyroblast (ICE) 212 *F*\nSB: 1 Blood Moon');

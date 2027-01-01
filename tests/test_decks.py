@@ -72,6 +72,14 @@ def test_arena_and_mtgo_exports_are_read():
     ]
 
 
+def test_moxfield_tags_are_not_part_of_the_name():
+    text = "1 Sol Ring (CMR) 472 #Ramp #!Card Draw\n2 Fire//Ice (MH2) 290 *F* #Removal\n3 Forest #Terre"
+    assert [(e.quantity, e.name) for e in parse_decklist(text)] == [(1, "Sol Ring"), (2, "Fire // Ice"), (3, "Forest")]
+    # Tradurre un nome lascia dov'erano set ed etichette.
+    assert decklists.rename_cards(text, {"forest": "Foresta", "sol ring": "Anello"}) == (
+        text.replace("Sol Ring", "Anello").replace("Forest", "Foresta"))
+
+
 # ── Legalità (finto Scryfall) ──────────────────────────────────
 
 
