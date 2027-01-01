@@ -901,3 +901,12 @@ restano, e chi doveva ancora incontrarlo vince.
   nessuno entra dopo e gli abbinamenti non si scrivono a mano: cambierebbero anche i turni già giocati.
 - **La fase del turno resta `swiss`**: classifica, circuiti, app e API non hanno niente di nuovo da imparare.
 - **Un girone già iniziato va avanti anche in due**, o due ritiri bloccherebbero chi è rimasto.
+
+## I modelli che perdevano le impostazioni, e la top cut automatica (01/01/2027)
+
+- **La causa**: il modulo di un evento nuovo mandava solo i campi che mostra. Il modello salvava tutto, e struttura,
+  turni, check-in, rimborsi e descrizione restavano indietro senza dirlo. Ora il modello sta sotto e il modulo sopra
+  (`keptFromTemplate`): un campo nuovo in `TEMPLATE_FIELDS` arriva da solo.
+- **Top 4 fino a 16 giocatori, Top 8 da 17**, chiesto dall'utente. Nel database è `top_cut_size = 0`; l'API manda
+  sempre un numero vero, sennò l'app già installata avrebbe letto zero, e accanto `top_cut_auto`.
+- **I tornei già creati** con una Top 8 la tengono: non si distingue quella scelta da quella di partenza di allora.

@@ -85,6 +85,13 @@ poi "Parti da un modello", in cima a "Nuovo evento", le rimette nel modulo.
 Serve dove "Duplica" non arriva: a settembre, quando il torneo di giugno da
 copiare non si trova più nell'elenco. La data non la porta: è l'unica cosa che
 un modello non può sapere. I modelli sono del negozio, non del singolo.
+Dal 01/01/2027 porta anche quello che il modulo non mostra (struttura, turni, check-in, iscrizioni tardive, minuti
+per turno, rimborsi, descrizione): prima andava perso, e da un RCQ con top cut nasceva una svizzera. Quello che si
+cambia nel modulo vince; cambiando i giocatori per tavolo, punti e struttura ripartono da capo. Una Top 4 o Top 8
+salvata torna **automatica**, perché il torneo nuovo può avere un altro numero di giocatori.
+
+**Top cut automatica** (01/01/2027), quella di partenza: **Top 4 fino a 16 giocatori, Top 8 da 17**. Conta chi ha
+giocato almeno un turno, ritirati compresi. Dalle Impostazioni se ne può scegliere un'altra, fino all'avvio.
 
 **Duplica** copia la struttura del torneo: impostazioni e domande
 all'iscrizione. I giocatori, le loro risposte, le liste e i turni restano

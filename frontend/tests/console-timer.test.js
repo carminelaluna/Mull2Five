@@ -121,6 +121,13 @@ describe('quale turno viene dopo', () => {
     expect(nextBracketMatches(topCut(0, 8), [eight, eight, eight], [])).toBe(4);
   });
 
+  it('la top cut automatica è a 4 fino a 16 giocatori, a 8 da 17', () => {
+    const auto = { structure: 'swiss_topcut', swiss_rounds: 1, top_cut_size: 4, top_cut_auto: true };
+    const swiss = (players) => played('swiss', ...Array.from({ length: Math.ceil(players / 2) }, (_, i) => [2 * i + 1, 2 * i + 2 <= players ? 2 * i + 2 : null]));
+    expect(nextBracketMatches(auto, [swiss(16)], [])).toBe(2);
+    expect(nextBracketMatches(auto, [swiss(17)], [])).toBe(4);
+  });
+
   it('chi si ritira non conta: se restano in due è già la finale', () => {
     const four = played('swiss', [1, 2], [3, 4]);
     const standings = [{ registration_id: 3, dropped: true }, { registration_id: 4, dropped: true }];

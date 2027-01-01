@@ -60,6 +60,7 @@ data class Tournament(
     val structure: String = "",
     @SerialName("swiss_rounds") val swissRounds: Int = 0,
     @SerialName("top_cut_size") val topCutSize: Int = 0,
+    @SerialName("top_cut_auto") val topCutAuto: Boolean = false,
     @SerialName("table_size") val tableSize: Int = 2,
     @SerialName("round_timer_minutes") val roundTimerMinutes: Int = 50,
     @SerialName("can_manage") val canManage: Boolean = false,

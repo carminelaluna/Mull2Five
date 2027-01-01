@@ -54,6 +54,14 @@ class NextRoundTest {
     }
 
     @Test
+    fun `la top cut automatica e a 4 fino a 16 giocatori e a 8 da 17`() {
+        val auto = topCut(1, 4).copy(topCutAuto = true)
+        fun swiss(players: Int) = played("swiss", *(1..players step 2).map { it to (it + 1).takeIf { b -> b <= players } }.toTypedArray())
+        assertEquals(2, auto.next(swiss(16)))
+        assertEquals(4, auto.next(swiss(17)))
+    }
+
+    @Test
     fun `chi si ritira non conta, se restano in due e gia la finale`() {
         val four = played("swiss", 1 to 2, 3 to 4)
         assertEquals(2, topCut(2, 4).next(four, four))

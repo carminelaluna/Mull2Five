@@ -10,6 +10,12 @@ tavolo: un tavolo fisso faceva incontrare in semifinale le persone sbagliate.
 """
 
 
+def top_cut_for(players: int, table_size: int = 2) -> int:
+    """La Top cut automatica (`top_cut_size` a zero): 4 fino a 16 giocatori, 8 da 17 in su.
+    A tavoli da quattro è una finale sola. Gli stessi numeri stanno in console.js e nell'app."""
+    return 4 if table_size > 2 or players <= 16 else 8
+
+
 def bracket_slots(size: int) -> list[int]:
     """Le teste di serie (da 0) nell'ordine del tabellone: con 8 sono
     1-8, 4-5, 2-7 e 3-6."""

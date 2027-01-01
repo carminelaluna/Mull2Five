@@ -166,6 +166,24 @@ async function applyTemplate(p) {
   syncRobin();
 }
 
+/** Quello che il modello scelto porta e il modulo non mostra: struttura, turni, check-in,
+    minuti per turno, rimborsi… Il resto lo decide il modulo, che passa sopra. */
+function keptFromTemplate(tableSize, type) {
+  const chosen = _templates.find((m) => String(m.id) === $('#nTemplate').value)?.payload;
+  if (!chosen) return {};
+  const kept = { ...chosen };
+  // Fino a 16 giocatori Top 4, da 17 Top 8: il torneo nuovo può averne un altro numero.
+  if ([4, 8].includes(kept.top_cut_size)) kept.top_cut_size = 0;
+  if (kept.structure === 'round_robin') delete kept.structure;   // quello lo dice la casella
+  const drop = (...keys) => keys.forEach((key) => delete kept[key]);
+  if (kept.event_type !== type) drop('invites');
+  // A quattro per tavolo cambiano i punti e le strutture permesse.
+  if ((kept.table_size || 2) !== tableSize) {
+    drop('structure', 'swiss_rounds', 'top_cut_size', 'points_win', 'points_draw', 'points_loss');
+  }
+  return kept;
+}
+
 export async function saveAsTemplate(id) {
   const nome = window.prompt(tr('Nome del modello (per ritrovarlo fra mesi)'));
   if (!nome || nome.trim().length < 2) return;
@@ -228,15 +246,18 @@ function syncRobin() {
 
 async function createTournament(e) {
   e.preventDefault();
+  const tableSize = $('#nFour').checked ? 4 : 2;
+  const kept = keptFromTemplate(tableSize, $('#nType').value);
   const body = {
+    ...kept,
     name: $('#nName').value.trim(),
     format: formatValue('nFormat') || 'Modern',
     game: $('#nGame').value || 'mtg',
     best_of: +$('#nBestOf').value || null,
     allow_intentional_draws: $('#nIds').checked,
     team_size: +$('#nTeam').value || 1,
-    table_size: $('#nFour').checked ? 4 : 2,
-    structure: $('#nRobin').checked ? 'round_robin' : 'swiss',
+    table_size: tableSize,
+    structure: $('#nRobin').checked ? 'round_robin' : kept.structure || 'swiss',
     starts_on: $('#nDate').value,
     start_time: $('#nTime').value || null,
     capacity: +$('#nCap').value || 8,

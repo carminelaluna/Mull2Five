@@ -206,6 +206,16 @@ class UserOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+def _top_cut(value: int) -> int:
+    if value == 1:
+        raise ValueError("La Top cut è di almeno due giocatori")
+    return value
+
+
+# 0 = automatica: 4 fino a 16 giocatori, 8 da 17 in su.
+TopCut = Annotated[int, Field(ge=0, le=MAX_PLAYERS), AfterValidator(_top_cut)]
+
+
 class TournamentCreate(BaseModel):
     name: OneLine = Field(min_length=3, max_length=180)
     format: OneLine = Field(min_length=1, max_length=80)
@@ -236,7 +246,7 @@ class TournamentCreate(BaseModel):
     status: Literal["draft", "published"] = "published"
     structure: str = Field(default="swiss", pattern="^(swiss|single_elimination|swiss_topcut|round_robin|registration_only)$")
     swiss_rounds: int = Field(default=0, ge=0, le=30)
-    top_cut_size: int = Field(default=8, ge=2, le=MAX_PLAYERS)
+    top_cut_size: TopCut = 0
     decklist_required: bool = True
     decklist_deadline: datetime | None = None
     check_in_required: bool = False
@@ -366,7 +376,7 @@ class TournamentUpdate(BaseModel):
     pay_paypal: bool | None = None
     structure: str | None = Field(default=None, pattern="^(swiss|single_elimination|swiss_topcut|round_robin|registration_only)$")
     swiss_rounds: int | None = Field(default=None, ge=0, le=30)
-    top_cut_size: int | None = Field(default=None, ge=2, le=MAX_PLAYERS)
+    top_cut_size: TopCut | None = None
     decklist_required: bool | None = None
     check_in_required: bool | None = None
     self_check_in_enabled: bool | None = None
@@ -449,7 +459,9 @@ class TournamentOut(BaseModel):
     status: str
     structure: str
     swiss_rounds: int
+    # Sempre un numero vero, anche quando è automatica.
     top_cut_size: int
+    top_cut_auto: bool = False
     decklist_required: bool
     decklist_deadline: datetime | None
     # Calcolati dal modello: il giocatore deve sapere entro quando può modificare.

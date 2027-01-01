@@ -164,7 +164,9 @@ fun Tournament.nextBracketMatches(rounds: List<Round>, dropped: Set<Int>): Int? 
     if (!topCutIsNext(rounds)) return null
     val playing = (rounds.seated - dropped).size
     if (atFour) return if (topCutSize >= 16 && playing >= 12) 2 else 1
-    return bracketSize(minOf(topCutSize, playing)) / 2
+    // Automatica: gli stessi numeri di `top_cut_for` (services/bracket.py), su chi ha giocato.
+    val cut = if (!topCutAuto) topCutSize else if (rounds.seated.size <= 16) 4 else 8
+    return bracketSize(minOf(cut, playing)) / 2
 }
 
 /** I tavoli da mostrare: uno dei filtri, e il numero del tavolo o un pezzo di nome. */

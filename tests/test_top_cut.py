@@ -263,3 +263,54 @@ def test_the_preview_is_the_round_that_gets_created(client):
             for p in preview["pairings"]] == [
         (p["table_number"], p["player_a_registration_id"], p["player_b_registration_id"])
         for p in created["pairings"]]
+
+
+# ── La Top cut automatica: 4 fino a 16 giocatori, 8 da 17 in su ───
+
+def _cut_of(client, prefix, players, **extra):
+    """Quanti entrano nella Top cut, dopo un turno di svizzera."""
+    tid, org, regs = _tournament(client, prefix, players, structure="swiss_topcut", swiss_rounds=1, **extra)
+    for pairing in _start(client, tid, org)["pairings"]:
+        if pairing["player_b_registration_id"]:
+            _win(client, tid, org, pairing)
+    cut = _next(client, tid, org)
+    assert cut.status_code == 200, cut.text
+    seats = sum(1 + bool(p["player_b_registration_id"]) for p in cut.json()["pairings"])
+    return seats, client.get(f"/api/tournaments/{tid}", headers=org).json()
+
+
+@pytest.mark.parametrize("players, size", [(16, 4), (17, 8)])
+def test_the_automatic_top_cut_follows_the_players(client, players, size):
+    seats, tournament = _cut_of(client, f"auto{players}", players)
+    assert seats == size
+    # Chi legge, app compresa, trova sempre un numero vero.
+    assert (tournament["top_cut_size"], tournament["top_cut_auto"]) == (size, True)
+
+
+def test_a_chosen_top_cut_stays_as_chosen(client):
+    seats, tournament = _cut_of(client, "chosen", 9, top_cut_size=8)
+    assert seats == 8
+    assert (tournament["top_cut_size"], tournament["top_cut_auto"]) == (8, False)
+
+
+def test_who_drops_does_not_make_the_top_cut_smaller(client):
+    tid, org, regs = _tournament(client, "autodrop", 17, structure="swiss_topcut", swiss_rounds=1)
+    for pairing in _start(client, tid, org)["pairings"]:
+        if pairing["player_b_registration_id"]:
+            _win(client, tid, org, pairing)
+    client.patch(f"/api/tournaments/{tid}/registrations/{regs[0]}/drop?dropped=true", headers=org)
+    assert len(_next(client, tid, org).json()["pairings"]) == 4
+
+
+def test_before_the_start_the_top_cut_is_the_one_of_a_full_event(client):
+    org = _user(client, "autocap-org@example.com", role="organizer")
+    body = {"name": "Sabato", "format": "Modern", "starts_on": str(local_today() + timedelta(days=2)),
+            "entry_fee_cents": 0, "structure": "swiss_topcut"}
+    for capacity, size in ((16, 4), (32, 8)):
+        made = client.post("/api/tournaments", headers=org, json={**body, "capacity": capacity}).json()
+        assert (made["top_cut_size"], made["top_cut_auto"]) == (size, True)
+    url = f"/api/tournaments/{made['id']}"
+    assert client.patch(url, headers=org, json={"top_cut_size": 16}).json()["top_cut_auto"] is False
+    assert client.patch(url, headers=org, json={"top_cut_size": 0}).json()["top_cut_auto"] is True
+    assert client.patch(url, headers=org, json={"top_cut_size": 1}).status_code == 422
+    assert client.post("/api/tournaments", headers=org, json={**body, "capacity": 8, "top_cut_size": 1}).status_code == 422

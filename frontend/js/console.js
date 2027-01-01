@@ -73,7 +73,9 @@ export function nextBracketMatches(tournament, rounds, standings) {
   const dropped = new Set(standings.filter((s) => s.dropped).map((s) => s.registration_id));
   const playing = [...everSeated(rounds)].filter((id) => !dropped.has(id)).length;
   if (four) return tournament.top_cut_size >= 16 && playing >= 12 ? 4 : 1;
-  return bracketSize(Math.min(tournament.top_cut_size, playing)) / 2;
+  // Automatica: gli stessi numeri di `top_cut_for` (services/bracket.py), su chi ha giocato.
+  const auto = everSeated(rounds).size <= 16 ? 4 : 8;
+  return bracketSize(Math.min(tournament.top_cut_auto ? auto : tournament.top_cut_size, playing)) / 2;
 }
 
 /** Il turno abbinato prima di una correzione di cui avvisare, se c'è.

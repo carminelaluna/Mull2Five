@@ -50,6 +50,8 @@ export async function renderImpostazioni() {
   const lock = (name) => (started && LOCKED_AFTER_START.has(name)
     ? `disabled title="${esc(tr('Non si cambia a torneo avviato'))}"` : '');
   const checked = (v) => (v ? 'checked' : '');
+  // Chi la top cut non l'ha ancora scelta parte da quella automatica.
+  const cut = t.top_cut_auto || (!started && t.structure !== 'swiss_topcut') ? 0 : t.top_cut_size;
   const option = (value, label, current) =>
     `<option value="${esc(value)}"${String(value) === String(current) ? ' selected' : ''}>${esc(label)}</option>`;
 
@@ -117,7 +119,8 @@ export async function renderImpostazioni() {
             ${registrationOnly(t) ? option('registration_only', tr('Solo iscrizioni, senza turni'), t.structure) : ''}</select></label>
           <label>${esc(tr('Turni svizzeri (0 = automatico)'))}<input id="sRounds" type="number" min="0" value="${t.swiss_rounds || 0}" ${lock('swiss_rounds')} /></label>
           <label>${esc(tr('Top cut'))}<select id="sCut" ${lock('top_cut_size')}>
-            ${[2, 4, 8, 16].map((n) => option(n, `Top ${n}`, t.top_cut_size || 8)).join('')}</select></label>
+            ${option(0, tr('Top 4, da 17 giocatori Top 8'), cut)}
+            ${[2, 4, 8, 16].map((n) => option(n, `Top ${n}`, cut)).join('')}</select></label>
           ${games.find((g) => g.code === (t.game || 'mtg'))?.tables_of_four || t.table_size === 4 ? `
           <label>${esc(tr('Giocatori per tavolo'))}<select id="sTable" ${lock('table_size')}>
             ${option(2, tr('Due'), t.table_size)}${option(4, tr('Quattro'), t.table_size)}</select></label>
@@ -232,7 +235,7 @@ function bindTables() {
       if (select.selectedOptions[0]?.disabled) select.value = instead;
     };
     allow($('#sStructure'), ['single_elimination', 'round_robin'], 'swiss');
-    allow($('#sCut'), ['2', '8'], '4');
+    allow($('#sCut'), ['0', '2', '8'], '4');
   };
   table.addEventListener('change', () => {
     if (table.value === '4') [['#sWin', 5], ['#sDraw', 1], ['#sLoss', 0]].forEach(([field, points]) => { $(field).value = points; });

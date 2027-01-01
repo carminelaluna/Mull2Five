@@ -222,7 +222,7 @@ sono uno meno dei giocatori; se sono dispari uno a testa riposa, e serve un turn
 
 Vale per la Top cut e per l'eliminazione diretta (`services/bracket.py`).
 
-- **Top cut**: entrano i primi in classifica che non si sono ritirati. Se uno
+- **Top cut**: se è automatica sono 4 fino a 16 giocatori e 8 da 17 (`top_cut_for`). Entrano i primi in classifica che non si sono ritirati. Se uno
   dei primi si ritira prima del taglio, entra il successivo.
 - Con 8 giocatori gli incontri sono 1-8, 4-5, 2-7 e 3-6: il primo e il secondo
   si possono incontrare solo in finale.

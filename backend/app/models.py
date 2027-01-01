@@ -635,7 +635,8 @@ class Tournament(Base):
     status: Mapped[str] = mapped_column(String(32), default=TournamentStatus.DRAFT)
     structure: Mapped[str] = mapped_column(String(32), default=TournamentStructure.SWISS)
     swiss_rounds: Mapped[int] = mapped_column(Integer, default=0)
-    top_cut_size: Mapped[int] = mapped_column(Integer, default=8)
+    # 0 = automatica, secondo quanti giocano (top_cut_for in services/bracket.py).
+    top_cut_size: Mapped[int] = mapped_column(Integer, default=0)
     decklist_required: Mapped[bool] = mapped_column(Boolean, default=True)
     decklist_deadline: Mapped[datetime | None] = mapped_column(UtcDateTime(timezone=True), nullable=True)
     check_in_required: Mapped[bool] = mapped_column(Boolean, default=False)

@@ -20,6 +20,7 @@ from backend.app.models import (
     Registration,
     Round,
     Tournament,
+    TournamentStatus,
     User,
 )
 from backend.app.schemas import (
@@ -27,6 +28,7 @@ from backend.app.schemas import (
     RegistrationOut,
     TournamentOut,
 )
+from backend.app.services.bracket import top_cut_for
 from backend.app.services.payments import (
     amount_due,
     closed_methods,
@@ -149,6 +151,10 @@ def tournament_out(
     segments = related.segments.get(tournament.id, [])
     return TournamentOut.model_validate(tournament).model_copy(update={
         "registered_players": registered,
+        # Prima dell'inizio vale per il torneo pieno, poi per chi c'è.
+        "top_cut_size": tournament.top_cut_size or top_cut_for(
+            tournament.capacity if tournament.status in (TournamentStatus.DRAFT, TournamentStatus.PUBLISHED) else registered, tournament.table_size),
+        "top_cut_auto": not tournament.top_cut_size,
         "entry_fee_now_cents": tournament.entry_fee_cents,
         "online_link": "",      # lo vedono solo iscritti e staff: vedi my_tournaments
         "organizer_name": organizer.display_name if organizer else None,

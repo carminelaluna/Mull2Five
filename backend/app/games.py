@@ -151,7 +151,7 @@ def tables_problem(settings) -> str | None:
         return "A squadre si gioca in due per tavolo"
     if settings.structure in ("single_elimination", "round_robin"):
         return "A tavoli da quattro si gioca in svizzera, con o senza finale"
-    if settings.structure == "swiss_topcut" and settings.top_cut_size not in (4, 16):
+    if settings.structure == "swiss_topcut" and settings.top_cut_size not in (0, 4, 16):
         return "A tavoli da quattro la finale è per i primi 4 o per i primi 16"
     if not settings.points_win > settings.points_draw >= settings.points_loss:
         return "La vittoria deve valere più della patta, e la patta almeno quanto la sconfitta"

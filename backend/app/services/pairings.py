@@ -39,7 +39,7 @@ from backend.app.schemas import (
     StandingOut,
 )
 from backend.app.services import multiplayer, round_robin
-from backend.app.services.bracket import bracket_rounds
+from backend.app.services.bracket import bracket_rounds, top_cut_for
 from backend.app.services.payments import is_settled
 from backend.app.services.standings import (
     Match as StandingMatch,
@@ -405,12 +405,14 @@ def bracket_round(
     played = [r for r in load_bracket(tournament.id, db, phase) if before is None or r.number < before]
     if not played:
         seeds = bracket_seeds(tournament, eligible, phase, db)
+        # Automatica, conta quanti hanno giocato, ritirati compresi: come i turni previsti.
+        cut = tournament.top_cut_size or top_cut_for(swiss_field_size(tournament, []), tournament.table_size)
         # Prima si toglie chi si è ritirato, poi si taglia: il posto libero nella
         # Top passa al successivo.
         if phase == "topcut":
-            seeds = seeds[:tournament.top_cut_size]
+            seeds = seeds[:cut]
         if tournament.table_size > 2:
-            matches = multiplayer.bracket_tables(seeds, tournament.top_cut_size)
+            matches = multiplayer.bracket_tables(seeds, cut)
         else:
             _, matches = bracket_rounds([], seeds)
         by_id = {registration.id: registration for registration in eligible}

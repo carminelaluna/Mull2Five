@@ -71,6 +71,13 @@ def test_switched_off_nobody_can_create_one(client, monkeypatch):
     assert client.patch(f"/api/tournaments/{two['id']}", headers=org, json={"table_size": 4}).status_code == 422
 
 
+def test_an_automatic_top_cut_is_one_final_table(client):
+    org = Floor(client, "cmd-auto", 2).org
+    made = client.post("/api/tournaments", headers=org, json=_payload(structure="swiss_topcut"))
+    assert made.status_code == 201, made.text
+    assert (made.json()["top_cut_size"], made.json()["top_cut_auto"]) == (4, True)
+
+
 def test_the_draft_pods_are_for_tables_of_two(client):
     org = Floor(client, "cmd-pods", 2).org
     made = client.post("/api/tournaments", headers=org, json=_payload()).json()
