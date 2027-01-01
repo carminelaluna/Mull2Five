@@ -23,6 +23,7 @@ import {
 } from './organizer-common.js';
 import { openSuspendDialog } from './organizer-community.js';
 import { openDeskDialog } from './organizer-desk.js';
+import { openEventLinkDialog } from './organizer-eventlink.js';
 import { openImportDialog } from './organizer-import.js';
 import { renderPods, renderTeams, SEAT_LETTER } from './organizer-teams.js';
 import { withRenamed } from './saved-decks.js';
@@ -251,6 +252,7 @@ function drawGiocatori(t) {
         <h3 style="margin:0">${esc(tr('Giocatori ({n})', { n: _players.length }))}</h3>
         <div class="row-actions">
           <button class="secondary" id="gCsv" type="button">${esc(tr('Esporta CSV'))}</button>
+          ${(t.game || 'mtg') === 'mtg' ? `<button class="secondary" id="gEventLink" type="button">${esc(tr('File per EventLink'))}</button>` : ''}
           ${isClosed(t) ? '' : `<button class="secondary" id="gImport" type="button">${esc(tr('Importa da file'))}</button>`}
           ${['draft', 'published'].includes(t.status) && t.entry_fee_cents > 0
             ? `<button class="secondary" id="gUnpaid" type="button">${esc(tr('Togli chi non ha pagato'))}</button>` : ''}
@@ -307,6 +309,7 @@ function drawGiocatori(t) {
   renderTeams(t, _players, renderGiocatori);
   renderPods(t, renderGiocatori);
   $('#gCsv').addEventListener('click', () => downloadPlayersCsv(t));
+  $('#gEventLink')?.addEventListener('click', () => openEventLinkDialog(t, _players, csvName('eventlink', t)));
   $('#gBody').querySelectorAll('[data-byes]').forEach((sel) => sel.addEventListener('change', async () => {
     const rid = sel.closest('[data-reg]').dataset.reg;
     try {
@@ -621,6 +624,9 @@ async function saveDecklistControls(tid) {
   }
 }
 
+const csvName = (prefix, t) =>
+  `${prefix}-${String(t.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || t.id}.csv`;
+
 /* Gli iscritti con le risposte alle domande: per le magliette, i tavoli, la cassa. */
 function downloadPlayersCsv(t) {
   const state = (r) => (r.dropped ? 'drop' : r.waitlisted ? 'attesa' : 'iscritto');
@@ -630,6 +636,5 @@ function downloadPlayersCsv(t) {
     r.wizards_account, r.payment_status,
     r.checked_in ? 'sì' : '', state(r), ..._fields.map((f) => r.answers?.[f.id] || ''),
   ]);
-  const name = String(t.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  downloadCsv(`iscritti-${name || t.id}.csv`, [header, ...rows]);
+  downloadCsv(csvName('iscritti', t), [header, ...rows]);
 }

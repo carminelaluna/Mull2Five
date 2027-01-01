@@ -72,7 +72,8 @@ fun RegisterSheet(
                 publisherId, { publisherId = it },
                 label = { Text(stringResource(if (t.game == "mtg") R.string.register_wizards else R.string.register_player_id)) },
                 supportingText = {
-                    Text(stringResource(if (t.needsPublisherId) R.string.register_id_needed else R.string.register_optional))
+                    val why = stringResource(if (t.needsPublisherId) R.string.register_id_needed else R.string.register_optional)
+                    Text(if (t.game == "mtg") "${stringResource(R.string.register_wizards_email)}\n$why" else why)
                 },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),

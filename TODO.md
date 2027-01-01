@@ -232,6 +232,7 @@ decisioni tue.
   salvare a mano la pagina delle iscrizioni serve: il browser non salva i nomi dei
   giocatori. Si copia a mano: abbinamenti a mano in Regia, report ufficiale e CSV dal
   back-office. Se lo si riprende, prima serve il permesso del WPN.
+  Dal 01/01/2027 gli iscritti passano da un file che il negozio carica da sé (`docs/storia.md`).
 
 ## Infrastruttura (dal guasto in produzione del 23 settembre 2026)
 

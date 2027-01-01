@@ -28,6 +28,10 @@ Le pagine pubblicate (`frontend/privacy.html`, `termini.html`, `cookie.html`, e
   quella di un account esistente diventa lo stesso account (`docs/storia.md`, "si
   entra anche con Google"). Chiedere se va scritto nei termini.
 
+- **Il file per EventLink**: nei tornei di Magic il negozio può caricare sul servizio di
+  Wizards il nome degli iscritti e l'email Wizards che hanno scritto. L'informativa lo
+  dice; chiedere se basta, e che ruolo ha Wizards, che ha sede fuori dall'UE.
+
 ## 2. Pagamenti
 
 Oggi in produzione si paga solo al banco; l'online (Stripe e PayPal, con

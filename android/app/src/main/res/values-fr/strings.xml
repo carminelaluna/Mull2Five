@@ -94,6 +94,7 @@
     <string name="register_title">Inscription</string>
     <string name="register_wizards">Wizards Account</string>
     <string name="register_player_id">ID joueur</string>
+    <string name="register_wizards_email">L\'e-mail de ton compte Wizards</string>
     <string name="register_id_needed">Nécessaire pour les résultats et les invitations</string>
     <string name="register_optional">(facultatif)</string>
     <string name="register_handle">Nom en jeu</string>

@@ -71,7 +71,8 @@
           <input id="regHandle" maxlength="80" autocomplete="off" />
         </label>
         <label><span><span id="regIdLabel">Wizards Account</span> <span id="regIdNote">(opzionale)</span></span>
-          <input id="regWizards" placeholder="##########" />
+          <input id="regWizards" aria-describedby="regIdHint" />
+          <small class="muted" id="regIdHint">L'email del tuo account Wizards</small>
         </label>
         <div id="regFields" class="reg-fields"></div>
         <!-- Se il torneo vuole la lista, una delle proprie da "Le mie liste":

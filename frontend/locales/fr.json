@@ -498,7 +498,7 @@
   "Nessuna tappa.": "Aucune étape.",
   "Nessuno nello staff di questa tappa.": "Personne dans le staff de cette étape.",
   "Nessuno: nomina qui il capojudge del weekend.": "Personne : nommez ici le juge principal du week-end.",
-  "No. Mull2Five non è collegato a EventLink: i tornei ufficiali di Magic vanno riportati anche lì. Qui puoi segnare l'ID dell'evento e scaricare la classifica con gli ID dei giocatori.": "Non. Mull2Five n'est pas relié à EventLink : les tournois officiels de Magic doivent aussi y être déclarés. Ici, tu peux noter l'ID de l'événement et télécharger le classement avec les ID des joueurs.",
+  "No. Mull2Five non è collegato a EventLink: i tornei ufficiali di Magic vanno riportati anche lì. Gli iscritti li carichi con un file che scarichi da qui; turni e risultati si copiano a mano. Puoi anche segnare l'ID dell'evento e scaricare la classifica con gli ID dei giocatori.": "Non. Mull2Five n'est pas relié à EventLink : les tournois officiels de Magic doivent aussi y être déclarés. Tu y charges les inscrits avec un fichier téléchargé ici ; les rondes et les résultats se recopient à la main. Tu peux aussi noter l'ID de l'événement et télécharger le classement avec les ID des joueurs.",
   "No: non esce nella ricerca per distanza": "Non : n'apparaît pas dans la recherche par distance",
   "Nome": "Nom",
   "Nome completo": "Nom complet",
@@ -2346,5 +2346,14 @@
   "Biglietto non trovato": "Billet introuvable",
   "Ha già pagato: per cambiare biglietto rimborsa e iscrivilo di nuovo": "Déjà payé : pour changer de billet, remboursez et réinscrivez la personne",
   "Il torneo ha dei biglietti: la quota non può diventare zero": "Le tournoi a des billets : les frais ne peuvent pas passer à zéro",
-  "Il biglietto «{biglietto}» costerebbe meno della quota: toglilo prima": "Le billet « {biglietto} » coûterait moins que les frais : retirez-le d'abord"
+  "Il biglietto «{biglietto}» costerebbe meno della quota: toglilo prima": "Le billet « {biglietto} » coûterait moins que les frais : retirez-le d'abord",
+  "File per EventLink": "Fichier pour EventLink",
+  "Scarica il file": "Télécharger le fichier",
+  "Ancora nessun iscritto.": "Aucun inscrit pour l'instant.",
+  "L'email del tuo account Wizards": "L'e-mail de ton compte Wizards",
+  "Email Wizards": "E-mail Wizards",
+  "Email Wizards di {nome}": "E-mail Wizards de {nome}",
+  "Con l'email Wizards: {n}. Solo col nome: {m}.": "Avec e-mail Wizards : {n}. Nom seulement : {m}.",
+  "Un elenco degli iscritti da caricare su EventLink mentre crei l'evento (Invite List Import). Scaricalo a iscrizioni chiuse. Chi non ha scritto l'email del suo account Wizards entra col nome, come ospite.": "Une liste des inscrits à charger sur EventLink pendant que tu crées l'événement (Invite List Import). Télécharge-la une fois les inscriptions closes. Ceux qui n'ont pas indiqué l'e-mail de leur compte Wizards entrent avec leur nom, comme invités.",
+  "Nei tornei di Magic l'organizzatore può caricare su EventLink, il servizio di Wizards of the Coast per i negozi, il nome degli iscritti e l'email dell'account Wizards che hanno scritto all'iscrizione. L'email del tuo account Mull2Five non entra in quel file.": "Dans les tournois de Magic, l'organisateur peut charger sur EventLink, le service de Wizards of the Coast pour les boutiques, le nom des inscrits et l'e-mail du compte Wizards qu'ils ont indiqué à l'inscription. L'e-mail de ton compte Mull2Five n'est pas dans ce fichier."
 }

@@ -381,7 +381,8 @@ non conta, un risultato solo proposto sì. `public-display` dà turno, timer e c
 gli abbinamenti privati, mai i nomi. L'app è alla **2.2.3** (`versionCode` 8; note di
 rilascio in `android/play/scheda.md`); dalla 2.2.0 le liste con le immagini delle carte
 (`ui/DeckView.kt`) e il link a Scryfall, che il server dà in `url` di `/api/cards/lookup`.
-**EventLink non si automatizza** senza il permesso di Wizards: il perché è in `TODO.md`.
+**EventLink non si automatizza** senza il permesso di Wizards: il perché è in `TODO.md`. Gli
+iscritti passano da un file, in fondo a questa pagina.
 
 Il 16 dicembre, dopo una simulazione di tornei veri, le regole nuove:
 - **Chi arbitra un torneo non ci gioca**: `ensure_not_judge` ed `ensure_not_player`
@@ -928,3 +929,14 @@ restano, e chi doveva ancora incontrarlo vince.
   chiuderla non si cambia.
 - **Chi aspetta in lista conta** fra i presi: quando entra, il biglietto che ha scelto c'è.
 - Nel codice sono `EntryOption`: «ticket» sono già le segnalazioni.
+
+## Il file per EventLink (01/01/2027)
+
+- **Nessuno script**: il sito prepara un CSV e lo carica una persona con la funzione di EventLink, *Invite List
+  Import* (guida del WPN). Entrare in EventLink con uno script resta vietato.
+- **Il formato è quello provato dall'utente** su EventLink: una colonna, senza intestazione, UTF-8 senza BOM, nomi
+  senza virgolette. Per questo non passa da `csvCell`: virgole e segni da formula si tolgono dal nome.
+- **I doppioni li rifiuta EventLink**: una seconda email uguale va col nome, due nomi uguali prendono un numero.
+- **L'email di Mull2Five non si usa mai** al posto di quella Wizards: l'hanno data a noi, non a loro.
+- Da provare: se EventLink accetta il file anche in un evento già creato. Finché non si sa, la finestra dice di
+  caricarlo mentre lo si crea.

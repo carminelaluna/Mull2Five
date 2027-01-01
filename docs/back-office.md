@@ -208,6 +208,15 @@ compresa, e non può stare sotto la quota.
 - Pagando con carta, la percentuale di Mull2Five è sull'intero biglietto, cena compresa.
 - Le copie del torneo portano i biglietti ancora in vendita; un ★ Modello no.
 
+**Il file per EventLink** (Giocatori, «File per EventLink», solo per Magic) porta gli
+iscritti nell'evento ufficiale senza ricopiarli:
+
+- La finestra dice chi ha scritto l'email del suo account Wizards e chi no; lì si può
+  aggiungere o correggere. Chi non ce l'ha entra col nome, come ospite.
+- Ci sono tutti quelli con un posto, non chi aspetta in lista o si è ritirato.
+- Su EventLink si carica mentre si crea l'evento (*Invite List Import*): conviene
+  scaricarlo a iscrizioni chiuse. Turni e risultati si copiano a mano.
+
 **A torneo chiuso i Giocatori si guardano e basta**: niente check-in, ritiri, tavoli
 fissi, importazione né iscrizioni al banco, e i pulsanti non ci sono. Si può ancora
 aggiungere una lista che manca, per l'archivio. Per il resto si riapre il torneo dalla

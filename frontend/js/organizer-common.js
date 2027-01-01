@@ -131,8 +131,11 @@ export function csvCell(value) {
 }
 
 export function downloadCsv(filename, rows) {
-  const blob = new Blob(['\ufeff' + rows.map((row) => row.map(csvCell).join(',')).join('\n')],
-    { type: 'text/csv;charset=utf-8' });
+  downloadText(filename, '\ufeff' + rows.map((row) => row.map(csvCell).join(',')).join('\n'));
+}
+
+export function downloadText(filename, text) {
+  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = filename;

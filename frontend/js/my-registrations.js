@@ -138,7 +138,7 @@ async function buildCard(t, reg) {
         ? `<span class="handle">${esc(reg.wizards_account)}</span>`
         : `<span class="badge warn">${esc(tr('manca: serve per risultati e inviti'))}</span>`}
         <button class="mini-button" data-action="edit-publisher-id" data-tournament-id="${t.id}"
-          data-label="${esc(idLabel)}" data-value="${esc(reg.wizards_account || '')}" type="button">${esc(reg.wizards_account ? tr('Cambia') : tr('Aggiungi'))}</button></span></div>` : '';
+          data-label="${esc((t.game || 'mtg') === 'mtg' ? tr("L'email del tuo account Wizards") : idLabel)}" data-value="${esc(reg.wizards_account || '')}" type="button">${esc(reg.wizards_account ? tr('Cambia') : tr('Aggiungi'))}</button></span></div>` : '';
 
   /* Stato pagamento */
   const isPaid = ['paid', 'confirmed'].includes(reg.payment_status);

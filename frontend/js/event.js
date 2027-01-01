@@ -209,6 +209,7 @@ async function loadEvent() {
         : '';
       // L'identificativo richiesto è quello dell'editore del gioco.
       document.querySelector('#regIdLabel').textContent = game?.publisher_id_label || 'Wizards Account';
+      document.querySelector('#regIdHint').hidden = (t.game || 'mtg') !== 'mtg';   // EventLink riconosce solo l'email
       // Negli eventi ufficiali l'ID serve: risultati e inviti arrivano lì. Si ripropone l'ultimo usato.
       const official = ['rcq', 'store_championship', 'premier'].includes(t.event_type) || t.invites > 0;
       document.querySelector('#regIdNote').textContent = official ? tr('(serve per risultati e inviti)') : tr('(opzionale)');
