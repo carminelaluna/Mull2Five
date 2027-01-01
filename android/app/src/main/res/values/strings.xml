@@ -515,8 +515,17 @@
     <string name="profile_stats">Statistiche e storico</string>
     <string name="profile_tickets">Segnalazioni</string>
     <string name="stats_title">Statistiche</string>
-    <string name="stats_public_note">Così ti vede chi apre il tuo profilo pubblico.</string>
+    <string name="stats_public_note">Così ti vede chi apre il tuo profilo pubblico, ma senza l\'Elo.</string>
     <string name="stats_tournaments">Tornei</string>
+    <string name="elo_title">Il tuo Elo</string>
+    <string name="elo_score">Punteggio</string>
+    <string name="elo_provisional">Punteggio provvisorio</string>
+    <string name="elo_matches">Partite</string>
+    <plurals name="elo_to_go">
+        <item quantity="one">Ti manca %1$d partita per vedere il tuo Elo.</item>
+        <item quantity="other">Ti mancano %1$d partite per vedere il tuo Elo.</item>
+    </plurals>
+    <string name="elo_note">Lo vedi solo tu. Parte da 1500 e si aggiorna quando un torneo si chiude. Non contano i turni liberi, le patte concordate, le partite perse a tavolino e i tavoli da quattro.</string>
     <string name="stats_by_format">Per formato</string>
     <string name="stats_by_archetype">Per archetipo</string>
     <string name="stats_history">Tornei giocati</string>

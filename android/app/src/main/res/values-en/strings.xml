@@ -499,8 +499,17 @@
     <string name="profile_stats">Stats and history</string>
     <string name="profile_tickets">Tickets</string>
     <string name="stats_title">Stats</string>
-    <string name="stats_public_note">This is how others see your public profile.</string>
+    <string name="stats_public_note">This is how others see your public profile, but without the Elo.</string>
     <string name="stats_tournaments">Tournaments</string>
+    <string name="elo_title">Your Elo</string>
+    <string name="elo_score">Rating</string>
+    <string name="elo_provisional">Provisional rating</string>
+    <string name="elo_matches">Matches</string>
+    <plurals name="elo_to_go">
+        <item quantity="one">%1$d more match to see your Elo.</item>
+        <item quantity="other">%1$d more matches to see your Elo.</item>
+    </plurals>
+    <string name="elo_note">Only you can see it. It starts at 1500 and updates when a tournament is closed. Byes, intentional draws, match losses from penalties and four-player tables do not count.</string>
     <string name="stats_by_format">By format</string>
     <string name="stats_by_archetype">By archetype</string>
     <string name="stats_history">Tournaments played</string>

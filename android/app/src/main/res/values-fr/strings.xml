@@ -499,8 +499,17 @@
     <string name="profile_stats">Statistiques et historique</string>
     <string name="profile_tickets">Demandes</string>
     <string name="stats_title">Statistiques</string>
-    <string name="stats_public_note">C\'est ainsi que les autres voient votre profil public.</string>
+    <string name="stats_public_note">C\'est ainsi que les autres voient votre profil public, mais sans l\'Elo.</string>
     <string name="stats_tournaments">Tournois</string>
+    <string name="elo_title">Votre Elo</string>
+    <string name="elo_score">Score</string>
+    <string name="elo_provisional">Score provisoire</string>
+    <string name="elo_matches">Parties</string>
+    <plurals name="elo_to_go">
+        <item quantity="one">Il vous manque %1$d partie pour voir votre Elo.</item>
+        <item quantity="other">Il vous manque %1$d parties pour voir votre Elo.</item>
+    </plurals>
+    <string name="elo_note">Vous seul le voyez. Il part de 1500 et se met à jour quand un tournoi se termine. Les byes, les nulles convenues, les parties perdues sur pénalité et les tables à quatre ne comptent pas.</string>
     <string name="stats_by_format">Par format</string>
     <string name="stats_by_archetype">Par archétype</string>
     <string name="stats_history">Tournois joués</string>

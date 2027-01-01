@@ -289,6 +289,15 @@ data class Breakdown(
     @SerialName("win_rate") val winRate: Double = 0.0,
 )
 
+/** EloOut: il proprio, mai quello di un altro. `rating` è nullo finché le partite sono poche. */
+@Serializable
+data class Elo(
+    val rating: Int? = null,
+    val games: Int = 0,
+    @SerialName("games_to_go") val gamesToGo: Int = 0,
+    val provisional: Boolean = true,
+)
+
 /** PlayerPublicProfileOut: il profilo pubblico (player.html). */
 @Serializable
 data class PlayerProfile(

@@ -394,7 +394,7 @@ rivelare niente.
 Sul proprio c'è anche **«Il tuo Elo»**, che nessun altro vede: un punteggio da 10 partite
 in su, «provvisorio» fino a 30. Contano le partite a due dei tornei chiusi, non i turni
 liberi, le patte 0-0, le sconfitte a tavolino e i tavoli da quattro. Dopo una chiusura
-ci mette fino a cinque minuti. Nell'app non c'è ancora.
+ci mette fino a cinque minuti. Nell'app c'è dalla 2.2.9.
 
 Ci sono punti, record, tornei giocati e inviti ottenuti, lo storico torneo per
 torneo e — per chi ha giocato — **dove vince**: il win rate per formato e per

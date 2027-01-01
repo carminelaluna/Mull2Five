@@ -499,8 +499,17 @@
     <string name="profile_stats">Statistiken und Verlauf</string>
     <string name="profile_tickets">Meldungen</string>
     <string name="stats_title">Statistiken</string>
-    <string name="stats_public_note">So sehen andere dein öffentliches Profil.</string>
+    <string name="stats_public_note">So sehen andere dein öffentliches Profil, aber ohne den Elo.</string>
     <string name="stats_tournaments">Turniere</string>
+    <string name="elo_title">Dein Elo</string>
+    <string name="elo_score">Wertung</string>
+    <string name="elo_provisional">Vorläufige Wertung</string>
+    <string name="elo_matches">Partien</string>
+    <plurals name="elo_to_go">
+        <item quantity="one">Noch %1$d Partie, dann siehst du deinen Elo.</item>
+        <item quantity="other">Noch %1$d Partien, dann siehst du deinen Elo.</item>
+    </plurals>
+    <string name="elo_note">Nur du siehst ihn. Er beginnt bei 1500 und wird aktualisiert, wenn ein Turnier geschlossen wird. Freilose, vereinbarte Unentschieden, durch Strafen verlorene Partien und Vierertische zählen nicht.</string>
     <string name="stats_by_format">Nach Format</string>
     <string name="stats_by_archetype">Nach Archetyp</string>
     <string name="stats_history">Gespielte Turniere</string>

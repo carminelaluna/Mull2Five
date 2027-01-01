@@ -29,9 +29,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.mull2five.app.R
+import it.mull2five.app.data.ApiException
 import it.mull2five.app.data.Breakdown
+import it.mull2five.app.data.Elo
 import it.mull2five.app.data.Formats
 import it.mull2five.app.data.HistoryRow
+import it.mull2five.app.data.PlayerProfile
 import it.mull2five.app.ui.Badge
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.Loaded
@@ -40,6 +43,7 @@ import it.mull2five.app.ui.Panel
 import it.mull2five.app.ui.Plate
 import it.mull2five.app.ui.SectionTitle
 import it.mull2five.app.ui.ShareButton
+import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.Stat
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.Tone
@@ -47,6 +51,8 @@ import it.mull2five.app.ui.discover.percent
 import it.mull2five.app.ui.events.eventTypeLabel
 import it.mull2five.app.ui.rememberLoad
 import it.mull2five.app.ui.theme.Brand
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /**
  * Le proprie statistiche, come le vede chi apre il profilo pubblico
@@ -61,21 +67,35 @@ fun StatsScreen(onBack: () -> Unit, onTournament: (id: Int, completed: Boolean) 
 fun PlayerScreen(publicId: String, onBack: () -> Unit, onTournament: (id: Int, completed: Boolean) -> Unit) =
     ProfileStats(publicId, onBack, onTournament)
 
+/** Il profilo e, solo sul proprio, l'Elo: un suo guasto non toglie il resto. */
+private class StatsPage(val profile: PlayerProfile, val elo: Result<Elo?>?)
+
+/** Nullo se non c'è niente da leggere: nessuna partita, o il profilo di un figlio (il server dice 404). */
+internal suspend fun askElo(load: suspend () -> Elo): Result<Elo?> = try {
+    Result.success(load().takeIf { it.games > 0 })
+} catch (e: ApiException) {
+    if (e.status == 404) Result.success(null) else Result.failure(e)
+}
+
 /** `publicId` nullo: il proprio profilo, con la nota su come lo vedono gli altri. */
 @Composable
 private fun ProfileStats(publicId: String?, onBack: () -> Unit, onTournament: (id: Int, completed: Boolean) -> Unit) {
     val vm = rememberLoad(publicId?.let { "giocatore-$it" } ?: "statistiche") { c ->
-        c.api.player(publicId ?: c.api.me().publicId)
+        coroutineScope {
+            val elo = if (publicId == null) async { askElo { c.api.myElo() } } else null
+            StatsPage(c.api.player(publicId ?: c.api.me().publicId), elo?.await())
+        }
     }
     val c = LocalContainer.current
-    val shared = (vm.state as? Load.Ready)?.value?.publicId.orEmpty()
+    val shared = (vm.state as? Load.Ready)?.value?.profile?.publicId.orEmpty()
     SubScreen(
         stringResource(if (publicId == null) R.string.stats_title else R.string.player_profile),
         onBack,
         plain = true,
         actions = { if (shared.isNotBlank()) ShareButton("${c.siteUrl}/player.html?p=$shared") },
     ) { padding ->
-        Loaded(vm.state, vm::load, Modifier.padding(padding)) { p ->
+        Loaded(vm.state, vm::load, Modifier.padding(padding)) { page ->
+            val p = page.profile
             val played = p.wins + p.draws + p.losses
             LazyColumn(
                 Modifier.padding(padding).fillMaxSize(),
@@ -86,6 +106,10 @@ private fun ProfileStats(publicId: String?, onBack: () -> Unit, onTournament: (i
                     Plate(p.displayName) {
                         if (publicId == null) Text(stringResource(R.string.stats_public_note), style = MaterialTheme.typography.bodyMedium)
                     }
+                }
+                page.elo?.let { elo ->
+                    elo.onSuccess { mine -> mine?.let { item(key = "elo") { EloBox(it) } } }
+                    elo.onFailure { item(key = "elo") { EloFailed(it.message.orEmpty(), vm::load) } }
                 }
                 item(key = "totali") {
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -118,6 +142,40 @@ private fun ProfileStats(publicId: String?, onBack: () -> Unit, onTournament: (i
                 }
             }
         }
+    }
+}
+
+/** «Il tuo Elo», come in `js/my-elo.js`. */
+@Composable
+private fun EloBox(elo: Elo) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(R.string.elo_title))
+        if (elo.rating == null) {
+            Text(pluralStringResource(R.plurals.elo_to_go, elo.gamesToGo, elo.gamesToGo))
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Stat(
+                    "${elo.rating}",
+                    stringResource(if (elo.provisional) R.string.elo_provisional else R.string.elo_score),
+                    Modifier.weight(1f),
+                )
+                Stat("${elo.games}", stringResource(R.string.elo_matches), Modifier.weight(1f))
+            }
+        }
+        Text(
+            stringResource(R.string.elo_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun EloFailed(message: String, onRetry: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(R.string.elo_title))
+        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SoftButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
     }
 }
 

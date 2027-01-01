@@ -323,6 +323,7 @@ class Api(
     suspend fun meta(id: Int): List<MetaRow> = get("/tournaments/$id/public-meta")
     suspend fun bracket(id: Int): List<BracketMatch> = get("/tournaments/$id/public-bracket")
     suspend fun player(publicId: String): PlayerProfile = get("/tournaments/players/$publicId/public-history")
+    suspend fun myElo(): Elo = get("/tournaments/me/elo")
     suspend fun myHistory(): List<HistoryRow> = get("/tournaments/me/history")
 
     // ── L'account ─────────────────────────────────────────────────────────

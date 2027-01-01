@@ -65,7 +65,8 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   delle cinque del sito, `data/AppLanguage.kt`; da Android 13 è la lingua
   dell'app di sistema, prima la ricorda l'app e si riapre), e poi:
   - **Statistiche e storico**: quello che mostra `player.html` di sé, con il
-    record per formato e per archetipo e i tornei giocati;
+    record per formato e per archetipo e i tornei giocati. Solo sul proprio,
+    **Il tuo Elo** (dalla 2.2.9);
   - **Le mie liste**: l'editor, con la ricerca delle carte, il controllo di
     legalità, "Carica da file" e "Manda a un torneo" a cui si è iscritti;
   - **Segnalazioni**: all'organizzatore di un torneo o al sito, con la
