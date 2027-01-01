@@ -115,6 +115,10 @@ private fun ProfileStats(publicId: String?, onBack: () -> Unit, onTournament: (i
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Stat("${p.tournamentsPlayed}", stringResource(R.string.stats_tournaments), Modifier.weight(1f))
                         Stat("${p.totalPoints}", stringResource(R.string.standings_points), Modifier.weight(1f))
+                    }
+                }
+                item(key = "record") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Stat("${p.wins}/${p.losses}/${p.draws}", stringResource(R.string.record_header), Modifier.weight(1f))
                         Stat(
                             if (played > 0) percent(p.wins * 100.0 / played) else "–",
