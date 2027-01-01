@@ -10,7 +10,7 @@ import { esc } from './escape.js';
 import { bindFormatPicker, formatOptions, formatPicker, formatValue, setFormatValue } from './formats.js';
 import { loadGames } from './games.js';
 import { t as tr } from './i18n.js';
-import { $, apiFetch, fmtDate, loadTournaments, openEvent, render, tournaments } from './organizer-common.js';
+import { $, apiFetch, capForRoundRobin, fmtDate, loadTournaments, openEvent, render, tournaments } from './organizer-common.js';
 import { bindOnline, fillLocationChoices, onlineBody } from './organizer-place.js';
 
 /* Dalla home, "Crea questo torneo": il modulo si apre con le scelte già scritte. */
@@ -76,6 +76,7 @@ export function openNewEventDialog() {
           <label class="bo-check"><input id="nStandPub" type="checkbox" checked /> Classifica pubblica</label>
           <label class="bo-check"><input id="nDeckPub" type="checkbox" checked /> Liste pubbliche a fine torneo</label>
           <label class="bo-check"><input id="nIds" type="checkbox" checked /> ${esc(tr('Patte intenzionali'))}</label>
+          <label class="bo-check span-2"><input id="nRobin" type="checkbox" /> ${esc(tr('Girone: tutti contro tutti, da 3 a 8 giocatori'))}</label>
           <label class="span-2">${esc(tr('ID evento (EventLink)'))}<input id="nSanction" maxlength="60" placeholder="${esc(tr('se è un evento ufficiale'))}" /></label>
           <!-- Match in svizzera e formula non si scelgono più: tolti
                dalla creazione il 24/11/2026 e dalle Impostazioni il 25/11.
@@ -96,6 +97,7 @@ export function openNewEventDialog() {
   fillLocationChoices('#nLocation', '#nLocationWrap', '#nVenueWrap, #nCityWrap', null);
   bindFormatPicker('nFormat');
   for (const field of ['#nFormat', '#nFormatAltro']) $(field).addEventListener('change', () => syncFour());
+  for (const box of ['#nFour', '#nRobin']) $(box).addEventListener('change', syncRobin);
   cityInput($('#nCity'));
   bindOnline('n', $('#nGame').value || 'mtg', '');
   // I modelli si legano qui una volta sola: la tendina si ricarica, gli ascolti no.
@@ -136,6 +138,7 @@ async function applyTemplate(p) {
   }
   setFormatValue('nFormat', p.format);
   syncFour(p.table_size === 4);
+  $('#nRobin').checked = p.structure === 'round_robin';
   testo('#nType', p.event_type);
   testo('#nRel', p.rules_enforcement_level);
   testo('#nTime', p.start_time);
@@ -160,6 +163,7 @@ async function applyTemplate(p) {
   testo('#nBestOf', p.best_of);
   segno('#nIds', p.allow_intentional_draws);
   testo('#nTeam', p.team_size);
+  syncRobin();
 }
 
 export async function saveAsTemplate(id) {
@@ -212,6 +216,14 @@ function syncFour(four = null) {
     && !/duel/i.test(formatValue('nFormat'));
   $('#nFourWrap').hidden = !commander;
   $('#nFour').checked = commander && four !== false;
+  syncRobin();
+}
+
+/* A quattro per tavolo il girone non c'è. */
+function syncRobin() {
+  $('#nRobin').disabled = $('#nFour').checked;
+  if ($('#nFour').checked) $('#nRobin').checked = false;
+  capForRoundRobin($('#nRobin').checked, $('#nCap'));
 }
 
 async function createTournament(e) {
@@ -224,6 +236,7 @@ async function createTournament(e) {
     allow_intentional_draws: $('#nIds').checked,
     team_size: +$('#nTeam').value || 1,
     table_size: $('#nFour').checked ? 4 : 2,
+    structure: $('#nRobin').checked ? 'round_robin' : 'swiss',
     starts_on: $('#nDate').value,
     start_time: $('#nTime').value || null,
     capacity: +$('#nCap').value || 8,

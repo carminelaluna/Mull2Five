@@ -54,6 +54,7 @@ from backend.app.schemas import (
     WarningOut,
 )
 from backend.app.security import get_current_user, get_optional_user, require_organizer
+from backend.app.services import round_robin
 from backend.app.services.audit import write_audit
 from backend.app.services.discord import announce_round
 from backend.app.services.notifications import (
@@ -65,6 +66,7 @@ from backend.app.services.pairings import (
     NO_ROUNDS,
     create_round_for_tournament,
     eligible_registrations,
+    ensure_hand_pairings,
     missing_to_play,
     players_needed,
     why_not_eligible,
@@ -317,8 +319,8 @@ def start_tournament(
         raise HTTPException(status_code=409, detail="Il torneo è già iniziato o chiuso")
     if len(eligible_registrations(tournament, db)) < players_needed(tournament):
         raise HTTPException(status_code=409, detail=why_not_eligible(tournament, db))
-    if by_hand and (tournament.team_size or 1) > 1:
-        raise HTTPException(status_code=409, detail="A squadre gli abbinamenti li fa il sito")
+    if by_hand:
+        ensure_hand_pairings(tournament)
     tournament.status = TournamentStatus.RUNNING
     db.add(tournament)
     if by_hand:
@@ -441,6 +443,10 @@ def _apply_settings(tournament: Tournament, requested: dict, organizer: User, db
 
     if changes.get("team_size", tournament.team_size) > 1 and changes.get("structure", tournament.structure) != "swiss":
         raise HTTPException(status_code=422, detail="I tornei a squadre si giocano in svizzera")
+    problem = round_robin.settings_problem(
+        *(changes.get(key, getattr(tournament, key)) for key in ("structure", "capacity", "team_size")))
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
 
     table_size = changes.get("table_size", tournament.table_size)
     if "table_size" in changes:

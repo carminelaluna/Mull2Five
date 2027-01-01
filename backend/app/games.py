@@ -149,7 +149,7 @@ def tables_problem(settings) -> str | None:
         return "I tavoli da quattro non sono ancora disponibili"
     if settings.team_size > 1:
         return "A squadre si gioca in due per tavolo"
-    if settings.structure == "single_elimination":
+    if settings.structure in ("single_elimination", "round_robin"):
         return "A tavoli da quattro si gioca in svizzera, con o senza finale"
     if settings.structure == "swiss_topcut" and settings.top_cut_size not in (4, 16):
         return "A tavoli da quattro la finale è per i primi 4 o per i primi 16"

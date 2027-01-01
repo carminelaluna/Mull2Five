@@ -32,6 +32,7 @@ from backend.app.models import (
     Round,
     Tournament,
     TournamentStatus,
+    TournamentStructure,
     User,
 )
 from backend.app.schemas import (
@@ -294,7 +295,9 @@ def register_for_tournament(
         raise HTTPException(status_code=404, detail="Torneo non disponibile")
     if tournament.registration_mode != RegistrationMode.OPEN:
         raise HTTPException(status_code=409, detail="Le iscrizioni sono chiuse")
-    if tournament.status == TournamentStatus.RUNNING and not tournament.late_registration_enabled:
+    if tournament.status == TournamentStatus.RUNNING and (
+        not tournament.late_registration_enabled or tournament.structure == TournamentStructure.ROUND_ROBIN
+    ):
         raise HTTPException(status_code=409, detail="Le iscrizioni a torneo iniziato sono chiuse")
     ensure_not_judge(tournament_id, user.id, db)
     # I posti tenuti a chi non ha pagato in tempo tornano liberi prima di contarli.
@@ -746,6 +749,8 @@ def set_byes(
     tournament = load_owned_tournament(tournament_id, organizer, db)
     if tournament.status not in {TournamentStatus.DRAFT, TournamentStatus.PUBLISHED}:
         raise HTTPException(status_code=409, detail="I bye si assegnano prima dell'inizio del torneo")
+    if tournament.structure == TournamentStructure.ROUND_ROBIN:
+        raise HTTPException(status_code=409, detail="In un girone non ci sono bye assegnati: si gioca con tutti")
     registration = load_registration_for_tournament(tournament_id, registration_id, db)
     if registration.byes != payload.byes:
         registration.byes = payload.byes

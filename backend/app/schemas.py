@@ -16,6 +16,7 @@ from pydantic import (
 
 from backend.app.core.problems import FieldProblem
 from backend.app.core.webpush import is_push_service
+from backend.app.services import round_robin
 
 
 def _one_line(value: str) -> str:
@@ -233,7 +234,7 @@ class TournamentCreate(BaseModel):
     entry_fee_cents: int = Field(ge=0, le=MAX_FEE_CENTS)
     currency: str = "EUR"
     status: Literal["draft", "published"] = "published"
-    structure: str = Field(default="swiss", pattern="^(swiss|single_elimination|swiss_topcut|registration_only)$")
+    structure: str = Field(default="swiss", pattern="^(swiss|single_elimination|swiss_topcut|round_robin|registration_only)$")
     swiss_rounds: int = Field(default=0, ge=0, le=30)
     top_cut_size: int = Field(default=8, ge=2, le=MAX_PLAYERS)
     decklist_required: bool = True
@@ -291,6 +292,8 @@ class TournamentCreate(BaseModel):
     def _teams_play_swiss(self):
         if self.team_size > 1 and self.structure != "swiss":
             raise ValueError("I tornei a squadre si giocano in svizzera")
+        if problem := round_robin.settings_problem(self.structure, self.capacity, self.team_size):
+            raise ValueError(problem)
         return self
 
     @model_validator(mode="after")
@@ -361,7 +364,7 @@ class TournamentUpdate(BaseModel):
     pay_at_event: bool | None = None
     pay_stripe: bool | None = None
     pay_paypal: bool | None = None
-    structure: str | None = Field(default=None, pattern="^(swiss|single_elimination|swiss_topcut|registration_only)$")
+    structure: str | None = Field(default=None, pattern="^(swiss|single_elimination|swiss_topcut|round_robin|registration_only)$")
     swiss_rounds: int | None = Field(default=None, ge=0, le=30)
     top_cut_size: int | None = Field(default=None, ge=2, le=MAX_PLAYERS)
     decklist_required: bool | None = None

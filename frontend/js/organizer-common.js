@@ -83,6 +83,13 @@ export const isClosed = (t) => ['completed', 'cancelled'].includes(t.status);
 /* Non si sceglie più (tolto il 02/12/2026): resta per i tornei nati così. */
 export const registrationOnly = (t) => t?.structure === 'registration_only';
 
+/* Il girone è da 3 a 8 giocatori: scelto quello, i posti scendono da soli. Gli stessi
+   numeri di services/round_robin.py. */
+export function capForRoundRobin(chosen, capacity) {
+  capacity.max = chosen ? 8 : '';
+  if (chosen && +capacity.value > 8) capacity.value = 8;
+}
+
 const STATUS_LABEL = {
   draft: 'Bozza', published: 'Aperto', running: 'In corso',
   completed: 'Concluso', cancelled: 'Annullato',

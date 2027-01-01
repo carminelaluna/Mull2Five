@@ -86,6 +86,7 @@ from backend.app.services.pairings import (
     create_round_for_tournament,
     eligible_registrations,
     ensure_allowed_score,
+    ensure_hand_pairings,
     ensure_latest_round_has_results,
     lose_seat,
     names_out,
@@ -271,8 +272,7 @@ def _load_for_hand_pairings(tournament_id: int, user: User, db: Session) -> Tour
     ensure_tournament_live(tournament)
     if tournament.status != TournamentStatus.RUNNING:
         raise HTTPException(status_code=409, detail="Avvia il torneo prima di creare i turni")
-    if (tournament.team_size or 1) > 1:
-        raise HTTPException(status_code=409, detail="A squadre gli abbinamenti li fa il sito")
+    ensure_hand_pairings(tournament)
     return tournament
 
 
@@ -593,6 +593,8 @@ def _mark_outdated_round(corrected: Pairing, before: dict[int, str], old_score: 
     di prima il segno va via.
     """
     played = corrected.round
+    if played.tournament.structure == TournamentStructure.ROUND_ROBIN:
+        return   # il calendario non dipende dai risultati
     later = db.scalars(
         select(Round)
         .where(Round.tournament_id == played.tournament_id, Round.number > played.number)

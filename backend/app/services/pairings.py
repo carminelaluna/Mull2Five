@@ -38,7 +38,7 @@ from backend.app.schemas import (
     SeatOut,
     StandingOut,
 )
-from backend.app.services import multiplayer
+from backend.app.services import multiplayer, round_robin
 from backend.app.services.bracket import bracket_rounds
 from backend.app.services.payments import is_settled
 from backend.app.services.standings import (
@@ -174,12 +174,14 @@ def missing_to_play(tournament: Tournament, db: Session) -> dict[str, list[str]]
 
 
 def players_needed(tournament: Tournament) -> int:
-    """Sotto questo numero il turno non parte: a un tavolo da quattro si gioca almeno in tre."""
-    return 3 if tournament.table_size > 2 else 2
+    """Sotto questo numero il turno non parte: a un tavolo da quattro si gioca almeno in tre, e in tre
+    comincia un girone. Un girone già iniziato va avanti anche in due."""
+    starting = tournament.structure == TournamentStructure.ROUND_ROBIN and not tournament.rounds
+    return 3 if tournament.table_size > 2 or starting else 2
 
 
 def _too_few(tournament: Tournament) -> str:
-    return ("Servono almeno tre giocatori idonei" if tournament.table_size > 2
+    return ("Servono almeno tre giocatori idonei" if players_needed(tournament) > 2
             else "Servono almeno due giocatori idonei")
 
 
@@ -214,6 +216,8 @@ def plan_round(
     phase = next_phase(tournament, len(tournament.rounds), swiss_field_size(tournament, eligible))
     # Chi ha bye assegnati salta i primi turni della svizzera: li vince senza giocare.
     with_bye = [r for r in eligible if phase == "swiss" and (r.byes or 0) >= current_round_number]
+    if tournament.structure == TournamentStructure.ROUND_ROBIN:
+        with_bye = []   # un turno saltato sarebbe un incontro che non si gioca più
     playing = [r for r in eligible if r not in with_bye]
     # A squadre si abbinano le squadre; ogni incontro sono i match posto contro
     # posto (A contro A, B contro B…), su tavoli vicini. Con la squadra in bye
@@ -221,6 +225,8 @@ def plan_round(
     if (tournament.team_size or 1) > 1:
         with_bye = []
         groups = team_round_groups(tournament, eligible, db)
+    elif tournament.structure == TournamentStructure.ROUND_ROBIN:
+        groups = round_robin_groups(tournament, eligible)
     elif tournament.table_size > 2:
         groups = (swiss_tables if phase == "swiss" else bracket_round)(tournament, playing, phase, db)
     # In svizzera con i pod di draft ogni pod gioca per conto suo: al primo turno
@@ -558,6 +564,31 @@ def pod_pairs(tournament: Tournament, members: list[Registration], db: Session) 
     seated = sorted(members, key=lambda r: r.pod_seat or 0)
     half = (len(seated) + 1) // 2
     return [[seated[i], *seated[i + half:i + half + 1]] for i in range(half)]
+
+
+def round_robin_groups(tournament: Tournament, eligible: list[Registration]) -> list[list[Registration]]:
+    """Gli incontri del prossimo turno del girone, fra chi sedeva al primo: un ritirato lascia libero
+    chi lo doveva incontrare, e chi arriva dopo non entra."""
+    first = min(tournament.rounds, key=lambda r: r.number, default=None)
+    members = [rid for p in first.pairings for rid in p.seated_ids] if first else [r.id for r in eligible]
+    if len(members) > round_robin.MAX_PLAYERS:
+        raise Problem(409, "Un girone è da 3 a 8 giocatori, e qui sono {n}: cambia la struttura nelle Impostazioni",
+                      n=len(members))
+    if len(tournament.rounds) >= round_robin.rounds_needed(len(members)):
+        raise HTTPException(status_code=409, detail="Il girone è finito: tutti hanno incontrato tutti. Chiudi il torneo")
+    members.sort()
+    draw(tournament).shuffle(members)   # sempre lo stesso ordine, finché i giocatori sono quelli
+    playing = {registration.id: registration for registration in eligible}
+    pairs = round_robin.pairs_of_round(members, len(tournament.rounds) + 1)
+    return [group for pair in pairs if (group := [playing[rid] for rid in pair if rid in playing])]
+
+
+def ensure_hand_pairings(tournament: Tournament) -> None:
+    """Dove gli abbinamenti non si scrivono a mano."""
+    if (tournament.team_size or 1) > 1:
+        raise HTTPException(status_code=409, detail="A squadre gli abbinamenti li fa il sito")
+    if tournament.structure == TournamentStructure.ROUND_ROBIN:
+        raise HTTPException(status_code=409, detail="Nel girone gli incontri sono già decisi: li fa il sito")
 
 
 def players_with_bye(tournament_id: int, db: Session) -> set[int]:

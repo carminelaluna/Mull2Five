@@ -76,6 +76,8 @@ class TournamentStructure(StrEnum):
     SWISS = "swiss"
     SINGLE_ELIMINATION = "single_elimination"
     SWISS_TOPCUT = "swiss_topcut"
+    # Tutti contro tutti, da 3 a 8 giocatori (services/round_robin.py). I suoi turni hanno fase "swiss".
+    ROUND_ROBIN = "round_robin"
     # Si raccolgono iscrizioni, pagamenti e presenze, senza turni né classifica:
     # una serata casual, un draft tra amici, una presentazione.
     REGISTRATION_ONLY = "registration_only"

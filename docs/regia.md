@@ -204,6 +204,20 @@ Chi ha il bye non occupa un tavolo: gli altri si siedono dal tavolo 1.
 turno, ritirati compresi. Così un ritiro non accorcia il torneo e non anticipa
 la Top cut. Il numero scritto nelle Impostazioni vale sempre di più.
 
+## Il girone
+
+Tutti contro tutti, una volta sola, da 3 a 8 giocatori (`services/round_robin.py`). Gli incontri si decidono al primo
+turno, fra chi c'è, e non cambiano coi risultati: **Genera il turno successivo** porta al prossimo già deciso. I turni
+sono uno meno dei giocatori; se sono dispari uno a testa riposa, e serve un turno in più.
+
+- **Chi si ritira**: le sue partite già giocate restano, e chi doveva ancora incontrarlo ha il bye, che vale una
+  vittoria 2-0. Se viene reintegrato, riprende dal turno dopo.
+- **Chi arriva tardi** non entra, nemmeno dal banco. Un assente al primo turno si toglie con **Rifai il turno 1**: gli
+  incontri si rifanno fra gli altri, e serve che restino almeno in tre.
+- **A mano** non si abbina, e i **bye assegnati** non valgono: ne uscirebbe un incontro che non si gioca più.
+- **Correggere** un risultato non segna il turno dopo come da rifare.
+- Finiti i turni il pulsante sparisce: resta **Chiudi torneo**.
+
 ## Il tabellone
 
 Vale per la Top cut e per l'eliminazione diretta (`services/bracket.py`).

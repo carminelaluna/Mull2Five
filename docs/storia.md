@@ -891,3 +891,13 @@ Dal confronto con TopDeck: il negozio sa quante visite e quante iscrizioni porta
 - **Elenco fisso di canali** (`store_channels.py` e `store-channels.js`, un test li confronta): l'indirizzo lo scrive
   chiunque, e con un testo libero chiunque avrebbe scritto nel back-office di un negozio.
 - **L'app Android apre i link dei tornei e non manda il canale**: quelle visite e iscrizioni non si contano.
+
+## Il girone (01/01/2027)
+
+Dal confronto con TopDeck, per le serate piccole. L'utente ha scelto cosa succede a chi si ritira: le partite giocate
+restano, e chi doveva ancora incontrarlo vince.
+
+- **Il calendario non è salvato**: si ricalcola a ogni turno da chi sedeva al primo, col seme del torneo. Per questo
+  nessuno entra dopo e gli abbinamenti non si scrivono a mano: cambierebbero anche i turni già giocati.
+- **La fase del turno resta `swiss`**: classifica, circuiti, app e API non hanno niente di nuovo da imparare.
+- **Un girone già iniziato va avanti anche in due**, o due ritiri bloccherebbero chi è rimasto.

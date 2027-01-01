@@ -44,11 +44,15 @@ const everSeated = (rounds) => new Set(rounds.flatMap((r) => r.pairings).flatMap
 
 const atFour = (tournament) => (tournament?.table_size || 2) > 2;
 
+const isRoundRobin = (tournament) => tournament?.structure === 'round_robin';
+
 /** I turni di svizzera previsti: quelli scelti, o quanti ne bastano per chi ha giocato.
+    Nel girone uno per avversario, e in dispari uno in più perché a turno si riposa.
     A quattro sono meno: gli stessi numeri di `default_rounds` (services/multiplayer.py). */
 export function plannedSwissRounds(tournament, rounds) {
-  if (tournament?.swiss_rounds) return tournament.swiss_rounds;
   const players = everSeated(rounds).size;
+  if (isRoundRobin(tournament)) return players % 2 ? players : players - 1;
+  if (tournament?.swiss_rounds) return tournament.swiss_rounds;
   if (atFour(tournament)) return 3 + [16, 34, 128, 208, 304, 540, 960].filter((most) => players > most).length;
   return Math.ceil(Math.log2(Math.max(2, players)));
 }
@@ -166,7 +170,9 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
   /* Chi fa scorrere i round: organizzatore e capojudge. Il judge arbitra i tavoli. */
   const canRunRounds = () => ['organizer', 'head_judge'].includes(myRole);
   /* A squadre si abbinano le squadre, non i singoli: lo fa solo il sito. */
-  const canPairByHand = () => (tournament?.team_size || 1) <= 1;
+  const inTeams = () => (tournament?.team_size || 1) > 1;
+  /* A squadre li fa il sito, e in un girone sono decisi dall'inizio. */
+  const canPairByHand = () => !inTeams() && !isRoundRobin(tournament);
   /* Il referto di un judge lo conferma chi tiene il tabellone, non chi l'ha scritto. */
   const canConfirm = () => ['organizer', 'head_judge', 'scorekeeper'].includes(myRole);
   /* Un risultato già scritto lo corregge solo chi organizza: gli altri lo chiedono a lui. */
@@ -289,9 +295,10 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const canStart = notStarted && myRole === 'organizer';
     el('start').style.display = canStart ? '' : 'none';
     el('startHand').style.display = canStart && canPairByHand() ? '' : 'none';
-    // Dopo la finale non c'è altro da generare: resta "Chiudi torneo".
     const matches = nextBracketMatches(tournament, rounds, standings);
-    const canGenerate = canRunRounds() && !notStarted && matches !== 0;
+    const roundsDone = rounds.length > 0 && rounds.length >= plannedSwissRounds(tournament, rounds);
+    // Dopo la finale, o quando tutti hanno incontrato tutti, non c'è altro da generare.
+    const canGenerate = canRunRounds() && !notStarted && matches !== 0 && !(isRoundRobin(tournament) && roundsDone);
     el('genRound').style.display = canGenerate ? '' : 'none';
     el('genRound').textContent = {
       1: tr('Genera finale'), 2: tr('Genera semifinali'), 4: tr('Genera quarti'), 8: tr('Genera ottavi'),
@@ -299,7 +306,7 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     el('handRound').style.display = canGenerate && canPairByHand() ? '' : 'none';
     // Finiti i turni previsti il passo giusto è chiudere: il colore va lì.
     const finished = last.total > 0 && !last.left && (matches === 0
-      || (tournament?.structure === 'swiss' && rounds.length >= plannedSwissRounds(tournament, rounds)));
+      || (['swiss', 'round_robin'].includes(tournament?.structure) && roundsDone));
     el('genRound').className = finished ? 'secondary' : 'primary';
     el('closeTournament').className = finished ? 'primary' : 'secondary';
   }
@@ -646,8 +653,8 @@ export function mountConsole(host, tournamentId, { screenLinks = true, onStatusC
     const { left, total } = tablesLeft(round?.pairings);
     const planned = plannedSwissRounds(tournament, rounds);
     // A squadre i turni previsti si contano sulle squadre, che qui non si vedono.
-    const counted = round && (round.phase || 'swiss') === 'swiss' && ['swiss', 'swiss_topcut'].includes(tournament?.structure)
-      && (tournament.swiss_rounds || canPairByHand()) && round.number <= planned;
+    const counted = round && (round.phase || 'swiss') === 'swiss' && ['swiss', 'swiss_topcut', 'round_robin'].includes(tournament?.structure)
+      && (tournament.swiss_rounds || !inTeams()) && round.number <= planned;
     el('roundTitle').textContent = !round ? '' : counted ? tr('Turno {n} di {tot}', { n: round.number, tot: planned }) : roundName(round);
     // Di un torneo chiuso il conto non serve: non si gioca più niente.
     const counting = total > 0 && !isClosed();

@@ -2302,5 +2302,13 @@
   "Canale": "Channel",
   "Visite": "Visits",
   "Ancora nessuna visita da questi link.": "No visits from these links yet.",
-  "Puoi vedere solo il tuo negozio": "You can only see your own store"
+  "Puoi vedere solo il tuo negozio": "You can only see your own store",
+  "Girone: tutti contro tutti, da 3 a 8 giocatori": "Round robin: everyone plays everyone, 3 to 8 players",
+  "Girone, tutti contro tutti": "Round robin, everyone plays everyone",
+  "Un girone è da 3 a 8 giocatori: cambia i posti": "A round robin is for 3 to 8 players: change the number of seats",
+  "Un girone è da 3 a 8 giocatori, e qui sono {n}: cambia la struttura nelle Impostazioni": "A round robin is for 3 to 8 players, and here there are {n}: change the structure in Settings",
+  "Il girone è finito: tutti hanno incontrato tutti. Chiudi il torneo": "The round robin is over: everyone has played everyone. Close the tournament",
+  "Nel girone gli incontri sono già decisi: li fa il sito": "In a round robin the matches are already decided: the site makes them",
+  "In un girone non ci sono bye assegnati: si gioca con tutti": "There are no assigned byes in a round robin: you play everyone",
+  "Il girone è iniziato: non si può più entrare": "The round robin has started: nobody can join any more"
 }

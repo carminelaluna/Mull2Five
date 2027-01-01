@@ -182,6 +182,7 @@ async function loadEvent() {
             ${t.structure === 'registration_only'
               ? fact(tr('Formula'), esc(tr('Solo iscrizioni, senza turni')))
               : fact(tr('Partite'), esc(bestOfLabel(t.best_of)))}
+            ${t.structure === 'round_robin' ? fact(tr('Formula'), esc(tr('Girone, tutti contro tutti'))) : ''}
             ${(t.team_size || 1) > 1 ? fact(tr('Formula'), esc(tr('Squadre da {n}', { n: t.team_size }))) : ''}
             ${fact(tr('Livello (REL)'), esc(t.rules_enforcement_level || 'Regular'))}
             ${t.swiss_rounds > 0 && t.structure?.startsWith('swiss') ? fact(tr('Turni svizzeri'), t.swiss_rounds) : ''}

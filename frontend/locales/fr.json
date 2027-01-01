@@ -2308,5 +2308,13 @@
   "Canale": "Canal",
   "Visite": "Visites",
   "Ancora nessuna visita da questi link.": "Pas encore de visite depuis ces liens.",
-  "Puoi vedere solo il tuo negozio": "Tu ne peux voir que ta boutique"
+  "Puoi vedere solo il tuo negozio": "Tu ne peux voir que ta boutique",
+  "Girone: tutti contro tutti, da 3 a 8 giocatori": "Poule : tous contre tous, de 3 à 8 joueurs",
+  "Girone, tutti contro tutti": "Poule, tous contre tous",
+  "Un girone è da 3 a 8 giocatori: cambia i posti": "Une poule se joue de 3 à 8 joueurs : changez le nombre de places",
+  "Un girone è da 3 a 8 giocatori, e qui sono {n}: cambia la struttura nelle Impostazioni": "Une poule se joue de 3 à 8 joueurs, et ici il y en a {n} : changez la structure dans les Paramètres",
+  "Il girone è finito: tutti hanno incontrato tutti. Chiudi il torneo": "La poule est terminée : tout le monde a joué contre tout le monde. Clôturez le tournoi",
+  "Nel girone gli incontri sono già decisi: li fa il sito": "Dans une poule, les rencontres sont déjà décidées : c’est le site qui les fait",
+  "In un girone non ci sono bye assegnati: si gioca con tutti": "Pas de bye attribué dans une poule : on joue contre tout le monde",
+  "Il girone è iniziato: non si può più entrare": "La poule a commencé : on ne peut plus y entrer"
 }

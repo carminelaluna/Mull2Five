@@ -14,7 +14,7 @@ import { bindFormatPicker, formatOptions, formatPicker, formatValue } from './fo
 import { gameLabel, loadGames } from './games.js';
 import { t as tr } from './i18n.js';
 import {
-  $, activeT, apiFetch, fmtDate, loadTournaments, money, registrationOnly, render, panelWaits, startDraw, tabScreen,
+  $, activeT, apiFetch, capForRoundRobin, fmtDate, loadTournaments, money, registrationOnly, render, panelWaits, startDraw, tabScreen,
   tournaments,
 } from './organizer-common.js';
 import { renderFieldsEditor } from './organizer-fields.js';
@@ -113,6 +113,7 @@ export async function renderImpostazioni() {
             ${option('swiss', tr('Svizzera'), t.structure)}
             ${option('swiss_topcut', tr('Svizzera + top cut'), t.structure)}
             ${option('single_elimination', tr('Eliminazione diretta'), t.structure)}
+            ${option('round_robin', tr('Girone, tutti contro tutti'), t.structure)}
             ${registrationOnly(t) ? option('registration_only', tr('Solo iscrizioni, senza turni'), t.structure) : ''}</select></label>
           <label>${esc(tr('Turni svizzeri (0 = automatico)'))}<input id="sRounds" type="number" min="0" value="${t.swiss_rounds || 0}" ${lock('swiss_rounds')} /></label>
           <label>${esc(tr('Top cut'))}<select id="sCut" ${lock('top_cut_size')}>
@@ -152,6 +153,9 @@ export async function renderImpostazioni() {
   syncFormats();
   bindFormatPicker('sFormat');
   bindTables();
+  const syncRobin = () => capForRoundRobin($('#sStructure').value === 'round_robin', $('#sCap'));
+  $('#sStructure').addEventListener('change', syncRobin);
+  syncRobin();
   cityInput($('#sTCity'));
   fillLocationChoices('#sLocation', '#sLocationWrap', '#sVenueWrap, #sCityWrap', t.location_id ?? undefined);
   bindOnline('s', t.game, t.online_platform);
@@ -227,7 +231,7 @@ function bindTables() {
       for (const o of select.options) o.disabled = four && wrong.includes(o.value);
       if (select.selectedOptions[0]?.disabled) select.value = instead;
     };
-    allow($('#sStructure'), ['single_elimination'], 'swiss');
+    allow($('#sStructure'), ['single_elimination', 'round_robin'], 'swiss');
     allow($('#sCut'), ['2', '8'], '4');
   };
   table.addEventListener('change', () => {

@@ -2305,5 +2305,13 @@
   "Canale": "Canal",
   "Visite": "Visitas",
   "Ancora nessuna visita da questi link.": "Aún no hay visitas desde estos enlaces.",
-  "Puoi vedere solo il tuo negozio": "Solo puedes ver tu tienda"
+  "Puoi vedere solo il tuo negozio": "Solo puedes ver tu tienda",
+  "Girone: tutti contro tutti, da 3 a 8 giocatori": "Liguilla: todos contra todos, de 3 a 8 jugadores",
+  "Girone, tutti contro tutti": "Liguilla, todos contra todos",
+  "Un girone è da 3 a 8 giocatori: cambia i posti": "Una liguilla es de 3 a 8 jugadores: cambia las plazas",
+  "Un girone è da 3 a 8 giocatori, e qui sono {n}: cambia la struttura nelle Impostazioni": "Una liguilla es de 3 a 8 jugadores, y aquí hay {n}: cambia la estructura en Ajustes",
+  "Il girone è finito: tutti hanno incontrato tutti. Chiudi il torneo": "La liguilla ha terminado: todos han jugado contra todos. Cierra el torneo",
+  "Nel girone gli incontri sono già decisi: li fa il sito": "En una liguilla los enfrentamientos ya están decididos: los hace el sitio",
+  "In un girone non ci sono bye assegnati: si gioca con tutti": "En una liguilla no hay byes asignados: se juega contra todos",
+  "Il girone è iniziato: non si può più entrare": "La liguilla ha empezado: ya no se puede entrar"
 }

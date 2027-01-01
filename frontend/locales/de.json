@@ -2311,5 +2311,13 @@
   "Canale": "Kanal",
   "Visite": "Besuche",
   "Ancora nessuna visita da questi link.": "Noch keine Besuche über diese Links.",
-  "Puoi vedere solo il tuo negozio": "Du kannst nur deinen eigenen Laden sehen"
+  "Puoi vedere solo il tuo negozio": "Du kannst nur deinen eigenen Laden sehen",
+  "Girone: tutti contro tutti, da 3 a 8 giocatori": "Jeder gegen jeden, 3 bis 8 Spieler",
+  "Girone, tutti contro tutti": "Jeder gegen jeden",
+  "Un girone è da 3 a 8 giocatori: cambia i posti": "Jeder gegen jeden geht mit 3 bis 8 Spielern: Ändere die Platzzahl",
+  "Un girone è da 3 a 8 giocatori, e qui sono {n}: cambia la struttura nelle Impostazioni": "Jeder gegen jeden geht mit 3 bis 8 Spielern, hier sind es {n}: Ändere die Struktur in den Einstellungen",
+  "Il girone è finito: tutti hanno incontrato tutti. Chiudi il torneo": "Alle haben gegen alle gespielt: Schließe das Turnier ab",
+  "Nel girone gli incontri sono già decisi: li fa il sito": "Bei jeder gegen jeden stehen die Paarungen schon fest: Die Website macht sie",
+  "In un girone non ci sono bye assegnati: si gioca con tutti": "Bei jeder gegen jeden gibt es keine zugewiesenen Byes: Man spielt gegen alle",
+  "Il girone è iniziato: non si può più entrare": "Das Turnier jeder gegen jeden hat begonnen: Niemand kann mehr einsteigen"
 }

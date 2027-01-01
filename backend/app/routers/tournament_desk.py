@@ -20,6 +20,7 @@ from backend.app.models import (
     Registration,
     Tournament,
     TournamentStatus,
+    TournamentStructure,
     User,
     UserRole,
 )
@@ -156,6 +157,8 @@ def _open_at_desk(tournament_id: int, organizer: User, db: Session) -> Tournamen
     tournament = load_owned_tournament(tournament_id, organizer, db)
     if tournament.status in {TournamentStatus.COMPLETED, TournamentStatus.CANCELLED}:
         raise HTTPException(status_code=409, detail="Un torneo chiuso non accetta iscrizioni")
+    if tournament.status == TournamentStatus.RUNNING and tournament.structure == TournamentStructure.ROUND_ROBIN:
+        raise HTTPException(status_code=409, detail="Il girone è iniziato: non si può più entrare")
     return tournament
 
 
