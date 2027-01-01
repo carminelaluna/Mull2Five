@@ -106,20 +106,24 @@ function addPanel(box, html) {
   box.append(panel);
 }
 
-/* Il tabellone della Top 8, se gli abbinamenti sono pubblici. */
+/** Un incontro del tabellone: due nomi col punteggio, o tutto il tavolo in ordine di posto. */
+export function bracketMatch(m) {
+  const side = (name, wins = '') => `<div class="${m.winner && m.winner === name ? 'bw' : ''}">${esc(name || 'BYE')} <span class="muted">${wins}</span></div>`;
+  return `<div class="bracket-match">${m.players?.length ? m.players.map((name) => side(name)).join('')
+    : side(m.player_a, m.match_wins_a) + side(m.player_b, m.match_wins_b)}</div>`;
+}
+
+/* Il tabellone delle finali, se gli abbinamenti sono pubblici. */
 function drawBracket(matches, box) {
   if (!matches.length) return;
   const byRound = {};
   for (const m of matches) (byRound[m.round_number] ||= []).push(m);
   const cols = Object.keys(byRound).sort((a, b) => a - b).map((number) => {
-    const cells = byRound[number].map((m) => {   // già in ordine di tabellone
-      const side = (name, wins) => `<div class="${m.winner && m.winner === name ? 'bw' : ''}">${esc(name || 'BYE')} <span class="muted">${wins}</span></div>`;
-      return `<div class="bracket-match">${side(m.player_a, m.match_wins_a)}${side(m.player_b, m.match_wins_b)}</div>`;
-    }).join('');
+    const cells = byRound[number].map(bracketMatch).join('');   // già in ordine di tabellone
     return `<div class="bracket-col"><h4>${esc(tr('Turno {n}', { n: number }))}</h4>${cells}</div>`;
   }).join('');
-  addPanel(box, `<h3>Bracket Top 8</h3>
-    <div class="bracket-grid" style="display:flex;gap:16px;overflow-x:auto">${cols}</div>`);
+  addPanel(box, `<h3>${esc(tr('Tabellone'))}</h3>
+    <div class="bracket-grid">${cols}</div>`);
 }
 
 /* Metagame del torneo: quanti hanno giocato cosa, e com'è andata. */

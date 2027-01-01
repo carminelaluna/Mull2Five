@@ -10,6 +10,7 @@
 import { apiGet, esc, feeNow, fmtMoney } from './catalog.js';
 import { dayText, sentence, strong, whenText, whereText } from './home-text.js';
 import { t as tr } from './i18n.js';
+import { isMultiplayer, opponentsOf, seatNumber, seatsOf } from './table-seats.js';
 import { tournamentRef } from './tournament-link.js';
 import { today } from './when.js';
 
@@ -100,17 +101,17 @@ function show({ say, body, note = '', action }) {
 /** Il proprio tavolo nell'ultimo turno: numero, avversario, e a che punto è il risultato. */
 export function myTable(rounds, registrationId) {
   const round = rounds.at(-1);
-  const pairing = round?.pairings.find((p) =>
-    p.player_a_registration_id === registrationId || p.player_b_registration_id === registrationId);
+  const pairing = round?.pairings.find((p) => seatNumber(p, registrationId));
   if (!pairing) return null;
-  const first = pairing.player_a_registration_id === registrationId;
+  const seat = seatNumber(pairing, registrationId);
   const reporter = pairing.report_reporter_registration_id;
   return {
     round: round.number,
     table: pairing.table_number,
-    opponent: (first ? pairing.player_b : pairing.player_a) || '',
+    seat: isMultiplayer(pairing) ? seat : 0,   // in due il posto non conta
+    opponent: opponentsOf(pairing, registrationId),
     endsAt: round.ends_at,
-    done: !!pairing.result,
+    done: Boolean(pairing.result || seatsOf(pairing)[seat - 1].lost),
     // L'avversario ha già scritto il risultato: tocca a me confermarlo.
     toConfirm: pairing.report_status === 'pending' && reporter != null && reporter !== registrationId,
     sent: pairing.report_status === 'pending' && reporter === registrationId,
@@ -138,10 +139,12 @@ function showLive(t, mine) {
     return;
   }
   show({
-    say: sentence(tr('Sei al tavolo {tavolo} contro {nome}'), { tavolo: strong(mine.table), nome: strong(mine.opponent) }),
+    say: mine.seat ? sentence(tr('Sei al tavolo {tavolo}, posto {posto}'), { tavolo: strong(mine.table), posto: strong(mine.seat) })
+      : sentence(tr('Sei al tavolo {tavolo} contro {nome}'), { tavolo: strong(mine.table), nome: strong(mine.opponent) }),
     body: `<div class="seat"><div class="seat-table">${esc(mine.table)}</div><dl>
         ${mine.endsAt ? `<div><dt>${esc(tr('Mancano'))}</dt><dd data-ends="${esc(mine.endsAt)}">${esc(timeLeft(mine.endsAt))}</dd></div>` : ''}
         <div><dt>${esc(tr('Turno'))}</dt><dd>${esc(mine.round)}</dd></div>
+        ${mine.seat ? `<div><dt>${esc(tr('Giochi con'))}</dt><dd class="seat-names">${esc(mine.opponent)}</dd></div>` : ''}
         <div><dt>${esc(tr('Risultato'))}</dt><dd>${esc(mine.toConfirm ? tr('da confermare') : mine.sent ? tr('inviato') : tr('da segnare'))}</dd></div>
       </dl></div>`,
     note: t.name,

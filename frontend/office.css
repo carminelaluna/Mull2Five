@@ -181,11 +181,6 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
 .pod-card { padding: 14px 16px; border-radius: 12px; background: var(--panel-2); }
 .pod-card h4 { margin: 0 0 8px; }
 .pod-card ol { display: grid; gap: 3px; margin: 0; padding-left: 22px; }
-.bracket-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
-.bracket-col { display: grid; gap: 12px; }
-.bracket-col h4 { margin: 0; color: var(--muted); font-size: .95rem; font-weight: 600; }
-.bracket-match { display: grid; gap: 8px; padding: 13px 15px; border-radius: 12px; background: var(--panel); }
-.bracket-match.pending { opacity: .5; }
 .hand-dialog :is(.hand-help, .hand-pool, [data-hand="error"]) { margin: 0; white-space: normal; text-align: left; }
 .hand-rows { display: grid; gap: 8px; max-height: 52vh; overflow-y: auto; }
 .hand-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto minmax(0, 1fr) 6.5rem; align-items: center; gap: 8px; }
@@ -196,8 +191,7 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
 .hand-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .hand-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 640px) {
-  .bracket-grid { grid-template-columns: 1fr; }
-  .hand-row { grid-template-columns: 4.5rem minmax(0, 1fr); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .hand-row { grid-template-columns: 4.5rem minmax(0, 1fr); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
   .hand-row.four { grid-template-columns: 4.5rem minmax(0, 1fr); }
   .hand-seats { grid-template-columns: minmax(0, 1fr); }   /* due per riga tagliano i nomi */
   .hand-row [data-side="table"] { grid-row: span 2; } .hand-row > :is([data-side="a"], [data-side="b"]) { grid-column: 2; } .hand-vs { display: none; }

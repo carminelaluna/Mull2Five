@@ -9,7 +9,7 @@
 import { esc } from './escape.js';
 import { scoreLabel } from './games.js';
 import { t as tr } from './i18n.js';
-import { isMultiplayer, seatsOf } from './table-seats.js';
+import { isMultiplayer, seatsOf, winnerText } from './table-seats.js';
 
 const wins = (score) => score.split('-').map(Number);
 /** "0-2" visto da chi vince: "2 – 0". */
@@ -74,10 +74,7 @@ function seatRow(p, seat, number, view) {
 }
 
 function outcome(p, score) {
-  if (isMultiplayer(p)) {
-    const winner = seatsOf(p)[Number(score.slice(1)) - 1];
-    return winner ? tr('Vince {nome}', { nome: winner.name }) : tr('Patta');
-  }
+  if (isMultiplayer(p)) return winnerText(p, score);
   const [a, b] = wins(score);
   return a === b ? tr('Patta') : tr('Vince {nome}', { nome: a > b ? p.player_a : p.player_b });
 }

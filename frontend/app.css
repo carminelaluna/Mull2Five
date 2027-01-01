@@ -420,6 +420,14 @@ img.mana { width: 16px; height: 16px; vertical-align: middle; }
 .reg-actions-right { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .my-pairing { display: grid; gap: 8px; padding: 16px 18px; border-radius: 12px; background: var(--panel-2); }
 .pairing-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
+.bracket-grid { display: flex; gap: 16px; overflow-x: auto; }
+.bracket-col { display: grid; flex: 1 0 210px; align-content: start; gap: 12px; max-width: 340px; }
+.bracket-col h4 { margin: 0; color: var(--muted); font-size: .95rem; font-weight: 600; }
+.bracket-match { display: grid; gap: 8px; padding: 13px 15px; border-radius: 12px; background: var(--panel-2); overflow-wrap: anywhere; }
+.bracket-match .bw { color: var(--accent); font-weight: 750; }
+.my-seats { display: grid; gap: 6px; margin: 0; padding-left: 1.4em; overflow-wrap: anywhere; }
+.my-seats li::marker { color: var(--muted); font-weight: 750; }
+.my-seats .me { font-weight: 750; }
 .player-result { font-weight: 700; white-space: nowrap; }
 .player-result.match { color: var(--green); }
 .player-result.conflict { color: var(--danger); }

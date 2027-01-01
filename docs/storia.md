@@ -831,3 +831,10 @@ nel tabellone e sullo schermo in sala. Mancano le pagine del giocatore e l'app.
 - **Annullare una sconfitta a tavolino** (`DELETE …/lost-seats/{id}`) non riammette chi era stato ritirato: in una
   prima versione lo faceva, ma avrebbe rimesso in gara anche chi si era ritirato da solo. C'è già «Reintegra».
 - **L'opzione** nel modulo la accende `tables_of_four` di `/api/games`: dove l'interruttore è spento non compare.
+
+**La quarta parte, il giocatore** (01/01/2027): home, «Le mie iscrizioni», storico e tabellone pubblico. Manca l'app.
+
+- **Chi ha vinto si sceglie nella finestra di sempre**, non con un tocco: il risultato inviato non si modifica, e un dito
+  sbagliato varrebbe per quattro. Lo conferma uno qualunque degli altri.
+- **La home dice il posto**, non i tre nomi, nella frase grande: a quel corpo tre cognomi non ci stanno. I nomi sono sotto.
+- Il tabellone pubblico aveva i suoi stili in `office.css`, che quella pagina non carica: ora sono in `app.css`.

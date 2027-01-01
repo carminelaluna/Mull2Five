@@ -16,6 +16,7 @@ import { renderProfileTabs } from './profile-tabs.js';
 import { whereText } from './home-text.js';
 import { checkInRow, upcomingFirst } from './registration-state.js';
 import { requireSession } from './session.js';
+import { isMultiplayer, reportOf, resultBody, resultOf, seatNumber, seatsOf, winnerText } from './table-seats.js';
 import { tablesLeftText } from './tables-left.js';
 import { tournamentRef } from './tournament-link.js';
 
@@ -63,7 +64,8 @@ async function loadRegistrations() {
     container.querySelectorAll('[data-action="submit-result"]').forEach(btn => {
       btn.addEventListener('click', () => openResultDialog(
         btn.dataset.tournamentId, btn.dataset.pairingId, btn.dataset.opponent, btn.dataset.isA === '1',
-        { bestOf: +btn.dataset.bestOf || 3, playoff: btn.dataset.playoff === '1', intentionalDraws: btn.dataset.ids === '1' },
+        { bestOf: +btn.dataset.bestOf || 3, playoff: btn.dataset.playoff === '1', intentionalDraws: btn.dataset.ids === '1',
+          winners: JSON.parse(btn.dataset.winners || 'null') },
       ));
     });
     container.querySelectorAll('[data-action="confirm-result"]').forEach(btn => {
@@ -351,23 +353,25 @@ function fullStandings(standings, myRegId) {
 
 /** Gli abbinamenti di tutto il turno, col proprio tavolo in evidenza. */
 function allPairings(round, myRegId) {
+  const four = (round.pairings || []).some(isMultiplayer);
   const righe = (round.pairings || [])
     .slice()
     .sort((a, b) => (a.table_number || 0) - (b.table_number || 0))
     .map((p) => {
-      const mio = p.player_a_registration_id === myRegId || p.player_b_registration_id === myRegId;
-      const punteggio = p.result ? `${p.match_wins_a} – ${p.match_wins_b}` : '';
-      return `<tr${mio ? ' class="mine"' : ''}>
+      const table = isMultiplayer(p);
+      const punteggio = !p.result ? '' : table ? winnerText(p, resultOf(p)) : `${p.match_wins_a} – ${p.match_wins_b}`;
+      return `<tr${seatNumber(p, myRegId) ? ' class="mine"' : ''}>
         <td>${p.table_number ?? ''}</td>
-        <td>${esc(p.player_a || '')}</td>
-        <td>${esc(p.player_b || 'BYE')}</td>
+        ${table ? `<td colspan="2">${esc(seatsOf(p).map((s) => s.name).join(', '))}</td>` : `<td>${esc(p.player_a || '')}</td>
+        <td>${esc(p.player_b || 'BYE')}</td>`}
         <td>${esc(punteggio)}</td>
       </tr>`;
     }).join('');
   return `<details class="reg-extra">
     <summary>${esc(tr('Tutti gli abbinamenti del turno {n}', { n: round.number }))}</summary>
     <div class="table-scroll"><table class="bo">
-      <thead><tr><th>${esc(tr('Tavolo'))}</th><th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Avversario'))}</th><th>${esc(tr('Risultato'))}</th></tr></thead>
+      <thead><tr><th>${esc(tr('Tavolo'))}</th>${four ? `<th colspan="2">${esc(tr('Giocatori'))}</th>`
+    : `<th>${esc(tr('Giocatore'))}</th><th>${esc(tr('Avversario'))}</th>`}<th>${esc(tr('Risultato'))}</th></tr></thead>
       <tbody>${righe}</tbody></table></div>
   </details>`;
 }
@@ -375,17 +379,17 @@ function allPairings(round, myRegId) {
 function renderMyPairing(t, round, reg) {
   const pairings = round.pairings || [];
   // Match robusto per ID registrazione (i nomi possono coincidere/cambiare).
-  const mine = pairings.find(p =>
-    p.player_a_registration_id === reg.id || p.player_b_registration_id === reg.id);
+  const mine = pairings.find((p) => seatNumber(p, reg.id));
   if (!mine) return '';
 
   const isA      = mine.player_a_registration_id === reg.id;
   const myName   = isA ? mine.player_a : mine.player_b;
   const opponent = (isA ? mine.player_b : mine.player_a) || 'BYE';
   // Online l'avversario si cerca col suo nome in gioco: lo si copia e lo si incolla.
-  const oppHandle = isA ? mine.player_b_handle : mine.player_a_handle;
-  const handleChip = oppHandle ? ` <span class="handle">${esc(oppHandle)}</span>
-    <button class="mini-button" data-copy="${esc(oppHandle)}" type="button">${esc(tr('Copia'))}</button>` : '';
+  const handleChip = (handle) => (handle ? ` <span class="handle">${esc(handle)}</span>
+    <button class="mini-button" data-copy="${esc(handle)}" type="button">${esc(tr('Copia'))}</button>` : '');
+  const table = isMultiplayer(mine);
+  const seat = seatNumber(mine, reg.id);
 
   const reporter    = mine.report_reporter_registration_id;   // chi ha refertato
   const status      = mine.report_status;                     // '' | pending | confirmed | conflict
@@ -393,25 +397,29 @@ function renderMyPairing(t, round, reg) {
   const iReported   = reporter === reg.id;
   const oppReported = reporter != null && reporter !== reg.id;
   // report_score è in formato A-B: orientalo dal mio punto di vista.
-  const score   = mine.report_score || '';
-  const myScore = isA ? score : invertResult(score);
+  const score   = reportOf(mine);
+  const myScore = table ? winnerText(mine, resultOf(mine) || score, seat) : isA ? score : invertResult(score);
 
   let resultCell;
   if (opponent === 'BYE') {
     resultCell = '<span class="badge ok">BYE</span>';
   } else if (confirmed) {
     resultCell = `<span class="badge ok">${esc(myScore ? tr('Risultato confermato: {r}', { r: myScore }) : tr('Risultato confermato'))}</span>`;
+  } else if (table && seatsOf(mine)[seat - 1].lost) {
+    resultCell = `<span class="muted">${esc(tr('Per te il turno è finito: gli altri continuano.'))}</span>`;
   } else if (status === 'conflict') {
     resultCell = '<span class="badge warn phrase">⚠️ Risultato in conflitto — chiama un Judge</span>';
   } else if (oppReported && status === 'pending') {
     // L'avversario ha refertato per primo: devo confermare o contestare.
     resultCell = `<div class="result-confirm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <span class="badge warn phrase">${esc(tr('L\'avversario ha inserito: {r}', { r: myScore || score }))}</span>
+        <span class="badge warn phrase">${esc(table ? tr('{nome} ha inserito: {r}', { nome: mine.report_reporter_name, r: myScore })
+    : tr('L\'avversario ha inserito: {r}', { r: myScore || score }))}</span>
         <button class="primary" data-action="confirm-result" data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button">${esc(tr('Conferma'))}</button>
         <button class="secondary danger-outline" data-action="reject-result" data-tournament-id="${t.id}" data-pairing-id="${mine.id}" type="button">${esc(tr('Contesta / Chiama Judge'))}</button>
       </div>`;
   } else if (iReported && status === 'pending') {
-    resultCell = `<span class="badge warn phrase">${esc(myScore
+    resultCell = `<span class="badge warn phrase">${esc(table
+        ? tr('Risultato inviato: {r} — in attesa che un altro del tavolo lo confermi', { r: myScore }) : myScore
         ? tr('Risultato inviato: {r} — in attesa di conferma dell\'avversario', { r: myScore })
         : tr('Risultato inviato — in attesa di conferma dell\'avversario'))}</span>`;
   } else {
@@ -423,18 +431,29 @@ function renderMyPairing(t, round, reg) {
            data-best-of="${t.best_of || 3}"
            data-playoff="${round.phase && round.phase !== 'swiss' ? '1' : ''}"
            data-ids="${t.allow_intentional_draws === false ? '' : '1'}"
+           ${table ? `data-winners="${esc(JSON.stringify(winners(mine, seat)))}"` : ''}
            type="button">${esc(tr('Invia risultato'))}</button>`;
   }
+
+  const names = table ? `<ol class="my-seats">${seatsOf(mine).map((s) => `<li${s.id === reg.id ? ' class="me"' : ''}>${
+    esc(s.name)}${s.id === reg.id ? ` <span class="muted">(${esc(tr('tu'))})</span>` : handleChip(s.handle)}${
+    s.lost ? ` <span class="badge danger">${esc(tr('Sconfitta'))}</span>` : ''}</li>`).join('')}</ol>`
+    : `<span><strong>${esc(myName)}</strong> ${esc(tr('contro'))} <strong>${esc(opponent)}</strong>${
+      handleChip(isA ? mine.player_b_handle : mine.player_a_handle)}</span>`;
 
   return `<div class="my-pairing">
     <span class="eyebrow">${esc(tr('Turno {n} — Tavolo {t}', { n: round.number, t: mine.table_number || '—' }))}</span>
     <div class="pairing-row">
-      <span><strong>${esc(myName)}</strong> ${esc(tr('contro'))} <strong>${esc(opponent)}</strong>${handleChip}</span>
+      ${names}
       ${resultCell}
     </div>
     ${t.status === 'running' && opponent !== 'BYE' && !confirmed ? judgeCall(t, mine) : ''}
   </div>`;
 }
+
+/** Chi può aver vinto un tavolo da tre o da quattro, e la patta: [valore, frase]. */
+const winners = (p, mySeat) => [...seatsOf(p).flatMap((s, i) => (s.lost ? [] : [`w${i + 1}`])), 'w0']
+  .map((result) => [result, winnerText(p, result, mySeat)]);
 
 /** Chiamare il judge al tavolo. Lo stato è lo stesso della Regia: finché chi arbitra non lo
     toglie, la chiamata resta. La annulla chi l'ha fatta, non l'avversario. */
@@ -570,25 +589,25 @@ function openResultDialog(tournamentId, pairingId, opponent, isA, format = {}) {
   _activeTournamentId = tournamentId;
   _activePairingId    = pairingId;
   _activeIsA          = !!isA;
+  document.querySelector('#resultDescription').hidden = Boolean(format.winners);   // i nomi sono fra le scelte
   document.querySelector('#resultDescription').textContent = `vs ${opponent}`;
+  document.querySelector('#resultAsk').textContent = format.winners ? tr('Chi ha vinto?') : tr('Risultato dal mio punto di vista');
   // Solo i punteggi possibili nel formato del match: al meglio di 1 niente 2-1.
   const select = document.querySelector('#resultSelect');
   select.innerHTML = `<option value="">${esc(tr('— Seleziona'))}</option>`
-    + scoresFor(format.bestOf, format).map((s) => `<option value="${s}">${esc(myResultLabel(s))}</option>`).join('');
+    + (format.winners || scoresFor(format.bestOf, format).map((s) => [s, myResultLabel(s)]))
+      .map(([value, label]) => `<option value="${value}">${esc(label)}</option>`).join('');
   select.value = '';
   document.querySelector('#resultError').textContent       = '';
   document.querySelector('#resultDialog').showModal();
 }
 
 async function submitResult() {
-  const result = document.querySelector('#resultSelect').value;   // "X-Y" dal mio punto di vista
+  const result = document.querySelector('#resultSelect').value;   // "X-Y" dal mio punto di vista, o il posto di chi ha vinto
   const errEl  = document.querySelector('#resultError');
   if (!result) { errEl.textContent = 'Seleziona un risultato.'; return; }
-  const [myWins, oppWins] = result.split('-').map(Number);
   // Il backend vuole i game vinti dal punto di vista di A e B del pairing.
-  const body = _activeIsA
-    ? { match_wins_a: myWins, match_wins_b: oppWins, draws: 0 }
-    : { match_wins_a: oppWins, match_wins_b: myWins, draws: 0 };
+  const body = resultBody(_activeIsA ? result : invertResult(result));
   const btn = document.querySelector('#submitResult');
   btn.disabled = true; btn.textContent = 'Invio…';
   try {

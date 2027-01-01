@@ -84,6 +84,7 @@
   "Assegna ai selezionati": "Attribuer à la sélection",
   "attesa": "attente",
   "Attivo": "Actif",
+  "Avversari": "Adversaires",
   "Avversario": "Adversaire",
   "Avvia e gioca": "Lance et joue",
   "Azzera filtri": "Effacer les filtres",
@@ -2251,5 +2252,12 @@
   "Tavolo {n}: vince {nome}": "Table {n} : {nome} gagne",
   "Tavolo {n}: patta": "Table {n} : nul",
   "servono tre giocatori": "il faut trois joueurs",
-  "A questo tavolo non ha una sconfitta a tavolino": "Ce joueur n'a pas de défaite par pénalité à cette table"
+  "A questo tavolo non ha una sconfitta a tavolino": "Ce joueur n'a pas de défaite par pénalité à cette table",
+  "Hai vinto": "Vous avez gagné",
+  "Chi ha vinto?": "Qui a gagné ?",
+  "{nome} ha inserito: {r}": "{nome} a saisi : {r}",
+  "Risultato inviato: {r} — in attesa che un altro del tavolo lo confermi": "Résultat envoyé : {r} — en attente de confirmation par un autre joueur de la table",
+  "Per te il turno è finito: gli altri continuano.": "Votre tour est terminé : les autres continuent.",
+  "Sei al tavolo {tavolo}, posto {posto}": "Vous êtes à la table {tavolo}, place {posto}",
+  "Giochi con": "Vous jouez avec"
 }

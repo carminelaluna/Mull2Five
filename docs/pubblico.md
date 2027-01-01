@@ -272,6 +272,10 @@ corso, poi dal più vicino; i conclusi stanno sotto, in "Tornei giocati":
   del turno e, richiudibili, **tutti gli
   abbinamenti** e la **classifica completa**, con la tua riga evidenziata
   (se il torneo non li nasconde);
+- in un torneo di **Commander a quattro** il tuo abbinamento elenca tutto il tavolo in
+  ordine di posto. Invece del punteggio si dice **chi ha vinto**, o che è patta, e lo conferma
+  un altro qualunque del tavolo. Chi ha perso a tavolino legge che per lui il turno è finito.
+  La home dice tavolo, posto e con chi si gioca;
 - **Chiama il judge**, sul proprio tavolo finché non c'è un risultato: in Regia il
   tavolo diventa «serve judge» e chi arbitra riceve l'avviso (se nello staff non c'è
   nessun judge, chi gestisce il torneo). Due tocchi, o tutti e due i giocatori, fanno

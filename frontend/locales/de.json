@@ -84,6 +84,7 @@
   "Assegna ai selezionati": "Den Ausgewählten zuweisen",
   "attesa": "Warteliste",
   "Attivo": "Aktiv",
+  "Avversari": "Gegner",
   "Avversario": "Gegner",
   "Avvia e gioca": "Starten und spielen",
   "Azzera filtri": "Filter zurücksetzen",
@@ -2254,5 +2255,12 @@
   "Tavolo {n}: vince {nome}": "Tisch {n}: {nome} gewinnt",
   "Tavolo {n}: patta": "Tisch {n}: Remis",
   "servono tre giocatori": "drei Spieler nötig",
-  "A questo tavolo non ha una sconfitta a tavolino": "Dieser Spieler hat an diesem Tisch keine Matchniederlage"
+  "A questo tavolo non ha una sconfitta a tavolino": "Dieser Spieler hat an diesem Tisch keine Matchniederlage",
+  "Hai vinto": "Du hast gewonnen",
+  "Chi ha vinto?": "Wer hat gewonnen?",
+  "{nome} ha inserito: {r}": "{nome} hat eingetragen: {r}",
+  "Risultato inviato: {r} — in attesa che un altro del tavolo lo confermi": "Ergebnis gesendet: {r} — wartet auf Bestätigung durch jemanden am Tisch",
+  "Per te il turno è finito: gli altri continuano.": "Deine Runde ist vorbei: Die anderen spielen weiter.",
+  "Sei al tavolo {tavolo}, posto {posto}": "Du sitzt an Tisch {tavolo}, Platz {posto}",
+  "Giochi con": "Du spielst mit"
 }

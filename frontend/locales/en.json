@@ -82,6 +82,7 @@
   "Assegna ai selezionati": "Assign to selected",
   "attesa": "waiting",
   "Attivo": "Active",
+  "Avversari": "Opponents",
   "Avversario": "Opponent",
   "Avvia e gioca": "Start and play",
   "Azzera filtri": "Clear filters",
@@ -2245,5 +2246,12 @@
   "Tavolo {n}: vince {nome}": "Table {n}: {nome} wins",
   "Tavolo {n}: patta": "Table {n}: draw",
   "servono tre giocatori": "three players needed",
-  "A questo tavolo non ha una sconfitta a tavolino": "This player has no match loss at this table"
+  "A questo tavolo non ha una sconfitta a tavolino": "This player has no match loss at this table",
+  "Hai vinto": "You won",
+  "Chi ha vinto?": "Who won?",
+  "{nome} ha inserito: {r}": "{nome} entered: {r}",
+  "Risultato inviato: {r} — in attesa che un altro del tavolo lo confermi": "Result submitted: {r} — waiting for someone else at the table to confirm",
+  "Per te il turno è finito: gli altri continuano.": "Your round is over: the others play on.",
+  "Sei al tavolo {tavolo}, posto {posto}": "You’re at table {tavolo}, seat {posto}",
+  "Giochi con": "You’re playing with"
 }

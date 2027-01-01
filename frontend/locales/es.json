@@ -83,6 +83,7 @@
   "Assegna ai selezionati": "Asignar a los seleccionados",
   "attesa": "espera",
   "Attivo": "Activo",
+  "Avversari": "Rivales",
   "Avversario": "Rival",
   "Avvia e gioca": "Inicia y a jugar",
   "Azzera filtri": "Borrar filtros",
@@ -2248,5 +2249,12 @@
   "Tavolo {n}: vince {nome}": "Mesa {n}: gana {nome}",
   "Tavolo {n}: patta": "Mesa {n}: empate",
   "servono tre giocatori": "hacen falta tres jugadores",
-  "A questo tavolo non ha una sconfitta a tavolino": "No tiene ninguna derrota por sanción en esta mesa"
+  "A questo tavolo non ha una sconfitta a tavolino": "No tiene ninguna derrota por sanción en esta mesa",
+  "Hai vinto": "Has ganado",
+  "Chi ha vinto?": "¿Quién ha ganado?",
+  "{nome} ha inserito: {r}": "{nome} ha introducido: {r}",
+  "Risultato inviato: {r} — in attesa che un altro del tavolo lo confermi": "Resultado enviado: {r} — pendiente de que otro jugador de la mesa lo confirme",
+  "Per te il turno è finito: gli altri continuano.": "Tu ronda ha terminado: los demás siguen jugando.",
+  "Sei al tavolo {tavolo}, posto {posto}": "Estás en la mesa {tavolo}, asiento {posto}",
+  "Giochi con": "Juegas con"
 }

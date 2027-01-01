@@ -5,6 +5,7 @@ import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { showFailure } from './load-failed.js';
 import { apiFetch } from './my-common.js';
+import { isMultiplayer, opponentsOf, seatNumber, seatsOf } from './table-seats.js';
 import { tournamentRef } from './tournament-link.js';
 import { dayText } from './when.js';
 
@@ -43,21 +44,27 @@ export async function loadHistory(showDeck) {
   } catch (err) { showFailure(box, err, () => loadHistory(showDeck)); }
 }
 
-function matchRow(round, pairing, myRegId) {
+/** Com'è andata a me, a un tavolo da tre o da quattro: chi ha perso a tavolino ha perso anche se è patta. */
+function seatOutcome(p, seat) {
+  if (seatsOf(p)[seat - 1].lost) return 'lost';
+  if (!p.result) return '';
+  return !p.winner_seat ? 'draw' : p.winner_seat === seat ? 'won' : 'lost';
+}
+
+export function matchRow(round, pairing, myRegId) {
   const isA = pairing.player_a_registration_id === myRegId;
-  const opponent = (isA ? pairing.player_b : pairing.player_a) || null;
+  const opponent = opponentsOf(pairing, myRegId);
   if (!opponent) {
     return `<tr><td>${round.number}</td><td>—</td><td class="muted">BYE</td>
       <td><span class="badge ok">Vittoria</span></td></tr>`;
   }
   const mine = isA ? pairing.match_wins_a : pairing.match_wins_b;
   const theirs = isA ? pairing.match_wins_b : pairing.match_wins_a;
-  let esito = '<span class="muted">—</span>';
-  if (pairing.result) {
-    const cls = mine > theirs ? 'ok' : mine < theirs ? 'warn' : '';
-    const label = mine > theirs ? 'Vittoria' : mine < theirs ? 'Sconfitta' : 'Pareggio';
-    esito = `<span class="badge ${cls}">${label} ${mine} – ${theirs}</span>`;
-  }
+  const table = isMultiplayer(pairing);
+  const outcome = table ? seatOutcome(pairing, seatNumber(pairing, myRegId))
+    : !pairing.result ? '' : mine > theirs ? 'won' : mine < theirs ? 'lost' : 'draw';
+  const [cls, label] = { won: ['ok', tr('Vittoria')], lost: ['warn', tr('Sconfitta')], draw: ['', tr('Patta')] }[outcome] || [];
+  const esito = label ? `<span class="badge ${cls}">${esc(label)}${table ? '' : ` ${mine} – ${theirs}`}</span>` : '<span class="muted">—</span>';
   return `<tr>
     <td>${round.number}</td>
     <td>T${pairing.table_number}</td>
@@ -95,17 +102,18 @@ async function showTournamentDetail(tid) {
     return;
   }
 
+  const four = (rounds || []).some((round) => round.pairings?.some(isMultiplayer));
   const rows = (rounds || [])
     .sort((a, b) => a.number - b.number)
     .flatMap(round => (round.pairings || [])
-      .filter(p => p.player_a_registration_id === reg.id || p.player_b_registration_id === reg.id)
+      .filter((p) => seatNumber(p, reg.id))
       .map(p => matchRow(round, p, reg.id)))
     .join('');
 
   body.innerHTML = stats + (rows
     ? `<h3 style="margin:0 0 8px">${esc(tr('I tuoi match'))}</h3>
        <table class="data-table" style="width:100%">
-         <thead><tr><th>${esc(tr('Turno'))}</th><th>${esc(tr('Tavolo'))}</th><th>${esc(tr('Avversario'))}</th><th>${esc(tr('Esito'))}</th></tr></thead>
+         <thead><tr><th>${esc(tr('Turno'))}</th><th>${esc(tr('Tavolo'))}</th><th>${esc(four ? tr('Avversari') : tr('Avversario'))}</th><th>${esc(tr('Esito'))}</th></tr></thead>
          <tbody>${rows}</tbody>
        </table>`
     : '<p class="empty">Nessun match registrato per questo torneo.</p>');
