@@ -169,6 +169,17 @@
     <string name="score_won">%1$s (j\'ai gagné)</string>
     <string name="score_lost">%1$s (j\'ai perdu)</string>
     <string name="score_draw">%1$s (nul)</string>
+    <string name="result_draw">Nul</string>
+    <string name="result_won">Vous avez gagné</string>
+    <string name="result_wins">%1$s gagne</string>
+    <string name="result_who">Qui a gagné ?</string>
+    <string name="result_final_table">Après l\'envoi, un autre joueur de la table le confirme : il ne peut plus être modifié.</string>
+    <string name="result_sent_table">Résultat envoyé : un autre joueur de la table doit le confirmer.</string>
+    <string name="result_waiting_table">Résultat envoyé : %1$s. Un autre joueur de la table doit le confirmer</string>
+    <string name="result_player_sent">%1$s a saisi : %2$s</string>
+    <string name="round_out">Votre ronde est terminée : les autres continuent.</string>
+    <string name="seat_you">%1$s (vous)</string>
+    <string name="seat_lost">Défaite</string>
 
     <string name="standings_title">Classement</string>
     <plurals name="standings_me">
@@ -635,6 +646,11 @@
     <string name="manage_no_show_drop">Le retirer aussi du tournoi</string>
     <string name="manage_no_show_yes">Donner la défaite</string>
     <string name="manage_no_show_done">Défaite enregistrée.</string>
+    <string name="manage_state_proposed_winner">Proposé : %1$s</string>
+    <string name="manage_no_show_text_table">%1$s ne s\'est pas présenté : il perd le match, les autres de la table continuent.</string>
+    <string name="manage_withdraw_loss">Retirer la défaite</string>
+    <string name="manage_withdraw_loss_text">%1$s revient dans la partie. S\'il est retiré, on le remet en jeu depuis Joueurs.</string>
+    <string name="manage_loss_withdrawn">Défaite retirée.</string>
     <string name="manage_no_standings">Pas encore de classement, ou l\'organisateur le garde caché.</string>
     <string name="manage_players_summary">Inscrits : %1$d · check-in : %2$d</string>
     <string name="manage_no_deck">Liste manquante</string>

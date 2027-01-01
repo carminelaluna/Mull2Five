@@ -55,7 +55,8 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   Wizards Account negli eventi ufficiali e nome in gioco online, il turno con
   tavolo e avversario, quante partite mancano e tutti gli abbinamenti del turno, il risultato da
   mandare, confermare o contestare, «Chiama il judge» (dalla 2.2.9), la classifica, i risultati pubblici, e
-  "Ritirati" o "Annulla l'iscrizione". Mentre il torneo è in corso la
+  "Ritirati" o "Annulla l'iscrizione". Ai tavoli da tre e da quattro di Commander (dalla 2.2.9)
+  ci sono tutti i nomi in ordine di posto, e al posto del punteggio si dice chi ha vinto, o che è patta. Mentre il torneo è in corso la
   schermata si aggiorna ogni 30 secondi. Chi è nello staff di un torneo trova in
   cima **Tornei da gestire**: vedi "Gestire un torneo".
 - **Profilo** — accesso con password o con Google, registrazione, password
@@ -130,6 +131,8 @@ controlla il server a ogni chiamata, l'app nasconde solo i pulsanti):
   "Riapri il torneo" (solo l'organizzatore). Toccando un tavolo: risultato (o conferma di quello
   proposto), chi lo segue, tempo in più, stato del tavolo, e per ogni giocatore
   penalità, deck check e "Assente". Si aggiorna ogni dieci secondi.
+  Ai tavoli da tre e da quattro (dalla 2.2.9) si segna chi ha vinto o la patta; a chi è assente va la
+  sconfitta mentre gli altri continuano, e "Togli la sconfitta" la annulla. Gli abbinamenti a mano si fanno dal sito.
   "Genera il turno" nel tabellone dice cosa genera ("Genera le semifinali", "Genera
   la finale") e con la finale già abbinata sparisce: la regola è quella del sito,
   `nextBracketMatches` in `ManageModels.kt` come in `console.js`. Chi cambia una

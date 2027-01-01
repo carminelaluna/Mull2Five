@@ -838,3 +838,9 @@ nel tabellone e sullo schermo in sala. Mancano le pagine del giocatore e l'app.
   sbagliato varrebbe per quattro. Lo conferma uno qualunque degli altri.
 - **La home dice il posto**, non i tre nomi, nella frase grande: a quel corpo tre cognomi non ci stanno. I nomi sono sotto.
 - Il tabellone pubblico aveva i suoi stili in `office.css`, che quella pagina non carica: ora sono in `app.css`.
+
+**La quinta parte, l'app** (01/01/2027, nella 2.2.9): il giocatore, chi arbitra e il tabellone. L'interruttore in
+produzione si accende quando i giocatori l'hanno installata: la 2.2.8 mostra due nomi e il server le rifiuta il 2-0.
+
+- **Chi siede e chi ha vinto**, nell'app, lo dicono `seated`, `seatOf` e `savedResult` di `Pairing`, come `table-seats.js`.
+- A due, un risultato scritto dal banco diceva «Risultato confermato: A»: ora è il punteggio, dal proprio lato.

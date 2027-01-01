@@ -106,12 +106,20 @@ val Round.tablesLeft: Pair<Int, Int>
 /** Con un risultato scritto il turno non si rifà più. Un bye non conta. */
 val Round.hasResults: Boolean get() = pairings.any { it.state == TableState.DONE }
 
-/** Gli incontri di un turno del tabellone, bye compresi: con 5 giocatori se ne gioca uno, ma sono i quarti. */
-val Round.bracketMatches: Int get() = if (phase == "swiss") 0 else pairings.size
+/**
+ * Gli incontri di un turno del tabellone, bye compresi: con 5 giocatori se ne gioca uno, ma sono i quarti.
+ * Quattro tavoli da quattro però sono le semifinali: chi vince va in finale (console.js, bracketStep).
+ */
+val Round.bracketMatches: Int
+    get() = when {
+        phase == "swiss" -> 0
+        pairings.size == 4 && pairings.any { it.isMultiplayer } -> 2
+        else -> pairings.size
+    }
 
 /** Chi è a che tavolo: se un turno rifatto è uguale, gli abbinamenti non sono cambiati. */
-val Round.seats: Set<Pair<Int, Set<Int?>>>
-    get() = pairings.map { it.tableNumber to setOf(it.playerARegistrationId, it.playerBRegistrationId) }.toSet()
+val Round.seats: Set<Pair<Int, Set<Int>>>
+    get() = pairings.map { p -> p.tableNumber to p.seated.map { it.registrationId }.toSet() }.toSet()
 
 /**
  * Il turno abbinato prima di una correzione di cui avvisare, se c'è (console.js,
@@ -128,13 +136,20 @@ private fun bracketSize(players: Int): Int {
 }
 
 private val List<Round>.seated: Set<Int>
-    get() = flatMap { it.pairings }.flatMap { listOfNotNull(it.playerARegistrationId, it.playerBRegistrationId) }.toSet()
+    get() = flatMap { it.pairings }.flatMap { it.seated }.map { it.registrationId }.toSet()
+
+private val Tournament.atFour: Boolean get() = tableSize > 2
+
+/** I turni di svizzera che bastano: a quattro sono meno, gli stessi di `default_rounds` (multiplayer.py). */
+private fun Tournament.roundsFor(players: Int): Int =
+    if (atFour) 3 + listOf(16, 34, 128, 208, 304, 540, 960).count { players > it }
+    else bracketSize(players).countTrailingZeroBits()
 
 /** La svizzera è finita: il prossimo turno è il primo della Top cut. */
 fun Tournament.topCutIsNext(rounds: List<Round>): Boolean {
     if (structure != "swiss_topcut" || rounds.lastOrNull()?.phase != "swiss") return false
     // Senza un numero scelto i turni svizzeri sono quelli che bastano per i giocatori.
-    val planned = if (swissRounds > 0) swissRounds else bracketSize(rounds.seated.size).countTrailingZeroBits()
+    val planned = if (swissRounds > 0) swissRounds else roundsFor(rounds.seated.size)
     return rounds.size >= planned
 }
 
@@ -145,9 +160,11 @@ fun Tournament.topCutIsNext(rounds: List<Round>): Boolean {
  */
 fun Tournament.nextBracketMatches(rounds: List<Round>, dropped: Set<Int>): Int? {
     val last = rounds.lastOrNull() ?: return null
-    if (last.phase != "swiss") return last.pairings.size / 2
+    if (last.phase != "swiss") return last.pairings.size / (if (atFour) 4 else 2)
     if (!topCutIsNext(rounds)) return null
-    return bracketSize(minOf(topCutSize, (rounds.seated - dropped).size)) / 2
+    val playing = (rounds.seated - dropped).size
+    if (atFour) return if (topCutSize >= 16 && playing >= 12) 2 else 1
+    return bracketSize(minOf(topCutSize, playing)) / 2
 }
 
 /** I tavoli da mostrare: uno dei filtri, e il numero del tavolo o un pezzo di nome. */
@@ -165,7 +182,7 @@ fun List<Pairing>.filtered(filter: TableFilter, query: String, userId: Int?): Li
     }.filter {
         // Un numero è un tavolo: cercando il 2 non si vuole anche il 12.
         if (q.isNotEmpty() && q.all(Char::isDigit)) it.tableNumber.toString() == q
-        else it.playerA.contains(q, ignoreCase = true) || it.playerB.orEmpty().contains(q, ignoreCase = true)
+        else it.seated.any { seat -> seat.name.contains(q, ignoreCase = true) }
     }.sortedBy { it.tableNumber }
 }
 

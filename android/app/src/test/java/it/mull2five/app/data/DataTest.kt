@@ -170,12 +170,6 @@ class ScoresTest {
         assertTrue(scores.none { it.first == it.second })
         assertTrue(2 to 1 in scores)
     }
-
-    @Test
-    fun `il risultato visto dall'altro lato del tavolo`() {
-        assertEquals("1-2", Scores.invert("2-1"))
-        assertEquals("ID", Scores.invert("ID"))
-    }
 }
 
 class DeckLinesTest {

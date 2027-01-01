@@ -169,6 +169,17 @@
     <string name="score_won">%1$s (I won)</string>
     <string name="score_lost">%1$s (I lost)</string>
     <string name="score_draw">%1$s (draw)</string>
+    <string name="result_draw">Draw</string>
+    <string name="result_won">You won</string>
+    <string name="result_wins">%1$s wins</string>
+    <string name="result_who">Who won?</string>
+    <string name="result_final_table">After you send it someone else at the table confirms it: it can\'t be changed anymore.</string>
+    <string name="result_sent_table">Result sent: someone else at the table has to confirm it.</string>
+    <string name="result_waiting_table">Result sent: %1$s. Someone else at the table has to confirm it</string>
+    <string name="result_player_sent">%1$s entered: %2$s</string>
+    <string name="round_out">Your round is over: the others play on.</string>
+    <string name="seat_you">%1$s (you)</string>
+    <string name="seat_lost">Loss</string>
 
     <string name="standings_title">Standings</string>
     <plurals name="standings_me">
@@ -635,6 +646,11 @@
     <string name="manage_no_show_drop">Also drop from the tournament</string>
     <string name="manage_no_show_yes">Give the loss</string>
     <string name="manage_no_show_done">Match loss recorded.</string>
+    <string name="manage_state_proposed_winner">Proposed: %1$s</string>
+    <string name="manage_no_show_text_table">%1$s did not show up: they lose the match, the others at the table play on.</string>
+    <string name="manage_withdraw_loss">Take back the loss</string>
+    <string name="manage_withdraw_loss_text">%1$s returns to the game. If they were dropped, put them back in from Players.</string>
+    <string name="manage_loss_withdrawn">Loss taken back.</string>
     <string name="manage_no_standings">No standings yet, or the organizer keeps them hidden.</string>
     <string name="manage_players_summary">Registered: %1$d · checked in: %2$d</string>
     <string name="manage_no_deck">No decklist</string>

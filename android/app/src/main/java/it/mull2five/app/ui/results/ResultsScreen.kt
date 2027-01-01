@@ -194,10 +194,11 @@ private fun Bracket(matches: List<BracketMatch>) {
         rounds.forEach { (number, list) ->
             item(key = "turno-$number") {
                 SectionTitle(
-                    when (list.size) {
-                        1 -> stringResource(R.string.bracket_final)
-                        2 -> stringResource(R.string.bracket_semis)
-                        4 -> stringResource(R.string.bracket_quarters)
+                    when {
+                        list.size == 1 -> stringResource(R.string.bracket_final)
+                        // Quattro tavoli da quattro sono le semifinali: chi vince va in finale.
+                        list.size == 2 || (list.size == 4 && list.any { it.players.isNotEmpty() }) -> stringResource(R.string.bracket_semis)
+                        list.size == 4 -> stringResource(R.string.bracket_quarters)
                         else -> stringResource(R.string.round_title, number)
                     },
                 )
@@ -206,6 +207,8 @@ private fun Bracket(matches: List<BracketMatch>) {
             itemsIndexed(list, key = { _, m -> "match-${m.pairingId}" }) { _, m ->
                 Panel {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        m.players.forEach { Side(it, null, it == m.winner) }
+                        if (m.players.isNotEmpty()) return@Column
                         Side(m.playerA, m.matchWinsA, m.winner != null && m.winner == m.playerA)
                         Side(m.playerB ?: stringResource(R.string.round_bye), m.matchWinsB, m.winner != null && m.winner == m.playerB)
                     }
@@ -216,7 +219,7 @@ private fun Bracket(matches: List<BracketMatch>) {
 }
 
 @Composable
-private fun Side(name: String, wins: Int, won: Boolean) {
+private fun Side(name: String, wins: Int?, won: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             name,
@@ -226,6 +229,6 @@ private fun Side(name: String, wins: Int, won: Boolean) {
             fontWeight = if (won) FontWeight.Bold else null,
             color = if (won) Brand.Accent else MaterialTheme.colorScheme.onSurface,
         )
-        Text("$wins", fontWeight = if (won) FontWeight.Bold else null)
+        if (wins != null) Text("$wins", fontWeight = if (won) FontWeight.Bold else null)
     }
 }

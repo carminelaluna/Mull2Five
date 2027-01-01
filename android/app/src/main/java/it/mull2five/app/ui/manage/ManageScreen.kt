@@ -3,6 +3,7 @@ package it.mull2five.app.ui.manage
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -67,11 +68,13 @@ import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.LoadingBox
 import it.mull2five.app.ui.Notice
 import it.mull2five.app.ui.Panel
+import it.mull2five.app.ui.SeatNames
 import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.SubScreen
 import it.mull2five.app.ui.Tone
 import it.mull2five.app.ui.appViewModel
 import it.mull2five.app.ui.login.SubmitButton
+import it.mull2five.app.ui.resultText
 import it.mull2five.app.ui.theme.Brand
 import kotlinx.coroutines.delay
 
@@ -315,8 +318,9 @@ private fun TableRow(p: Pairing, onClick: () -> Unit) {
                 modifier = Modifier.width(48.dp),
             )
             Column(Modifier.weight(1f)) {
-                Text(p.playerA, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(p.playerB ?: stringResource(R.string.round_bye), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                SeatNames(p)
+                // "Vince" col nome è lungo: a lato stringerebbe i nomi.
+                if (p.isMultiplayer) Box(Modifier.padding(top = 4.dp)) { TableBadge(p) }
                 if (p.assignedJudgeName.isNotBlank()) {
                     Text(
                         stringResource(R.string.manage_followed_by, p.assignedJudgeName),
@@ -329,7 +333,7 @@ private fun TableRow(p: Pairing, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TableBadge(p)
+                if (!p.isMultiplayer) TableBadge(p)
                 if (p.extraSeconds > 0 && p.isOpen) Badge(stringResource(R.string.manage_extra, p.extraSeconds / 60))
             }
         }
@@ -340,9 +344,15 @@ private fun TableRow(p: Pairing, onClick: () -> Unit) {
 internal fun TableBadge(p: Pairing) {
     when (p.state) {
         TableState.BYE -> Badge(stringResource(R.string.round_bye))
-        TableState.DONE -> Badge("${p.matchWinsA} – ${p.matchWinsB}", Tone.Ok)
+        TableState.DONE -> Badge(p.savedResult?.let { resultText(p, it) }.orEmpty(), Tone.Ok)
         TableState.CONFLICT -> Badge(stringResource(R.string.manage_state_conflict), Tone.Danger)
-        TableState.PROPOSED -> Badge(stringResource(R.string.manage_state_proposed, p.reportScore.replace("-", " – ")), Tone.Warn)
+        TableState.PROPOSED -> Badge(
+            stringResource(
+                if (p.isMultiplayer) R.string.manage_state_proposed_winner else R.string.manage_state_proposed,
+                p.reportedResult?.let { resultText(p, it) }.orEmpty(),
+            ),
+            Tone.Warn,
+        )
         TableState.ATTENTION -> Badge(stringResource(R.string.manage_state_attention), Tone.Danger)
         TableState.CALLED -> Badge(stringResource(R.string.manage_state_called), Tone.Warn)
         TableState.PLAYING -> Badge(stringResource(R.string.manage_state_playing))

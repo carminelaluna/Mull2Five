@@ -169,6 +169,17 @@
     <string name="score_won">%1$s (he ganado)</string>
     <string name="score_lost">%1$s (he perdido)</string>
     <string name="score_draw">%1$s (empate)</string>
+    <string name="result_draw">Empate</string>
+    <string name="result_won">Has ganado</string>
+    <string name="result_wins">Gana %1$s</string>
+    <string name="result_who">¿Quién ha ganado?</string>
+    <string name="result_final_table">Después de enviarlo lo confirma otro jugador de la mesa: ya no se puede cambiar.</string>
+    <string name="result_sent_table">Resultado enviado: tiene que confirmarlo otro jugador de la mesa.</string>
+    <string name="result_waiting_table">Resultado enviado: %1$s. Tiene que confirmarlo otro jugador de la mesa</string>
+    <string name="result_player_sent">%1$s ha introducido: %2$s</string>
+    <string name="round_out">Tu ronda ha terminado: los demás siguen jugando.</string>
+    <string name="seat_you">%1$s (tú)</string>
+    <string name="seat_lost">Derrota</string>
 
     <string name="standings_title">Clasificación</string>
     <plurals name="standings_me">
@@ -635,6 +646,11 @@
     <string name="manage_no_show_drop">Retirarlo también del torneo</string>
     <string name="manage_no_show_yes">Dar la derrota</string>
     <string name="manage_no_show_done">Derrota registrada.</string>
+    <string name="manage_state_proposed_winner">Propuesto: %1$s</string>
+    <string name="manage_no_show_text_table">%1$s no se ha presentado: pierde la partida, los demás de la mesa siguen jugando.</string>
+    <string name="manage_withdraw_loss">Quitar la derrota</string>
+    <string name="manage_withdraw_loss_text">%1$s vuelve a la partida. Si está retirado, se vuelve a incluir desde Jugadores.</string>
+    <string name="manage_loss_withdrawn">Derrota quitada.</string>
     <string name="manage_no_standings">Aún no hay clasificación, o el organizador la mantiene oculta.</string>
     <string name="manage_players_summary">Inscritos: %1$d · check-in: %2$d</string>
     <string name="manage_no_deck">Falta la lista</string>

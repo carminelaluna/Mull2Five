@@ -46,13 +46,6 @@ class Api(
     /** Solo le immagini restano sul telefono: le risposte del sito hanno dentro dati personali. */
     private val imageClient = client.newBuilder().cache(imageCache).build()
 
-    val json = Json {
-        ignoreUnknownKeys = true
-        coerceInputValues = true
-        explicitNulls = false
-        encodeDefaults = true
-    }
-
     // ── L'account ─────────────────────────────────────────────────────────
 
     suspend fun rules(): AuthRules = get("/auth/rules")
@@ -202,6 +195,10 @@ class Api(
     /** Cambiare un risultato già scritto: solo l'organizzatore, e resta nel registro. */
     suspend fun correctResult(id: Int, pairingId: Int, body: ResultIn) {
         send("PATCH", "/tournaments/$id/pairings/$pairingId/correct", json.encodeToString(body))
+    }
+    /** Una sconfitta a tavolino data per sbaglio, a un tavolo da tre o da quattro: il giocatore torna in partita. */
+    suspend fun withdrawLoss(id: Int, pairingId: Int, registrationId: Int) {
+        send("DELETE", "/tournaments/$id/pairings/$pairingId/lost-seats/$registrationId", null)
     }
     suspend fun confirmReport(id: Int, pairingId: Int) {
         send("POST", "/tournaments/$id/pairings/$pairingId/confirm-report", null)
@@ -440,6 +437,13 @@ class Api(
     }
 
     companion object {
+        internal val json = Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+            explicitNulls = false
+            encodeDefaults = true
+        }
+
         const val PLAYERS_PAGE = 200
         private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
         private val ACTING_PATHS = listOf("/tournaments", "/decks", "/payments", "/cards")

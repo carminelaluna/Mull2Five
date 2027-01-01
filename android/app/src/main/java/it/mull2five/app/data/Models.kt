@@ -60,6 +60,7 @@ data class Tournament(
     val structure: String = "",
     @SerialName("swiss_rounds") val swissRounds: Int = 0,
     @SerialName("top_cut_size") val topCutSize: Int = 0,
+    @SerialName("table_size") val tableSize: Int = 2,
     @SerialName("round_timer_minutes") val roundTimerMinutes: Int = 50,
     @SerialName("can_manage") val canManage: Boolean = false,
     @SerialName("decklist_required") val decklistRequired: Boolean = false,
@@ -137,6 +138,14 @@ data class Registration(
 @Serializable
 data class MyRegistration(val tournament: Tournament, val registration: Registration)
 
+/** SeatOut: un posto a un tavolo da tre o da quattro. */
+@Serializable
+data class Seat(
+    @SerialName("registration_id") val registrationId: Int,
+    val name: String,
+    val handle: String = "",
+)
+
 /** PairingOut. */
 @Serializable
 data class Pairing(
@@ -156,10 +165,44 @@ data class Pairing(
     @SerialName("report_status") val reportStatus: String = "",
     @SerialName("report_score") val reportScore: String = "",
     @SerialName("report_reporter_registration_id") val reportReporterRegistrationId: Int? = null,
+    @SerialName("report_reporter_name") val reportReporterName: String = "",
     @SerialName("player_a_handle") val playerAHandle: String = "",
     @SerialName("player_b_handle") val playerBHandle: String = "",
     @SerialName("judge_called_by_me") val judgeCalledByMe: Boolean = false,
-)
+    /** Solo ai tavoli da tre o da quattro: lì non c'è un punteggio, c'è il posto di chi ha vinto (da 1, 0 è patta). */
+    val seats: List<Seat> = emptyList(),
+    @SerialName("winner_seat") val winnerSeat: Int? = null,
+    @SerialName("lost_seats") val lostSeats: List<Int> = emptyList(),
+    @SerialName("report_winner_seat") val reportWinnerSeat: Int? = null,
+) {
+    val isMultiplayer: Boolean get() = seats.isNotEmpty()
+
+    /** Chi siede al tavolo, in ordine di posto: due, tre o quattro. Chi riposa è solo (table-seats.js). */
+    val seated: List<Seat>
+        get() = if (isMultiplayer) seats else listOfNotNull(
+            Seat(playerARegistrationId, playerA, playerAHandle),
+            playerBRegistrationId?.let { Seat(it, playerB.orEmpty(), playerBHandle) },
+        )
+
+    /** Il posto di un iscritto, da 1; zero se a questo tavolo non c'è. */
+    fun seatOf(registrationId: Int): Int = seated.indexOfFirst { it.registrationId == registrationId } + 1
+
+    /** I posti ancora in gioco: chi ha perso a tavolino è fuori mentre gli altri continuano. */
+    val seatsInPlay: List<Int> get() = seated.indices.map { it + 1 } - lostSeats.toSet()
+
+    /** Il risultato scritto, come si rimanda al server; `null` se non c'è. */
+    val savedResult: ResultIn?
+        get() = when {
+            result.isBlank() -> null
+            isMultiplayer -> ResultIn(winnerSeat = winnerSeat ?: 0)
+            else -> ResultIn(matchWinsA, matchWinsB)
+        }
+
+    /** Quello proposto e non ancora confermato; `null` se non c'è. */
+    val reportedResult: ResultIn?
+        get() = if (isMultiplayer) reportWinnerSeat?.let { ResultIn(winnerSeat = it) }
+        else reportScore.split('-').mapNotNull(String::toIntOrNull).takeIf { it.size == 2 }?.let { ResultIn(it[0], it[1]) }
+}
 
 /** RoundOut. */
 @Serializable
@@ -278,12 +321,13 @@ data class RegistrationIn(
     @SerialName("payment_method") val paymentMethod: String? = null,
 )
 
-/** PairingResultIn: i game vinti da A e da B, come li vede il pairing. */
+/** PairingResultIn: i game vinti da A e da B, come li vede il pairing. In tre o in quattro solo `winnerSeat`. */
 @Serializable
 data class ResultIn(
-    @SerialName("match_wins_a") val matchWinsA: Int,
-    @SerialName("match_wins_b") val matchWinsB: Int,
+    @SerialName("match_wins_a") val matchWinsA: Int? = null,
+    @SerialName("match_wins_b") val matchWinsB: Int? = null,
     val draws: Int = 0,
+    @SerialName("winner_seat") val winnerSeat: Int? = null,
 )
 
 @Serializable

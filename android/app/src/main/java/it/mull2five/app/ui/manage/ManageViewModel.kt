@@ -231,9 +231,8 @@ class ManageViewModel(private val c: AppContainer, private val id: Int) : ViewMo
     // ── Il tavolo ─────────────────────────────────────────────────────────
 
     /** `correction`: cambia un risultato già scritto e resta nel registro, solo l'organizzatore. */
-    fun saveResult(p: Pairing, score: Pair<Int, Int>, correction: Boolean, proposed: Boolean) =
+    fun saveResult(p: Pairing, body: ResultIn, correction: Boolean, proposed: Boolean) =
         act(if (proposed) R.string.manage_result_proposed else R.string.manage_result_saved) {
-            val body = ResultIn(score.first, score.second)
             if (correction) {
                 api.correctResult(id, p.id, body)
                 leftAsIs = emptySet()   // una correzione nuova merita un avviso nuovo
@@ -249,6 +248,9 @@ class ManageViewModel(private val c: AppContainer, private val id: Int) : ViewMo
 
     fun noShow(p: Pairing, registrationId: Int, drop: Boolean) =
         act(R.string.manage_no_show_done) { api.noShow(id, p.id, NoShowIn(registrationId, drop)) }
+
+    fun withdrawLoss(p: Pairing, registrationId: Int) =
+        act(R.string.manage_loss_withdrawn) { api.withdrawLoss(id, p.id, registrationId) }
 
     fun penalty(roundId: Int, registrationId: Int, kind: String, note: String) =
         act(R.string.manage_penalty_done) { api.addPenalty(id, PenaltyIn(registrationId, roundId, kind, note.trim())) }

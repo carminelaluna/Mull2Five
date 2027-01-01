@@ -63,6 +63,7 @@ import it.mull2five.app.data.ResultIn
 import it.mull2five.app.data.Round
 import it.mull2five.app.data.SavedDeck
 import it.mull2five.app.data.Scores
+import it.mull2five.app.data.Seat
 import it.mull2five.app.data.Standing
 import it.mull2five.app.data.SubmittedDeck
 import it.mull2five.app.data.Tournament
@@ -76,6 +77,7 @@ import it.mull2five.app.ui.MainButton
 import it.mull2five.app.ui.Panel
 import it.mull2five.app.ui.Plate
 import it.mull2five.app.ui.PlateBar
+import it.mull2five.app.ui.SeatNames
 import it.mull2five.app.ui.SectionTitle
 import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.Tone
@@ -90,6 +92,7 @@ import it.mull2five.app.ui.manage.tablesLeftText
 import it.mull2five.app.ui.openExternal
 import it.mull2five.app.ui.openInTab
 import it.mull2five.app.ui.rememberTextFilePicker
+import it.mull2five.app.ui.resultText
 import it.mull2five.app.ui.theme.Brand
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -110,9 +113,7 @@ data class MyTournament(
 
     /** Il proprio tavolo nell'ultimo turno: si cerca per iscrizione, i nomi possono ripetersi. */
     val pairing: Pairing?
-        get() = round?.pairings?.firstOrNull {
-            it.playerARegistrationId == registration.id || it.playerBRegistrationId == registration.id
-        }
+        get() = round?.pairings?.firstOrNull { it.seatOf(registration.id) != 0 }
 }
 
 sealed interface TournamentEffect {
@@ -191,11 +192,10 @@ class MyTournamentViewModel(private val c: AppContainer, private val id: Int) : 
         _effects.send(TournamentEffect.Closed)
     }
 
-    /** Il punteggio come lo vede chi lo scrive; il server lo vuole dal lato A e B del tavolo. */
-    fun report(pairing: Pairing, mine: Int, theirs: Int) = act(R.string.result_sent) {
-        val isA = pairing.playerARegistrationId == (state as Load.Ready).value.registration.id
-        c.api.reportResult(id, pairing.id, if (isA) ResultIn(mine, theirs) else ResultIn(theirs, mine))
-    }
+    fun report(pairing: Pairing, result: ResultIn) =
+        act(if (pairing.isMultiplayer) R.string.result_sent_table else R.string.result_sent) {
+            c.api.reportResult(id, pairing.id, result)
+        }
 
     fun confirm(pairing: Pairing) = act(R.string.result_confirmed_now) { c.api.confirmResult(id, pairing.id) }
 
@@ -415,12 +415,14 @@ private fun Body(data: MyTournament, vm: MyTournamentViewModel, modifier: Modifi
 
 @Composable
 private fun PairingPanel(t: Tournament, round: Round, p: Pairing, r: Registration, vm: MyTournamentViewModel) {
-    val isA = p.playerARegistrationId == r.id
-    val opponent = if (isA) p.playerB else p.playerA
-    val handle = if (isA) p.playerBHandle else p.playerAHandle
+    val seat = p.seatOf(r.id)
+    val isA = seat == 1
+    val table = p.isMultiplayer
+    val opponent = p.seated.firstOrNull { it.registrationId != r.id }
     val reporter = p.reportReporterRegistrationId
-    // report_score è "A-B": lo si gira dal proprio lato.
-    val myScore = if (isA) p.reportScore else Scores.invert(p.reportScore)
+    // Il punteggio è dal lato A e B del tavolo: lo si gira dal proprio. In tre o in quattro si dice chi ha vinto.
+    val myScore = (p.savedResult ?: p.reportedResult)
+        ?.let { resultText(p, if (isA || table) it else ResultIn(it.matchWinsB, it.matchWinsA), seat) }.orEmpty()
     var choosing by remember { mutableStateOf(false) }
     var rejecting by remember { mutableStateOf(false) }
 
@@ -431,16 +433,14 @@ private fun PairingPanel(t: Tournament, round: Round, p: Pairing, r: Registratio
                 style = MaterialTheme.typography.headlineSmall,
                 color = Brand.Accent,
             )
-            Text(
-                stringResource(R.string.round_vs, opponent ?: stringResource(R.string.round_bye)),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            if (handle.isNotBlank()) {
-                val clipboard = LocalClipboardManager.current
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(handle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { clipboard.setText(AnnotatedString(handle)) }) { Text(stringResource(R.string.copy)) }
-                }
+            if (table) {
+                p.seated.forEachIndexed { index, s -> SeatLine(index + 1, s, mine = index + 1 == seat, lost = index + 1 in p.lostSeats) }
+            } else {
+                Text(
+                    stringResource(R.string.round_vs, opponent?.name ?: stringResource(R.string.round_bye)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                opponent?.let { Handle(it.handle) }
             }
             if (t.status == "running" && round.endsAt != null) {
                 val ends = Formats.time(round.endsAt)
@@ -449,17 +449,22 @@ private fun PairingPanel(t: Tournament, round: Round, p: Pairing, r: Registratio
             when {
                 opponent == null -> Badge(stringResource(R.string.round_bye), Tone.Ok)
                 p.result.isNotBlank() ->
-                    Badge(stringResource(R.string.result_confirmed, myScore.ifBlank { p.result }), Tone.Ok)
+                    Badge(stringResource(R.string.result_confirmed, myScore), Tone.Ok)
+                seat in p.lostSeats -> Text(stringResource(R.string.round_out), style = MaterialTheme.typography.bodyLarge)
                 p.reportStatus == "conflict" -> Badge(stringResource(R.string.result_conflict), Tone.Warn)
                 reporter != null && reporter != r.id && p.reportStatus == "pending" -> Column {
-                    Text(stringResource(R.string.result_opponent_sent, myScore), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        if (table) stringResource(R.string.result_player_sent, p.reportReporterName, myScore)
+                        else stringResource(R.string.result_opponent_sent, myScore),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                         MainButton(onClick = { vm.confirm(p) }, enabled = !vm.busy) { Text(stringResource(R.string.result_confirm)) }
                         SoftButton(onClick = { rejecting = true }, enabled = !vm.busy) { Text(stringResource(R.string.result_reject)) }
                     }
                 }
                 reporter == r.id && p.reportStatus == "pending" ->
-                    Badge(stringResource(R.string.result_waiting, myScore), Tone.Warn)
+                    Badge(stringResource(if (table) R.string.result_waiting_table else R.string.result_waiting, myScore), Tone.Warn)
                 t.status == "running" ->
                     MainButton(onClick = { choosing = true }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.result_send))
@@ -480,10 +485,18 @@ private fun PairingPanel(t: Tournament, round: Round, p: Pairing, r: Registratio
     }
 
     if (choosing) {
-        val scores = Scores.forMatch(t.bestOf, playoff = round.phase != "swiss", intentionalDraws = t.allowIntentionalDraws)
-        ResultDialog(opponent.orEmpty(), scores, onDismiss = { choosing = false }) { (mine, theirs) ->
+        // Il punteggio si sceglie dal proprio lato; il server lo vuole dal lato A e B del tavolo.
+        val results = if (table) (p.seatsInPlay + 0).map { ResultIn(winnerSeat = it) }.map { it to resultText(p, it, seat) }
+        else Scores.forMatch(t.bestOf, playoff = round.phase != "swiss", intentionalDraws = t.allowIntentionalDraws)
+            .map { (mine, theirs) -> (if (isA) ResultIn(mine, theirs) else ResultIn(theirs, mine)) to scoreLabel(mine to theirs) }
+        ResultDialog(
+            if (table) stringResource(R.string.result_who) else stringResource(R.string.round_vs, opponent?.name.orEmpty()),
+            results,
+            stringResource(if (table) R.string.result_final_table else R.string.result_final),
+            onDismiss = { choosing = false },
+        ) {
             choosing = false
-            vm.report(p, mine, theirs)
+            vm.report(p, it)
         }
     }
     if (rejecting) {
@@ -494,20 +507,54 @@ private fun PairingPanel(t: Tournament, round: Round, p: Pairing, r: Registratio
     }
 }
 
+/** Un posto al tavolo da tre o da quattro: chi guarda si riconosce, degli altri si copia il nome in gioco. */
 @Composable
-private fun ResultDialog(opponent: String, scores: List<Pair<Int, Int>>, onDismiss: () -> Unit, onPick: (Pair<Int, Int>) -> Unit) {
-    var picked by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+private fun SeatLine(number: Int, seat: Seat, mine: Boolean, lost: Boolean) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "$number. " + if (mine) stringResource(R.string.seat_you, seat.name) else seat.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (lost) Badge(stringResource(R.string.seat_lost), Tone.Danger)
+        }
+        if (!mine) Handle(seat.handle)
+    }
+}
+
+/** Il nome in gioco, da copiare: online l'avversario si cerca con quello. */
+@Composable
+private fun Handle(handle: String) {
+    if (handle.isBlank()) return
+    val clipboard = LocalClipboardManager.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(handle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = { clipboard.setText(AnnotatedString(handle)) }) { Text(stringResource(R.string.copy)) }
+    }
+}
+
+@Composable
+private fun ResultDialog(
+    heading: String,
+    results: List<Pair<ResultIn, String>>,
+    note: String,
+    onDismiss: () -> Unit,
+    onPick: (ResultIn) -> Unit,
+) {
+    var picked by remember { mutableStateOf<ResultIn?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.result_send)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.round_vs, opponent), modifier = Modifier.padding(bottom = 8.dp))
-                scores.forEach { score ->
-                    Choice(scoreLabel(score), selected = picked == score) { picked = score }
+                Text(heading, modifier = Modifier.padding(bottom = 8.dp))
+                results.forEach { (result, label) ->
+                    Choice(label, selected = picked == result) { picked = result }
                 }
                 Text(
-                    stringResource(R.string.result_final),
+                    note,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
@@ -659,7 +706,7 @@ private fun AllPairings(round: Round, myRegistrationId: Int) {
         Column {
             round.pairings.sortedBy { it.tableNumber }.forEachIndexed { index, p ->
                 if (index > 0) HorizontalDivider(color = Brand.Line)
-                val mine = p.playerARegistrationId == myRegistrationId || p.playerBRegistrationId == myRegistrationId
+                val mine = p.seatOf(myRegistrationId) != 0
                 Row(
                     Modifier.fillMaxWidth()
                         .then(if (mine) Modifier.background(Brand.AccentDim, RoundedCornerShape(8.dp)) else Modifier)
@@ -668,15 +715,11 @@ private fun AllPairings(round: Round, myRegistrationId: Int) {
                 ) {
                     Text("${p.tableNumber}", Modifier.width(32.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(Modifier.weight(1f)) {
-                        Text(p.playerA, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (mine) FontWeight.Bold else null)
-                        Text(
-                            p.playerB ?: stringResource(R.string.round_bye),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        SeatNames(p, mine = myRegistrationId)
                     }
-                    Text(p.result, fontWeight = FontWeight.Bold)
+                    // In tre o in quattro chi ha vinto è già in evidenza fra i nomi.
+                    val saved = p.savedResult?.takeIf { p.seated.size > 1 && (!p.isMultiplayer || it.winnerSeat == 0) }
+                    Text(saved?.let { resultText(p, it) }.orEmpty(), fontWeight = FontWeight.Bold)
                 }
             }
         }

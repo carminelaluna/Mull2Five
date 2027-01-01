@@ -259,6 +259,8 @@ data class BracketMatch(
     @SerialName("match_wins_a") val matchWinsA: Int = 0,
     @SerialName("match_wins_b") val matchWinsB: Int = 0,
     val winner: String? = null,
+    /** Solo ai tavoli da tre o da quattro: tutti i nomi, in ordine di posto. */
+    val players: List<String> = emptyList(),
 )
 
 /** PlayerHistoryRowOut: un torneo giocato. */

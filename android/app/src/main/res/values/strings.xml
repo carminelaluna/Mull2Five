@@ -182,6 +182,17 @@
     <string name="score_won">%1$s (ho vinto)</string>
     <string name="score_lost">%1$s (ho perso)</string>
     <string name="score_draw">%1$s (patta)</string>
+    <string name="result_draw">Patta</string>
+    <string name="result_won">Hai vinto</string>
+    <string name="result_wins">Vince %1$s</string>
+    <string name="result_who">Chi ha vinto?</string>
+    <string name="result_final_table">Dopo l\'invio lo conferma un altro del tavolo: non si può più cambiare.</string>
+    <string name="result_sent_table">Risultato inviato: lo deve confermare un altro del tavolo.</string>
+    <string name="result_waiting_table">Risultato inviato: %1$s. Lo deve confermare un altro del tavolo</string>
+    <string name="result_player_sent">%1$s ha inserito: %2$s</string>
+    <string name="round_out">Per te il turno è finito: gli altri continuano.</string>
+    <string name="seat_you">%1$s (tu)</string>
+    <string name="seat_lost">Sconfitta</string>
 
     <!-- Classifica -->
     <string name="standings_title">Classifica</string>
@@ -652,6 +663,11 @@
     <string name="manage_no_show_drop">Ritiralo anche dal torneo</string>
     <string name="manage_no_show_yes">Assegna la sconfitta</string>
     <string name="manage_no_show_done">Sconfitta a tavolino registrata.</string>
+    <string name="manage_state_proposed_winner">Proposto: %1$s</string>
+    <string name="manage_no_show_text_table">%1$s non si è presentato: perde il match, gli altri del tavolo continuano.</string>
+    <string name="manage_withdraw_loss">Togli la sconfitta</string>
+    <string name="manage_withdraw_loss_text">%1$s torna in partita. Se risulta ritirato, si rimette in gioco dai Giocatori.</string>
+    <string name="manage_loss_withdrawn">Sconfitta tolta.</string>
     <string name="manage_no_standings">La classifica non c\'è ancora, o l\'organizzatore la tiene nascosta.</string>
     <string name="manage_players_summary">Iscritti: %1$d · check-in: %2$d</string>
     <string name="manage_no_deck">Manca la lista</string>

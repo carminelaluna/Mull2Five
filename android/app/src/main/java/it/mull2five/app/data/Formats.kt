@@ -99,10 +99,4 @@ object Scores {
         if (!intentionalDraws) scores = scores.filter { it != (0 to 0) }
         return scores
     }
-
-    /** "2-1" visto dall'altro lato del tavolo: "1-2". */
-    fun invert(score: String): String {
-        val parts = score.split('-')
-        return if (parts.size == 2) "${parts[1]}-${parts[0]}" else score
-    }
 }

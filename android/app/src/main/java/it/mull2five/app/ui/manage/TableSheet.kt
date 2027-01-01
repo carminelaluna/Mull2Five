@@ -28,9 +28,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.mull2five.app.R
 import it.mull2five.app.data.Pairing
+import it.mull2five.app.data.ResultIn
 import it.mull2five.app.data.Round
 import it.mull2five.app.data.Scores
 import it.mull2five.app.data.TableState
@@ -41,6 +43,7 @@ import it.mull2five.app.ui.Notice
 import it.mull2five.app.ui.SoftButton
 import it.mull2five.app.ui.event.Choice
 import it.mull2five.app.ui.login.SubmitButton
+import it.mull2five.app.ui.resultText
 
 /** Un tavolo: risultato, chi lo segue, tempo in più, e per ogni giocatore penalità, lista, assenza. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -60,13 +63,17 @@ internal fun TableSheet(data: Managed, round: Round, p: Pairing, vm: ManageViewM
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
-                TableBadge(p)
+                if (!p.isMultiplayer) TableBadge(p)
             }
+            // "Vince" col nome è lungo: in tre o in quattro sta su una riga sua.
+            if (p.isMultiplayer) TableBadge(p)
             Notice(vm.message, vm.messageIsError)
 
             if (p.state == TableState.PROPOSED || p.state == TableState.CONFLICT) {
-                if (data.role.canConfirm && p.reportScore.isNotBlank()) {
-                    Text(stringResource(R.string.manage_confirm_text, p.playerA, p.playerB.orEmpty(), p.reportScore.replace("-", " – ")))
+                if (data.role.canConfirm && (p.reportScore.isNotBlank() || p.reportWinnerSeat != null)) {
+                    if (!p.isMultiplayer) {
+                        Text(stringResource(R.string.manage_confirm_text, p.playerA, p.playerB.orEmpty(), p.reportScore.replace("-", " – ")))
+                    }
                     SubmitButton(stringResource(R.string.result_confirm), vm.busy) { vm.confirmReport(p) }
                 } else if (data.judgeProposes) {
                     Text(stringResource(R.string.manage_wait_scorekeeper), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -78,8 +85,7 @@ internal fun TableSheet(data: Managed, round: Round, p: Pairing, vm: ManageViewM
 
             if (playing) {
                 TableControls(data, p, vm, done)
-                PlayerActions(data, round, p, p.playerARegistrationId, p.playerA, vm)
-                p.playerBRegistrationId?.let { PlayerActions(data, round, p, it, p.playerB.orEmpty(), vm) }
+                p.seated.forEach { PlayerActions(data, round, p, it.registrationId, it.name, vm) }
             }
         }
     }
@@ -139,18 +145,19 @@ private fun Label(id: Int) {
 private fun ResultPicker(data: Managed, round: Round, p: Pairing, vm: ManageViewModel) {
     val t = data.tournament
     val done = p.state == TableState.DONE
-    val saved = if (done) p.matchWinsA to p.matchWinsB else null
+    val saved = p.savedResult
     var picked by remember(p.id, saved) { mutableStateOf(saved) }
-    val scores = Scores.forMatch(t.bestOf, playoff = round.phase != "swiss", intentionalDraws = t.allowIntentionalDraws)
+    val results = if (p.isMultiplayer) (p.seatsInPlay + 0).map { ResultIn(winnerSeat = it) }
+    else Scores.forMatch(t.bestOf, playoff = round.phase != "swiss", intentionalDraws = t.allowIntentionalDraws).map { ResultIn(it.first, it.second) }
     Label(R.string.manage_result)
-    Text("${p.playerA} – ${p.playerB.orEmpty()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (!p.isMultiplayer) Text("${p.playerA} – ${p.playerB.orEmpty()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // Uno già salvato si vede comunque, anche se il formato non lo prevede più.
-        (scores + listOfNotNull(saved)).distinct().forEach { score ->
+        (results + listOfNotNull(saved)).distinct().forEach { result ->
             Chip(
-                selected = picked == score,
-                onClick = { picked = score },
-                label = { Text("${score.first} – ${score.second}") },
+                selected = picked == result,
+                onClick = { picked = result },
+                label = { Text(resultText(p, result), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )
         }
     }
@@ -158,8 +165,8 @@ private fun ResultPicker(data: Managed, round: Round, p: Pairing, vm: ManageView
     SubmitButton(
         stringResource(if (proposes) R.string.manage_propose else R.string.manage_save_result),
         vm.busy,
-        // Lo stesso punteggio non si propone due volte.
-        enabled = picked != null && picked != saved && !(proposes && picked?.let { "${it.first}-${it.second}" } == p.reportScore),
+        // Lo stesso risultato non si propone due volte.
+        enabled = picked != null && picked != saved && !(proposes && picked == p.reportedResult),
     ) {
         picked?.let { vm.saveResult(p, it, correction = done && data.role.isOrganizer, proposed = proposes) }
     }
@@ -170,6 +177,7 @@ private fun ResultPicker(data: Managed, round: Round, p: Pairing, vm: ManageView
 @Composable
 private fun PlayerActions(data: Managed, round: Round, p: Pairing, registrationId: Int, name: String, vm: ManageViewModel) {
     var dialog by remember { mutableStateOf<String?>(null) }
+    val lost = p.seatOf(registrationId) in p.lostSeats
     Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
     data.penalties.filter { it.registrationId == registrationId }.forEach { penalty ->
         val number = data.rounds.firstOrNull { it.id == penalty.roundId }?.let { stringResource(R.string.round_title, it.number) }
@@ -182,7 +190,9 @@ private fun PlayerActions(data: Managed, round: Round, p: Pairing, registrationI
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SoftButton(onClick = { dialog = "penalty" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_penalty)) }
         SoftButton(onClick = { dialog = "deck" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_deck_check)) }
-        if (p.state != TableState.DONE) {
+        if (lost) {
+            SoftButton(onClick = { dialog = "withdraw" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_withdraw_loss)) }
+        } else if (p.state != TableState.DONE) {
             SoftButton(onClick = { dialog = "absent" }, enabled = !vm.busy) { Text(stringResource(R.string.manage_no_show)) }
         }
     }
@@ -203,10 +213,22 @@ private fun PlayerActions(data: Managed, round: Round, p: Pairing, registrationI
             dialog = null
             vm.deckCheck(registrationId, result, note)
         }
-        "absent" -> NoShowDialog(name, onDismiss = { dialog = null }) { drop ->
+        "absent" -> NoShowDialog(name, p.isMultiplayer, onDismiss = { dialog = null }) { drop ->
             dialog = null
             vm.noShow(p, registrationId, drop)
         }
+        "withdraw" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(stringResource(R.string.manage_withdraw_loss)) },
+            text = { Text(stringResource(R.string.manage_withdraw_loss_text, name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    dialog = null
+                    vm.withdrawLoss(p, registrationId)
+                }) { Text(stringResource(R.string.manage_withdraw_loss)) }
+            },
+            dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }
 
@@ -259,14 +281,14 @@ private fun NoteDialog(title: String, options: List<Pair<String, String>>, onDis
 }
 
 @Composable
-private fun NoShowDialog(name: String, onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
+private fun NoShowDialog(name: String, multiplayer: Boolean, onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
     var drop by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.manage_no_show)) },
         text = {
             Column {
-                Text(stringResource(R.string.manage_no_show_text, name))
+                Text(stringResource(if (multiplayer) R.string.manage_no_show_text_table else R.string.manage_no_show_text, name))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = drop, onCheckedChange = { drop = it })
                     Text(stringResource(R.string.manage_no_show_drop))

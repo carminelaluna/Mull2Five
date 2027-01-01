@@ -169,6 +169,17 @@
     <string name="score_won">%1$s (gewonnen)</string>
     <string name="score_lost">%1$s (verloren)</string>
     <string name="score_draw">%1$s (Unentschieden)</string>
+    <string name="result_draw">Unentschieden</string>
+    <string name="result_won">Du hast gewonnen</string>
+    <string name="result_wins">%1$s gewinnt</string>
+    <string name="result_who">Wer hat gewonnen?</string>
+    <string name="result_final_table">Nach dem Senden bestätigt es jemand am Tisch: danach lässt es sich nicht mehr ändern.</string>
+    <string name="result_sent_table">Ergebnis gesendet: Jemand am Tisch muss es bestätigen.</string>
+    <string name="result_waiting_table">Ergebnis gesendet: %1$s. Jemand am Tisch muss es bestätigen</string>
+    <string name="result_player_sent">%1$s hat eingetragen: %2$s</string>
+    <string name="round_out">Deine Runde ist vorbei: Die anderen spielen weiter.</string>
+    <string name="seat_you">%1$s (du)</string>
+    <string name="seat_lost">Niederlage</string>
 
     <string name="standings_title">Wertung</string>
     <plurals name="standings_me">
@@ -635,6 +646,11 @@
     <string name="manage_no_show_drop">Auch aus dem Turnier nehmen</string>
     <string name="manage_no_show_yes">Niederlage eintragen</string>
     <string name="manage_no_show_done">Niederlage eingetragen.</string>
+    <string name="manage_state_proposed_winner">Vorschlag: %1$s</string>
+    <string name="manage_no_show_text_table">%1$s ist nicht erschienen und verliert das Match: Die anderen am Tisch spielen weiter.</string>
+    <string name="manage_withdraw_loss">Niederlage zurücknehmen</string>
+    <string name="manage_withdraw_loss_text">%1$s ist wieder im Spiel. Wer aus dem Turnier genommen wurde, wird unter Spieler wieder aufgenommen.</string>
+    <string name="manage_loss_withdrawn">Niederlage zurückgenommen.</string>
     <string name="manage_no_standings">Noch keine Rangliste, oder der Veranstalter hält sie verborgen.</string>
     <string name="manage_players_summary">Angemeldet: %1$d · Check-in: %2$d</string>
     <string name="manage_no_deck">Liste fehlt</string>
