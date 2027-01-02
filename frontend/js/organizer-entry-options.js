@@ -19,7 +19,8 @@ export async function renderEntryOptions(t) {
     const closed = isClosed(t);
     box.innerHTML = `<div class="panel">
       <h3>${esc(tr('Biglietti'))}</h3>
-      <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Chi si iscrive sceglie fra la quota e questi. Un biglietto già preso non si cancella: si chiude, e chi ce l\'ha lo tiene. I codici sconto valgono solo sulla quota.'))}</p>
+      <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr('Chi si iscrive sceglie fra la quota e questi. Un biglietto già preso non si cancella: si chiude, e chi ce l\'ha lo tiene. I codici sconto valgono solo sulla quota.'))}
+        ${esc(tr('Un biglietto comprende il torneo e quello che si consuma quel giorno: gli oggetti, per esempio un tappetino, si vendono al banco.'))}</p>
       ${options.length ? `<table class="bo slim">
         <thead><tr><th>${esc(tr('Biglietto'))}</th><th>${esc(tr('Prezzo'))}</th><th>${esc(tr('Presi'))}</th><th></th></tr></thead>
         <tbody>${options.map((o) => `<tr>

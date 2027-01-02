@@ -436,7 +436,7 @@
     <string name="account_delete">Eliminar la cuenta</string>
     <string name="account_delete_text">Se borran el email, el nombre, el ID de Wizards y las listas guardadas, también de los perfiles de los hijos; los resultados quedan sin tu nombre. No se puede deshacer. Se cancelan las inscripciones a los torneos que aún no han empezado, también las de los hijos. Si gestionas una tienda tú solo, cierra: sus torneos programados se cancelan y se reembolsa a los inscritos.</string>
     <string name="account_profile_delete">Eliminar el perfil</string>
-    <string name="account_profile_delete_text">¿Eliminar el perfil de %1$s? Se borran sus inscripciones y listas.</string>
+    <string name="account_profile_delete_text">¿Eliminar el perfil de %1$s? Sale de los torneos del calendario y del que está en curso. Los resultados ya jugados se quedan, sin el nombre.</string>
     <plurals name="account_profile_tournaments">
         <item quantity="one">%1$d inscripción</item>
         <item quantity="other">%1$d inscripciones</item>

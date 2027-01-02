@@ -21,7 +21,7 @@ l'**incarico su un torneo**.
   propri tornei, quelli dei negozi di cui fa parte e quelli in cui è nello
   staff. I tornei che gioca soltanto stanno ne "Le mie iscrizioni".
 - **Admin** — in più: le statistiche del sito, l'import dal Wizards Locator, la
-  creazione dei profili dei minori, abilitare gli organizzatori, le segnalazioni indirizzate al sito.
+  creazione dei profili dei minori, abilitare gli organizzatori, eliminare un account su richiesta, le segnalazioni indirizzate al sito.
 
 ## L'incarico su un torneo
 

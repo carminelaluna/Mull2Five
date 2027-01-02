@@ -16,10 +16,8 @@ Le pagine pubblicate (`frontend/privacy.html`, `termini.html`, `cookie.html`, e
 - **Fornitori fuori dall'UE**: l'informativa nomina Render, Supabase, Firebase
   Cloud Messaging (dal 01/12/2026), Google per l'accesso, Stripe e PayPal.
   Chiedere se i trasferimenti sono descritti bene.
-- **La posizione per "vicino a me"**: il sito e l'app chiedono la posizione
-  approssimativa per ordinare i tornei per distanza. Non è salvata, ma
-  l'informativa non la nomina ancora, e le coordinate passano nell'indirizzo
-  della ricerca (quindi nei log del server). Chiedere come dichiararla.
+- **La posizione per "vicino a me"**: l'app chiede quella approssimativa, il sito la
+  arrotonda a circa un chilometro. Non è salvata sul server; sul sito resta nel browser.
 - **I profili dei minori**: un genitore crea e gestisce il profilo del figlio
   (iscrizioni, pagamenti, liste) dal proprio account; il minore non ha un
   account suo (`docs/pubblico.md`, "Le mie iscrizioni"). Chiedere se basta, e
@@ -47,8 +45,8 @@ sul suo conto Stripe: noi non teniamo soldi di altri, tratteniamo una percentual
   rimborsi e contestazioni sono del negozio;
 - come va detta la percentuale che tratteniamo (oggi 5%), e che accordo serve col negozio;
 - cosa scrivere nei termini su annullamenti, rimborsi e lista d'attesa;
-- coi **biglietti** (2027) il negozio può vendere con l'iscrizione anche una cena o un
-  tappetino: chi risponde del cibo e degli oggetti, chi fa lo scontrino, e se la nostra
+- coi **biglietti** (2027) il negozio può vendere con l'iscrizione anche una cena (gli
+  oggetti no, solo al banco: deciso il 02/01/2027): chi risponde del cibo, chi fa lo scontrino, e se la nostra
   percentuale può prendersi sull'intero biglietto. La riga nei termini è da rileggere.
 
 ## 3. Il nome e il marchio "Mull2Five"

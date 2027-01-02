@@ -144,6 +144,7 @@ table.bo.players .cell-bottom { flex-wrap: nowrap; }
   table.bo.players td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--muted); font-size: .86rem; }
   table.bo.players .cell { grid-template-columns: minmax(0, 1fr); }
   table.bo.players .cell-bottom { flex-wrap: wrap; min-height: 0; }
+  table.bo.players .cell-bottom select { max-width: 100%; font-size: 1rem; }   /* sotto i 16 pixel l'iPhone ingrandisce la pagina */
 }
 @media (max-width: 640px) {
   table.bo.players tr[data-reg] { grid-template-columns: repeat(2, minmax(0, 1fr)); }

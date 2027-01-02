@@ -270,3 +270,36 @@ def test_a_deleted_account_is_not_enabled(client, db_session):
     ticket = _ask(client, player).json()
     assert client.delete("/api/auth/me", headers=player).status_code == 200
     assert client.post(f"/api/tickets/{ticket['id']}/approve", headers=admin).status_code == 409
+
+
+def _delete(client, headers, email):
+    return client.post("/api/admin/accounts/delete", headers=headers, json={"email": email})
+
+
+def test_an_admin_deletes_an_account_on_request(client, db_session):
+    """Chi non riesce più ad accedere scrive, e l'admin elimina: come se lo facesse da sé."""
+    admin = _admin(client, db_session)
+    person = _login(client, "chiede@example.com")
+    user_id = _user_id(db_session, "chiede@example.com")
+    child = client.post("/api/admin/profiles", headers=admin, json={
+        "guardian_email": "chiede@example.com", "display_name": "Luca Rossi"}).json()["id"]
+
+    assert _delete(client, admin, "Chiede@Example.com").status_code == 204
+    db_session.expire_all()
+    for gone in (user_id, child):
+        user = db_session.get(User, gone)
+        assert (user.display_name, user.is_active) == ("Utente eliminato", False)
+        assert user.email == f"deleted-{gone}@anon.invalid"
+    assert client.get("/api/auth/me", headers=person).status_code == 401
+    assert _delete(client, admin, "chiede@example.com").status_code == 404
+
+
+def test_only_an_admin_deletes_and_never_an_admin(client, db_session):
+    admin = _admin(client, db_session)
+    player = _login(client, "resta@example.com")
+    organizer = _login(client, "resta-org@example.com", role="organizer")
+    for who in (player, organizer):
+        assert _delete(client, who, "resta@example.com").status_code == 403
+    assert _delete(client, {}, "resta@example.com").status_code == 401
+    assert _delete(client, admin, "org-admin@example.com").status_code == 409
+    assert client.get("/api/auth/me", headers=player).status_code == 200

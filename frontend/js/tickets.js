@@ -46,6 +46,15 @@ async function abilita(id) {
   await azione(id, '/approve');
 }
 
+/* Chiusa, si cancella da sola: due anni, tranne quelle che chi le riceve mette da parte. */
+function quantoResta(t) {
+  const frase = t.expires_on
+    ? tr('Si cancella da sola il {data}.', { data: t.expires_on.split('-').reverse().join('/') })
+    : tr('Messa da parte: non si cancella da sola.');
+  const perche = _box === 'inbox' && !t.keep ? ` ${tr('Conservala se riguarda una contestazione, un rimborso o una causa.')}` : '';
+  return `<p class="muted">${esc(frase + perche)}</p>`;
+}
+
 function scheda(t) {
   const stato = STATI[t.status] || STATI.open;
   const aperta = t.id === _aperta;
@@ -68,9 +77,12 @@ function scheda(t) {
     </div>
     ${aperta ? `<div class="ticket-thread">${t.messages.map(messaggio).join('')}
       ${t.status === 'closed'
-        ? `<button class="secondary" data-reopen="${t.id}" type="button">${esc(tr('Riapri'))}</button>`
+        ? `${quantoResta(t)}<div class="ticket-actions">
+             <button class="secondary" data-reopen="${t.id}" type="button">${esc(tr('Riapri'))}</button>
+             ${_box === 'inbox' ? `<button class="secondary" data-keep="${t.id}" type="button">${esc(t.keep ? tr('Non conservarla più') : tr('Conserva'))}</button>` : ''}
+           </div>`
         : `<label>${esc(tr('Rispondi'))}<textarea data-reply="${t.id}" maxlength="4000" style="min-height:90px"></textarea></label>
-           <div class="row-actions">
+           <div class="ticket-actions">
              <button class="primary" data-send="${t.id}" type="button">${esc(tr('Invia'))}</button>
              <button class="secondary" data-close="${t.id}" type="button">${esc(tr('Chiudi la segnalazione'))}</button>
            </div>`}
@@ -184,6 +196,8 @@ onReady(async () => {
       abilita(+btn.dataset.approve);
     } else if (btn.dataset.close) {
       azione(btn.dataset.close, '/close');
+    } else if (btn.dataset.keep) {
+      azione(btn.dataset.keep, '/keep', { keep: !_tickets.inbox.find((x) => x.id === +btn.dataset.keep).keep });
     } else if (btn.dataset.reopen) {
       azione(btn.dataset.reopen, '/reopen');
     }

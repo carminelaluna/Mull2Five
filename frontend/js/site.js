@@ -4,8 +4,7 @@
  * - Le visite: una richiesta a /api/analytics/hit con pagina, sito di
  *   provenienza e larghezza dello schermo. Niente cookie né identificativi, e
  *   chi ha Do Not Track o Global Privacy Control non viene contato.
- * - L'avviso sulla privacy, una volta sola: il sito usa solo archiviazione
- *   tecnica, quindi è un avviso e non una richiesta di consenso (cookie.html).
+ * - L'avviso sulla privacy (privacy-notice.js).
  * - La CTA fissa in basso sul telefono (stickyCta), quando quella della pagina
  *   esce dallo schermo.
  * - La campanella delle notifiche, a chi è collegato (inbox.js).
@@ -16,17 +15,16 @@
 import { onReady } from './lang.js';
 import { mountMotion } from './motion.js';
 import { languageSelect } from './i18n.js';
-import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { bottomBar, fitHeader, hideOrganizerLinks, testingBanner } from './page-frame.js';
 import { mountInbox } from './inbox.js';
+import { privacyNotice } from './privacy-notice.js';
 import { syncPush } from './push.js';
 import { arrivedFrom } from './store-channels.js';
 import { SIGNED_UP_KEY, getSession, refreshSession, tellLanguage, watchAccount } from './session.js';
 
 watchAccount();   // subito: se l'account cambia, la pagina si ricarica
 
-const NOTICE_KEY = 'mull2five-privacy-notice-v1';
 /* Con la tastiera il menu si salta con un tasto. Non un'ancora vera: account, accesso e
    back-office leggono il # dell'indirizzo per scegliere la scheda. */
 function skipLink() {
@@ -86,31 +84,6 @@ function countVisit() {
   } catch { /* si riprova con fetch */ }
   fetch('/api/analytics/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
     .catch(() => {});
-}
-
-/* L'altezza dell'avviso sposta in su la CTA fissa, che altrimenti ci finisce sotto. */
-function setNoticeHeight(px) {
-  document.documentElement.style.setProperty('--notice-h', `${px}px`);
-}
-
-function privacyNotice() {
-  try {
-    if (localStorage.getItem(NOTICE_KEY)) return;
-  } catch { return; }
-  const bar = document.createElement('div');
-  bar.className = 'privacy-notice';
-  bar.setAttribute('role', 'region');
-  bar.setAttribute('aria-label', tr('Privacy'));
-  bar.innerHTML = `<p>${esc(tr('Usiamo solo archiviazione tecnica (accesso e preferenze) e statistiche anonime senza cookie. Nessuna profilazione.'))}
-      <a href="/cookie.html">${esc(tr('Dettagli'))}</a></p>
-    <button class="primary" type="button">${esc(tr('Ho capito'))}</button>`;
-  bar.querySelector('button').addEventListener('click', () => {
-    try { localStorage.setItem(NOTICE_KEY, '1'); } catch { /* resta per questa pagina */ }
-    bar.remove();
-    setNoticeHeight(0);
-  });
-  document.body.append(bar);
-  setNoticeHeight(bar.offsetHeight + 16);
 }
 
 /**

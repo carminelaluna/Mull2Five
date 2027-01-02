@@ -1,8 +1,8 @@
 /**
  * organizer-admin.js — I pannelli che nella sezione Negozio vede solo l'admin.
  *
- * Importare dal Locator di Wizards, le visite al sito, chi può organizzare e i
- * profili dei minori. Per tutti gli altri ognuno è una stringa vuota.
+ * Importare dal Locator di Wizards, le visite al sito, chi può organizzare, i
+ * profili dei minori e gli account da eliminare. Per tutti gli altri ognuno è una stringa vuota.
  */
 import { toast } from './catalog.js';
 import { esc } from './escape.js';
@@ -11,7 +11,7 @@ import { showFailure } from './load-failed.js';
 import { $, apiFetch, fmtDate, session } from './organizer-common.js';
 
 export function adminPanels() {
-  return [locatorPanel(), analyticsPanel(), organizersPanel(), profilesPanel()].join('\n  ');
+  return [locatorPanel(), analyticsPanel(), organizersPanel(), profilesPanel(), deletePanel()].join('\n  ');
 }
 
 export function bindAdminPanels() {
@@ -19,6 +19,7 @@ export function bindAdminPanels() {
   bindAnalyticsPanel();
   bindOrganizersPanel();
   bindProfilesPanel();
+  bindDeletePanel();
 }
 
 /* ── Wizards Event Locator (solo admin) ──────────────────
@@ -182,6 +183,43 @@ function bindProfilesPanel() {
       esito.hidden = false;
       esito.textContent = err.message;
     }
+  });
+}
+
+/* ── Eliminare un account (solo admin) ───────────────────
+   Chi non riesce più ad accedere lo chiede per email (elimina-account.html): da
+   qui succede quello che succederebbe se lo facesse da sé. */
+function deletePanel() {
+  if (session.role !== 'admin') return '';
+  return `<div class="panel" style="margin-top:16px">
+    <h3>${esc(tr('Eliminare un account'))}</h3>
+    <p class="muted" style="margin-top:0;font-size:.85rem">${esc(tr("Per chi non riesce più ad accedere e lo chiede dall'indirizzo email dell'account."))}</p>
+    <form id="accountDeleteForm" class="bo-grid">
+      <label class="span-2">${esc(tr("Email dell'account"))}<input id="adEmail" type="email" required /></label>
+      <button class="secondary danger-outline" type="submit" style="grid-column:1/-1">${esc(tr('Elimina account'))}</button>
+    </form>
+    <p class="muted" id="adResult" role="status" style="margin:10px 0 0;font-size:.85rem" hidden></p>
+  </div>`;
+}
+
+function bindDeletePanel() {
+  $('#accountDeleteForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#adEmail').value.trim();
+    if (!confirm(tr("Eliminare per sempre l'account {email}, con i profili dei figli? Lascia i tornei in calendario, e se era da solo nel suo negozio il negozio chiude. Non si può annullare.", { email }))) return;
+    const result = $('#adResult');
+    const button = e.target.querySelector('button');
+    button.disabled = true;
+    try {
+      await apiFetch('/admin/accounts/delete', { method: 'POST', body: JSON.stringify({ email }) });
+      result.textContent = tr('Account eliminato. Rispondi alla persona per dirglielo.');
+      $('#adEmail').value = '';
+      renderOrganizers();
+    } catch (err) {
+      result.textContent = err.message;
+    }
+    button.disabled = false;
+    result.hidden = false;
   });
 }
 

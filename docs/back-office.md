@@ -196,7 +196,9 @@ non i judge.
 **I biglietti** stanno nelle Impostazioni, sopra i codici sconto, solo se il torneo ha
 una quota. La quota resta il biglietto di base («Solo il torneo»); qui se ne aggiungono
 altri, per esempio «Torneo e cena, 30 €, 20 posti». Il prezzo è quello intero, quota
-compresa, e non può stare sotto la quota.
+compresa, e non può stare sotto la quota. Un biglietto comprende il torneo e quello che si
+consuma quel giorno: gli oggetti si vendono al banco, perché venduti online avrebbero il
+recesso di 14 giorni. È una regola scritta nel riquadro: il sito non la controlla.
 
 - Chi si iscrive ne sceglie uno; al banco lo sceglie il negozio nel modulo di un giocatore.
   Un gruppo preso dai tag e l'importazione da file entrano con la quota.
@@ -444,3 +446,6 @@ Il profilo pubblico che i giocatori vedono, e tutto quello che sta intorno:
   anche da Segnalazioni → Ricevute. Non si può finché ha tornei aperti che nessun
   altro gestisce, né finché è l'unico titolare di un negozio con altro staff: prima
   si nomina un altro titolare. I tornei e il negozio restano: se lo si riabilita li ritrova.
+  "Eliminare un account" serve a chi non riesce più ad accedere e lo chiede per email: si
+  controlla che scriva dall'indirizzo dell'account, si elimina, e gli si risponde. Fa quello
+  che farebbe da sé. Un altro admin non si può eliminare.

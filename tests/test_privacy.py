@@ -17,6 +17,7 @@ from backend.app.models import (
     PlayerTagAssignment,
     Registration,
     RegistrationAnswer,
+    Suspension,
     Tournament,
     User,
     UserRole,
@@ -314,3 +315,25 @@ def test_the_export_has_everything_of_the_parent_and_of_the_child(client, db_ses
     assert sent["subject"] == "Non vedo il torneo"
     assert [(m["from_me"], m["body"]) for m in sent["messages"]] == [(True, "Aiuto, per favore")]
     assert "exp-org" not in json.dumps(export)
+
+
+def test_the_export_has_tags_and_suspensions_and_deleting_forgets_why(client, db_session):
+    org, slug = _owner(client, "said-org@example.com", "Negozio Severo")
+    tid = _tournament(client, org)
+    player = _user(client, "said-player@example.com")
+    _enroll(client, player, tid)
+    person = _id(db_session, "said-player@example.com")
+    tag = client.post("/api/tags", headers=org, json={"name": "Nuovi", "color": "#3ba55d"}).json()
+    client.post(f"/api/tags/{tag['id']}/players", headers=org, json={"user_ids": [person]})
+    made = client.post(f"/api/organizations/{slug}/suspensions", headers=org,
+                       json={"user_id": person, "reason": "Lite con Mario"})
+    assert made.status_code == 201, made.text
+
+    export = client.get("/api/auth/me/export", headers=player).json()
+    assert [(t["store"], t["tag"]) for t in export["store_tags"]] == [("Negozio Severo", "Nuovi")]
+    assert [(s["store"], s["until"], s["lifted_at"]) for s in export["suspensions"]] == [("Negozio Severo", None, None)]
+    # Il motivo lo dice il negozio, come nell'avviso di chi prova a iscriversi.
+    assert "Mario" not in json.dumps(export)
+
+    _delete_account(client, player)
+    assert [s.reason for s in db_session.scalars(select(Suspension))] == [""]

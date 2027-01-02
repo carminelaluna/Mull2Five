@@ -166,8 +166,9 @@ async def _hold_sweeper(interval: int) -> None:
 
 async def _reminder_sweeper(interval: int) -> None:
     """Manda il promemoria del giorno prima ai tornei che non l'hanno ancora avuto,
-    e già che c'è toglie dalla campanella le notifiche troppo vecchie."""
+    e già che c'è toglie le notifiche e le segnalazioni troppo vecchie."""
     from backend.app.db import SessionLocal
+    from backend.app.services import tickets
     from backend.app.services.inbox import prune
     from backend.app.services.reminders import send_event_reminders
 
@@ -180,6 +181,7 @@ async def _reminder_sweeper(interval: int) -> None:
                 if n:
                     logger.info("Promemoria: %d email per i tornei di domani", n)
                 await asyncio.to_thread(prune, db)
+                await asyncio.to_thread(tickets.prune, db)
             finally:
                 db.close()
         except Exception:  # noqa: BLE001

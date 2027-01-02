@@ -92,7 +92,16 @@ export const misfits = (page) => page.evaluate(() => {
 
   // 3. Due comandi non stanno uno sull'altro.
   const solid = commands.filter((e) => getComputedStyle(e).display !== 'inline');
-  const rects = solid.map(box);
+  // Solo la parte che si vede: in un riquadro che scorre, le righe di sotto sono tagliate dal suo bordo.
+  const rects = solid.map((e) => {
+    const r = { ...box(e).toJSON() };
+    for (let p = e.parentElement; p && !layers.includes(p); p = p.parentElement) {
+      if (!/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
+      const edge = box(p);
+      r.top = Math.max(r.top, edge.top); r.bottom = Math.min(r.bottom, edge.bottom);
+    }
+    return r;
+  });
   for (let i = 0; i < solid.length; i += 1) {
     for (let j = i + 1; j < solid.length; j += 1) {
       const [a, b, x, y] = [rects[i], rects[j], solid[i], solid[j]];

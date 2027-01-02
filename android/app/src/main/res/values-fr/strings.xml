@@ -436,7 +436,7 @@
     <string name="account_delete">Supprimer le compte</string>
     <string name="account_delete_text">E-mail, nom, ID Wizards et listes enregistrées sont effacés, y compris ceux des profils des enfants ; les résultats restent sans votre nom. C\'est irréversible. Les inscriptions aux tournois pas encore commencés sont annulées, y compris celles des enfants. Si vous gérez seul une boutique, elle ferme : ses tournois à venir sont annulés et les inscrits remboursés.</string>
     <string name="account_profile_delete">Supprimer le profil</string>
-    <string name="account_profile_delete_text">Supprimer le profil de %1$s ? Ses inscriptions et listes sont effacées.</string>
+    <string name="account_profile_delete_text">Supprimer le profil de %1$s ? Il quitte les tournois à venir et celui en cours. Les résultats déjà joués restent, sans le nom.</string>
     <plurals name="account_profile_tournaments">
         <item quantity="one">%1$d inscription</item>
         <item quantity="other">%1$d inscriptions</item>

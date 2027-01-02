@@ -120,6 +120,11 @@ class AdminOrganizerIn(BaseModel):
     email: EmailStr
 
 
+class AdminAccountDeleteIn(BaseModel):
+    """L'account da eliminare, per chi l'ha chiesto e non riesce ad accedere."""
+    email: EmailStr
+
+
 class AdminOrganizerOut(BaseModel):
     """Un account che può organizzare, per l'elenco dell'admin."""
     id: int
@@ -2161,6 +2166,10 @@ class TicketMessageOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class TicketKeepIn(BaseModel):
+    keep: bool
+
+
 class TicketOut(BaseModel):
     id: int
     scope: str
@@ -2173,6 +2182,8 @@ class TicketOut(BaseModel):
     opened_by_name: str
     created_at: datetime
     updated_at: datetime
+    keep: bool = False
+    expires_on: date | None = None   # quando si cancella da sola, se è chiusa
     messages: list[TicketMessageOut] = []
     model_config = {"from_attributes": True}
 

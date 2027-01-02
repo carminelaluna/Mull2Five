@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from uuid import uuid4
 
@@ -11,6 +12,7 @@ from backend.app.core.problems import Problem
 from backend.app.db import get_db
 from backend.app.models import Organization, Payment, Registration, Tournament, User, UserRole
 from backend.app.schemas import (
+    AdminAccountDeleteIn,
     AdminOrganizerIn,
     AdminOrganizerOut,
     AdminProfileIn,
@@ -33,6 +35,7 @@ from backend.app.services.stores import (
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+logger = logging.getLogger(__name__)
 
 
 
@@ -214,6 +217,27 @@ def disable_organizer(
     db.commit()
     db.refresh(user)
     return user
+
+
+@router.post("/accounts/delete", status_code=204)
+def delete_account_on_request(
+    payload: AdminAccountDeleteIn,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> None:
+    """Elimina l'account di chi l'ha chiesto per email perché non riesce più ad
+    accedere (elimina-account.html). Fa quello che farebbe da sé, rimborsi compresi.
+    L'email sta nel corpo: negli indirizzi finirebbe nei registri."""
+    from backend.app.routers.auth import delete_account
+
+    user = db.scalar(select(User).where(User.email == payload.email.lower(), User.is_active.is_(True)))
+    if not user:
+        raise HTTPException(status_code=404, detail="Account non trovato")
+    if user.role == UserRole.ADMIN:
+        raise HTTPException(status_code=409, detail="L'account di un admin si elimina solo dal suo profilo")
+    user_id, admin_id = user.id, admin.id
+    delete_account(user, db)
+    logger.info("Account %s eliminato su richiesta dall'admin %s", user_id, admin_id)
 
 
 @router.post("/profiles", response_model=ProfileOut, status_code=201)

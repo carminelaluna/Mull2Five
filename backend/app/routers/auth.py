@@ -23,6 +23,7 @@ from backend.app.models import (
     DeviceToken,
     Notification,
     Organization,
+    PlayerTag,
     PlayerTagAssignment,
     PushSubscription,
     Registration,
@@ -30,6 +31,7 @@ from backend.app.models import (
     RegistrationField,
     SavedDeck,
     StoreFollow,
+    Suspension,
     Ticket,
     Tournament,
     User,
@@ -431,6 +433,22 @@ def export_my_data(
                 .options(selectinload(Ticket.messages)).order_by(Ticket.id))
         ]
 
+    def stores_about(person_id: int) -> dict:
+        """Cosa hanno segnato i negozi. Il motivo di una sospensione lo dice il negozio, come a chi prova a iscriversi."""
+        tags = db.execute(
+            select(Organization.name, PlayerTag.name).join(PlayerTag, PlayerTag.organization_id == Organization.id)
+            .join(PlayerTagAssignment, PlayerTagAssignment.tag_id == PlayerTag.id)
+            .where(PlayerTagAssignment.user_id == person_id).order_by(PlayerTagAssignment.id))
+        suspensions = db.execute(
+            select(Organization.name, Suspension).join(Suspension, Suspension.organization_id == Organization.id)
+            .where(Suspension.user_id == person_id).order_by(Suspension.id))
+        return {
+            "store_tags": [{"store": store, "tag": tag} for store, tag in tags],
+            "suspensions": [
+                {"store": store, "since": s.created_at.isoformat(), "until": s.ends_on.isoformat() if s.ends_on else None,
+                 "lifted_at": s.lifted_at.isoformat() if s.lifted_at else None} for store, s in suspensions],
+        }
+
     def decks_of(owner_id: int) -> list[dict]:
         return [
             {"name": deck.name, "game": deck.game, "format": deck.format, "archetype": deck.archetype,
@@ -450,6 +468,7 @@ def export_my_data(
                 "registrations": registrations_of(profile.id),
                 "saved_decks": decks_of(profile.id),
                 "tickets": tickets_of(profile.id),
+                **stores_about(profile.id),
             }
             for profile in profiles
         ],
@@ -497,60 +516,63 @@ def export_my_data(
         ],
         "registrations": registrations_of(user.id),
         "tickets": tickets_of(user.id),
+        **stores_about(user.id),
     }
 
 
 DELETED_NAME = "Utente eliminato"
 
 
-@router.delete("/me", status_code=200)
-def delete_my_account(
-    user: User = Depends(get_current_user), db: Session = Depends(get_db)
-) -> dict[str, str]:
-    """GDPR: anonimizza l'account. I risultati storici dei tornei restano
-    (integrità delle classifiche) ma senza dati personali."""
-    # I profili dei minori gestiti se ne vanno con l'account del genitore.
-    profiles = db.scalars(select(User).where(User.guardian_id == user.id)).all()
-    people = [user.id, *(p.id for p in profiles)]
+def _erase(people: list[User], db: Session) -> None:
+    """Toglie i dati di queste persone: un account coi profili dei suoi figli, o un profilo solo.
+    I risultati restano nelle classifiche, senza nome."""
+    ids = [person.id for person in people]
     # I registri dei tornei lo nominano ("Nome Cognome: 1 bye"). Prima di lasciarli:
     # un'iscrizione in calendario può sparire, e il torneo non si troverebbe più.
-    forget_names([user, *profiles], DELETED_NAME, db)
+    forget_names(people, DELETED_NAME, db)
     # Prima i tornei in calendario, finché l'account è ancora il suo: il posto
     # torna agli altri e chi ha pagato chiede il rimborso.
-    leave_tournaments(people, db)
+    leave_tournaments(ids, db)
     # Le liste salvate sono solo sue: non servono a nessuna classifica.
-    db.execute(delete(SavedDeck).where(SavedDeck.owner_id.in_(people)))
+    db.execute(delete(SavedDeck).where(SavedDeck.owner_id.in_(ids)))
     # Anche Google: l'account anonimo non si riapre, e la persona può registrarsi di nuovo.
-    db.execute(delete(UserIdentity).where(UserIdentity.user_id == user.id))
+    db.execute(delete(UserIdentity).where(UserIdentity.user_id.in_(ids)))
     # La campanella: dentro ci sono segnalazioni e annunci scritti per lei.
-    db.execute(delete(Notification).where(Notification.user_id.in_(people)))
+    db.execute(delete(Notification).where(Notification.user_id.in_(ids)))
     # E nessun telefono si sveglia più per un account che non c'è.
-    db.execute(delete(DeviceToken).where(DeviceToken.user_id.in_(people)))
-    db.execute(delete(PushSubscription).where(PushSubscription.user_id.in_(people)))
-    db.execute(delete(StoreFollow).where(StoreFollow.user_id.in_(people)))
-    # Le etichette dei negozi su una persona che non c'è più.
-    db.execute(delete(PlayerTagAssignment).where(PlayerTagAssignment.user_id.in_(people)))
+    db.execute(delete(DeviceToken).where(DeviceToken.user_id.in_(ids)))
+    db.execute(delete(PushSubscription).where(PushSubscription.user_id.in_(ids)))
+    db.execute(delete(StoreFollow).where(StoreFollow.user_id.in_(ids)))
+    # Le etichette dei negozi su una persona che non c'è più, e perché era sospesa.
+    db.execute(delete(PlayerTagAssignment).where(PlayerTagAssignment.user_id.in_(ids)))
+    db.execute(update(Suspension).where(Suspension.user_id.in_(ids)).values(reason=""))
     # Le iscrizioni ai tornei giocati restano, ma senza dati personali: le
     # risposte ai moduli (un'allergia, per esempio) e gli ID, anche dei figli.
-    played = select(Registration.id).where(Registration.player_id.in_(people))
+    played = select(Registration.id).where(Registration.player_id.in_(ids))
     db.execute(delete(RegistrationAnswer).where(RegistrationAnswer.registration_id.in_(played)))
-    db.execute(update(Registration).where(Registration.player_id.in_(people))
+    db.execute(update(Registration).where(Registration.player_id.in_(ids))
                .values(wizards_account="", game_handle=""))
-    # Il negozio nato da solo porta il suo nome: se non resta nessuno a
-    # gestirlo, si chiude; altrimenti va avanti con lo staff.
-    leave_stores(user, db)
-    for profile in profiles:
-        profile.email = f"deleted-{profile.id}@anon.invalid"
-        profile.display_name = DELETED_NAME
-        profile.is_active = False
-    user.email = f"deleted-{user.id}@anon.invalid"
-    user.display_name = DELETED_NAME
-    user.password_hash = None
-    user.email_confirmed_at = None
-    user.language = None
-    user.is_active = False
-    user.token_version = (user.token_version or 0) + 1
+    for person in people:
+        # Il negozio nato da solo porta il suo nome: se non resta nessuno a
+        # gestirlo, si chiude; altrimenti va avanti con lo staff.
+        leave_stores(person, db)
+        person.email = f"deleted-{person.id}@anon.invalid"
+        person.display_name = DELETED_NAME
+        person.password_hash = None
+        person.email_confirmed_at = None
+        person.language = None
+        person.is_active = False
+        person.guardian_id = None
+        person.token_version = (person.token_version or 0) + 1
     db.commit()
+
+
+def delete_account(user: User, db: Session) -> None:
+    """GDPR: anonimizza l'account. I risultati storici dei tornei restano
+    (integrità delle classifiche) ma senza dati personali. Lo chiamano chi
+    elimina il suo e l'admin, per chi non riesce più ad accedere (admin.py)."""
+    # I profili dei minori gestiti se ne vanno con l'account del genitore.
+    _erase([user, *db.scalars(select(User).where(User.guardian_id == user.id))], db)
     # Le liste dei tornei in cache hanno ancora il nome del negozio chiuso, e la
     # sitemap la sua vecchia pagina.
     cache_invalidate("tournaments:")
@@ -564,6 +586,13 @@ def delete_my_account(
     except Exception:  # noqa: BLE001
         db.rollback()
         logger.exception("Tornei del negozio chiuso non annullati: ci riprova il giro dei dieci minuti")
+
+
+@router.delete("/me", status_code=200)
+def delete_my_account(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> dict[str, str]:
+    delete_account(user, db)
     return {"detail": "Account eliminato. I tuoi dati personali sono stati rimossi."}
 
 
@@ -603,10 +632,8 @@ def my_profiles(user: User = Depends(get_current_user), db: Session = Depends(ge
 
 @router.delete("/me/profiles/{profile_id}", status_code=204)
 def delete_profile(profile_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
+    """Sempre, anche a torneo in corso: è il diritto alla cancellazione, e per il figlio lo esercita il genitore."""
     profile = db.get(User, profile_id)
     if not profile or profile.guardian_id != user.id:
         raise HTTPException(status_code=404, detail="Profilo non trovato")
-    if db.scalar(select(func.count(Registration.id)).where(Registration.player_id == profile.id)):
-        raise HTTPException(status_code=409, detail="Ha già giocato dei tornei: resta nello storico")
-    db.delete(profile)
-    db.commit()
+    _erase([profile], db)

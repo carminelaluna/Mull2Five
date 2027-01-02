@@ -436,7 +436,7 @@
     <string name="account_delete">Delete account</string>
     <string name="account_delete_text">Email, name, Wizards ID and saved decklists are deleted, children\'s profiles included; results stay without your name. This can\'t be undone. Registrations for tournaments that haven\'t started yet are cancelled, your children\'s included. If you run a store on your own, it closes: its upcoming tournaments are cancelled and the players refunded.</string>
     <string name="account_profile_delete">Delete profile</string>
-    <string name="account_profile_delete_text">Delete %1$s\'s profile? The profile\'s registrations and decklists are deleted.</string>
+    <string name="account_profile_delete_text">Delete %1$s\'s profile? It leaves upcoming tournaments and the one being played. Past results stay, without the name.</string>
     <plurals name="account_profile_tournaments">
         <item quantity="one">%1$d registration</item>
         <item quantity="other">%1$d registrations</item>

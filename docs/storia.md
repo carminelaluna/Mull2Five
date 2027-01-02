@@ -971,3 +971,23 @@ restano, e chi doveva ancora incontrarlo vince.
   guardava solo le nomine sul singolo torneo.
 - **Una chiamata resta una chiamata** anche se intanto qualcuno propone un risultato (`callsJudge`): lo stato del
   tavolo mostra il risultato proposto, e la chiamata si perdeva.
+
+## La privacy dice quello che il sito fa (02/01/2027)
+
+La revisione dell'informativa prometteva cose che il codice non faceva. Da allora:
+
+- **Il profilo di un figlio si elimina sempre**, anche a torneo in corso. Prima con un'iscrizione
+  rispondeva 409. Account e profilo passano dalla stessa `_erase` (`routers/auth.py`).
+- **Una segnalazione chiusa si cancella dopo due anni** (`services/tickets.py`). Il giorno di chiusura è
+  `updated_at`: una chiusa non si tocca più, e `keep` la mette da parte senza spostarlo.
+- **La posizione sul sito è arrotondata a due decimali**: prima erano quattro, una decina di metri, e la
+  pagina la chiamava «approssimata».
+- **`scripts/anonimizza.py` era fermo a settembre**: una copia nuova avrebbe portato nello staging account
+  Google, telefoni veri e canali Discord, dove lo staging avrebbe scritto. Ora ogni colonna di testo sta
+  in un elenco, e `tests/test_scripts.py` cade se ne nasce una nuova.
+- **L'avviso in basso** ritorna a chi l'aveva chiuso quando l'informativa cambia: si scrivono versione e
+  data in `js/privacy-notice.js`, prima che valga.
+- Nei dati scaricati il motivo di una sospensione non c'è: il sito dice di chiederlo al negozio.
+- **Un account lo elimina anche l'admin**, su richiesta: la pagina prometteva «lo eliminiamo noi», e si
+  poteva fare solo a mano sul database. Passa da `delete_account`, la stessa di chi lo fa da sé. Nei
+  registri del server vanno i numeri dei due account, mai l'email.

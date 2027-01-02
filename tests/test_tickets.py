@@ -4,7 +4,7 @@ test_tickets.py — Le segnalazioni, e chi può leggerle.
 Due livelli: quella su un torneo la legge chi lo organizza, quella sul sito la
 leggono gli admin. Nessuno dei due deve vedere quelle dell'altro.
 """
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -177,3 +177,41 @@ def test_a_mail_that_fails_does_not_lose_the_ticket(client, scena, monkeypatch):
     assert aperta.status_code == 201, aperta.text
     assert [t["id"] for t in client.get("/api/tickets/inbox", headers=scena["org"]).json()] \
         == [aperta.json()["id"]]
+
+
+def test_a_closed_ticket_goes_away_after_two_years(client, db_session, scena):
+    """La privacy lo promette: due anni dalla chiusura, tranne quelle messe da parte."""
+    from backend.app.models import Ticket, TicketMessage
+    from backend.app.services.tickets import prune
+
+    def opened(subject, age_days=None, keep=False):
+        tid = client.post("/api/tickets", headers=scena["player"], json={
+            "scope": "organizer", "tournament_id": scena["tid"], "subject": subject, "body": "Testo"}).json()["id"]
+        if age_days is not None:
+            assert client.post(f"/api/tickets/{tid}/close", headers=scena["org"]).status_code == 200
+            if keep:
+                kept = client.post(f"/api/tickets/{tid}/keep", headers=scena["org"], json={"keep": True})
+                assert (kept.json()["keep"], kept.json()["expires_on"]) == (True, None)
+        ticket = db_session.get(Ticket, tid)
+        ticket.updated_at = datetime.now(UTC) - timedelta(days=age_days if age_days is not None else 3000)
+        db_session.commit()
+        return tid
+
+    opened("vecchia", 732)
+    opened("recente", 729)
+    disputed = opened("contestata", 3000, keep=True)
+    opened("mai chiusa")
+    assert prune(db_session) == 1
+    left = {t.subject for t in db_session.query(Ticket)}
+    assert left == {"recente", "contestata", "mai chiusa"}
+    assert db_session.query(TicketMessage).count() == 3
+    # Finita la contestazione, torna la regola di tutte.
+    assert client.post(f"/api/tickets/{disputed}/keep", headers=scena["org"], json={"keep": False}).json()["expires_on"]
+    assert prune(db_session) == 1
+
+
+def test_only_who_receives_a_ticket_sets_it_aside(client, scena):
+    tid = client.post("/api/tickets", headers=scena["player"], json={
+        "scope": "organizer", "tournament_id": scena["tid"], "subject": "Rimborso", "body": "Testo"}).json()["id"]
+    assert client.post(f"/api/tickets/{tid}/keep", headers=scena["player"], json={"keep": True}).status_code == 403
+    assert client.post(f"/api/tickets/{tid}/keep", headers=scena["altro"], json={"keep": True}).status_code == 404

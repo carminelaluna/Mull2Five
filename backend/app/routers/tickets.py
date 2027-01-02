@@ -30,11 +30,18 @@ from backend.app.models import (
     User,
     UserRole,
 )
-from backend.app.schemas import OrganizerRequestIn, TicketCreate, TicketMessageIn, TicketOut
+from backend.app.schemas import (
+    OrganizerRequestIn,
+    TicketCreate,
+    TicketKeepIn,
+    TicketMessageIn,
+    TicketOut,
+)
 from backend.app.security import get_current_user, require_admin
 from backend.app.services.notifications import notify_ticket_opened, notify_ticket_reply, site_page
 from backend.app.services.organizer_requests import enable_organizer, new_request
 from backend.app.services.stores import managed_tournaments
+from backend.app.services.tickets import expires_on
 from backend.app.services.tournament_access import owns_tournament, tournament_managers
 
 logger = logging.getLogger(__name__)
@@ -54,6 +61,8 @@ def ticket_out(ticket: Ticket) -> TicketOut:
         opened_by_name=ticket.opened_by.display_name if ticket.opened_by else "",
         created_at=ticket.created_at,
         updated_at=ticket.updated_at,
+        keep=ticket.keep,
+        expires_on=expires_on(ticket),
         messages=[
             {
                 "id": m.id,
@@ -245,5 +254,19 @@ def reopen_ticket(
     ticket.status = TicketStatus.OPEN
     ticket.updated_at = datetime.now(UTC)
     db.add(ticket)
+    db.commit()
+    return ticket_out(load_ticket(ticket_id, user, db))
+
+
+@router.post("/{ticket_id}/keep", response_model=TicketOut)
+def keep_ticket(
+    ticket_id: int, payload: TicketKeepIn,
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> TicketOut:
+    """Chi la riceve la mette da parte, o toglie il segno. `updated_at` non si tocca: i due anni si contano da lì."""
+    ticket = load_ticket(ticket_id, user, db)
+    if ticket.opened_by_id == user.id:
+        raise HTTPException(status_code=403, detail="La mette da parte solo chi la riceve")
+    ticket.keep = payload.keep
     db.commit()
     return ticket_out(load_ticket(ticket_id, user, db))

@@ -128,8 +128,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 - Un'email ai giocatori passa da `reachable`: solo a chi ha confermato l'indirizzo. A chi non
   l'ha fatto si comincia con `greeting`, senza il nome. Chi passa dalla casella chiama `mark_confirmed`.
   I testi passano da `say("…")` nella lingua di chi legge, coi dizionari in `backend/app/email_texts/`.
-- Un dato personale nuovo va in `leave_tournaments`, nell'esportazione, in `elimina-account.html`
-  e in `privacy.html`. Liste pubbliche solo a torneo concluso; tag e sospensioni per id solo per
+- Un dato personale nuovo va in `_erase` o `leave_tournaments`, nell'esportazione, in `scripts/anonimizza.py`,
+  in `elimina-account.html` e in `privacy.html`. Liste pubbliche solo a torneo concluso; tag e sospensioni per id solo per
   chi si è iscritto a un torneo del negozio (`known_players`).
 - Un avviso nuovo vuole la sua frase in `phrase()` di `js/inbox.js`, in `notify/Inbox.kt` e in
   `headline()` sul server. Di chi segue un negozio si dice il numero, mai i nomi.
@@ -174,8 +174,8 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.9** (`versionCode` 14), approvata e nel test chiuso di Google Play dal 02/01/2027. Test: 1486 backend
-(7 solo su PostgreSQL), 371 frontend, 70 dell'app, 23 end-to-end.
+chiusa. L'app è alla **2.2.9** (`versionCode` 14), approvata e nel test chiuso di Google Play dal 02/01/2027. Test: 1496 backend
+(7 solo su PostgreSQL), 378 frontend, 70 dell'app, 23 end-to-end.
 
 ## Cosa resta — in ordine
 

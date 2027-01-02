@@ -3,6 +3,8 @@ test_profiles_and_guests.py — Minori gestiti da un genitore, ospiti senza acco
 """
 from datetime import timedelta
 
+import pytest
+
 from backend.app.core.clock import local_today
 
 
@@ -73,8 +75,6 @@ def test_a_parent_registers_and_follows_the_child(client, db_session):
     assert (row["player_kind"], row["guardian_name"], row["guardian_email"]) == (
         "profile", "genitore", "genitore@example.com")
 
-    # Chi ha già giocato resta nello storico.
-    assert client.delete(f"/api/auth/me/profiles/{child['id']}", headers=parent).status_code == 409
     export = client.get("/api/auth/me/export", headers=parent).json()
     assert export["managed_profiles"][0]["tournaments"] == [tid]
 
@@ -157,3 +157,36 @@ def test_a_desk_signup_with_an_email_can_then_log_in(client, monkeypatch):
 
     assert [m["To"] for m in inviate] == ["nuovo@example.com"]
     assert "password" in str(inviate[0].get_content()).lower()
+
+
+@pytest.mark.parametrize("status", ["published", "running", "completed"])
+def test_a_parent_deletes_the_child_whenever_they_want(client, db_session, status):
+    """Prima, durante e dopo un torneo: i risultati restano, senza il nome."""
+    from backend.app.models import Registration, Tournament, User
+
+    org = _register_user(client, "via-org@example.com", role="organizer")
+    tid = _tournament(client, org)
+    parent = _register_user(client, "via-genitore@example.com")
+    child = _profilo(client, _admin(client, db_session), "via-genitore@example.com", "Luca Rossi")
+    as_child = {**parent, "X-Act-As": str(child["id"])}
+    reg = client.post(f"/api/tournaments/{tid}/registrations", headers=as_child, json={"wizards_account": "W-1"}).json()
+    db_session.get(Tournament, tid).status = status
+    db_session.commit()
+
+    stranger = _register_user(client, "via-estraneo@example.com")
+    assert client.delete(f"/api/auth/me/profiles/{child['id']}", headers=stranger).status_code == 404
+    assert client.delete(f"/api/auth/me/profiles/{child['id']}", headers=parent).status_code == 204
+
+    db_session.expire_all()
+    gone = db_session.get(User, child["id"])
+    assert (gone.display_name, gone.is_active, gone.guardian_id) == ("Utente eliminato", False, None)
+    row = db_session.get(Registration, reg["id"])
+    if status == "published":
+        assert row is None          # il posto è tornato libero
+    else:
+        assert (row.wizards_account, row.dropped) == ("", status == "running")
+    # Il genitore resta com'era, e non agisce più per chi non c'è.
+    assert client.get("/api/auth/me/profiles", headers=parent).json() == []
+    assert client.get("/api/auth/me", headers=parent).json()["display_name"] == "via-genitore"
+    assert client.get("/api/auth/me", headers=as_child).status_code == 403
+    assert "Luca" not in client.get(f"/api/tournaments/{tid}/registrations", headers=org).text

@@ -503,10 +503,8 @@ private fun Profiles(data: AccountData, vm: AccountViewModel, onRequest: () -> U
                         )
                     }
                     TextButton(onClick = { vm.actAs(p) }) { Text(stringResource(R.string.account_profile_manage)) }
-                    if (p.registrations == 0) {
-                        TextButton(onClick = { onDrop(p) }, enabled = !vm.busy) {
-                            Text(stringResource(R.string.account_profile_delete), color = MaterialTheme.colorScheme.error)
-                        }
+                    TextButton(onClick = { onDrop(p) }, enabled = !vm.busy) {
+                        Text(stringResource(R.string.account_profile_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }

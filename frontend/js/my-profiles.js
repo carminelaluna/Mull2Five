@@ -40,7 +40,7 @@ export async function loadProfiles() {
         <span class="muted-text">${esc(tr('{n} tornei', { n: p.registrations }))}</span>
         <span class="profile-actions">
           <button class="primary" data-act-as="${p.id}" data-name="${esc(p.display_name)}" type="button">${esc(tr('Gestisci le sue iscrizioni'))}</button>
-          ${p.registrations ? '' : `<button class="secondary" data-drop-profile="${p.id}" type="button">${esc(tr('Elimina'))}</button>`}
+          <button class="secondary" data-drop-profile="${p.id}" data-name="${esc(p.display_name)}" type="button">${esc(tr('Elimina'))}</button>
         </span>
       </div>`).join('')}
     <p class="muted-text" style="font-size:.85rem">
@@ -52,7 +52,7 @@ export async function loadProfiles() {
     location.reload();
   }));
   box.querySelectorAll('[data-drop-profile]').forEach((b) => b.addEventListener('click', async () => {
-    if (!confirm(tr('Eliminare il profilo?'))) return;
+    if (!confirm(tr('Eliminare il profilo di {nome}? Esce dai tornei in calendario e da quello in corso. I risultati già giocati restano, senza il nome. Non si può annullare.', { nome: b.dataset.name }))) return;
     try {
       await apiFetch(`/auth/me/profiles/${b.dataset.dropProfile}`, { method: 'DELETE' });
       loadProfiles();

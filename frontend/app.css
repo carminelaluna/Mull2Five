@@ -440,7 +440,7 @@ img.mana { width: 16px; height: 16px; vertical-align: middle; }
 .reg-check > .field-msg { flex-basis: 100%; margin-left: 31px; }
 .profile-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; }
 .profile-row + .profile-row { border-top: 1px solid var(--line); }
-.profile-actions { display: flex; gap: 8px; margin-left: auto; }
+.profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .account-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px 20px; max-width: 860px; }
 #followedSection { margin-top: 40px; }
 .account-actions strong { font-size: 1.1rem; }

@@ -307,10 +307,12 @@ corso, poi dal più vicino; i conclusi stanno sotto, in "Tornei giocati":
   Le partite giocate restano come «Utente eliminato», senza ID e senza le
   risposte ai moduli (`leave_tournaments` e `delete_my_account`);
 - **scaricare i propri dati**: iscrizioni con risposte, liste e pagamenti,
-  segnalazioni, notifiche, e le stesse cose per ogni figlio;
+  segnalazioni, notifiche, tag e sospensioni dei negozi (senza il motivo), e le
+  stesse cose per ogni figlio;
 - i **profili che gestisci** (i figli): li iscrivi e paghi tu, al tavolo
   giocano col loro nome. Per aggiungerne uno si apre una segnalazione: nasce un
-  account per un minore, quindi lo creiamo noi.
+  account per un minore, quindi lo creiamo noi. **Eliminarlo** si può sempre, anche
+  a torneo in corso: esce dai tornei e i risultati restano come «Utente eliminato».
 
 ## Entrare: password o Google
 
@@ -593,6 +595,11 @@ metteva secondi a comparire. In più la pagina apre subito la connessione a
 Chi la riceve risponde nella stessa conversazione. Finché aspetti è "In
 attesa"; quando ti rispondono diventa "Risposta". Una segnalazione chiusa si
 può riaprire.
+
+**Chiusa, si cancella da sola dopo due anni** (dal 02/01/2027), e la data è scritta nella
+conversazione. Chi l'ha ricevuta può premere **Conserva** se riguarda una contestazione, un
+rimborso o una causa: resta finché non toglie il segno. Quelle mai chiuse restano
+(`services/tickets.py`, un giro ogni ora).
 
 **Chi la riceve lo sa per email** (dal 25/11/2026): quando ne nasce una,
 "Nuova segnalazione: <oggetto>" arriva a chi può leggerla, tranne chi l'ha

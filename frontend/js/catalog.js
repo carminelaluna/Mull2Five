@@ -291,12 +291,19 @@ export function loadingTiles(el, count = 4) {
 
 const GEO_KEY = 'mull2five-geo-v1';
 
+/** Arrotondata a circa un chilometro, come promette l'informativa: per "vicino a me" basta. */
+function keepPosition({ lat, lng }) {
+  const at = { lat: +lat.toFixed(2), lng: +lng.toFixed(2) };
+  try { localStorage.setItem(GEO_KEY, JSON.stringify(at)); } catch { /* modalità privata */ }
+  return at;
+}
+
 /** Ultima posizione concessa. Resta in locale: non la mandiamo a nessuno
-    se non come parametro di ricerca al nostro backend. */
+    se non come parametro di ricerca al nostro backend. Fino al 02/01/2027 si salvava precisa. */
 export function savedPosition() {
   try {
     const raw = JSON.parse(localStorage.getItem(GEO_KEY) || 'null');
-    return raw && Number.isFinite(raw.lat) && Number.isFinite(raw.lng) ? raw : null;
+    return raw && Number.isFinite(raw.lat) && Number.isFinite(raw.lng) ? keepPosition(raw) : null;
   } catch { return null; }
 }
 
@@ -304,11 +311,7 @@ export function askPosition() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) { reject(new Error('Geolocalizzazione non disponibile')); return; }
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const at = { lat: +pos.coords.latitude.toFixed(4), lng: +pos.coords.longitude.toFixed(4) };
-        try { localStorage.setItem(GEO_KEY, JSON.stringify(at)); } catch { /* modalità privata */ }
-        resolve(at);
-      },
+      (pos) => resolve(keepPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude })),
       () => reject(new Error('Permesso negato: cerca per città')),
       { timeout: 8000, maximumAge: 600000 },
     );

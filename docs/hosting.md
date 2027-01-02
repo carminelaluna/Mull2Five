@@ -497,11 +497,12 @@ con lo staging come destinazione.
    python scripts/anonimizza.py "<URL staging>" anonimizza-davvero
    ```
    Fino a qui quel database contiene dati di persone vere: trattalo come la
-   produzione. Lo script sostituisce email e nomi, cancella le password, i
-   riferimenti veri a Stripe e PayPal, le notifiche push e le chiavi API, e
-   svuota il testo libero — note dei judge, motivi delle sospensioni, messaggi
-   delle segnalazioni. Tornei, iscrizioni, turni e mazzi restano: sono quelli che
-   servono a provare una migrazione.
+   produzione. Lo script sostituisce email, nomi e codici dei profili, e i nomi e gli
+   indirizzi dei negozi; cancella password, account Google, telefoni, notifiche, chiavi API,
+   canali Discord e i riferimenti veri a Stripe e PayPal; svuota il testo libero (note,
+   motivi, descrizioni, segnalazioni). Tornei, iscrizioni, turni e mazzi restano: sono
+   quelli che servono a provare una migrazione. Un test si accorge se una colonna di testo
+   nuova non è stata messa nello script.
 
    Se si ferma, quel database **non è utilizzabile**: buttalo e rifai.
 5. Cancella `mull2five.dump` dal disco: è il database in chiaro.

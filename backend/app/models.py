@@ -1403,6 +1403,8 @@ class Ticket(Base):
     )
     subject: Mapped[str] = mapped_column(String(180))
     status: Mapped[str] = mapped_column(String(20), default=TicketStatus.OPEN, server_default="open")
+    # Messa da parte da chi la riceve (una contestazione, un rimborso): non si cancella da sola.
+    keep: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=now_utc)
 
