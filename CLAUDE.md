@@ -174,7 +174,7 @@ quel pezzo. Una regola nuova si scrive qui in una o due righe, e la sua storia l
 ## Dov'è arrivato
 
 Sito e app completi e in produzione; `/health` dice commit e schema. La verifica del codice è
-chiusa. L'app è alla **2.2.9** (`versionCode` 14), caricata il 02/01/2027 nel test chiuso di Google Play, in revisione. Test: 1486 backend
+chiusa. L'app è alla **2.2.9** (`versionCode` 14), approvata e nel test chiuso di Google Play dal 02/01/2027. Test: 1486 backend
 (7 solo su PostgreSQL), 371 frontend, 70 dell'app, 23 end-to-end.
 
 ## Cosa resta — in ordine
@@ -185,11 +185,7 @@ Dettaglio in `TODO.md`. Quelle che contano:
 1. Far verificare a un legale privacy, termini e cookie (sono bozze) e riempire i `LEGAL_*`;
    con lui anche il marchio "Mull2Five". Le domande sono in `docs/legale.md`.
 2. Attivare Stripe Connect sull'account vero, col webhook sull'ambito "Account collegati" (`docs/hosting.md`).
-3. Creare il webhook PayPal, iscriverlo a `CHECKOUT.ORDER.APPROVED` e
-   `PAYMENT.CAPTURE.COMPLETED`, e mettere il suo identificativo in
-   `PAYPAL_WEBHOOK_ID`. Il codice è pronto; senza quell'identificativo le
-   notifiche vengono rifiutate, ed è il comportamento voluto.
-4. Webhook Stripe/PayPal spostati su `mull2five.it`: l'ultimo punto del "Passo 8"
+3. Webhook Stripe spostato su `mull2five.it`: l'ultimo punto del "Passo 8"
    in `docs/hosting.md`. Piano a pagamento, dominio ed email sono fatti
    (23/11/2026): le email partono dalle caselle register.it del dominio, una per
    tipo — `info@` l'accesso, `commercial@` i pagamenti, la casella admin il resto
@@ -199,6 +195,9 @@ Dettaglio in `TODO.md`. Quelle che contano:
 Healthchecks.io sono accesi, il ripristino dal backup è stato provato il 29/09, lo staging esiste.
 
 **Rimandabili**
+PayPal, spento (`PAYPAL_PAYMENTS_ENABLED`): prima di accenderlo va creato il webhook, iscritto a
+`CHECKOUT.ORDER.APPROVED` e `PAYMENT.CAPTURE.COMPLETED`, col suo identificativo in `PAYPAL_WEBHOOK_ID`
+(senza, le notifiche vengono rifiutate: è voluto), e provato un rimborso vero.
 Locator (spento per le condizioni d'uso di Wizards), ri-podding, l'app Android
 su Google Play (account sviluppatore, chiave, 12 tester per 14 giorni:
 `docs/android.md`) e le idee in fondo al TODO.
