@@ -321,7 +321,7 @@ decisioni tue.
       Le domande da portargli, tutte insieme, sono in `docs/legale.md`.
 - [ ] **Proteggere il nome "Mull2Five"** (dal 01/12/2026: una squadra di Magic di
       Amburgo usa lo stesso nome da inizio 2026, senza marchio registrato; dettagli in
-      `docs/legale.md`, punto 3). Cosa e come:
+      `docs/legale.md`, punto 7). Cosa e come:
       - [ ] Subito, costa poco: registrare `mull2five.com` e `mull2five.eu` su
             register.it (liberi il 01/12/2026), facendoli rimandare a `mull2five.it`.
       - [ ] Subito: prendere il nome "mull2five" su Instagram, Facebook, TikTok, X,
