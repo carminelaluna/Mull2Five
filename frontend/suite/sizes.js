@@ -83,6 +83,13 @@ export const misfits = (page) => page.evaluate(() => {
     if (needs > room + 1) add('scelta tagliata nella tendina', `${name(e).split(' «')[0]} «${chosen.slice(0, 32)}» ${Math.round(room)} su ${Math.round(needs)}`);
   }
 
+  // Sotto i 16 pixel l'iPhone ingrandisce la pagina quando si tocca un campo.
+  if (W < 600) {
+    for (const e of commands.filter((c) => c.matches('select, textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=submit], [type=button])'))) {
+      if (parseFloat(getComputedStyle(e).fontSize) < 16) add('campo sotto i 16 pixel', `${name(e).split(' «')[0]} ${getComputedStyle(e).fontSize}`);
+    }
+  }
+
   // 3. Due comandi non stanno uno sull'altro.
   const solid = commands.filter((e) => getComputedStyle(e).display !== 'inline');
   const rects = solid.map(box);

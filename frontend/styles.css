@@ -233,6 +233,8 @@ body:not(.banner-ready):has(> .public-header)::before { content: ""; display: bl
 .public-auth > span { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
 .public-header .lang-select { flex: none; width: auto; min-height: 38px; padding-block: 5px; padding-left: 10px; border-color: transparent; background-color: var(--felt); color: var(--muted); font-size: .86rem; font-weight: 650; }
 .public-header .lang-select:hover { color: var(--white); }
+/* Sotto i 16 pixel l'iPhone ingrandisce la pagina quando si tocca il campo. */
+@media (max-width: 760px) { .public-header .lang-select { font-size: 16px; } }
 /* Sul telefono si entra dalla barra in basso: qui resta solo Registrati, che in tedesco è lungo. */
 @media (max-width: 760px) { .public-header:has(> .public-nav a) .public-auth > .secondary-link[href="login.html"] { display: none; } }
 /* Le disposizioni che site.js prova, dalla più larga. */

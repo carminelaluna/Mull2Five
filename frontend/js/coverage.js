@@ -10,6 +10,7 @@
  * slittano, dipendenze esterne, immagini bloccate dal CORS).
  */
 import { onReady } from './lang.js';   // prima di tutto: la lingua (vedi lang.js)
+import { CANVAS_FONT, canvasFontReady } from './canvas-font.js';
 import { apiGet, esc, fmtDate, updateAuthNav } from './catalog.js';
 import { t as tr } from './i18n.js';
 import { orWhenMissing, showPageFailure } from './load-failed.js';
@@ -84,17 +85,17 @@ function drawCard(canvas, size) {
 
   // ── Intestazione ──
   ctx.fillStyle = ACCENT;
-  ctx.font = `700 ${Math.round(22 * scale)}px Inter, system-ui, sans-serif`;
+  ctx.font = `700 ${Math.round(22 * scale)}px ${CANVAS_FONT}`;
   ctx.fillText('MULL2FIVE', pad, y + 22 * scale);
   y += 52 * scale;
 
   ctx.fillStyle = INK;
-  ctx.font = `800 ${Math.round((narrow ? 50 : wide ? 38 : 46) * scale)}px Inter, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.round((narrow ? 50 : wide ? 38 : 46) * scale)}px ${CANVAS_FONT}`;
   ctx.fillText(fitText(ctx, _data.name, headW), pad, y + 46 * scale);
   y += (narrow ? 78 : 64) * scale;
 
   ctx.fillStyle = MUTED;
-  ctx.font = `500 ${Math.round(26 * scale)}px Inter, system-ui, sans-serif`;
+  ctx.font = `500 ${Math.round(26 * scale)}px ${CANVAS_FONT}`;
   const sub = [_data.format, fmtDate(_data.starts_on), `${_data.players} giocatori`]
     .filter(Boolean).join('  ·  ');
   ctx.fillText(fitText(ctx, sub, headW), pad, y + 24 * scale);
@@ -112,16 +113,16 @@ function drawCard(canvas, size) {
     ctx.stroke();
 
     ctx.fillStyle = ACCENT;
-    ctx.font = `700 ${Math.round(20 * scale)}px Inter, system-ui, sans-serif`;
+    ctx.font = `700 ${Math.round(20 * scale)}px ${CANVAS_FONT}`;
     ctx.fillText(tr('Vincitore').toUpperCase(), pad + 28 * scale, y + 38 * scale);
 
     ctx.fillStyle = INK;
-    ctx.font = `800 ${Math.round(40 * scale)}px Inter, system-ui, sans-serif`;
+    ctx.font = `800 ${Math.round(40 * scale)}px ${CANVAS_FONT}`;
     ctx.fillText(fitText(ctx, winner.name, headW - 56 * scale), pad + 28 * scale, y + 84 * scale);
 
     if (winner.archetype) {
       ctx.fillStyle = MUTED;
-      ctx.font = `500 ${Math.round(24 * scale)}px Inter, system-ui, sans-serif`;
+      ctx.font = `500 ${Math.round(24 * scale)}px ${CANVAS_FONT}`;
       ctx.fillText(fitText(ctx, winner.archetype, headW - 56 * scale), pad + 28 * scale, y + 116 * scale);
     }
     y += boxH + 44 * scale;
@@ -157,7 +158,7 @@ function drawCard(canvas, size) {
 
   // ── Piede ──
   ctx.fillStyle = MUTED;
-  ctx.font = `500 ${Math.round(20 * scale)}px Inter, system-ui, sans-serif`;
+  ctx.font = `500 ${Math.round(20 * scale)}px ${CANVAS_FONT}`;
   ctx.fillText(location.host, pad, h - pad + 8 * scale);
 
   return canvas;
@@ -165,7 +166,7 @@ function drawCard(canvas, size) {
 
 function drawList(ctx, title, items, x, y, colW, bottom, scale) {
   ctx.fillStyle = MUTED;
-  ctx.font = `700 ${Math.round(20 * scale)}px Inter, system-ui, sans-serif`;
+  ctx.font = `700 ${Math.round(20 * scale)}px ${CANVAS_FONT}`;
   ctx.fillText(title, x, y);
   let cy = y + 38 * scale;
   const rowH = 44 * scale;
@@ -181,18 +182,18 @@ function drawList(ctx, title, items, x, y, colW, bottom, scale) {
     let right = '';
     let rightW = 0;
     if (item.right) {
-      ctx.font = `500 ${Math.round(18 * scale)}px Inter, system-ui, sans-serif`;
+      ctx.font = `500 ${Math.round(18 * scale)}px ${CANVAS_FONT}`;
       right = fitText(ctx, item.right, colW * 0.38);
       rightW = ctx.measureText(right).width;
     }
     const gap = 10 * scale;
     ctx.fillStyle = INK;
-    ctx.font = `700 ${Math.round(22 * scale)}px Inter, system-ui, sans-serif`;
+    ctx.font = `700 ${Math.round(22 * scale)}px ${CANVAS_FONT}`;
     ctx.fillText(fitText(ctx, item.left, colW - 28 * scale - rightW - gap), x + 14 * scale, cy + 2 * scale);
 
     if (right) {
       ctx.fillStyle = MUTED;
-      ctx.font = `500 ${Math.round(18 * scale)}px Inter, system-ui, sans-serif`;
+      ctx.font = `500 ${Math.round(18 * scale)}px ${CANVAS_FONT}`;
       ctx.textAlign = 'right';
       ctx.fillText(right, x + colW - 14 * scale, cy + 2 * scale);
       ctx.textAlign = 'left';
@@ -204,11 +205,11 @@ function drawList(ctx, title, items, x, y, colW, bottom, scale) {
 
 function drawBars(ctx, title, rows, x, y, colW, bottom, scale) {
   ctx.fillStyle = MUTED;
-  ctx.font = `700 ${Math.round(20 * scale)}px Inter, system-ui, sans-serif`;
+  ctx.font = `700 ${Math.round(20 * scale)}px ${CANVAS_FONT}`;
   ctx.fillText(title, x, y);
   if (!rows.length) {
     ctx.fillStyle = MUTED;
-    ctx.font = `500 ${Math.round(20 * scale)}px Inter, system-ui, sans-serif`;
+    ctx.font = `500 ${Math.round(20 * scale)}px ${CANVAS_FONT}`;
     ctx.fillText(tr('Archetipi non disponibili'), x, y + 40 * scale);
     return;
   }
@@ -223,11 +224,11 @@ function drawBars(ctx, title, rows, x, y, colW, bottom, scale) {
     ctx.fill();
 
     ctx.fillStyle = INK;
-    ctx.font = `600 ${Math.round(21 * scale)}px Inter, system-ui, sans-serif`;
+    ctx.font = `600 ${Math.round(21 * scale)}px ${CANVAS_FONT}`;
     ctx.fillText(fitText(ctx, r.archetype, colW - 56 * scale), x + 14 * scale, cy + 2 * scale);
 
     ctx.fillStyle = ACCENT;
-    ctx.font = `700 ${Math.round(20 * scale)}px Inter, system-ui, sans-serif`;
+    ctx.font = `700 ${Math.round(20 * scale)}px ${CANVAS_FONT}`;
     ctx.textAlign = 'right';
     ctx.fillText(`${r.players}`, x + colW - 14 * scale, cy + 2 * scale);
     ctx.textAlign = 'left';
@@ -290,6 +291,7 @@ async function load() {
     }));
   $('#coverDownload').addEventListener('click', download);
   $('#coverLink').href = `event.html?id=${tournamentRef(results)}`;
+  await canvasFontReady();
   $('#coverTools').style.display = '';
   redraw();
 }

@@ -604,6 +604,11 @@ accedere. Le cause erano quattro:
   `early.js`, con `js/auth-tabs.js`, lo stesso che usa `login-public.js`.
 - **Il font di riserva** aveva due misure sole. Archivo si allarga col peso e Arial no: ora ogni fascia
   di pesi ha la sua, misurata su sei frasi (da 95,6% a 104,5%). Vale per tutto il sito.
+- **Le immagini da condividere** (risultati e lista del mazzo) uscivano col font del dispositivo: una
+  chiedeva «Inter», che il sito non ha mai avuto, l'altra `system-ui` (02/01/2027). Un canvas non si
+  ridisegna quando il font arriva: ora prendono tutte e due `CANVAS_FONT` e aspettano `canvasFontReady`.
+- **Un campo sotto i 16 pixel** fa ingrandire la pagina all'iPhone quando lo si tocca: lo era la lingua
+  nelle pagine di accesso. Ora lo misura il collaudo (`suite/sizes.js`).
 - **Le larghezze in `ch`** dipendono dallo zero del font: cambiavano all'arrivo di quello vero, e il
   testo andava a capo altrove. In quella pagina ora sono in `em`.
 

@@ -15,6 +15,7 @@
  * vietava: in produzione le immagini non arrivavano mai. Finché il sito non
  * risponde, ogni carta è un segnaposto col nome: la lista è già leggibile.
  */
+import { CANVAS_FONT, canvasFontReady } from './canvas-font.js';
 import { esc } from './escape.js';
 import { t as tr } from './i18n.js';
 import { apiRequest } from './session.js';
@@ -231,7 +232,6 @@ function textView(view) {
 /* ── La grafica ────────────────────────────────────────────── */
 
 const SHAPES = { wide: [1600, 900], square: [1600, 1600] };
-const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const LIME = '#c6ff3d';
 
 function loadImage(src) {
@@ -265,7 +265,7 @@ function drawCard(ctx, card, img, x, y, w, h) {
     ctx.fillStyle = '#22222a';
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = '#ffffff';
-    ctx.font = `600 ${Math.max(11, w * 0.09)}px ${FONT}`;
+    ctx.font = `600 ${Math.max(11, w * 0.09)}px ${CANVAS_FONT}`;
     ctx.textBaseline = 'top';
     let line = '';
     let lineY = y + w * 0.12;
@@ -294,7 +294,7 @@ function drawCard(ctx, card, img, x, y, w, h) {
   ctx.strokeStyle = LIME;
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
-  ctx.font = `700 ${radius * 1.15}px ${FONT}`;
+  ctx.font = `700 ${radius * 1.15}px ${CANVAS_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(card.quantity), cx, cy + radius * 0.06);
@@ -311,10 +311,12 @@ export async function deckCanvas(view, shape = 'wide') {
   const ctx = canvas.getContext('2d');
   const main = sortByType(view.main, view.info);
   const side = sortByType(view.side, view.info);
+  const fontReady = canvasFontReady();
   const images = new Map(await Promise.all([...main, ...side].map(async (card) => {
     const found = infoOf(view.info, card);
     return [card.name.toLowerCase(), await loadImage(found?.found ? found.image : '')];
   })));
+  await fontReady;
 
   const background = ctx.createLinearGradient(0, 0, W, H);
   background.addColorStop(0, '#1b1b21');
@@ -324,17 +326,17 @@ export async function deckCanvas(view, shape = 'wide') {
 
   // Intestazione: titolo, chi l'ha giocata, dove e quante carte. Il marchio a destra.
   ctx.textBaseline = 'top';
-  ctx.font = `800 30px ${FONT}`;
+  ctx.font = `800 30px ${CANVAS_FONT}`;
   ctx.fillStyle = LIME;
   ctx.textAlign = 'right';
   ctx.fillText('Mull2Five', W - pad, pad + 6);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
-  ctx.font = `800 44px ${FONT}`;
+  ctx.font = `800 44px ${CANVAS_FONT}`;
   ctx.fillText(fitText(ctx, view.meta.title || tr('Lista'), W - pad * 2 - 240), pad, pad);
   let y = pad + 58;
   if (view.meta.by) {
-    ctx.font = `600 24px ${FONT}`;
+    ctx.font = `600 24px ${CANVAS_FONT}`;
     ctx.fillStyle = LIME;
     ctx.fillText(fitText(ctx, tr('di {nome}', { nome: view.meta.by }), W - pad * 2), pad, y);
     y += 34;
@@ -344,7 +346,7 @@ export async function deckCanvas(view, shape = 'wide') {
     `${tr('Main deck')}: ${count(main)}`,
     side.length ? `${tr('Sideboard')}: ${count(side)}` : '',
   ].filter(Boolean).join('  •  ');
-  ctx.font = `20px ${FONT}`;
+  ctx.font = `20px ${CANVAS_FONT}`;
   ctx.fillStyle = '#9a9aa5';
   ctx.fillText(fitText(ctx, details, W - pad * 2), pad, y);
   const top = y + 44;
@@ -354,7 +356,7 @@ export async function deckCanvas(view, shape = 'wide') {
   const sideWidth = side.length ? 220 : 0;
   if (side.length) {
     const x = W - pad - sideWidth;
-    ctx.font = `600 18px ${FONT}`;
+    ctx.font = `600 18px ${CANVAS_FONT}`;
     ctx.fillStyle = '#9a9aa5';
     ctx.fillText(`${tr('Sideboard')} (${count(side)})`, x, top);
     const stackTop = top + 30;
@@ -383,7 +385,7 @@ export async function deckCanvas(view, shape = 'wide') {
   main.forEach((card, i) => drawCard(ctx, card, images.get(card.name.toLowerCase()),
     left + (i % cols) * (cardWidth + gap), gridTop + Math.floor(i / cols) * (cardHeight + gap), cardWidth, cardHeight));
 
-  ctx.font = `16px ${FONT}`;
+  ctx.font = `16px ${CANVAS_FONT}`;
   ctx.fillStyle = '#6a6a75';
   ctx.textBaseline = 'bottom';
   ctx.fillText('mull2five.it', pad, H - pad + 8);
