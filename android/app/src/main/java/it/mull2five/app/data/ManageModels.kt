@@ -2,6 +2,7 @@ package it.mull2five.app.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 /*
  * Gestire un torneo dall'app: staff del negozio, capojudge, scorekeeper e judge
@@ -115,6 +116,10 @@ val Pairing.isOpen: Boolean get() = state != TableState.BYE && state != TableSta
 
 /** Serve un judge: l'hanno chiamato, anche con un risultato già proposto, o i giocatori non sono d'accordo. */
 val Pairing.callsJudge: Boolean get() = isOpen && (tableStatus == "attention" || state == TableState.CONFLICT)
+
+/** I secondi che restano al turno, o a un tavolo: il tempo in più dato dal judge vale finché gioca. */
+fun Round.secondsLeft(table: Pairing? = null, now: Instant = Instant.now()): Long? =
+    endsAt?.let { Formats.secondsTo(it, now) }?.plus(table?.takeIf { it.isOpen }?.extraSeconds ?: 0)
 
 /** Quante partite del turno mancano, e quante sono in tutto: un bye non si gioca (tables-left.js, tablesLeft). */
 val Round.tablesLeft: Pair<Int, Int>

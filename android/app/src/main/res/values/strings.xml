@@ -165,7 +165,6 @@
     <string name="round_table">Tavolo %1$d</string>
     <string name="round_vs">contro %1$s</string>
     <string name="round_bye">BYE</string>
-    <string name="round_ends">Il turno finisce alle %1$s</string>
     <string name="result_send">Invia il risultato</string>
     <string name="result_final">Dopo l\'invio l\'avversario lo conferma: non si può più cambiare.</string>
     <string name="result_sent">Risultato inviato: aspetta la conferma dell\'avversario.</string>

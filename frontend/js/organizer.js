@@ -90,14 +90,18 @@ async function init() {
   if (!organizerOnly()) return;
   updateAuthNav();   // il menu sul nome, come nel resto del sito
 
-  // La sezione accesa si vede in due posti: la barra, e da telefono il menu a tendina.
+  // La sezione accesa si vede in due posti: il menu in alto, e da telefono quello a tendina.
   const navSelect = $('#boNavSelect');
   const markSection = (button) => {
-    document.querySelectorAll('.bo-nav-item').forEach((x) => x.classList.toggle('active', x === button));
+    document.querySelectorAll('.bo-nav-item').forEach((x) => x.removeAttribute('aria-current'));
+    button.setAttribute('aria-current', 'page');
     if (navSelect) navSelect.value = button.dataset.section;
   };
   document.querySelectorAll('.bo-nav-item').forEach(b =>
-    b.addEventListener('click', () => {
+    b.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;   // in un'altra scheda, come ogni link
+      e.preventDefault();
+      scrollTo(0, 0);   // il menu resta in vista anche in fondo a un elenco lungo
       _section = b.dataset.section;
       _activeId = null;            // cambiando sezione si esce dall'evento
       leaveManifestazioni();

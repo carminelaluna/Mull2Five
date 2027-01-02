@@ -55,10 +55,12 @@ export function translateText(text) {
   return text.slice(0, start) + found + text.slice(start + trimmed.length);
 }
 
-// Dentro questi elementi il testo è di chi scrive (liste, note), non dell'interfaccia.
+// Dentro questi elementi il testo è di chi scrive (liste, note), non dell'interfaccia. Quello che
+// dice la sua lingua (i testi legali, uno per lingua) è già tradotto.
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE']);
 const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
-const skipped = (el) => SKIP.has(el.tagName) || el.getAttribute('translate') === 'no' || el.isContentEditable;
+const skipped = (el) => SKIP.has(el.tagName) || el.getAttribute('translate') === 'no' || el.hasAttribute('lang')
+  || el.isContentEditable;
 
 function translateNode(node) {
   const next = translateText(node.nodeValue);

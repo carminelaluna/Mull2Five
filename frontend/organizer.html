@@ -31,13 +31,14 @@
       <a class="brand" href="index.html">
         <img src="/brand/header-logo-orizzontale-su-scuro.svg" alt="Mull2Five" class="brand-logo" />
       </a>
-      <nav class="public-nav" aria-label="Navigazione">
-        <a href="events.html">Eventi</a>
-        <a href="my-registrations.html">Iscrizioni</a>
-        <a href="decklists.html">Metagame</a>
-        <a href="circuits.html">Circuiti</a>
-        <a href="stores.html">Negozi</a>
-        <a href="organizer.html" aria-current="page">Organizza</a>
+      <!-- Il menu del back-office sta qui: con quello del sito erano due, e Eventi e Circuiti c'erano due volte. -->
+      <nav class="public-nav" aria-label="Sezioni">
+        <a class="bo-nav-item" data-section="eventi" href="organizer.html?sezione=eventi" aria-current="page">Eventi</a>
+        <a class="bo-nav-item" data-section="manifestazioni" href="organizer.html?sezione=manifestazioni">Manifestazioni</a>
+        <a class="bo-nav-item" data-section="circuiti" href="organizer.html?sezione=circuiti">Circuiti</a>
+        <a class="bo-nav-item" data-section="community" href="organizer.html?sezione=community">Community</a>
+        <a class="bo-nav-item" data-section="negozio" href="organizer.html?sezione=negozio">Negozio</a>
+        <a href="events.html">← Torna al sito</a>
       </nav>
       <div class="public-auth" id="publicAuth"></div>
     </header>
@@ -46,15 +47,7 @@
       <!-- Livello 0: i tuoi eventi. Livello 1: dentro un evento.
            Niente selettore globale nascosto: si entra e si esce da un evento. -->
       <h1 class="sr-only">Back-office</h1>
-      <nav class="bo-nav" id="boNav" aria-label="Sezioni">
-        <button class="bo-nav-item active" data-section="eventi" type="button">Eventi</button>
-        <button class="bo-nav-item" data-section="manifestazioni" type="button">Manifestazioni</button>
-        <button class="bo-nav-item" data-section="circuiti" type="button">Circuiti</button>
-        <button class="bo-nav-item" data-section="community" type="button">Community</button>
-        <button class="bo-nav-item" data-section="negozio" type="button">Negozio</button>
-      </nav>
-      <!-- Da telefono le cinque sezioni non stanno in una riga: al posto della
-           barra c'è questo menu, e sceglierne una è come cliccarla (organizer.js). -->
+      <!-- Da telefono il menu in alto non si vede: c'è questo, e sceglierne una voce è come cliccarla (organizer.js). -->
       <label class="bo-nav-select">
         <span>Sezione</span>
         <select id="boNavSelect">

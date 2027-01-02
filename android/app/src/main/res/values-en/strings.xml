@@ -152,7 +152,6 @@
     <string name="round_table">Table %1$d</string>
     <string name="round_vs">against %1$s</string>
     <string name="round_bye">BYE</string>
-    <string name="round_ends">The round ends at %1$s</string>
     <string name="result_send">Send the result</string>
     <string name="result_final">After you send it your opponent confirms it: it can\'t be changed anymore.</string>
     <string name="result_sent">Result sent: wait for your opponent to confirm.</string>

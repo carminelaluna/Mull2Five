@@ -30,7 +30,7 @@ export function testingBanner(tr, whenStyled = (measure) => measure()) {
    organizza. Chi non è ancora entrato ci arriva accedendo. */
 export function hideOrganizerLinks(s) {
   if (s?.role === 'organizer' || s?.role === 'admin') return;
-  document.querySelectorAll('a[href="organizer.html"], a[href="/organizer.html"]').forEach((a) => a.remove());
+  document.querySelectorAll('a[href="organizer.html"], a[href="/organizer.html"], .bo-nav-item').forEach((a) => a.remove());
 }
 
 /** Cosa c'è a destra nella testata: il menu sul nome, o come si entra. */

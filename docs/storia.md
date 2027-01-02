@@ -991,3 +991,27 @@ La revisione dell'informativa prometteva cose che il codice non faceva. Da allor
 - **Un account lo elimina anche l'admin**, su richiesta: la pagina prometteva «lo eliminiamo noi», e si
   poteva fare solo a mano sul database. Passa da `delete_account`, la stessa di chi lo fa da sé. Nei
   registri del server vanno i numeri dei due account, mai l'email.
+
+## Il tavolo in cima nell'app, e un menu solo nel back-office (02/01/2027)
+
+- Nell'app, a torneo in corso, il tavolo stava a metà schermo sotto il riquadro grande del torneo. Ora la testa è
+  `LiveHead`, bassa, e vale solo per chi sta giocando (`MyTournament.live`): prima dell'avvio, da ritirati e a
+  torneo finito la pagina è quella di prima.
+- Il conto alla rovescia è lo stesso della Regia (`Countdown`), e per un tavolo somma il tempo in più
+  (`Round.secondsLeft`): con l'ora di fine del turno chi aveva cinque minuti in più non lo sapeva.
+- Da TopDeck non si sono presi il punteggio con più e meno (si arriva a risultati impossibili), il ritiro accanto
+  a «Chiama il judge» e la lista dell'avversario.
+- Il back-office aveva due menu uno sopra l'altro, con Eventi e Circuiti in tutti e due. Le sezioni ora stanno nel
+  menu della testata, al posto di quello del sito, e sono link: Ctrl e clic le apre in un'altra scheda.
+
+## I testi legali in cinque lingue (02/01/2027)
+
+- Privacy, termini, cookie ed eliminazione dell'account erano solo in italiano, e `translate="no"` impediva anche
+  al traduttore del browser di leggerli. Ora la pagina contiene un `<article class="legal" lang="…">` per lingua, e
+  il CSS mostra quello della lingua scelta: niente richieste in più, e senza script si legge l'italiano.
+- Non stanno nei dizionari, che si caricano in ogni pagina e traducono frasi intere: qui ci sono collegamenti e dati
+  da riempire in mezzo alla frase. `i18n.js` salta quello che ha un `lang` suo.
+- **Chi cambia il testo italiano cambia anche gli altri quattro**: `legal-pages.test.js` confronta punti,
+  collegamenti, date e numeri. Il senso delle frasi non lo può controllare nessun test.
+- Fa fede l'italiano, e una nota in cima lo dice. «Utente eliminato» resta in italiano: è il nome che si legge
+  davvero nelle classifiche.

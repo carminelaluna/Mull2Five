@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,7 +49,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import it.mull2five.app.R
-import it.mull2five.app.data.Formats
 import it.mull2five.app.data.Pairing
 import it.mull2five.app.data.Round
 import it.mull2five.app.data.StartCheck
@@ -64,6 +62,7 @@ import it.mull2five.app.data.state
 import it.mull2five.app.data.tablesLeft
 import it.mull2five.app.ui.Badge
 import it.mull2five.app.ui.ChoiceChip
+import it.mull2five.app.ui.Countdown
 import it.mull2five.app.ui.ErrorBox
 import it.mull2five.app.ui.Load
 import it.mull2five.app.ui.LoadingBox
@@ -400,7 +399,7 @@ private fun StatusPanel(data: Managed, vm: ManageViewModel) {
                             tablesLeftText(round)?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
-                    if (data.running) Countdown(round.endsAt)
+                    if (data.running) Countdown(round)
                 }
                 if (data.running) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -426,29 +425,6 @@ private fun StatusPanel(data: Managed, vm: ManageViewModel) {
             vm.restartTimer(it)
         }
     }
-}
-
-@Composable
-private fun Countdown(endsAt: String?) {
-    var left by remember(endsAt) { mutableStateOf(endsAt?.let { Formats.secondsTo(it) }) }
-    LaunchedEffect(endsAt) {
-        while (endsAt != null) {
-            left = Formats.secondsTo(endsAt)
-            delay(1000)
-        }
-    }
-    val seconds = left
-    Text(
-        seconds?.let(Formats::countdown) ?: "–:––",
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-        color = when {
-            seconds == null -> MaterialTheme.colorScheme.onSurfaceVariant
-            seconds < 0 -> MaterialTheme.colorScheme.error
-            seconds < 300 -> Brand.Warn
-            else -> Brand.Accent
-        },
-    )
 }
 
 @Composable

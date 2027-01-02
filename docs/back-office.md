@@ -3,9 +3,10 @@
 `organizer.html` — riservato a chi ha un account da organizzatore o admin. Un
 giocatore che ci arriva trova una spiegazione, non una pagina vuota.
 
-Cinque sezioni in cima: **Eventi**, **Manifestazioni**, **Circuiti**,
-**Community**, **Negozio**. Da telefono (sotto i 640 px) non stanno in una riga:
-al posto della barra c'è il menu a tendina **Sezione**.
+Cinque sezioni nel menu della testata, al posto di quello del sito: **Eventi**,
+**Manifestazioni**, **Circuiti**, **Community**, **Negozio**, e poi **← Torna al sito**
+(dal 2/1/2027: prima i menu erano due, con Eventi e Circuiti in tutti e due). Da telefono
+(sotto i 760 px) c'è il menu a tendina **Sezione**, e al sito si torna dalla barra in basso.
 
 ## Eventi
 

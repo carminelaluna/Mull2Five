@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,10 +48,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.mull2five.app.AppContainer
 import it.mull2five.app.R
+import it.mull2five.app.data.Formats
+import it.mull2five.app.data.Pairing
+import it.mull2five.app.data.Round
+import it.mull2five.app.data.secondsLeft
 import it.mull2five.app.ui.theme.Brand
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Una schermata dentro una scheda: il titolo e la freccia per tornare. */
@@ -222,6 +228,30 @@ fun DeckText(raw: String, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** Quanto manca alla fine del turno, o di quel tavolo; senza timer, un trattino. */
+@Composable
+fun Countdown(round: Round, table: Pairing? = null) {
+    var left by remember(round.endsAt, table) { mutableStateOf(round.secondsLeft(table)) }
+    LaunchedEffect(round.endsAt, table) {
+        while (round.endsAt != null) {
+            left = round.secondsLeft(table)
+            delay(1000)
+        }
+    }
+    val seconds = left
+    Text(
+        seconds?.let(Formats::countdown) ?: "–:––",
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
+        color = when {
+            seconds == null -> MaterialTheme.colorScheme.onSurfaceVariant
+            seconds < 0 -> MaterialTheme.colorScheme.error
+            seconds < 300 -> Brand.Warn
+            else -> Brand.Accent
+        },
+    )
 }
 
 /** Un numero grande con l'etichetta sotto, per i totali (profilo, circuito). */

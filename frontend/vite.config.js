@@ -43,7 +43,7 @@ const firstData = {
 /* Le parole della testata nelle altre lingue, prese dai dizionari: early.js non può aspettare
    un dizionario intero. */
 const FRAME_WORDS = ['Eventi', 'Iscrizioni', 'Metagame', 'Circuiti', 'Negozi', 'Organizza', 'Accedi', 'Registrati',
-  'Il mio account', 'Notifiche', 'Lingua', 'Navigazione', 'Profilo', 'Sito in testing: puoi trovare errori o pagine incomplete.'];
+  'Il mio account', 'Notifiche', 'Lingua', 'Navigazione', 'Profilo', 'Manifestazioni', 'Negozio', '← Torna al sito', 'Sito in testing: puoi trovare errori o pagine incomplete.'];
 const frameWords = {
   name: 'frame-words',
   resolveId: (id) => (id === 'virtual:frame-words' ? `\0${id}` : null),

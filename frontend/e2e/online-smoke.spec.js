@@ -82,7 +82,7 @@ test('un organizzatore entra → back-office accessibile', async ({ page }) => {
   // Un organizzatore viene portato direttamente al back-office.
   await page.waitForURL('**/organizer.html', { timeout: 15_000 });
   // Si apre sulla lista dei suoi eventi, vuota per un account appena creato.
-  await expect(page.locator('.bo-nav-item[data-section="eventi"]')).toHaveClass(/active/);
+  await expect(page.locator('.bo-nav-item[data-section="eventi"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#boNew')).toBeVisible();
   await expect(page.locator('#panel')).toContainText('Nessun evento in corso');
 });
@@ -99,11 +99,11 @@ test('chi si registra come organizzatore sceglie il nome del negozio, anche dopo
   await page.waitForURL('**/organizer.html', { timeout: 15_000 });
   await expect(page.locator('#nsName')).toBeVisible({ timeout: 15_000 });
   await page.click('#nsLater');
-  await expect(page.locator('.bo-nav-item[data-section="eventi"]')).toHaveClass(/active/);
+  await expect(page.locator('.bo-nav-item[data-section="eventi"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#boNew')).toBeVisible();
 
   // Quando vuole lo apre, e il nome si cambia ancora.
-  await page.click('button.bo-nav-item[data-section="negozio"]');
+  await page.click('.bo-nav-item[data-section="negozio"]');
   await page.fill('#nsName', 'La Tana');
   await page.click('#newStore button[type="submit"]');
   await expect(page.locator('#panel h3').first()).toContainText('La Tana', { timeout: 15_000 });
@@ -113,7 +113,7 @@ test('chi si registra come organizzatore sceglie il nome del negozio, anche dopo
 
   // Con un negozio si riparte dagli eventi.
   await page.reload();
-  await expect(page.locator('.bo-nav-item[data-section="eventi"]')).toHaveClass(/active/);
+  await expect(page.locator('.bo-nav-item[data-section="eventi"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#boNew')).toBeVisible();
 });
 
@@ -160,7 +160,7 @@ test('la registrazione senza termini accettati si ferma sul campo', async ({ pag
 test('pagine legali e avviso privacy', async ({ page }) => {
   await page.evaluate(() => localStorage.removeItem('mull2five-privacy-notice-v1'));
   await page.goto('/privacy.html');
-  await expect(page.locator('h1')).toContainText('Privacy');
+  await expect(page.locator('h1:visible')).toHaveText('Privacy');
   await expect(page.locator('.public-footer')).toContainText('Termini');
   const notice = page.locator('.privacy-notice');
   await expect(notice).toBeVisible();
@@ -168,6 +168,10 @@ test('pagine legali e avviso privacy', async ({ page }) => {
   await expect(notice).toHaveCount(0);
   await page.goto('/cookie.html');
   await expect(page.locator('.privacy-notice')).toHaveCount(0);
+  // Nella lingua scelta si legge una sola versione, con la nota che fa fede l'italiano.
+  await page.locator('.public-header .lang-select').selectOption('de');
+  await expect(page.locator('article.legal:visible')).toHaveAttribute('lang', 'de');
+  await expect(page.locator('.legal-lang-note')).toBeVisible();
 });
 
 test('una pagina riservata porta al login, non a una pagina rotta', async ({ page }) => {
@@ -203,7 +207,7 @@ test('un organizzatore crea un evento e se lo ritrova nella lista', async ({ pag
   await expect(page.locator('#panel')).toContainText('Giocatori', { timeout: 15_000 });
 
   // E tornando alla lista l'evento c'è, che è la cosa che conta davvero.
-  await page.click('button.bo-nav-item[data-section="eventi"]');
+  await page.click('.bo-nav-item[data-section="eventi"]');
   await expect(page.locator('#panel')).toContainText(nome, { timeout: 15_000 });
   await expect(page.locator('#panel')).not.toContainText('Nessun evento in corso');
 });

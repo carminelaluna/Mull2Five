@@ -502,6 +502,9 @@ img.mana { width: 16px; height: 16px; vertical-align: middle; }
 .tester-help { padding: 12px 0; border-top: 1px solid var(--line); }
 summary { cursor: pointer; }
 .tester-help summary { font-weight: 700; }
+/* I testi legali stanno nella pagina in tutte le lingue: si vede quello della lingua scelta. */
+article.legal { display: none; }
+:is([lang=it] [lang=it], [lang=en] [lang=en], [lang=es] [lang=es], [lang=fr] [lang=fr], [lang=de] [lang=de]).legal { display: block; }
 .legal { max-width: 74ch; padding-top: 28px; }
 .legal h1 { margin: 4px 0 10px -.03em; font-size: clamp(2.6rem, 6vw, 4.6rem); }
 .legal h2 { margin: 40px 0 8px; font-size: 1.45rem; }

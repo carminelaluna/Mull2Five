@@ -5,14 +5,9 @@
 .ctl-wrap { max-width: 1400px; padding-top: 26px; }
 .public-main:is(.bo-wrap, .ctl-wrap) > :first-child { margin-top: 0; }
 
-/* Dove sono: le sezioni, poi il torneo aperto e le sue schede. */
-.bo-nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 28px !important; }
-.bo-nav-item { min-height: 44px; padding: 0 16px; border-radius: var(--r-ctl); background: none; color: var(--muted); font-size: 1.05rem; font-weight: 700; }
-.bo-nav-item:hover { background: var(--felt); color: var(--ink); }
-.bo-nav-item.active { background: var(--lime); color: var(--black); }
+/* Dove sono: la sezione (da computer sta nella testata), poi il torneo aperto e le sue schede. */
 .bo-nav-select { display: none; }
 @media (max-width: 760px) {
-  .bo-nav { display: none; }
   .bo-nav-select { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
   .bo-nav-select select { flex: 1; min-width: 0; background-color: var(--felt); border-color: transparent; color: var(--white); font-weight: 700; }
 }

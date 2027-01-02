@@ -152,7 +152,6 @@
     <string name="round_table">Mesa %1$d</string>
     <string name="round_vs">contra %1$s</string>
     <string name="round_bye">BYE</string>
-    <string name="round_ends">La ronda termina a las %1$s</string>
     <string name="result_send">Enviar el resultado</string>
     <string name="result_final">Después de enviarlo lo confirma tu rival: ya no se puede cambiar.</string>
     <string name="result_sent">Resultado enviado: espera la confirmación de tu rival.</string>

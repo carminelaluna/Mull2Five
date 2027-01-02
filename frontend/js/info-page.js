@@ -24,8 +24,7 @@ async function fillLegal() {
       if (el.dataset.legal === 'email') el.innerHTML = `<a href="mailto:${esc(value)}">${esc(value)}</a>`;
       else el.textContent = value;
     });
-    const todo = document.querySelector('#legalTodo');
-    if (todo) todo.hidden = legal.complete;
+    document.querySelectorAll('.legal-todo').forEach((el) => { el.hidden = legal.complete; });
     // Una frase che ha senso solo se il dato c'è (l'email per chiedere aiuto):
     // senza, resta nascosta invece di mostrare un segnaposto.
     document.querySelectorAll('[data-legal-if]').forEach((el) => { el.hidden = !legal[el.dataset.legalIf]; });
@@ -64,7 +63,7 @@ onReady(() => {
   fillFee();
   fillLegal();
   showPushSteps();
-  // In un'altra lingua, la nota che il testo legale che fa fede è quello italiano.
+  // Sulle traduzioni, la nota che fa fede il testo italiano.
   const note = document.querySelector('.legal-lang-note');
   if (note) note.hidden = document.documentElement.lang === 'it';
 });

@@ -57,8 +57,10 @@ rimanda al sito, tranne privacy e termini), in quattro schede:
   tavolo e avversario, quante partite mancano e tutti gli abbinamenti del turno, il risultato da
   mandare, confermare o contestare, «Chiama il judge» (dalla 2.2.9), la classifica, i risultati pubblici, e
   "Ritirati" o "Annulla l'iscrizione". Ai tavoli da tre e da quattro di Commander (dalla 2.2.9)
-  ci sono tutti i nomi in ordine di posto, e al posto del punteggio si dice chi ha vinto, o che è patta. Mentre il torneo è in corso la
-  schermata si aggiorna ogni 30 secondi. Chi è nello staff di un torneo trova in
+  ci sono tutti i nomi in ordine di posto, e al posto del punteggio si dice chi ha vinto, o che è patta. **Mentre
+  si gioca il tavolo è in cima** (dalla 2.2.10): sopra ci sono solo il nome del torneo, la posizione, il turno e il
+  conto alla rovescia, che comprende il tempo in più dato dal judge. Data, luogo e quota si leggono più in
+  basso o nella pagina del torneo. La schermata si aggiorna ogni 30 secondi. Chi è nello staff di un torneo trova in
   cima **Tornei da gestire**: vedi "Gestire un torneo".
 - **Profilo** — accesso con password o con Google, registrazione, password
   dimenticata, uscita, la **lingua** (dal 30/11/2026: come il telefono o una

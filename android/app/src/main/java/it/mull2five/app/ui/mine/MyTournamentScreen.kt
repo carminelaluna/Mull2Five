@@ -67,7 +67,9 @@ import it.mull2five.app.data.Seat
 import it.mull2five.app.data.Standing
 import it.mull2five.app.data.SubmittedDeck
 import it.mull2five.app.data.Tournament
+import it.mull2five.app.data.isOpen
 import it.mull2five.app.ui.Badge
+import it.mull2five.app.ui.Countdown
 import it.mull2five.app.ui.DeckView
 import it.mull2five.app.ui.ErrorBox
 import it.mull2five.app.ui.Load
@@ -114,6 +116,10 @@ data class MyTournament(
     /** Il proprio tavolo nell'ultimo turno: si cerca per iscrizione, i nomi possono ripetersi. */
     val pairing: Pairing?
         get() = round?.pairings?.firstOrNull { it.seatOf(registration.id) != 0 }
+
+    /** Si sta giocando: il tavolo viene prima di tutto il resto. */
+    val live: Boolean
+        get() = tournament.status == "running" && pairing != null && !registration.dropped
 }
 
 sealed interface TournamentEffect {
@@ -328,20 +334,27 @@ private fun Body(data: MyTournament, vm: MyTournamentViewModel, modifier: Modifi
     val active = t.status == "published" || t.status == "running"
     val acting by LocalContainer.current.session.acting.collectAsStateWithLifecycle()
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
-        Plate(t.name, eyebrow = kindText(t)) {
-            Text(Formats.date(t.startsOn) + t.startTime?.let { " · ${it.take(5)}" }.orEmpty(), style = MaterialTheme.typography.titleMedium)
-            val where = if (t.isOnline) stringResource(R.string.event_online) else t.place
-            if (where.isNotBlank()) Text(where, style = MaterialTheme.typography.bodyLarge)
-            FlowRow(
-                Modifier.padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) { StatusBadges(t, r) }
+        val links = @Composable {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SoftButton(onClick = onOpenEvent) { Text(stringResource(R.string.mine_open_event)) }
                 if (t.status == "running" || t.status == "completed") {
                     SoftButton(onClick = onResults) { Text(stringResource(R.string.results_open)) }
                 }
+            }
+        }
+        if (data.live) {
+            LiveHead(data)
+        } else {
+            Plate(t.name, eyebrow = kindText(t)) {
+                Text(Formats.date(t.startsOn) + t.startTime?.let { " · ${it.take(5)}" }.orEmpty(), style = MaterialTheme.typography.titleMedium)
+                val where = if (t.isOnline) stringResource(R.string.event_online) else t.place
+                if (where.isNotBlank()) Text(where, style = MaterialTheme.typography.bodyLarge)
+                FlowRow(
+                    Modifier.padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) { StatusBadges(t, r) }
+                links()
             }
         }
 
@@ -357,9 +370,10 @@ private fun Body(data: MyTournament, vm: MyTournamentViewModel, modifier: Modifi
         val round = data.round
         val pairing = data.pairing
         if (round != null && pairing != null && !r.dropped) {
-            SectionTitle(stringResource(R.string.round_title, round.number))
+            if (!data.live) SectionTitle(stringResource(R.string.round_title, round.number))
             PairingPanel(t, round, pairing, r, vm)
         }
+        if (data.live) Box(Modifier.padding(top = 12.dp)) { links() }
         data.allRound?.takeIf { it.pairings.size > 1 }?.let { all ->
             if (t.status == "running") {
                 tablesLeftText(all)?.let {
@@ -413,6 +427,31 @@ private fun Body(data: MyTournament, vm: MyTournamentViewModel, modifier: Modifi
     }
 }
 
+/** La testa mentre si gioca: bassa, perché il tavolo resti in vista. Il primo turno non c'è ancora una classifica. */
+@Composable
+private fun LiveHead(data: MyTournament) {
+    val round = data.round ?: return
+    val table = data.pairing ?: return
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(data.tournament.name, style = MaterialTheme.typography.titleLarge)
+            data.standings.takeIf { round.number > 1 }?.firstOrNull { it.registrationId == data.registration.id }?.let {
+                Text(
+                    pluralStringResource(R.plurals.standings_me, it.points, it.position, it.points, it.record),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(stringResource(R.string.round_title, round.number), style = MaterialTheme.typography.titleMedium)
+            if (round.endsAt != null) Countdown(round, table)
+            if (round.endsAt != null && table.isOpen && table.extraSeconds > 0) {
+                Text(stringResource(R.string.manage_extra, table.extraSeconds / 60), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
 @Composable
 private fun PairingPanel(t: Tournament, round: Round, p: Pairing, r: Registration, vm: MyTournamentViewModel) {
     val seat = p.seatOf(r.id)
@@ -441,10 +480,6 @@ private fun PairingPanel(t: Tournament, round: Round, p: Pairing, r: Registratio
                     style = MaterialTheme.typography.titleMedium,
                 )
                 opponent?.let { Handle(it.handle) }
-            }
-            if (t.status == "running" && round.endsAt != null) {
-                val ends = Formats.time(round.endsAt)
-                if (ends.isNotEmpty()) Text(stringResource(R.string.round_ends, ends), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             when {
                 opponent == null -> Badge(stringResource(R.string.round_bye), Tone.Ok)

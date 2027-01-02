@@ -119,7 +119,7 @@ export async function renderImpostazioni() {
             ${option('round_robin', tr('Girone, tutti contro tutti'), t.structure)}
             ${registrationOnly(t) ? option('registration_only', tr('Solo iscrizioni, senza turni'), t.structure) : ''}</select></label>
           <label>${esc(tr('Turni svizzeri (0 = automatico)'))}<input id="sRounds" type="number" min="0" value="${t.swiss_rounds || 0}" ${lock('swiss_rounds')} /></label>
-          <label>${esc(tr('Top cut'))}<select id="sCut" ${lock('top_cut_size')}>
+          <label class="span-2">${esc(tr('Top cut'))}<select id="sCut" ${lock('top_cut_size')}>
             ${option(0, tr('Top 4, da 17 giocatori Top 8'), cut)}
             ${[2, 4, 8, 16].map((n) => option(n, `Top ${n}`, cut)).join('')}</select></label>
           ${games.find((g) => g.code === (t.game || 'mtg'))?.tables_of_four || t.table_size === 4 ? `
