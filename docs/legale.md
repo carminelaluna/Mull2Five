@@ -19,6 +19,14 @@ sono pronti ma spenti, e si accendono dopo le risposte a questo documento.
 - poi la revisione dei testi, per poterli pubblicare (domande 1-15);
 - infine l'accordo coi negozi e i pagamenti, prima di aprire ai negozi (domande 16-26).
 
+**Come rispondere.** Per ogni punto chiediamo di dire se è:
+
+- **bloccante**: va risolto prima di aprire ai negozi, o prima di accendere i pagamenti con carta;
+- **migliorabile nel tempo**: si può aprire lo stesso, e si sistema dopo.
+
+Il progetto funziona già ed è piccolo: cerchiamo il minimo che serve per aprire in regola, non un
+percorso senza fine. Se ci sono problemi che non abbiamo visto, c'è la domanda 37.
+
 **I testi da rivedere.** Sono quattro: privacy 2.2, termini 2.1, cookie 2.1 e «Eliminare l'account».
 I primi tre sono bozze. Online ci sono ancora le versioni precedenti: privacy del 1 gennaio 2027,
 termini del 15 dicembre 2026, cookie del 24 novembre 2026. «Eliminare l'account» è online dal 2 gennaio
@@ -163,3 +171,14 @@ il **5 gennaio 2027**. In ogni caso prima di aprire ai negozi e di spendere in p
     promozione, e serve un consenso a parte? Oggi avvisiamo solo con le notifiche del sito e dell'app.
 36. **Una classifica pubblica dell'Elo.** Si possono mostrare i punteggi a tutti? Serve il consenso di
     ogni giocatore?
+
+## 10. Quello che non abbiamo chiesto
+
+37. **Ci sono criticità che questo documento non nomina?** Ci interessano soprattutto il modello di
+    intermediazione fra negozi e giocatori, le norme sulle piattaforme digitali e la protezione del
+    marchio. Per ognuna chiediamo:
+    - il riferimento normativo;
+    - il rischio concreto per Mull2Five;
+    - cosa cambiare nei documenti o nel funzionamento della piattaforma;
+    - cosa va fatto prima di aprire ai negozi;
+    - se è bloccante o migliorabile nel tempo.
